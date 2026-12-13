@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Змейка-головоломка</title>
+<link rel="stylesheet" href="ku-arcade.css">
+<script src="ku-arcade.js"></script>
+<style>
+  html,body{height:100%;overflow:hidden}
+
+  /* ═══ МЕНЮ ═══ */
+  .sp-hero{margin-top:16px;width:min(320px,82vw);border-radius:18px;padding:6px;border:1px solid var(--panel-border);
+    background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(0,0,0,.4));box-shadow:0 14px 50px rgba(0,0,0,.5),0 0 30px rgba(81,245,139,.12)}
+  .sp-hero canvas{display:block;width:100%;aspect-ratio:9/5;border-radius:12px}
+  #play-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  /* ═══ ИГРА ═══ */
+  #screen-game{padding-left:10px;padding-right:10px}
+  #screen-game .ku-top{margin-bottom:4px}
+  #g-sub{font-family:var(--font-body);font-size:12px;letter-spacing:.5px;color:var(--gold)}
+  .sp-main{flex:1 1 auto;min-height:0;width:100%;max-width:1000px;display:grid;gap:8px;
+    grid-template-areas:"hud" "stage" "ctrl";grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+  .sp-hud{grid-area:hud;margin:0;flex-wrap:nowrap}
+  .sp-hud .ku-stat{min-width:72px}
+  .sp-stage{grid-area:stage;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+  .sp-stage canvas{cursor:pointer}
+  .sp-ctrl{grid-area:ctrl;display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:2px}
+  .sp-msg{min-height:17px;font-size:12.5px;line-height:1.35;color:var(--muted);text-align:center;max-width:520px;padding:0 6px}
+  .sp-msg.good{color:var(--good)} .sp-msg.bad{color:var(--bad)} .sp-msg.gold{color:var(--gold)}
+  .sp-row{display:flex;align-items:center;justify-content:center;gap:10px}
+  .sp-act{flex-direction:column;gap:2px;min-width:68px;padding:7px 10px;font-size:20px;line-height:1}
+  .sp-act small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.3px}
+  .sp-pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,48px);gap:6px;touch-action:none}
+  .sp-pad button{border-radius:14px;color:var(--text);background:var(--glass);border:1px solid var(--panel-border);box-shadow:var(--shadow-btn);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none;padding:0;transition:transform .1s,border-color .15s,box-shadow .15s}
+  .sp-pad svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .sp-pad .up{grid-area:1/2} .sp-pad .left{grid-area:2/1} .sp-pad .down{grid-area:2/2} .sp-pad .right{grid-area:2/3}
+  .sp-pad .down svg{transform:rotate(180deg)} .sp-pad .left svg{transform:rotate(-90deg)} .sp-pad .right svg{transform:rotate(90deg)}
+  .sp-pad button.pressed{transform:scale(.93);border-color:var(--accent);box-shadow:0 0 14px rgba(0,229,255,.4)}
+  .sp-pad button.hint{border-color:var(--gold);box-shadow:0 0 18px rgba(255,214,10,.55);animation:kuPulse .7s ease-in-out 4}
+  .no-pad .sp-pad{display:none}
+
+  /* телефон лёжа: поле слева, показатели и кнопки справа */
+  @media (orientation:landscape) and (max-height:560px){
+    .sp-main{grid-template-areas:"stage hud" "stage ctrl";grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:12px;row-gap:6px}
+    .sp-hud{flex-wrap:wrap;max-width:250px;justify-content:center}
+    .sp-hud .ku-stat{min-width:64px;padding:4px 8px}
+    .sp-ctrl{justify-content:center;max-width:250px}
+    .sp-row{flex-wrap:wrap}
+    #screen-game .ku-top{margin-bottom:2px;min-height:40px}
+  }
+
+  /* ═══ УРОВНИ И СКИНЫ ═══ */
+  .lv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-bottom:8px}
+  .lv-btn{aspect-ratio:1;border-radius:14px;border:1px solid var(--panel-border);background:var(--glass);color:var(--text);cursor:pointer;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:var(--font-body);transition:transform .15s,border-color .15s}
+  .lv-btn b{font-family:var(--font-display);font-weight:400;font-size:20px}
+  .lv-btn span{font-size:10.5px;color:var(--muted)}
+  .lv-btn.done{border-color:rgba(81,245,139,.45)} .lv-btn.done span{color:var(--good)}
+  .lv-btn.cur{border-color:var(--accent);box-shadow:0 0 14px rgba(0,229,255,.35)}
+  .lv-btn:disabled{opacity:.38;cursor:default}
+  @media (hover:hover){.lv-btn:not(:disabled):hover{transform:translateY(-2px);border-color:var(--accent)}}
+  .sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .sk-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:14px;border:1px solid var(--panel-border);
+    background:var(--glass);color:var(--text);cursor:pointer;font-family:var(--font-body);font-size:14px;font-weight:600}
+  .sk-card canvas{width:130px;height:30px}
+  .sk-card small{font-size:11px;font-weight:500;color:var(--muted)}
+  .sk-card.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,229,255,.35)}
+  .sk-card:disabled{opacity:.45;cursor:default}
+</style>
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo sm">ЗМЕЙКА ГОЛОВОЛОМКА</h1>
+    <p class="ku-tagline">Ползи • ешь • расти • 24 уровня</p>
+    <div class="sp-hero"><canvas id="hero" aria-hidden="true"></canvas></div>
+    <div class="ku-pills"><span>🍎 Рост — твой инструмент</span><span>🪨 Камни</span><span>⚠️ Шипы и пилы</span><span>🎨 Скины</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-play">▶ Играть<span class="best" id="play-sub">Уровень 1</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-levels">🗂 Уровни<span class="best" id="levels-sub">✓ 0 / 24</span></button>
+        <button class="ku-btn duo gold" id="btn-skins">🎨 Скины<span class="best" id="skins-sub">1 / 4</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-hint">Стрелки / WASD, свайп или тап по полю — ползти<br>Z — отмена · R — заново · H — подсказка · P — пауза</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">УРОВЕНЬ 1</div><div class="s" id="g-sub">—</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-restart" aria-label="Начать заново (R)" title="Начать заново (R)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="sp-main">
+      <div class="ku-hud sp-hud">
+        <div class="ku-stat"><span>Яблоки</span><b id="h-apples">0/0</b></div>
+        <div class="ku-stat c2"><span>Длина</span><b id="h-len">2</b></div>
+        <div class="ku-stat gold"><span>Ходы</span><b id="h-moves">0</b></div>
+      </div>
+      <div class="sp-stage" id="stage"><div class="ku-board" id="board"><canvas id="cv" aria-label="Игровое поле"></canvas></div></div>
+      <div class="sp-ctrl">
+        <div class="sp-msg" id="msg" aria-live="polite"></div>
+        <div class="sp-row">
+          <button class="ku-btn sp-act" id="btn-undo" title="Отменить ход (Z)">↶<small>Отмена</small></button>
+          <div class="sp-pad" id="pad">
+            <button class="up" data-d="U" aria-label="Вверх"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="left" data-d="L" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="down" data-d="D" aria-label="Вниз"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="right" data-d="R" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+          </div>
+          <button class="ku-btn sp-act" id="btn-hint" title="Подсказка (H)">💡<small>Подсказка</small></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-restart">↻ Начать заново</button>
+  <button class="ku-btn" id="p-levels">🗂 Уровни</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПОБЕДА ═══ -->
+<div class="ku-overlay" id="ov-win"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="win-h">
+  <h2 class="win" id="win-h">УРОВЕНЬ ПРОЙДЕН!</h2>
+  <div class="ku-new-best" id="win-best" hidden>🏆 Меньше ходов, чем раньше!</div>
+  <p id="win-note"></p>
+  <div class="ku-over-stats" id="win-stats"></div>
+  <button class="ku-btn primary" id="w-next">Следующий уровень →</button>
+  <button class="ku-btn" id="w-replay">↻ Ещё раз</button>
+  <button class="ku-btn ghost" id="w-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПРОИГРЫШ ═══ -->
+<div class="ku-overlay clear" id="ov-dead"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="dead-h">
+  <h2 class="lose" id="dead-h">ОЙ!</h2>
+  <p id="dead-why"></p>
+  <button class="ku-btn primary" id="d-undo">↶ Отменить ход</button>
+  <button class="ku-btn" id="d-restart">↻ Начать заново</button>
+  <button class="ku-btn ghost" id="d-menu">В меню</button>
+</div></div>
+
+<!-- ═══ УРОВНИ ═══ -->
+<div class="ku-overlay" id="ov-levels"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="lv-h">
+  <header><h2 id="lv-h">🗂 Уровни</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body" id="lv-list"></div>
+</div></div>
+
+<!-- ═══ СКИНЫ ═══ -->
+<div class="ku-overlay" id="ov-skins"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="sk-h">
+  <header><h2 id="sk-h">🎨 Скины</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="sk-grid" id="sk-grid"></div></div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <ol class="ku-rules">
+      <li><b>Цель:</b> съешьте все яблоки и заведите голову змеи в портал. Пока яблоки остались, портал закрыт (серый).</li>
+      <li><b>Ходы:</b> змея ползёт на одну клетку за нажатие — стрелки, WASD, свайп, кнопки на экране или тап по полю в нужную сторону от головы. Таймера нет — думайте сколько угодно.</li>
+      <li><b>Рост:</b> каждое яблоко добавляет сегмент. Длинная змея дотянется выше и перекинется через пропасть шире, но ей теснее.</li>
+      <li><b>Гравитация:</b> если ни один сегмент не опирается на землю, камень или яблоко, змея падает. Сорвалась за нижний край поля — уровень проигран.</li>
+      <li><b>Камни</b> (с 11 уровня) толкаются головой, можно несколько подряд. Камни падают, встают друг на друга, служат ступенькой и закрывают шипы.</li>
+      <li><b>Шипы и пилы</b> (с 18 уровня): коснулись — проигрыш. Над ними можно проползти, если тело держится за опору.</li>
+      <li><b>Помощь:</b> ↶ отмена без ограничений (Z, Backspace), ↻ заново (R; тоже отменяется), 💡 подсказка (H) — первый ход кратчайшего решения из текущей позиции.</li>
+      <li><b>Скины</b> открываются за уровни 10, 17 и 24.</li>
+    </ol>
+  </div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="set-sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="set-vibro"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Кнопки-стрелки на экране</span><input type="checkbox" id="set-pad"><span class="ku-switch"></span></label>
+    <h3>Прогресс</h3>
+    <button class="ku-btn danger" id="set-reset">Сбросить прогресс</button>
+  </div>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const WALL = 1, SPIKE = 2, SAW = 3, PORTAL = 4;
+const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+const ORDER = ['U', 'R', 'D', 'L'];
+const DIR_NAME = { U: 'вверх', R: 'вправо', D: 'вниз', L: 'влево' };
+const DUR = { move: 105, fall: 58, enter: 70 };                 // длительность анимации кадра, мс
+const KEY_DATA = 'snakepuzzle', KEY_SET = 'snakepuzzle_settings', KEY_SAVE = 'snakepuzzle_save';
+
+/* ═══ Уровни ═══
+ * # — земля, . — пусто, A — яблоко, O — портал, B — камень, ^ — шипы, * — пила,
+ * H — голова змеи, 1…9 — тело по порядку от головы. Строки — сверху вниз.
+ * id уровня — ключ прогресса в localStorage: не менять, новые уровни — с новыми id.
+ * Проверка решаемости всех уровней: открыть snakepuzzle.html?check (итог — в консоли). */
+const LEVELS = [
+  { id: 'w1', n: 'Первый обед', t: 'Стрелки, WASD или свайп — ползти. Съешьте яблоко и заползите в портал.', m: [
+    '..........',
+    '..........',
+    '.21H..A..O',
+    '##########'] },
+  { id: 'w2', n: 'Ступенька', t: 'Голова может подниматься, пока тело опирается на землю.', m: [
+    '...........',
+    '........A.O',
+    '21H....####',
+    '###########'] },
+  { id: 'w3', n: 'Мост', t: 'Змея падает, только если ни одна её часть не стоит на опоре. Длинное тело — мост.', m: [
+    '............',
+    '............',
+    '1H.A......O.',
+    '#####..#####'] },
+  { id: 'w4', n: 'Стена', t: 'Чем длиннее змея, тем выше она дотянется.', m: [
+    '............',
+    '............',
+    '..........O.',
+    '.......#####',
+    '.......#####',
+    '1H.A.A.#####',
+    '############'] },
+  { id: 'w5', n: 'Яблоко в небе', m: [
+    '...........',
+    '...........',
+    '.....A.....',
+    '...........',
+    '21H......O.',
+    '###########'] },
+  { id: 'w6', n: 'Два пролёта', m: [
+    '...............',
+    '...............',
+    '1HA....A.....O.',
+    '####..###...###'] },
+  { id: 'w7', n: 'Лестница', m: [
+    '.............',
+    '...........O.',
+    '........#####',
+    '........#####',
+    '.......A#####',
+    '.....A#######',
+    '1H.A#########',
+    '#############'] },
+  { id: 'w8', n: 'Яма', t: 'Яблоко — тоже опора.', m: [
+    '............',
+    '............',
+    '21H.......O.',
+    '#####..#####',
+    '#####..#####',
+    '#####A.#####',
+    '############'] },
+  { id: 'w9', n: 'Над пропастью', m: [
+    '...............',
+    '...............',
+    '21H....A.A...O.',
+    '######....#####'] },
+  { id: 'w10', n: 'Восхождение', m: [
+    '..............',
+    '.......A......',
+    '..............',
+    '............O.',
+    '...A####...###',
+    '....####...###',
+    '1H.A####...###',
+    '########...###'] },
+  { id: 'r1', n: 'Камень', t: 'Камни толкаются головой. Камень — ступенька.', m: [
+    '............',
+    '............',
+    '.........A.O',
+    '........####',
+    '.1H.B...####',
+    '############'] },
+  { id: 'r2', n: 'Два в яму', t: 'Можно толкать несколько камней подряд. Камни падают вниз.', m: [
+    '............',
+    '............',
+    '1HBB.....AO.',
+    '######..####',
+    '######..####',
+    '############'] },
+  { id: 'r3', n: 'Под карнизом', m: [
+    '.............',
+    '.............',
+    '.1HB.......AO',
+    '######.....##',
+    '###........##',
+    '###.A......##',
+    '#############'] },
+  { id: 'r4', n: 'Стопка', t: 'Камень можно поставить на другой камень.', m: [
+    '............',
+    '..........AO',
+    '.........###',
+    '.........###',
+    '.....B...###',
+    '21H#####B###',
+    '############'] },
+  { id: 'r5', n: 'Выход из ямы', m: [
+    '.............',
+    '.............',
+    '..1H......A.O',
+    '####.....####',
+    '####.....####',
+    '####.AB..####',
+    '#############'] },
+  { id: 'r6', n: 'Две ступени', m: [
+    '..............',
+    '..............',
+    '............AO',
+    '..........####',
+    '.......B..####',
+    '......########',
+    '1H.B..########',
+    '##############'] },
+  { id: 'r7', n: 'Большой подъём', m: [
+    '...............',
+    '...............',
+    '.............AO',
+    '............###',
+    '............###',
+    '............###',
+    '1HA...A...B.###',
+    '#####...#######'] },
+  { id: 'h1', n: 'Шипы', t: 'Шипы и пилы смертельны. Не падайте на них.', m: [
+    '............',
+    '............',
+    '1HA.......O.',
+    '#####^^#####',
+    '############'] },
+  { id: 'h2', n: 'Камень на шипы', t: 'Камень закрывает шипы — по нему можно ползти.', m: [
+    '............',
+    '............',
+    '1H.B.....AO.',
+    '#####^^#####',
+    '############'] },
+  { id: 'h3', n: 'Пила', t: 'Над пилой можно проползти, если тело держится за опору.', m: [
+    '............',
+    '............',
+    '............',
+    '............',
+    '1HA.A..*..O.',
+    '############'] },
+  { id: 'h4', n: 'Мост из камней', m: [
+    '.............',
+    '.............',
+    '1HBB......AO.',
+    '#####^^^#####',
+    '#############'] },
+  { id: 'h5', n: 'Острова', m: [
+    '...............',
+    '...............',
+    '21H..A.......O.',
+    '###^^#^^^#^^###',
+    '###############'] },
+  { id: 'h6', n: 'Выбор', t: 'Камень один — подумайте, где он нужнее.', m: [
+    '.............',
+    '.............',
+    '...........O.',
+    '.........####',
+    '1HB....A.####',
+    '####^^#######',
+    '#############'] },
+  { id: 'h7', n: 'Финал', m: [
+    '................',
+    '...............O',
+    '.............###',
+    '.............###',
+    '1HB...A.A.*..###',
+    '####^^##########',
+    '################'] },
+];
+const CHAPTERS = [{ name: 'Первые шаги', from: 0 }, { name: 'Камни', from: 10 }, { name: 'Шипы и пилы', from: 17 }];
+// need — индекс уровня, после прохождения которого открывается скин (-1 — открыт сразу)
+const SKINS = [
+  { id: 'green', name: 'Изумрудная', need: -1, body: '#51f58b', dark: '#138a4a' },
+  { id: 'stripe', name: 'Полосатая', need: 9, body: '#ffb04a', dark: '#9a5410', stripe: '#6b3a0c' },
+  { id: 'neon', name: 'Неоновая', need: 16, body: '#00e5ff', dark: '#2340b8', stripe: '#ff4dd2', glow: true },
+  { id: 'gold', name: 'Золотая', need: 23, body: '#ffd60a', dark: '#a87300', glow: true },
+];
+const DEAD_SKIN = { body: '#8b93ad', dark: '#4b5270' };
+
+/* ═══ Хранилище ═══ */
+function loadJSON(k) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function clearSave() { try { localStorage.removeItem(KEY_SAVE); } catch (e) {} }
+const levelIdx = id => LEVELS.findIndex(L => L.id === id);
+function loadData() {
+  const d = loadJSON(KEY_DATA), out = { v: 1, done: {}, cur: LEVELS[0].id, skin: 'green' };
+  if (d && typeof d === 'object') {
+    if (d.done && typeof d.done === 'object') for (const k in d.done) {
+      const m = Number(d.done[k]);
+      if (levelIdx(k) >= 0 && Number.isFinite(m) && m > 0 && m < 1e5) out.done[k] = Math.floor(m);
+    }
+    if (levelIdx(d.cur) >= 0) out.cur = d.cur;
+    if (SKINS.some(s => s.id === d.skin)) out.skin = d.skin;
+  }
+  return out;
+}
+let data = loadData();
+const settings = (() => {
+  const s = loadJSON(KEY_SET) || {};
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  return { sound: s.sound !== false, vibro: s.vibro !== false, pad: typeof s.pad === 'boolean' ? s.pad : coarse };
+})();
+
+/* ═══ Логика (без DOM) ═══ */
+function parseMap(rows) {
+  const H = rows.length, W = Math.max(...rows.map(r => r.length));
+  const T = new Uint8Array(W * H), apples = [], b = [], seg = [];
+  let portal = null;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = rows[y][x] || '.', i = y * W + x;
+    if (c === '#') T[i] = WALL;
+    else if (c === '^') T[i] = SPIKE;
+    else if (c === '*') T[i] = SAW;
+    else if (c === 'O') { T[i] = PORTAL; portal = { x, y }; }
+    else if (c === 'A') apples.push({ x, y });
+    else if (c === 'B') b.push({ id: b.length, x, y });
+    else if (c === 'H') seg[0] = { x, y };
+    else if (c >= '1' && c <= '9') seg[+c] = { x, y };
+  }
+  const s = seg.filter(Boolean);
+  let dir = 'R';
+  if (s.length > 1) { const dx = s[0].x - s[1].x, dy = s[0].y - s[1].y; dir = dx > 0 ? 'R' : dx < 0 ? 'L' : dy > 0 ? 'D' : 'U'; }
+  return { W, H, T, apples, portal, start: { s, b, e: apples.map(() => false), dir } };
+}
+const parseLevel = i => parseMap(LEVELS[i].m);
+const tileAt = (lv, x, y) => (x < 0 || y < 0 || x >= lv.W || y >= lv.H) ? -1 : lv.T[y * lv.W + x];
+function snakeAt(s, x, y) { for (let i = 0; i < s.length; i++) if (s[i].x === x && s[i].y === y) return i; return -1; }
+function stoneAt(b, x, y) { for (let i = 0; i < b.length; i++) if (b[i].x === x && b[i].y === y) return i; return -1; }
+function appleAt(lv, e, x, y) { const a = lv.apples; for (let i = 0; i < a.length; i++) if (!e[i] && a[i].x === x && a[i].y === y) return i; return -1; }
+const allEaten = e => e.every(Boolean);
+function cloneSt(st) { return { s: st.s.map(g => ({ x: g.x, y: g.y })), b: st.b.map(o => ({ id: o.id, x: o.x, y: o.y })), e: st.e.slice(), dir: st.dir }; }
+function snap(st, kind) { const f = cloneSt(st); f.kind = kind; f.hide = 0; return f; }
+function sameSt(a, b) {
+  if (a.s.length !== b.s.length || a.b.length !== b.b.length) return false;
+  for (let i = 0; i < a.s.length; i++) if (a.s[i].x !== b.s[i].x || a.s[i].y !== b.s[i].y) return false;
+  for (const o of a.b) { const q = b.b.find(z => z.id === o.id); if (!q || q.x !== o.x || q.y !== o.y) return false; }
+  return true;
+}
+
+let blockWhy = '';
+/* Один ход змеи: толчок камней, рост, гравитация. null — ход невозможен (причина в blockWhy).
+ * frames (необязательно) — кадры для анимации: после хода и после каждого шага падения. */
+function step(lv, st, d, frames) {
+  const [dx, dy] = DIRS[d], s = st.s, hx = s[0].x + dx, hy = s[0].y + dy, t = tileAt(lv, hx, hy);
+  if (t === -1 || t === WALL) { blockWhy = 'wall'; return null; }
+  if (snakeAt(s, hx, hy) >= 0) { blockWhy = 'body'; return null; }
+  const b = st.b.map(o => ({ id: o.id, x: o.x, y: o.y }));
+  let pushed = false;
+  if (stoneAt(b, hx, hy) >= 0) {
+    const chain = []; let cx = hx, cy = hy, k;
+    while ((k = stoneAt(b, cx, cy)) >= 0) { chain.push(k); cx += dx; cy += dy; }
+    const ct = tileAt(lv, cx, cy);
+    if (ct === -1 || ct === WALL || ct === SAW || appleAt(lv, st.e, cx, cy) >= 0 || snakeAt(s, cx, cy) >= 0) { blockWhy = 'stone'; return null; }
+    for (const i of chain) { b[i].x += dx; b[i].y += dy; }
+    pushed = true;
+  }
+  const ai = appleAt(lv, st.e, hx, hy);
+  const e = st.e.map((v, i) => v || i === ai);
+  const ns = [{ x: hx, y: hy }];
+  for (let i = 0, n = ai >= 0 ? s.length : s.length - 1; i < n; i++) ns.push({ x: s[i].x, y: s[i].y });
+  const r = { s: ns, b, e, dir: d, ate: ai >= 0, pushed, dead: '', deadAt: null, win: false };
+  if (frames) frames.push(snap(r, 'move'));
+  if (t === SPIKE || t === SAW) { r.dead = t === SAW ? 'saw' : 'spike'; r.deadAt = { x: hx, y: hy }; return r; }
+  if (t === PORTAL && allEaten(e)) { r.win = true; return r; }
+  gravity(lv, r, frames);
+  if (!r.dead && !r.win && !r.ate && sameSt(st, r)) { blockWhy = 'high'; return null; }
+  return r;
+}
+function gravity(lv, r, frames) {
+  const W = lv.W, H = lv.H;
+  for (let guard = 0; guard < 80; guard++) {
+    let moved = false;
+    r.b.sort((a, c) => c.y - a.y);                              // камни — снизу вверх
+    for (const o of r.b) {
+      const ny = o.y + 1;
+      if (ny < H) {
+        const t = lv.T[ny * W + o.x];
+        if (t === WALL || t === SAW || stoneAt(r.b, o.x, ny) >= 0 || snakeAt(r.s, o.x, ny) >= 0 || appleAt(lv, r.e, o.x, ny) >= 0) continue;
+      }
+      o.y = ny; moved = true;                                   // шипы камню не помеха, за край — улетает
+    }
+    let sup = false;                                            // опора змеи: земля, камень или яблоко под любым сегментом
+    for (const g of r.s) {
+      const y1 = g.y + 1;
+      if (y1 >= H || snakeAt(r.s, g.x, y1) >= 0) continue;
+      if (lv.T[y1 * W + g.x] === WALL || stoneAt(r.b, g.x, y1) >= 0 || appleAt(lv, r.e, g.x, y1) >= 0) { sup = true; break; }
+    }
+    if (!sup) {
+      for (const g of r.s) g.y++;
+      moved = true;
+      for (const g of r.s) {
+        if (g.y >= H) continue;
+        const t = lv.T[g.y * W + g.x];
+        if (t === SPIKE || t === SAW) { r.dead = t === SAW ? 'saw' : 'spike'; r.deadAt = { x: g.x, y: g.y }; break; }
+      }
+      if (!r.dead && r.s.some(g => g.y >= H)) r.dead = 'fall';
+      const h = r.s[0];
+      if (!r.dead && lv.T[h.y * W + h.x] === PORTAL && allEaten(r.e)) r.win = true;
+    }
+    if (!moved) break;
+    if (frames) frames.push(snap(r, 'fall'));
+    r.b = r.b.filter(o => o.y < H);
+    if (r.dead || r.win) break;
+  }
+}
+
+/* Поиск кратчайшего решения (обход в ширину) кусками по ~10 мс — не подвешивает страницу */
+function stKey(st) {
+  let k = '';
+  for (const g of st.s) k += String.fromCharCode(65 + g.x, 65 + g.y);
+  k += '|' + st.b.map(o => String.fromCharCode(65 + o.x, 65 + o.y)).sort().join('') + '|';
+  for (const v of st.e) k += v ? 1 : 0;
+  return k;
+}
+function solve(lv, st0, cb, limit = 150000) {
+  let stop = false;
+  const k0 = stKey(st0), seen = new Map([[k0, null]]), q = [st0], qk = [k0];
+  let qi = 0;
+  function finish(k, d) {
+    const moves = [d]; let kk = k, p;
+    while ((p = seen.get(kk))) { moves.push(p.d); kk = p.k; }
+    cb(moves.reverse());
+  }
+  function chunk() {
+    if (stop) return;
+    const t0 = performance.now();
+    while (qi < q.length) {
+      const st = q[qi], k = qk[qi]; q[qi] = null; qi++;
+      for (const d of ORDER) {
+        const r = step(lv, st, d, null);
+        if (!r || r.dead) continue;
+        if (r.win) { finish(k, d); return; }
+        const nk = stKey(r);
+        if (seen.has(nk)) continue;
+        seen.set(nk, { k, d }); q.push(r); qk.push(nk);
+      }
+      if (seen.size > limit) { cb(null, 'limit'); return; }
+      if (performance.now() - t0 > 10) { setTimeout(chunk, 0); return; }
+    }
+    cb(null, 'none');
+  }
+  setTimeout(chunk, 0);
+  return { cancel() { stop = true; } };
+}
+
+/* ═══ Рисование ═══ */
+function rr(g, x, y, w, h, r) { if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+const isWall = (lv, x, y) => (x < 0 || x >= lv.W || y >= lv.H) ? true : y < 0 ? false : lv.T[y * lv.W + x] === WALL;
+function drawStatic(g, lv, cs) {
+  const w = lv.W * cs, h = lv.H * cs;
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#17215c'); bg.addColorStop(1, '#0a0e2a');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const dot = Math.max(1.5, cs * 0.05);
+  g.fillStyle = 'rgba(255,255,255,.08)';
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++)
+    if (!lv.T[y * lv.W + x]) g.fillRect(x * cs + cs / 2 - dot / 2, y * cs + cs / 2 - dot / 2, dot, dot);
+  // пропасть: красноватая дымка у нижнего края там, где нет земли
+  for (let x = 0; x < lv.W; x++) if (lv.T[(lv.H - 1) * lv.W + x] !== WALL) {
+    const gr = g.createLinearGradient(0, h - cs * 0.7, 0, h);
+    gr.addColorStop(0, 'rgba(255,93,125,0)'); gr.addColorStop(1, 'rgba(255,93,125,.25)');
+    g.fillStyle = gr; g.fillRect(x * cs, h - cs * 0.7, cs, cs * 0.7);
+  }
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+    const t = lv.T[y * lv.W + x];
+    if (t === WALL) drawWall(g, lv, x, y, cs); else if (t === SPIKE) drawSpike(g, lv, x, y, cs);
+  }
+}
+function drawWall(g, lv, x, y, cs) {
+  const up = isWall(lv, x, y - 1), dn = isWall(lv, x, y + 1), lf = isWall(lv, x - 1, y), rt = isWall(lv, x + 1, y);
+  const R = cs * 0.3, px = x * cs, py = y * cs, rad = [!up && !lf ? R : 0, !up && !rt ? R : 0, !dn && !rt ? R : 0, !dn && !lf ? R : 0];
+  const shape = () => { g.beginPath(); rr(g, px, py, cs + 0.5, cs + 0.5, rad); };
+  const gr = g.createLinearGradient(0, py, 0, py + cs);
+  gr.addColorStop(0, '#30418a'); gr.addColorStop(1, '#212c62');
+  g.fillStyle = gr; shape(); g.fill();
+  g.save(); shape(); g.clip();
+  let hs = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0;
+  hs = Math.imul(hs ^ (hs >>> 13), 1274126177) >>> 0;
+  g.fillStyle = 'rgba(8,10,34,.28)';
+  for (let i = 0; i < 2; i++) {
+    const ox = ((hs >>> (i * 8)) & 255) / 255, oy = ((hs >>> (i * 8 + 4)) & 255) / 255;
+    g.beginPath(); g.ellipse(px + cs * (0.2 + ox * 0.6), py + cs * (0.45 + oy * 0.4), cs * 0.09, cs * 0.06, 0, 0, 7); g.fill();
+  }
+  if (!dn) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(px, py + cs * 0.88, cs + 1, cs * 0.12); }
+  if (!up) {                                                   // трава сверху
+    const gh = cs * 0.24, gg = g.createLinearGradient(0, py, 0, py + gh);
+    gg.addColorStop(0, '#8dffb8'); gg.addColorStop(1, '#2fcf72');
+    g.fillStyle = gg; g.fillRect(px, py, cs + 1, gh);
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(px + (i + 0.5) * cs / 4, py + gh - 0.5, cs * 0.055, 0, Math.PI); g.fill(); }
+  }
+  g.restore();
+}
+function drawSpike(g, lv, x, y, cs) {
+  // остриём от стены, к которой шипы прикреплены (снизу, сверху, слева, справа)
+  let ang = 0;
+  if (isWall(lv, x, y + 1)) ang = 0; else if (isWall(lv, x, y - 1)) ang = Math.PI;
+  else if (isWall(lv, x - 1, y)) ang = Math.PI / 2; else if (isWall(lv, x + 1, y)) ang = -Math.PI / 2;
+  g.save(); g.translate(x * cs + cs / 2, y * cs + cs / 2); g.rotate(ang);
+  const n = 3, w = cs / n, base = cs / 2, tip = -cs * 0.14;
+  for (let i = 0; i < n; i++) {
+    const x0 = -cs / 2 + i * w, gr = g.createLinearGradient(x0, 0, x0 + w, 0);
+    gr.addColorStop(0, '#f1f4ff'); gr.addColorStop(0.5, '#b9c2dc'); gr.addColorStop(1, '#6d7799');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + 0.5, base); g.lineTo(x0 + w / 2, tip); g.lineTo(x0 + w - 0.5, base); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(20,24,50,.5)'; g.lineWidth = 1; g.stroke();
+  }
+  g.fillStyle = 'rgba(255,93,125,.85)';
+  for (let i = 0; i < n; i++) { g.beginPath(); g.arc(-cs / 2 + (i + 0.5) * w, tip + cs * 0.05, cs * 0.035, 0, 7); g.fill(); }
+  g.restore();
+}
+function drawSaw(g, x, y, cs, t) {
+  g.save(); g.translate(x * cs + cs / 2, y * cs + cs / 2); g.rotate(t * 5);
+  const R = cs * 0.46, r = cs * 0.33, n = 12;
+  g.beginPath();
+  for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + 0.18) * R, Math.sin(a + 0.18) * R); }
+  g.closePath();
+  const gr = g.createRadialGradient(0, 0, r * 0.2, 0, 0, R);
+  gr.addColorStop(0, '#f4f6ff'); gr.addColorStop(1, '#7f88a8');
+  g.fillStyle = gr; g.shadowColor = 'rgba(255,93,125,.7)'; g.shadowBlur = cs * 0.3; g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(20,24,50,.45)'; g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.arc(0, 0, cs * 0.13, 0, 7); g.fillStyle = '#ff5d7d'; g.fill();
+  g.beginPath(); g.arc(0, 0, cs * 0.05, 0, 7); g.fillStyle = '#3a0a18'; g.fill();
+  g.restore();
+}
+function drawPortal(g, x, y, cs, t, open, boost) {
+  const R = cs * 0.46;
+  g.save(); g.translate(x * cs + cs / 2, y * cs + cs / 2);
+  if (open) { g.shadowColor = '#c77dff'; g.shadowBlur = cs * (boost ? 0.9 : 0.5); }
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
+  gr.addColorStop(0, '#000'); gr.addColorStop(0.68, open ? '#1a0838' : '#101327'); gr.addColorStop(1, open ? '#c77dff' : '#4a4f6e');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.shadowBlur = 0;
+  g.rotate(-t * (open ? 3 : 0.5));
+  g.globalAlpha = open ? 1 : 0.45; g.strokeStyle = open ? '#ecd2ff' : '#8a90b0';
+  g.lineWidth = Math.max(1.2, cs * 0.05); g.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    g.beginPath();
+    for (let s = 0; s <= 18; s++) { const a = k * 2.094 + s * 0.24, rr2 = R * 0.88 * (1 - s / 20); s ? g.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2) : g.moveTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
+    g.stroke();
+  }
+  g.restore();
+}
+function drawApple(g, x, y, cs, t, i, sc) {
+  if (sc <= 0.01) return;
+  const R = cs * 0.3 * sc, cx = x * cs + cs / 2, cy = y * cs + cs / 2 + Math.sin(t * 2.4 + i) * cs * 0.03 + cs * 0.04;
+  g.save();
+  g.shadowColor = 'rgba(255,70,90,.55)'; g.shadowBlur = cs * 0.3;
+  const gr = g.createRadialGradient(cx - R * 0.4, cy - R * 0.4, R * 0.1, cx, cy, R * 1.2);
+  gr.addColorStop(0, '#ffa3ad'); gr.addColorStop(0.45, '#ff3b55'); gr.addColorStop(1, '#a50f2b');
+  g.fillStyle = gr; g.beginPath();
+  g.arc(cx - R * 0.33, cy, R * 0.8, 0, 7); g.moveTo(cx + R * 0.33 + R * 0.8, cy); g.arc(cx + R * 0.33, cy, R * 0.8, 0, 7);
+  g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = '#6b3a12'; g.lineWidth = Math.max(1, cs * 0.05); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx, cy - R * 0.6); g.quadraticCurveTo(cx + R * 0.05, cy - R * 1.0, cx + R * 0.25, cy - R * 1.15); g.stroke();
+  g.fillStyle = '#51f58b'; g.beginPath(); g.ellipse(cx + R * 0.45, cy - R * 0.95, R * 0.32, R * 0.15, -0.5, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(cx - R * 0.45, cy - R * 0.3, R * 0.16, R * 0.24, 0.5, 0, 7); g.fill();
+  g.restore();
+}
+function drawStone(g, x, y, cs) {
+  const p = cs * 0.05, px = x * cs + p, py = y * cs + p, s = cs - p * 2;
+  const gr = g.createLinearGradient(px, py, px + s, py + s);
+  gr.addColorStop(0, '#d6dcec'); gr.addColorStop(1, '#69728f');
+  g.fillStyle = gr; g.beginPath(); rr(g, px, py, s, s, cs * 0.2); g.fill();
+  g.strokeStyle = 'rgba(20,24,48,.55)'; g.lineWidth = Math.max(1, cs * 0.05); g.stroke();
+  g.strokeStyle = 'rgba(40,46,80,.5)'; g.lineWidth = Math.max(1, cs * 0.04); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(px + s * 0.25, py + s * 0.3); g.lineTo(px + s * 0.45, py + s * 0.47); g.lineTo(px + s * 0.38, py + s * 0.68);
+  g.moveTo(px + s * 0.45, py + s * 0.47); g.lineTo(px + s * 0.72, py + s * 0.52); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); rr(g, px + s * 0.14, py + s * 0.1, s * 0.4, s * 0.1, s * 0.05); g.fill();
+}
+/* segs — центры сегментов (в клетках, дробные при анимации), pts — те же точки с углами изгибов */
+function drawSnake(g, segs, pts, cs, skin, dir, t, o) {
+  if (!segs.length) return;
+  o = o || {};
+  const C = p => [p.x * cs + cs / 2, p.y * cs + cs / 2];
+  g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+  const line = () => { g.beginPath(); pts.forEach((p, i) => { const [x, y] = C(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); if (pts.length === 1) { const [x, y] = C(pts[0]); g.lineTo(x + 0.01, y); } };
+  if (skin.glow) { g.shadowColor = skin.body; g.shadowBlur = cs * 0.45; }
+  line(); g.strokeStyle = skin.dark; g.lineWidth = cs * 0.76; g.stroke(); g.shadowBlur = 0;
+  line(); g.strokeStyle = skin.body; g.lineWidth = cs * 0.6; g.stroke();
+  if (skin.stripe) {
+    g.strokeStyle = skin.stripe; g.lineWidth = cs * 0.14; g.lineCap = 'butt';
+    for (let i = 1; i < segs.length; i += 2) {
+      const p = segs[i], q = segs[i - 1]; let dx = q.x - p.x, dy = q.y - p.y; const l = Math.hypot(dx, dy);
+      if (l < 0.05) continue;
+      dx /= l; dy /= l; const [x, y] = C(p), w = cs * 0.29;
+      g.beginPath(); g.moveTo(x - dy * w, y + dx * w); g.lineTo(x + dy * w, y - dx * w); g.stroke();
+    }
+    g.lineCap = 'round';
+  }
+  g.translate(-cs * 0.05, -cs * 0.08); line(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = cs * 0.14; g.stroke(); g.translate(cs * 0.05, cs * 0.08);
+  if (!o.hideHead) {
+    const [hx, hy] = C(segs[0]), [dx, dy] = DIRS[dir] || DIRS.R, px = -dy, py = dx;
+    if (!o.dead && t % 3.2 < 0.35) {                           // язычок
+      const L0 = cs * 0.4, L1 = cs * 0.66, ex = hx + dx * L1, ey = hy + dy * L1;
+      g.strokeStyle = '#ff4d6d'; g.lineWidth = Math.max(1, cs * 0.05);
+      g.beginPath(); g.moveTo(hx + dx * L0, hy + dy * L0); g.lineTo(ex, ey);
+      g.lineTo(ex + dx * cs * 0.08 + px * cs * 0.07, ey + dy * cs * 0.08 + py * cs * 0.07);
+      g.moveTo(ex, ey); g.lineTo(ex + dx * cs * 0.08 - px * cs * 0.07, ey + dy * cs * 0.08 - py * cs * 0.07); g.stroke();
+    }
+    g.fillStyle = skin.body; g.strokeStyle = skin.dark; g.lineWidth = cs * 0.07;
+    g.beginPath(); g.arc(hx + dx * cs * 0.04, hy + dy * cs * 0.04, cs * 0.42, 0, 7); g.fill(); g.stroke();
+    const f = cs * 0.14, sd = cs * 0.17;
+    for (const sg of [-1, 1]) {
+      const ex = hx + dx * f + px * sd * sg, ey = hy + dy * f + py * sd * sg;
+      if (o.dead) {
+        const k = cs * 0.08; g.strokeStyle = '#2a1030'; g.lineWidth = Math.max(1, cs * 0.05);
+        g.beginPath(); g.moveTo(ex - k, ey - k); g.lineTo(ex + k, ey + k); g.moveTo(ex + k, ey - k); g.lineTo(ex - k, ey + k); g.stroke();
+      } else if ((t + 0.7) % 4 < 0.12) {
+        g.strokeStyle = '#123'; g.lineWidth = Math.max(1, cs * 0.045);
+        g.beginPath(); g.moveTo(ex - px * cs * 0.09, ey - py * cs * 0.09); g.lineTo(ex + px * cs * 0.09, ey + py * cs * 0.09); g.stroke();
+      } else {
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, cs * 0.11, 0, 7); g.fill();
+        g.fillStyle = '#101428'; g.beginPath(); g.arc(ex + dx * cs * 0.035, ey + dy * cs * 0.035, cs * 0.06, 0, 7); g.fill();
+      }
+    }
+  }
+  g.restore();
+}
+function drawHint(g, h, d, cs, t) {
+  const [dx, dy] = DIRS[d];
+  g.save(); g.translate((h.x + dx) * cs + cs / 2, (h.y + dy) * cs + cs / 2); g.rotate(Math.atan2(dy, dx));
+  g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 8);
+  g.fillStyle = '#ffd60a'; g.shadowColor = '#ffd60a'; g.shadowBlur = cs * 0.4;
+  g.beginPath(); g.moveTo(cs * 0.32, 0); g.lineTo(-cs * 0.16, -cs * 0.28); g.lineTo(-cs * 0.16, cs * 0.28); g.closePath(); g.fill();
+  g.restore();
+}
+
+/* ═══ Состояние игры ═══ */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let screen = 'menu', li = 0, lv = null, state = null, path = [], hist = [], phase = 'menu';
+let shown = null, anim = null, queue = [], buffered = null;
+let CS = 32, DPR = 1, bgCanvas = null;
+let hintDir = null, hintUntil = 0, solver = null, deathAt = 0;
+
+const skinOpen = s => s.need < 0 || data.done[LEVELS[s.need].id] != null;
+function skin() { const s = SKINS.find(z => z.id === data.skin); return s && skinOpen(s) ? s : SKINS[0]; }
+function unlocked(i) { return i === 0 || data.done[LEVELS[i - 1].id] != null || data.done[LEVELS[i].id] != null; }
+function curIndex() {
+  const i = levelIdx(data.cur);
+  if (i >= 0 && unlocked(i)) return i;
+  const f = LEVELS.findIndex(L => data.done[L.id] == null);
+  return f >= 0 ? f : 0;
+}
+
+/* ═══ Звук и вибрация ═══ */
+let actx = null;
+function tone(f, d, type, v, f2, delay) {
+  const t = actx.currentTime + (delay || 0), o = actx.createOscillator(), gn = actx.createGain();
+  o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  gn.gain.setValueAtTime(v || 0.05, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+}
+const SFX = {
+  move: () => tone(520, 0.05, 'triangle', 0.035, 430),
+  eat: () => { tone(600, 0.09, 'square', 0.045, 900); tone(900, 0.1, 'square', 0.035, 1300, 0.07); },
+  push: () => tone(150, 0.1, 'sawtooth', 0.05, 90),
+  land: () => tone(170, 0.09, 'sine', 0.09, 70),
+  bump: () => tone(120, 0.07, 'square', 0.035, 90),
+  undo: () => tone(380, 0.06, 'triangle', 0.04, 300),
+  die: () => tone(320, 0.4, 'sawtooth', 0.06, 60),
+  portal: () => tone(300, 0.35, 'sine', 0.06, 900),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.06, 0, i * 0.09)),
+};
+function sfx(name) {
+  if (!settings.sound) return;
+  try {
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
+    if (actx.state === 'suspended') actx.resume();
+    SFX[name] && SFX[name]();
+  } catch (e) {}
+}
+function buzz(p) { if (settings.vibro && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+
+/* ═══ Интерфейс ═══ */
+function msg(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = 'sp-msg' + (kind ? ' ' + kind : ''); }
+function hud() {
+  if (!lv) return;
+  $('h-apples').textContent = state.e.filter(Boolean).length + '/' + lv.apples.length;
+  $('h-len').textContent = state.s.length;
+  $('h-moves').textContent = path.length;
+}
+function shake(cls) { const b = $('board'); b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); setTimeout(() => b.classList.remove(cls), 400); }
+const open = id => $(id).classList.add('open');
+const close = id => $(id).classList.remove('open');
+const closeAll = () => document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open'));
+const anyOverlay = () => !!document.querySelector('.ku-overlay.open');
+
+function showScreen(name) {
+  screen = name;
+  $('screen-menu').classList.toggle('active', name === 'menu');
+  $('screen-game').classList.toggle('active', name === 'game');
+  document.body.classList.toggle('ku-calm', name === 'game');
+  if (name === 'menu') { refreshMenu(); requestAnimationFrame(sizeHero); }
+  else requestAnimationFrame(layout);
+}
+function refreshMenu() {
+  const done = LEVELS.filter(L => data.done[L.id] != null).length, i = curIndex();
+  $('play-sub').textContent = done === LEVELS.length ? 'Все уровни пройдены · ур. ' + (i + 1) : 'Уровень ' + (i + 1) + ' · ' + LEVELS[i].n;
+  $('levels-sub').textContent = '✓ ' + done + ' / ' + LEVELS.length;
+  $('skins-sub').textContent = SKINS.filter(skinOpen).length + ' / ' + SKINS.length;
+}
+function toMenu() { cancelHint(); finishAnim(); phase = 'menu'; closeAll(); showScreen('menu'); }
+
+function layout() {
+  if (!lv || screen !== 'game') return;
+  const r = $('stage').getBoundingClientRect();
+  if (r.width < 20 || r.height < 20) return;
+  const cs = Math.max(10, Math.min(64, Math.floor(Math.min((r.width - 16) / lv.W, (r.height - 16) / lv.H))));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cs === CS && dpr === DPR && bgCanvas && bgCanvas.__lv === lv) return;
+  CS = cs; DPR = dpr;
+  cv.width = Math.round(lv.W * cs * dpr); cv.height = Math.round(lv.H * cs * dpr);
+  cv.style.width = lv.W * cs + 'px'; cv.style.height = lv.H * cs + 'px';
+  bgCanvas = document.createElement('canvas'); bgCanvas.width = cv.width; bgCanvas.height = cv.height; bgCanvas.__lv = lv;
+  const g = bgCanvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); drawStatic(g, lv, cs);
+}
+
+/* ═══ Ход, отмена, заново ═══ */
+function startLevel(i, resume) {
+  closeAll(); cancelHint();
+  li = i; lv = parseLevel(i); state = cloneSt(lv.start); path = []; hist = []; phase = 'play';
+  anim = null; queue = []; buffered = null; bgCanvas = null;
+  if (resume) {
+    const sv = loadJSON(KEY_SAVE);
+    if (sv && sv.lvl === LEVELS[i].id && typeof sv.path === 'string') replay(sv.path.slice(0, 3000));
+  }
+  shown = snap(state, 'idle');
+  data.cur = LEVELS[i].id; saveJSON(KEY_DATA, data);
+  $('g-title').textContent = 'УРОВЕНЬ ' + (i + 1);
+  $('g-sub').textContent = LEVELS[i].n;
+  showScreen('game'); hud();
+  msg(path.length ? 'Продолжаем с того же места · ↻ — начать заново'
+    : (LEVELS[i].t || 'Яблок: ' + lv.apples.length + '. Съешьте все и заползите в портал.'));
+}
+function replay(p) {
+  for (const d of p) {
+    if (!DIRS[d]) break;
+    const r = step(lv, state, d, null);
+    if (!r || r.dead || r.win) break;
+    hist.push({ st: state, p: path.join('') }); state = r; path.push(d);
+  }
+}
+function writeSave() { saveJSON(KEY_SAVE, { v: 1, lvl: LEVELS[li].id, path: path.join('') }); }
+const BLOCK_MSG = { wall: 'Там стена', body: 'Сквозь себя не проползти', stone: 'Камень упёрся — не сдвинуть', high: 'Не дотянуться: нужна опора или тело длиннее' };
+function tryMove(d) {
+  if (phase !== 'play' || screen !== 'game' || anyOverlay()) return;
+  if (anim || queue.length) { buffered = d; return; }
+  const frames = [], r = step(lv, state, d, frames);
+  if (!r) { sfx('bump'); shake('ku-shake-x'); msg(BLOCK_MSG[blockWhy] || 'Туда нельзя'); return; }
+  cancelHint();
+  hist.push({ st: state, p: path.join('') }); if (hist.length > 1500) hist.shift();
+  state = r; path.push(d);
+  if (r.dead === 'fall') {                                      // досмотреть падение за край
+    let f = frames[frames.length - 1];
+    for (let n = 0; n < 14 && f.s.some(g => g.y < lv.H + 1); n++) { f = Object.assign({}, f, { s: f.s.map(g => ({ x: g.x, y: g.y + 1 })) }); frames.push(f); }
+  }
+  if (r.win) for (let j = 1; j <= r.s.length; j++) {         // змея заползает в портал
+    const f = snap(r, 'enter'); f.s = r.s.map((g, i) => Object.assign({}, r.s[Math.max(0, i - j)])); f.hide = j; frames.push(f);
+  }
+  queue.push(...frames);
+  phase = r.dead ? 'dying' : r.win ? 'winning' : 'play';
+  sfx(r.ate ? 'eat' : r.pushed ? 'push' : 'move');
+  if (r.ate) buzz(15);
+  if (!r.dead && !r.win) writeSave();
+  hud();
+  if (r.ate && allEaten(r.e) && !r.win) msg('Все яблоки съедены — портал открыт!', 'good');
+  else if (!r.dead && !r.win) msg('');
+}
+function finishAnim() { anim = null; queue = []; buffered = null; if (state) shown = snap(state, 'idle'); }
+function undo() {
+  if (!lv || screen !== 'game' || phase === 'winning' || phase === 'won') return;
+  finishAnim(); close('ov-dead');
+  if (!hist.length) { msg('Отменять нечего'); return; }
+  const h = hist.pop(); state = h.st; path = h.p ? h.p.split('') : []; phase = 'play';
+  shown = snap(state, 'idle'); cancelHint(); writeSave(); hud(); msg(''); sfx('undo');
+}
+function restart() {
+  if (!lv || screen !== 'game' || phase === 'winning' || phase === 'won') return;
+  finishAnim(); close('ov-dead'); cancelHint();
+  // после смерти в истории уже лежит позиция до рокового хода — её и вернёт отмена
+  if (path.length && !state.dead) hist.push({ st: state, p: path.join('') });
+  state = cloneSt(lv.start); path = []; phase = 'play'; shown = snap(state, 'idle');
+  writeSave(); hud(); msg('Уровень заново · ↶ вернёт как было'); sfx('undo');
+}
+function pause() {
+  if (screen !== 'game' || phase === 'winning' || phase === 'won' || anyOverlay()) return;
+  $('pause-info').textContent = 'Уровень ' + (li + 1) + ' «' + LEVELS[li].n + '» · ходов: ' + path.length;
+  open('ov-pause');
+}
+function animDone() {
+  if (shown.kind === 'fall' && phase === 'play') sfx('land');
+  if (phase === 'dying') {
+    phase = 'dead'; deathAt = performance.now(); sfx('die'); buzz([60, 40, 60]); shake('shake');
+    setTimeout(() => { if (phase === 'dead' && screen === 'game') showDead(); }, 650);
+  } else if (phase === 'winning') {
+    phase = 'won'; setTimeout(showWin, 250);
+  } else if (buffered) { const d = buffered; buffered = null; tryMove(d); }
+}
+const DEATH = { spike: 'Змея наткнулась на шипы.', saw: 'Змея задела пилу.', fall: 'Змея сорвалась в пропасть.' };
+function showDead() { $('dead-why').textContent = (DEATH[state.dead] || '') + ' Отмените ход или начните уровень заново.'; open('ov-dead'); }
+function showWin() {
+  if (screen !== 'game') return;
+  const L = LEVELS[li], moves = path.length, prev = data.done[L.id];
+  const first = prev == null, better = !first && moves < prev, last = li === LEVELS.length - 1;
+  if (first || better) data.done[L.id] = moves;
+  data.cur = LEVELS[last ? li : li + 1].id;
+  saveJSON(KEY_DATA, data); clearSave();
+  const sk = first ? SKINS.find(s => s.need === li) : null;
+  $('win-best').hidden = !better;
+  $('win-note').textContent = sk ? '🎨 Открыт скин «' + sk.name + '» — выберите его в меню «Скины».'
+    : last ? '🏁 Это последний уровень — вся игра пройдена!' : '';
+  const box = $('win-stats'); box.textContent = '';
+  [['Ходов', moves], ['Лучший результат', data.done[L.id]], ['Длина змеи', state.s.length]].forEach(([a, b]) => {
+    const row = document.createElement('div'), s = document.createElement('span'), v = document.createElement('b');
+    s.textContent = a; v.textContent = b; row.append(s, v); box.appendChild(row);
+  });
+  $('w-next').hidden = last;
+  sfx('win'); buzz(40);
+  open('ov-win');
+}
+
+/* ═══ Подсказка ═══ */
+function cancelHint() {
+  if (solver) { solver.cancel(); solver = null; }
+  hintDir = null;
+  document.querySelectorAll('#pad .hint').forEach(el => el.classList.remove('hint'));
+}
+function hint() {
+  if (phase !== 'play' || screen !== 'game' || solver) return;
+  msg('Ищу решение…', 'gold');
+  const at = state;
+  solver = solve(lv, state, (moves, why) => {
+    solver = null;
+    if (state !== at || phase !== 'play') return;
+    if (moves) {
+      hintDir = moves[0]; hintUntil = performance.now() + 3200;
+      const btn = document.querySelector('#pad [data-d="' + hintDir + '"]');
+      if (btn && settings.pad) btn.classList.add('hint');
+      msg('Подсказка: ' + DIR_NAME[hintDir] + ' · до портала ходов: ' + moves.length, 'gold');
+    } else msg(why === 'limit' ? 'Слишком сложно для подсказки — отмените пару ходов' : 'Отсюда не пройти — отмените ходы (↶) или начните заново', 'bad');
+  });
+}
+
+/* ═══ Кадр ═══ */
+const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+function startAnim(t0) {
+  const to = queue.shift();
+  anim = { from: shown, to, t0, dur: DUR[to.kind] || 100 };
+  if (to.kind === 'enter' && to.hide === 1) sfx('portal');
+}
+function advance(now) {
+  if (!anim && queue.length) startAnim(now);
+  while (anim && now - anim.t0 >= anim.dur) {
+    shown = anim.to; const t1 = anim.t0 + anim.dur; anim = null;
+    if (queue.length) startAnim(now - t1 > 100 ? now : t1); else animDone();
+  }
+}
+function render(now) {
+  if (!bgCanvas || !shown) return;
+  const t = now / 1000, cs = CS, g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCanvas, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const a = anim ? anim.from : shown, b = anim ? anim.to : shown;
+  const k0 = anim ? Math.min(1, (now - anim.t0) / anim.dur) : 1, k = b.kind === 'move' ? ease(k0) : k0;
+  const isOpen = allEaten(b.e), win = phase === 'winning' || phase === 'won';
+  if (lv.portal) drawPortal(g, lv.portal.x, lv.portal.y, cs, t, isOpen);
+  lv.apples.forEach((p, i) => { if (!a.e[i] || !b.e[i]) drawApple(g, p.x, p.y, cs, t, i, b.e[i] ? 1 - k : 1); });
+  for (let i = 0; i < lv.T.length; i++) if (lv.T[i] === SAW) drawSaw(g, i % lv.W, (i / lv.W) | 0, cs, t);
+  for (const o of b.b) { const p = a.b.find(z => z.id === o.id) || o; drawStone(g, p.x + (o.x - p.x) * k, p.y + (o.y - p.y) * k, cs); }
+  const segs = b.s.map((q, i) => { const p = a.s[Math.min(i, a.s.length - 1)]; return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }; });
+  const pts = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (i > 0) { const p = segs[i - 1], q = segs[i]; if (Math.abs(p.x - q.x) > 0.01 && Math.abs(p.y - q.y) > 0.01) pts.push(b.s[i]); }
+    pts.push(segs[i]);
+  }
+  const dead = phase === 'dead';
+  drawSnake(g, segs, pts, cs, dead ? DEAD_SKIN : skin(), b.dir, t, { dead, hideHead: b.hide > 0 || a.hide > 0 });
+  if (win && lv.portal) drawPortal(g, lv.portal.x, lv.portal.y, cs, t, true, true);
+  if (dead && state.deadAt) {
+    const age = (now - deathAt) / 1000, p = state.deadAt;
+    g.save(); g.strokeStyle = '#ff5d7d'; g.lineWidth = Math.max(2, cs * 0.08); g.globalAlpha = 0.5 + 0.5 * Math.sin(age * 7);
+    g.beginPath(); g.arc(p.x * cs + cs / 2, p.y * cs + cs / 2, cs * (0.42 + 0.06 * Math.sin(age * 7)), 0, 7); g.stroke(); g.restore();
+  }
+  if (hintDir && !anim && now < hintUntil) drawHint(g, state.s[0], hintDir, cs, t);
+}
+
+/* Картинка в меню */
+const HERO = parseMap(['.........', '.....A...', '.........', '321H...O.', '####^####']);
+const heroCv = $('hero'), hctx = heroCv.getContext('2d');
+let heroCS = 0, heroDPR = 1;
+function sizeHero() {
+  const w = heroCv.clientWidth; if (!w) return;
+  heroDPR = Math.min(2, window.devicePixelRatio || 1); heroCS = w / HERO.W;
+  heroCv.width = Math.round(w * heroDPR); heroCv.height = Math.round(HERO.H * heroCS * heroDPR);
+}
+function renderHero(now) {
+  if (!heroCS) { sizeHero(); if (!heroCS) return; }
+  const t = now / 1000, cs = heroCS, g = hctx;
+  g.setTransform(heroDPR, 0, 0, heroDPR, 0, 0);
+  drawStatic(g, HERO, cs);
+  drawPortal(g, HERO.portal.x, HERO.portal.y, cs, t, true);
+  HERO.apples.forEach((p, i) => drawApple(g, p.x, p.y, cs, t, i, 1));
+  drawSnake(g, HERO.start.s, HERO.start.s, cs, skin(), 'R', t, {});
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (screen === 'game' && lv) { advance(now); render(now); }
+  else if (screen === 'menu') renderHero(now);
+}
+
+/* ═══ Окна: уровни, скины, настройки ═══ */
+function buildLevels() {
+  const box = $('lv-list'); box.textContent = '';
+  CHAPTERS.forEach((ch, ci) => {
+    const end = ci + 1 < CHAPTERS.length ? CHAPTERS[ci + 1].from : LEVELS.length;
+    const h = document.createElement('h3'); h.textContent = 'Глава ' + (ci + 1) + ' · ' + ch.name; box.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'lv-grid';
+    for (let i = ch.from; i < end; i++) {
+      const L = LEVELS[i], best = data.done[L.id], ok = unlocked(i), btn = document.createElement('button');
+      btn.className = 'lv-btn' + (best != null ? ' done' : '') + (L.id === data.cur ? ' cur' : '');
+      btn.disabled = !ok; btn.title = (i + 1) + '. ' + L.n;
+      const nb = document.createElement('b'), sp = document.createElement('span');
+      nb.textContent = i + 1; sp.textContent = !ok ? '🔒' : best != null ? '✓ ' + best : 'новый';
+      btn.append(nb, sp);
+      btn.onclick = () => startLevel(i, true);
+      grid.appendChild(btn);
+    }
+    box.appendChild(grid);
+  });
+}
+function drawSkinPreview(c, s) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), cs = 26, n = 5;
+  c.width = Math.round(n * cs * dpr); c.height = Math.round(cs * 1.15 * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, cs * 0.075 * dpr);
+  const segs = []; for (let i = 0; i < n; i++) segs.push({ x: n - 1 - i, y: 0 });
+  drawSnake(g, segs, segs, cs, s, 'R', 1, {});
+}
+function buildSkins() {
+  const box = $('sk-grid'); box.textContent = '';
+  const cur = skin();
+  for (const s of SKINS) {
+    const ok = skinOpen(s), btn = document.createElement('button'), c = document.createElement('canvas');
+    const nm = document.createElement('span'), sm = document.createElement('small');
+    btn.className = 'sk-card' + (cur === s ? ' on' : ''); btn.disabled = !ok;
+    nm.textContent = s.name; sm.textContent = !ok ? '🔒 Пройдите уровень ' + (s.need + 1) : cur === s ? 'Выбран' : 'Выбрать';
+    btn.append(c, nm, sm);
+    btn.onclick = () => { data.skin = s.id; saveJSON(KEY_DATA, data); buildSkins(); refreshMenu(); };
+    box.appendChild(btn); drawSkinPreview(c, s);
+  }
+}
+function applySettings() { $('screen-game').classList.toggle('no-pad', !settings.pad); if (screen === 'game') requestAnimationFrame(layout); }
+function syncSettings() { $('set-sound').checked = settings.sound; $('set-vibro').checked = settings.vibro; $('set-pad').checked = settings.pad; }
+['sound', 'vibro', 'pad'].forEach(k => $('set-' + k).addEventListener('change', e => {
+  settings[k] = e.target.checked; saveJSON(KEY_SET, settings); applySettings();
+}));
+$('set-reset').onclick = async () => {
+  const ok = await KuArcade.confirm('Стереть пройденные уровни, рекорды и выбор скина? Настройки останутся.', { title: 'Сброс прогресса', ok: 'Стереть', danger: true });
+  if (!ok) return;
+  data = { v: 1, done: {}, cur: LEVELS[0].id, skin: 'green' };
+  saveJSON(KEY_DATA, data); clearSave(); refreshMenu();
+  KuArcade.toast('Прогресс сброшен');
+};
+
+/* ═══ Кнопки ═══ */
+$('btn-play').onclick = () => startLevel(curIndex(), true);
+$('btn-levels').onclick = () => { buildLevels(); open('ov-levels'); };
+$('btn-skins').onclick = () => { buildSkins(); open('ov-skins'); };
+$('btn-rules').onclick = () => open('ov-rules');
+$('btn-settings').onclick = () => { syncSettings(); open('ov-settings'); };
+$('btn-pause').onclick = pause;
+$('btn-restart').onclick = restart;
+$('btn-undo').onclick = undo;
+$('btn-hint').onclick = hint;
+$('p-resume').onclick = () => close('ov-pause');
+$('p-restart').onclick = () => { close('ov-pause'); restart(); };
+$('p-levels').onclick = () => { buildLevels(); open('ov-levels'); };
+$('p-rules').onclick = () => open('ov-rules');
+$('p-settings').onclick = () => { syncSettings(); open('ov-settings'); };
+$('p-menu').onclick = toMenu;
+$('w-next').onclick = () => startLevel(Math.min(li + 1, LEVELS.length - 1), false);
+$('w-replay').onclick = () => startLevel(li, false);
+$('w-menu').onclick = toMenu;
+$('d-undo').onclick = undo;
+$('d-restart').onclick = restart;
+$('d-menu').onclick = toMenu;
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.ku-overlay').classList.remove('open')));
+['ov-levels', 'ov-skins', 'ov-rules', 'ov-settings'].forEach(id => $(id).addEventListener('pointerdown', e => { if (e.target.id === id) close(id); }));
+
+// стрелки на экране: нажатие — ход, удержание — повтор
+let holdT = 0;
+const stopHold = () => { clearTimeout(holdT); holdT = 0; };
+document.querySelectorAll('#pad [data-d]').forEach(btn => {
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault(); const d = btn.dataset.d;
+    btn.classList.add('pressed'); stopHold(); tryMove(d);
+    const rep = () => { tryMove(d); holdT = setTimeout(rep, 150); };
+    holdT = setTimeout(rep, 320);
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, () => { btn.classList.remove('pressed'); stopHold(); }));
+});
+
+// поле: свайп (можно вести палец дальше — змея ползёт следом) или тап в сторону от головы
+let sw = null;
+cv.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  sw = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y, th = Math.max(22, CS * 0.75);
+  if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+  tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+  sw.x = e.clientX; sw.y = e.clientY; sw.moved = true;
+});
+cv.addEventListener('pointerup', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const was = sw; sw = null;
+  if (was.moved || !state) return;
+  const r = cv.getBoundingClientRect(), h = state.s[0];
+  const dx = (e.clientX - r.left) / CS - 0.5 - h.x, dy = (e.clientY - r.top) / CS - 0.5 - h.y;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+  tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+});
+cv.addEventListener('pointercancel', () => { sw = null; });
+
+// клавиатура (по коду клавиши — работает в любой раскладке)
+const KEYMAP = { ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R' };
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.metaKey) return;
+  const c = e.code, tops = document.querySelectorAll('.ku-overlay.open'), top = tops[tops.length - 1];
+  if (top) {
+    if (top.id === 'ov-dead') {
+      if (c === 'KeyZ' || c === 'KeyU' || c === 'Backspace') { e.preventDefault(); undo(); }
+      else if (c === 'KeyR') { e.preventDefault(); restart(); }
+    } else if (top.id === 'ov-win') {
+      if (c === 'KeyN' || ((c === 'Enter' || c === 'Space') && !top.contains(document.activeElement))) { e.preventDefault(); ($('w-next').hidden ? $('w-menu') : $('w-next')).click(); }
+    } else if (top.id === 'ov-pause') {
+      if (c === 'Escape' || c === 'KeyP') { e.preventDefault(); close('ov-pause'); }
+    } else if (c === 'Escape') { e.preventDefault(); close(top.id); }
+    return;
+  }
+  if (screen !== 'game') return;
+  if (KEYMAP[c] && !e.ctrlKey) { e.preventDefault(); tryMove(KEYMAP[c]); }
+  else if (c === 'KeyZ' || c === 'KeyU' || c === 'Backspace') { e.preventDefault(); undo(); }
+  else if (c === 'KeyR' && !e.ctrlKey) { e.preventDefault(); restart(); }
+  else if (c === 'KeyH') { e.preventDefault(); hint(); }
+  else if (c === 'KeyP' || c === 'Escape') { e.preventDefault(); pause(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopHold(); sw = null; } });
+
+/* Проверка всех уровней решателем: snakepuzzle.html?check */
+function runCheck() {
+  let i = 0; const res = [];
+  const next = () => {
+    if (i >= LEVELS.length) {
+      const bad = res.filter(r => r.includes('НЕТ')).length;
+      console.log('[snakepuzzle] проверка уровней:\n' + res.join('\n'));
+      KuArcade.toast(bad ? 'Без решения: ' + bad + ' (см. консоль)' : 'Все ' + LEVELS.length + ' уровней решаемы', bad ? 'bad' : 'good', 5000);
+      return;
+    }
+    const L = parseLevel(i);
+    solve(L, cloneSt(L.start), (m, why) => {
+      res.push((i + 1) + '. ' + LEVELS[i].n + ': ' + (m ? m.length + ' ходов — ' + m.join('') : 'НЕТ решения (' + why + ')'));
+      i++; next();
+    });
+  };
+  next();
+}
+
+/* ═══ Запуск ═══ */
+applySettings(); refreshMenu();
+if (window.ResizeObserver) new ResizeObserver(() => { if (screen === 'game') layout(); }).observe($('stage'));
+window.addEventListener('resize', () => { sizeHero(); if (screen === 'game') layout(); });
+requestAnimationFrame(loop);
+if (/[?&]check\b/.test(location.search)) runCheck();
+})();
+</script>
+</body>
+</html>
