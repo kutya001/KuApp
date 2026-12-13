@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>КуКрафт — творческий режим</title>
+<!-- общий стиль игр KuApp (шрифты Russo One + Rubik локально) -->
+<link rel="stylesheet" href="ku-arcade.css">
+<script src="ku-arcade.js"></script>
+<style>
+/* ── Значки: SVG-набор #i-* в начале <body>, из кода — ico('имя') ── */
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ku-btn svg.i{width:18px;height:18px}
+.ku-btn.sm svg.i{width:16px;height:16px}
+svg.i.inl{display:inline-block;width:16px;height:16px;vertical-align:-3px;color:var(--accent)}
+kbd{display:inline-block;min-width:24px;padding:3px 7px;margin:1px;border-radius:7px;font:600 12px/1.2 var(--font-body);color:var(--text);
+  text-align:center;white-space:nowrap;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.2);border-bottom-width:2px}
+
+/* ── Меню ── */
+.hero{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:60px;margin-top:max(4vh,24px);flex:none}
+html.ku-embedded .hero{margin-top:max(4vh,56px)}
+.hero img{width:48px;height:48px;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));animation:kuFloat 3.4s ease-in-out infinite;
+  animation-delay:calc(var(--i) * -.45s)}
+#scrMenu .ku-logo{margin-top:10px}
+#btnNew .bt{display:inline-flex;align-items:center;gap:8px}
+.worlds-box{width:min(440px,94vw);display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.worlds-head{display:flex;align-items:center;gap:8px;padding-left:6px}
+.worlds-head .ku-label{font-size:12px}
+.worlds-head .cnt{font:11px/1 var(--font-display);color:var(--accent);padding:4px 8px;border-radius:8px;
+  background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3)}
+.worlds-head .sp{flex:1}
+.worlds-head .ku-btn{box-shadow:none}
+.worlds{display:flex;flex-direction:column;gap:8px}
+.world{display:flex;align-items:center;gap:12px;padding:8px;border-radius:18px;transition:border-color .2s,background .2s}
+@media (hover:hover){.world:hover{border-color:rgba(0,229,255,.45);background:linear-gradient(160deg,rgba(0,229,255,.1),rgba(255,255,255,.03))}}
+.world .th{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:14px;cursor:pointer;
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.16),rgba(255,255,255,.03) 70%);border:1px solid rgba(255,255,255,.08)}
+.world .th img{width:40px;height:40px}
+.world .inf{flex:1;min-width:0;cursor:pointer}
+.world .nm{font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world .sub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world .acts{display:flex;align-items:center;gap:2px;flex:none}
+.world .ku-btn.icon{width:40px;height:40px;border-radius:12px}
+.world .ku-btn.icon.ghost{box-shadow:none;border-color:transparent;color:var(--muted)}
+.world .ku-btn.icon.primary{margin-left:4px}
+@media (hover:hover){
+  .world .ku-btn.icon.ghost:hover{color:var(--text);border-color:var(--panel-border);box-shadow:none;transform:none}
+  .world .ku-btn.icon.del:hover{color:#ff8fa3;border-color:#ff5d7d66}
+}
+.worlds-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 16px;border-radius:18px;
+  border:1px dashed rgba(255,255,255,.18);color:var(--muted);font-size:13px;text-align:center}
+.worlds-empty img{width:48px;height:48px;opacity:.6}
+
+/* ── Поля ввода и окна ── */
+.inp{font:15px var(--font-body);color:var(--text);background:rgba(0,0,0,.22);border:1px solid var(--panel-border);border-radius:12px;
+  padding:10px 12px;width:100%;min-height:44px;outline:none;user-select:text;-webkit-user-select:text;transition:border-color .2s,box-shadow .2s}
+.inp::placeholder{color:var(--muted);opacity:.75}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.18)}
+.ku-card .ku-label{text-align:left;margin-top:4px}
+.ku-label small{font:11px var(--font-body);letter-spacing:0;text-transform:none;opacity:.8}
+.ku-card .ku-seg,.ku-modal .ku-seg{width:100%}
+.ku-card.nw{width:min(420px,94vw);text-align:left;gap:8px}
+.ku-card.nw h2{text-align:center;margin-bottom:4px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.types button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:10px 6px 9px;border-radius:14px;cursor:pointer;
+  color:var(--muted);background:rgba(255,255,255,.04);border:1px solid var(--panel-border);transition:.2s;touch-action:manipulation}
+.types img{width:40px;height:40px;margin-bottom:3px;transition:transform .25s}
+.types b{font-size:14px;font-weight:600;color:var(--text)}
+.types small{font-size:11px;line-height:1.25;text-align:center}
+.types button.active{color:#bdf4ff;background:rgba(0,229,255,.12);border-color:rgba(0,229,255,.6);box-shadow:0 0 14px rgba(0,229,255,.22)}
+.types button.active img{transform:translateY(-2px) scale(1.08)}
+@media (hover:hover){.types button:not(.active):hover{border-color:rgba(0,229,255,.4)}}
+.types button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-row{display:flex;gap:10px;margin-top:8px}
+.ku-card .btn-row .ku-btn{flex:1;width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ku-card .grid2 .ku-btn{padding:11px 8px;font-size:14px;gap:7px}
+.ku-card.load{width:min(320px,88vw);align-items:center}
+.ld-ico{width:76px;height:76px;filter:drop-shadow(0 14px 12px rgba(0,0,0,.5));animation:kuFloat 1.6s ease-in-out infinite}
+.ku-card.load .ku-pbar{height:8px}
+
+/* ── Игровой экран ── */
+#scrGame{position:fixed;inset:0;z-index:2;display:none;overflow:hidden;touch-action:none;background:#8cb8f5;
+  --hb:min(50px,calc((100vw - 64px)/9));--hud:rgba(8,12,30,.56);--hud-b:rgba(255,255,255,.14)}
+#scrGame.active{display:block}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#uw{position:absolute;inset:0;background:rgba(18,58,160,.32);pointer-events:none;display:none}
+#uw.on{display:block}
+.cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;mix-blend-mode:difference}
+.cross::before,.cross::after{content:'';position:absolute;background:#fff;border-radius:1px}
+.cross::before{left:10px;top:0;width:2px;height:22px}
+.cross::after{top:10px;left:0;width:22px;height:2px}
+/* в режиме «Область» прицел — цвета акцента */
+#scrGame.area .cross{mix-blend-mode:normal}
+#scrGame.area .cross::before,#scrGame.area .cross::after{background:var(--accent);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.hud-top{position:absolute;top:var(--safe-top);left:calc(12px + var(--ku-safe-left));right:max(10px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:8px;pointer-events:none}
+.hud-top .sp{flex:1}
+.toolbar{display:flex;align-items:center;gap:2px;padding:4px;border-radius:16px;pointer-events:auto;background:var(--hud);border:1px solid var(--hud-b);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 24px rgba(0,0,0,.28)}
+.toolbar .sep{width:1px;height:22px;margin:0 3px;background:rgba(255,255,255,.16)}
+.tb{width:40px;height:40px;flex:none;display:grid;place-items:center;padding:0;border-radius:12px;cursor:pointer;color:#e8edff;background:transparent;
+  border:1px solid transparent;transition:background .15s,border-color .15s,color .15s,transform .1s;touch-action:manipulation}
+@media (hover:hover){.tb:hover{background:rgba(255,255,255,.1)}}
+.tb:active{transform:scale(.92)}
+.tb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tb.on{color:var(--accent);background:rgba(0,229,255,.16);border-color:rgba(0,229,255,.5)}
+.coords{font:500 12px/1 var(--font-body);color:#fff;padding:9px 12px;border-radius:12px;white-space:pre;font-variant-numeric:tabular-nums;
+  background:var(--hud);border:1px solid var(--hud-b)}
+.sel-panel{position:absolute;top:calc(var(--safe-top) + 58px);right:max(10px,env(safe-area-inset-right,0px));width:min(260px,64vw);
+  display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-radius:18px;background:rgba(8,12,30,.74);border:1px solid var(--hud-b);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 10px 34px rgba(0,0,0,.38);animation:kuFadeUp .25s ease}
+.sel-panel header{display:flex;align-items:center;gap:8px}
+.sel-panel .ttl{flex:1;display:flex;align-items:center;gap:7px;padding-left:2px;font:12px var(--font-display);letter-spacing:1.2px;
+  color:var(--accent);text-transform:uppercase}
+.sel-panel .ttl svg.i,.sel-panel .tb svg.i{width:16px;height:16px}
+.sel-panel .tb{width:30px;height:30px;border-radius:9px;color:var(--muted)}
+.sel-info{font-size:12.5px;line-height:1.45;color:var(--muted);padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.sel-info b{color:var(--text);font-weight:600}
+.sel-panel .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sel-panel .ku-btn{padding:6px;min-height:32px;font-size:12.5px;border-radius:10px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.hotbar{position:absolute;left:50%;bottom:var(--safe-bottom);transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:16px;
+  background:var(--hud);border:1px solid var(--hud-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 28px rgba(0,0,0,.32)}
+.slot{position:relative;flex:none;width:var(--hb);height:var(--hb);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border-radius:11px;border:1.5px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));
+  transition:transform .15s,border-color .15s,background .15s,box-shadow .15s;touch-action:manipulation}
+.slot img{width:80%;height:80%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.slot i{position:absolute;left:4px;top:3px;font:600 9px/1 var(--font-body);font-style:normal;color:rgba(255,255,255,.5)}
+.slot.on{border-color:var(--accent);background:linear-gradient(180deg,rgba(0,229,255,.26),rgba(0,229,255,.06));transform:translateY(-3px);
+  box-shadow:0 0 16px rgba(0,229,255,.45)}
+.slot.on i{color:var(--accent)}
+@media (hover:hover){.slot:not(.on):hover{border-color:rgba(255,255,255,.32)}}
+.bname{position:absolute;left:50%;bottom:calc(var(--safe-bottom) + var(--hb) + 24px);transform:translate(-50%,6px);padding:6px 14px;border-radius:999px;
+  font:600 13px var(--font-body);color:#fff;white-space:nowrap;background:var(--hud);border:1px solid var(--hud-b);
+  opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.bname.show{opacity:1;transform:translate(-50%,0)}
+.lock-hint{position:absolute;left:50%;top:calc(50% + 40px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:10px 18px;
+  border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;background:rgba(8,12,30,.72);border:1px solid var(--hud-b);
+  box-shadow:0 8px 28px rgba(0,0,0,.35);animation:kuPulse 2.4s ease-in-out infinite}
+.lock-hint svg.i{width:18px;height:18px;color:var(--accent)}
+/* узкий экран: координаты — под панелью инструментов, панель «Область» — ниже них */
+@media (max-width:640px){
+  .hud-top .coords{position:absolute;left:0;top:54px}
+  #scrGame:has(#coords:not([hidden])) .sel-panel{top:calc(var(--safe-top) + 96px)}
+}
+
+/* ── Экранные кнопки (телефон) ── */
+.touch{position:absolute;inset:0;pointer-events:none}
+.stick{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(var(--safe-bottom) + var(--hb) + 28px);width:128px;height:128px;
+  border-radius:50%;pointer-events:auto;touch-action:none;border:1.5px solid rgba(255,255,255,.24);
+  background:radial-gradient(circle,rgba(255,255,255,.07) 0 42%,rgba(8,12,30,.34) 43%);box-shadow:inset 0 0 22px rgba(0,0,0,.22)}
+.stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.6),rgba(255,255,255,.24));border:1px solid rgba(255,255,255,.6);
+  box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.tbtns{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--safe-bottom) + var(--hb) + 28px);display:grid;
+  grid-template-columns:repeat(2,58px);grid-template-rows:repeat(2,58px);gap:10px;pointer-events:auto}
+.tbtns button{display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;cursor:pointer;color:#fff;
+  background:rgba(8,12,30,.46);border:1.5px solid rgba(255,255,255,.26);box-shadow:0 4px 16px rgba(0,0,0,.25);
+  transition:background .12s,border-color .12s,color .12s,transform .1s;touch-action:none;user-select:none;-webkit-user-select:none}
+.tbtns button svg.i{width:24px;height:24px;stroke-width:2.3}
+.tbtns button:active,.tbtns button.pressed{transform:scale(.92)}
+.tbtns button.on,.tbtns button.pressed{color:var(--accent);border-color:var(--accent);background:rgba(0,229,255,.24)}
+#tMode{grid-area:1/1} #tFly{grid-area:1/2} #tDown{grid-area:2/1} #tJump{grid-area:2/2}
+
+/* ── Окно блоков ── */
+.inv{width:min(680px,96vw);height:min(640px,86vh);height:min(640px,86dvh)}
+.inv>header{gap:10px}
+.inv-sw{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.inv-sw svg.i{position:absolute;left:11px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+.inv-search{min-height:38px;padding:7px 12px 7px 34px;font-size:14px}
+.inv-tabs{display:flex;gap:6px;flex:none;padding:10px 20px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--panel-border)}
+.inv-tabs::-webkit-scrollbar{display:none}
+.inv-tabs button{flex:none;padding:7px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--muted);
+  background:rgba(255,255,255,.05);border:1px solid var(--panel-border);transition:.2s;touch-action:manipulation}
+@media (hover:hover){.inv-tabs button:not(.active):hover{color:var(--text);border-color:rgba(0,229,255,.45)}}
+.inv-tabs button.active{color:#041018;background:var(--accent);border-color:var(--accent)}
+.inv-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.inv .ku-body{flex:1}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
+.inv-item{aspect-ratio:1;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;
+  border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  transition:transform .15s,border-color .15s,background .15s;touch-action:manipulation}
+.inv-item img{width:74%;height:74%;pointer-events:none;transition:transform .15s}
+@media (hover:hover){.inv-item:hover{border-color:rgba(0,229,255,.6);background:rgba(0,229,255,.08)} .inv-item:hover img{transform:scale(1.1)}}
+.inv-item:active{transform:scale(.94)}
+.inv-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.inv-item.cur{border-color:var(--accent);background:rgba(0,229,255,.14);box-shadow:0 0 12px rgba(0,229,255,.4)}
+.inv>footer{flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.inv-hot{display:flex;gap:4px;--hb:min(44px,calc((94vw - 90px)/9))}
+.inv-cur{min-height:16px;font-size:12.5px;color:var(--muted);text-align:center}
+.inv-cur b{color:var(--text);font-weight:600}
+
+/* ── Настройки и справка ── */
+.ku-set-row input[type=range]{max-width:150px}
+.ku-set-row .val{min-width:40px;text-align:right;font-family:var(--font-display);color:var(--accent)}
+.keys{display:flex;flex-direction:column;border:1px solid var(--panel-border);border-radius:14px;overflow:hidden}
+.keys>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;font-size:13.5px}
+.keys>div:nth-child(odd){background:rgba(255,255,255,.035)}
+.keys>div>span:first-child{color:#d6dcf5}
+.keys>div>span:last-child{text-align:right;color:var(--muted);font-size:12.5px}
+.help-note{margin:8px 2px 0;font-size:12.5px;color:var(--muted)}
+
+/* ── Телефон в альбоме ── */
+@media (orientation:landscape) and (max-height:500px){
+  #scrGame{--hb:min(44px,calc((100vw - 340px)/9))}
+  .stick{width:112px;height:112px;bottom:calc(var(--safe-bottom) + 12px)}
+  .tbtns{bottom:calc(var(--safe-bottom) + 12px);grid-template-columns:repeat(2,52px);grid-template-rows:repeat(2,52px)}
+  /* панель «Область» — слева сверху: справа внизу её перекрыли бы экранные кнопки */
+  .sel-panel{top:calc(var(--safe-top) + 50px);right:auto;left:max(12px,env(safe-area-inset-left,0px));width:280px;gap:6px}
+  .sel-panel .row{grid-template-columns:repeat(3,1fr)}
+  .sel-panel .ku-btn{min-height:30px;padding:4px;font-size:12px}
+  .hero,html.ku-embedded .hero{margin-top:12px;height:50px}
+  .hero img{width:40px;height:40px}
+  .types button{padding:7px 4px}
+  .types img{width:30px;height:30px}
+  .types small{display:none}
+  .ld-ico{width:52px;height:52px}
+  .inv{height:calc(100dvh - 16px)}
+  .inv-tabs{padding:6px 16px}
+  .inv-cur{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero img,.ld-ico,.lock-hint,.sel-panel{animation:none}
+}
+</style>
+</head>
+<body class="ku">
+<!-- Значки интерфейса (линейные, 24×24): <svg class="i"><use href="#i-имя"/></svg>, из кода — ico('имя') -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l10.6-6.8a1 1 0 0 0 0-1.72L9.5 4.34A1 1 0 0 0 8 5.2z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M11 4h2M11 20h2M4 11v2M20 11v2"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.8 20 7v10l-8 4.2L4 17V7z"/><path d="M4 7l8 4.2L20 7M12 11.2v10"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2.5h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3.5"/></symbol>
+  <symbol id="i-fly" viewBox="0 0 24 24"><path d="M21 3 3 10.2l7.4 3L14 21z"/><path d="M21 3 10.4 13.2"/></symbol>
+  <symbol id="i-jump" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-sink" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-brick" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 12h18M9 5v7M15 12v7"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M4 7Q18 6 17 20"/><path d="M3 21 14 10"/></symbol>
+</svg>
+<div class="ku-app">
+  <!-- ═══ Меню: список миров ═══ -->
+  <section id="scrMenu" class="ku-screen menu active">
+    <!-- витрина блоков: картинки рисуются кодом (img[data-ico] — номер блока) -->
+    <div class="hero" aria-hidden="true">
+      <img alt="" data-ico="1" style="--i:0"><img alt="" data-ico="8" style="--i:1"><img alt="" data-ico="12" style="--i:2"><img alt="" data-ico="11" style="--i:3"><img alt="" data-ico="22" style="--i:4"><img alt="" data-ico="26" style="--i:5"><img alt="" data-ico="30" style="--i:6">
+    </div>
+    <h1 class="ku-logo">КУКРАФТ</h1>
+    <p class="ku-tagline">Творческий режим · строй без ограничений</p>
+    <div class="ku-pills"><span>95 блоков</span><span>полёт</span><span>заливка областей</span><span>отмена действий</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btnNew"><span class="bt"><svg class="i"><use href="#i-plus"/></svg>Новый мир</span><span class="best">холмы, равнина или острова</span></button>
+      <div class="worlds-box">
+        <div class="worlds-head">
+          <span class="ku-label">Мои миры</span><span class="cnt" id="worldCount" hidden></span><span class="sp"></span>
+          <button class="ku-btn sm ghost" id="btnImport" title="Добавить мир из файла .kucraft"><svg class="i"><use href="#i-up"/></svg>Импорт</button>
+        </div>
+        <div class="worlds" id="worldList"></div>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn sm" id="btnSet"><svg class="i"><use href="#i-sliders"/></svg>Настройки</button>
+      <button class="ku-btn sm" id="btnHelp"><svg class="i"><use href="#i-help"/></svg>Управление</button>
+    </div>
+    <p class="ku-menu-hint" id="menuHint">Миры сохраняются автоматически на этом устройстве.</p>
+    <input type="file" id="fileIn" accept=".kucraft" hidden>
+  </section>
+
+  <!-- ═══ Игра ═══ -->
+  <section id="scrGame">
+    <canvas id="gl" tabindex="-1"></canvas>
+    <div id="uw"></div>
+    <div class="cross"></div>
+    <div class="hud-top">
+      <div class="coords" id="coords" hidden></div>
+      <div class="sp"></div>
+      <div class="toolbar" role="toolbar" aria-label="Инструменты">
+        <button class="tb" id="bUndo" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg class="i"><use href="#i-undo"/></svg></button>
+        <button class="tb" id="bRedo" title="Повторить (Ctrl+Y)" aria-label="Повторить"><svg class="i"><use href="#i-redo"/></svg></button>
+        <i class="sep"></i>
+        <button class="tb" id="bTool" title="Область (B)" aria-label="Инструмент «Область»"><svg class="i"><use href="#i-area"/></svg></button>
+        <button class="tb" id="bInv" title="Блоки (E)" aria-label="Все блоки"><svg class="i"><use href="#i-cube"/></svg></button>
+        <i class="sep"></i>
+        <button class="tb" id="bPause" title="Пауза (Esc)" aria-label="Пауза"><svg class="i"><use href="#i-pause"/></svg></button>
+      </div>
+    </div>
+    <div class="sel-panel" id="selPanel" hidden>
+      <header>
+        <span class="ttl"><svg class="i"><use href="#i-area"/></svg>Область</span>
+        <button class="tb" id="selClose" title="Выключить (B)" aria-label="Выключить инструмент «Область»"><svg class="i"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sel-info" id="selInfo"></div>
+      <div class="row">
+        <button class="ku-btn primary" data-op="fill">Заполнить</button>
+        <button class="ku-btn" data-op="walls">Стены</button>
+        <button class="ku-btn" data-op="box">Коробка</button>
+        <button class="ku-btn" data-op="paint">Перекрасить</button>
+        <button class="ku-btn danger" data-op="clear">Очистить</button>
+        <button class="ku-btn ghost" data-op="reset">Сбросить</button>
+      </div>
+    </div>
+    <div class="bname" id="bname"></div>
+    <div class="hotbar" id="hotbar"></div>
+    <div class="touch" id="touch" hidden>
+      <div class="stick" id="stick"><i id="knob"></i></div>
+      <div class="tbtns">
+        <button id="tMode" aria-label="Касание: ставить или ломать"><svg class="i"><use href="#i-brick"/></svg></button>
+        <button id="tFly" aria-label="Полёт"><svg class="i"><use href="#i-fly"/></svg></button>
+        <button id="tDown" aria-label="Вниз" hidden><svg class="i"><use href="#i-sink"/></svg></button>
+        <button id="tJump" aria-label="Прыжок, вверх"><svg class="i"><use href="#i-jump"/></svg></button>
+      </div>
+    </div>
+    <div class="lock-hint" id="lockHint" hidden><svg class="i"><use href="#i-mouse"/></svg>Щёлкните по экрану, чтобы играть</div>
+  </section>
+</div>
+
+<!-- ═══ Окна ═══ -->
+<div class="ku-overlay" id="ovNew"><div class="ku-card nw">
+  <h2>НОВЫЙ МИР</h2>
+  <label class="ku-label" for="nwName">Название</label>
+  <input class="inp" id="nwName" maxlength="40" autocomplete="off">
+  <span class="ku-label">Местность</span>
+  <div class="types" id="nwType">
+    <button data-v="0" class="active"><img alt="" data-ico="1"><b>Холмы</b><small>горы, леса и озёра</small></button>
+    <button data-v="1"><img alt="" data-ico="50"><b>Равнина</b><small>ровная площадка</small></button>
+    <button data-v="2"><img alt="" data-ico="6"><b>Острова</b><small>суша среди моря</small></button>
+  </div>
+  <span class="ku-label">Размер <small>· блоков по стороне</small></span>
+  <div class="ku-seg" id="nwSize"><button data-v="128">128</button><button data-v="256" class="active">256</button><button data-v="384">384</button></div>
+  <label class="ku-label" for="nwSeed">Зерно <small>· необязательно</small></label>
+  <input class="inp" id="nwSeed" maxlength="32" autocomplete="off" placeholder="случайное">
+  <div class="btn-row">
+    <button class="ku-btn ghost" id="nwCancel">Отмена</button>
+    <button class="ku-btn primary" id="nwOk">Создать мир</button>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ovPause"><div class="ku-card">
+  <h2>ПАУЗА</h2>
+  <p id="pInfo"></p>
+  <button class="ku-btn primary" id="pResume"><svg class="i"><use href="#i-play"/></svg>Продолжить</button>
+  <div class="grid2">
+    <button class="ku-btn" id="pSet"><svg class="i"><use href="#i-sliders"/></svg>Настройки</button>
+    <button class="ku-btn" id="pHelp"><svg class="i"><use href="#i-help"/></svg>Управление</button>
+    <button class="ku-btn" id="pShot" title="Снимок экрана (P)"><svg class="i"><use href="#i-camera"/></svg>Снимок</button>
+    <button class="ku-btn" id="pExport" title="Сохранить мир в файл .kucraft"><svg class="i"><use href="#i-down"/></svg>Экспорт</button>
+  </div>
+  <button class="ku-btn gold" id="pExit"><svg class="i"><use href="#i-exit"/></svg>Сохранить и выйти</button>
+</div></div>
+
+<div class="ku-overlay" id="ovInv"><div class="ku-modal inv">
+  <header><h2>БЛОКИ</h2>
+    <label class="inv-sw"><svg class="i"><use href="#i-search"/></svg><input class="inp inv-search" id="invSearch" placeholder="Поиск блока" autocomplete="off" aria-label="Поиск блока"></label>
+    <button class="ku-btn icon" id="invClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></header>
+  <div class="inv-tabs" id="invTabs" role="tablist" aria-label="Разделы"></div>
+  <div class="ku-body" id="invBody"></div>
+  <footer><div class="inv-hot" id="invHot"></div><div class="inv-cur" id="invCur"></div></footer>
+</div></div>
+
+<div class="ku-overlay" id="ovSet"><div class="ku-modal">
+  <header><h2>НАСТРОЙКИ</h2><button class="ku-btn icon" id="setClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></header>
+  <div class="ku-body" id="setBody"></div>
+</div></div>
+
+<div class="ku-overlay" id="ovHelp"><div class="ku-modal">
+  <header><h2>УПРАВЛЕНИЕ</h2><button class="ku-btn icon" id="helpClose" aria-label="Закрыть"><svg class="i"><use href="#i-x"/></svg></button></header>
+  <div class="ku-body">
+    <h3>Компьютер</h3>
+    <div class="keys">
+      <div><span>Ходьба</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+      <div><span>Обзор</span><span>мышь</span></div>
+      <div><span>Прыжок</span><span><kbd>Пробел</kbd></span></div>
+      <div><span>Бег</span><span><kbd>R</kbd> или дважды <kbd>W</kbd></span></div>
+      <div><span>Полёт</span><span><kbd>F</kbd> или дважды <kbd>Пробел</kbd></span></div>
+      <div><span>В полёте: вверх / вниз</span><span><kbd>Пробел</kbd> / <kbd>Shift</kbd></span></div>
+      <div><span>Сломать / поставить</span><span>левая / правая кнопка мыши</span></div>
+      <div><span>Взять блок под прицелом</span><span>нажатие колеса</span></div>
+      <div><span>Ячейка панели</span><span><kbd>1</kbd>…<kbd>9</kbd>, прокрутка колеса</span></div>
+      <div><span>Все блоки</span><span><kbd>E</kbd></span></div>
+      <div><span>Инструмент «Область»</span><span><kbd>B</kbd></span></div>
+      <div><span>Отменить / повторить</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></span></div>
+      <div><span>Снимок экрана</span><span><kbd>P</kbd></span></div>
+      <div><span>Пауза</span><span><kbd>Esc</kbd></span></div>
+    </div>
+    <p class="help-note">Щелчок по экрану захватывает мышь. В режиме «Область» левая кнопка отмечает первый угол, правая — второй.</p>
+    <h3>Телефон</h3>
+    <ul class="ku-rules">
+      <li>Джойстик слева — ходьба, ведите пальцем по экрану — обзор.</li>
+      <li><b>Касание</b> — поставить блок, <b>долгое нажатие</b> — сломать; кнопка <svg class="i inl"><use href="#i-brick"/></svg> / <svg class="i inl"><use href="#i-pick"/></svg> меняет их местами.</li>
+      <li><svg class="i inl"><use href="#i-jump"/></svg> — прыжок (двойное касание — полёт), <svg class="i inl"><use href="#i-sink"/></svg> — вниз в полёте, <svg class="i inl"><use href="#i-fly"/></svg> — полёт.</li>
+      <li>В режиме «Область» касания отмечают углы по очереди.</li>
+    </ul>
+    <h3>Строительство</h3>
+    <ul class="ku-rules">
+      <li><b>Область</b> <svg class="i inl"><use href="#i-area"/></svg>: отметьте два угла — затем «Заполнить», «Стены» (без пола и потолка), «Коробка» (полая), «Перекрасить» (заменить все блоки выбранным) или «Очистить». За раз — до 1 048 576 блоков, всё отменяется одним шагом.</li>
+      <li><b>Плиты</b>: по верхней половине грани — верхняя плита, плита на плиту того же вида — двойная.</li>
+      <li><b>Ступени</b> поднимаются «от вас»; по верхней половине грани или к потолку — перевёрнутые.</li>
+      <li><b>Брёвна</b> и <b>сено</b> ложатся вдоль грани, к которой их ставите.</li>
+      <li>Нижний слой коренной породы не ломается — из мира не выпасть.</li>
+    </ul>
+    <h3>Сохранение</h3>
+    <ul class="ku-rules">
+      <li>Мир сохраняется сам — через пару секунд после изменений, на паузе и при выходе. Хранится в базе браузера на этом устройстве.</li>
+      <li>Перенести мир на другое устройство — «Экспорт» на паузе или <svg class="i inl"><use href="#i-down"/></svg> в списке миров (файл .kucraft), затем «Импорт» в меню на другом устройстве.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ovLoad" data-ku-nofx><div class="ku-card load">
+  <img class="ld-ico" alt="" data-ico="1">
+  <h2 id="ldT">СТРОИМ МИР</h2>
+  <div class="ku-pbar"><i id="ldBar"></i></div>
+  <p id="ldP">…</p>
+</div></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+ * КуКрафт — творческий режим в духе Minecraft: только стройка, без выживания.
+ * Чистый WebGL 1 без библиотек: мир из блоков 16×16×16-секциями, текстуры рисуются кодом.
+ * Миры — в IndexedDB «kucraft» (сжатие RLE), настройки — localStorage «kucraft_settings».
+ * ═════════════════════════════════════════════════════════════════════════ */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const isCoarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+const ico = n => '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"></use></svg>';   // значок из SVG-набора в начале <body>
+
+/* ═════ Настройки ═════ */
+const LS_SET = 'kucraft_settings';
+const DEF = { dist: isCoarse ? 4 : 7, sens: 1, fov: 75, res: 1, time: 1, coords: false, sound: true, invY: false, touch: 0 };
+function num(v, d, a, b, int) { v = Number(v); if (!Number.isFinite(v)) return d; v = clamp(v, a, b); return int ? Math.round(v) : v; }
+function loadSet() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(LS_SET)); } catch (e) { s = null; }
+  if (!s || typeof s !== 'object') s = {};
+  return {
+    dist: num(s.dist, DEF.dist, 2, 12, true), sens: num(s.sens, 1, .2, 3), fov: num(s.fov, 75, 50, 110, true),
+    res: num(s.res, 1, 0, 2, true), time: num(s.time, 1, 0, 3, true), touch: num(s.touch, 0, 0, 2, true),
+    coords: s.coords === true, sound: s.sound !== false, invY: s.invY === true
+  };
+}
+const S = loadSet();
+function saveSet() { try { localStorage.setItem(LS_SET, JSON.stringify(S)); } catch (e) {} }
+
+/* ═════ Текстуры: рисуются кодом в атлас 256×256 (16×16 плиток по 16 px) ═════ */
+const AT = 16, TS = 16;
+const atlas = document.createElement('canvas'); atlas.width = atlas.height = AT * TS;
+const actx = atlas.getContext('2d');
+const aimg = actx.createImageData(AT * TS, AT * TS);
+const TX = {}; let tileN = 0;
+function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hx = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c.length > 3 ? c[3] : 255];
+const nz = (c, R, a) => mul(c, 1 - a + R() * a * 2);                 // шум яркости
+const CLR = [0, 0, 0, 0];                                            // прозрачный пиксель
+function tile(name, fn) {
+  const t = tileN++, R = rng(t * 7919 + 17), ox = (t % AT) * TS, oy = (t / AT | 0) * TS, d = aimg.data;
+  for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
+    const c = fn(x, y, R), p = ((oy + y) * AT * TS + ox + x) * 4;
+    d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = c.length > 3 ? c[3] : 255;
+  }
+  TX[name] = t; return t;
+}
+function plain(name, col, a) { const c = hx(col); return tile(name, (x, y, R) => nz(c, R, a)); }
+function bevel(name, col) {
+  const c = hx(col);
+  return tile(name, (x, y, R) => { let k = .95 + R() * .1; if (x === 0 || y === 0) k *= 1.25; else if (x === 15 || y === 15) k *= .72; else if (x === 1 || y === 1) k *= 1.1; return mul(c, k); });
+}
+function vor(n, seed) {          // ячейки Вороного с переносом через край (камни булыжника, гравий)
+  const R = rng(seed), pts = [];
+  for (let i = 0; i < n; i++) pts.push([R() * 16, R() * 16, .75 + R() * .4]);
+  return (x, y) => {
+    let d1 = 1e9, d2 = 1e9, k = 1;
+    for (const p of pts) {
+      let dx = Math.abs(x + .5 - p[0]), dy = Math.abs(y + .5 - p[1]);
+      if (dx > 8) dx = 16 - dx; if (dy > 8) dy = 16 - dy;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < d1) { d2 = d1; d1 = d; k = p[2]; } else if (d < d2) d2 = d;
+    }
+    return [k, d2 - d1];
+  };
+}
+const C_GRASS = hx('#62a83c'), C_DIRT = hx('#8b5a3a'), C_STONE = hx('#7f7f7f');
+const dirtPx = R => R() < .12 ? mul(C_DIRT, .72) : nz(C_DIRT, R, .14);
+const stonePx = R => R() < .1 ? mul(C_STONE, .82) : nz(C_STONE, R, .1);
+tile('grass_top', (x, y, R) => nz(C_GRASS, R, .2));
+tile('dirt', (x, y, R) => dirtPx(R));
+const EDGE = [3, 4, 3, 2, 3, 4, 5, 3, 2, 3, 4, 4, 3, 2, 4, 3];
+tile('grass_side', (x, y, R) => y < EDGE[x] || (y === EDGE[x] && R() < .4) ? nz(C_GRASS, R, .2) : dirtPx(R));
+tile('stone', (x, y, R) => stonePx(R));
+const cob = vor(9, 11);
+const cobPx = (x, y, R) => { const v = cob(x, y); return v[1] < 1.1 ? mul(hx('#5a5a5a'), .8 + R() * .2) : nz(mul(hx('#8a8a8a'), v[0]), R, .08); };
+tile('cobble', cobPx);
+tile('bedrock', (x, y, R) => { const r = R(); return hx(r < .35 ? '#2b2b2b' : r < .7 ? '#565656' : '#8a8a8a'); });
+plain('sand', '#dccf92', .07);
+const grv = vor(14, 23);
+tile('gravel', (x, y, R) => { const v = grv(x, y); return v[1] < .8 ? hx('#5e5652') : nz(mul(hx('#8c8682'), v[0]), R, .12); });
+function bark(name, col) { const c = hx(col); return tile(name, (x, y, R) => nz(mul(c, (x % 4 === 1 ? .72 : x % 4 === 3 ? .88 : 1) * (R() < .08 ? .8 : 1)), R, .07)); }
+function rings(name, bk, lt) {
+  const b = hx(bk), l = hx(lt);
+  return tile(name, (x, y, R) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return d > 6.5 ? nz(b, R, .08) : nz(mul(l, (d | 0) % 2 ? .88 : 1), R, .05); });
+}
+function planks(name, col) {
+  const c = hx(col);
+  return tile(name, (x, y, R) => { const row = y >> 2; if (y % 4 === 3) return mul(c, .68); if (x === (row * 5 + 3) % 16) return mul(c, .75); return nz(mul(c, 1 - row % 2 * .05), R, .07); });
+}
+function leaves(name, col) { const c = hx(col); return tile(name, (x, y, R) => R() < .2 ? CLR : nz(c, R, .3)); }
+bark('oak_log', '#6b5032'); rings('oak_top', '#6b5032', '#b8935a'); planks('oak_planks', '#a9824c'); leaves('oak_leaves', '#3f8f2c');
+tile('glass', (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? [214, 236, 250, 255]
+  : (((x - y === 5 || x - y === 6) && x > 2 && x < 14) || (y - x === 6 && x > 1 && x < 8)) ? [255, 255, 255, 190] : CLR);
+tile('bricks', (x, y, R) => { const off = (y >> 2) % 2 ? 0 : 8; return (y % 4 === 3 || (x + off) % 16 === 0) ? nz(hx('#b7ada0'), R, .06) : nz(hx('#9c4b3b'), R, .12); });
+tile('stone_bricks', (x, y, R) => {
+  const off = (y >> 3) % 2 ? 4 : 12;
+  if (y % 8 === 7 || x === off) return hx('#585858');
+  if (y % 8 === 0 || x === (off + 1) % 16) return nz(hx('#9a9a9a'), R, .05);
+  return nz(hx('#878787'), R, .08);
+});
+tile('water', (x, y, R) => { const c = nz(hx(Math.sin((x + y * .5) * .8) > .6 ? '#4a84e8' : '#2f63d4'), R, .06); c[3] = 165; return c; });
+plain('snow', '#f2f6fb', .03);
+tile('ice', (x, y, R) => { const c = nz(hx((x + y * 2) % 11 < 1 ? '#c9e2ff' : '#94bdf7'), R, .05); c[3] = 205; return c; });
+tile('birch_log', (x, y, R) => (R() < .06 || ((y * 7 + 3) % 9 < 2 && (x * 5 + y) % 11 < 4)) ? hx('#2d2d2d') : nz(hx('#dad6ca'), R, .05));
+rings('birch_top', '#d6d2c4', '#c9b47e'); planks('birch_planks', '#c8b27a'); leaves('birch_leaves', '#6c9e3e');
+bark('spruce_log', '#3e2a18'); rings('spruce_top', '#3e2a18', '#7d5b35'); planks('spruce_planks', '#7a5934'); leaves('spruce_leaves', '#2f5d36');
+planks('dark_planks', '#4d331f');
+tile('sandstone', (x, y, R) => nz(hx(y < 3 ? '#e3d6a0' : y > 12 ? '#c9b77d' : '#d8c991'), R, .05));
+plain('sandstone_top', '#e0d39d', .04);
+tile('glowstone', (x, y, R) => { const r = R(); return r < .25 ? hx('#fff2b0') : r < .55 ? hx('#f0c45a') : nz(hx('#c9923a'), R, .1); });
+tile('obsidian', (x, y, R) => R() < .08 ? hx('#4b2d70') : nz(hx('#160e22'), R, .35));
+bevel('gold_block', '#f3cf3d'); bevel('iron_block', '#d9d9d9'); bevel('diamond_block', '#5fe2dc'); bevel('emerald_block', '#3fd06d');
+const BOOK = ['#8b2a2a', '#2b4d8b', '#2f7a3a', '#7a5a1e', '#5e2f7a', '#8b6a2a'];
+tile('bookshelf', (x, y, R) => {
+  const sy = y % 8;
+  if (sy === 0 || sy === 7) return nz(hx('#a9824c'), R, .07);
+  if (x === 0 || x === 15) return hx('#6b5032');
+  return mul(hx(BOOK[((x >> 1) + (y >> 3) * 3) % BOOK.length]), sy === 1 ? 1.3 : x % 2 ? .85 : 1);
+});
+tile('tnt', (x, y, R) => y >= 5 && y <= 10
+  ? hx(y === 5 || y === 10 ? '#222222' : (x > 2 && x < 13 && (y === 7 || y === 8) && x % 3 !== 0) ? '#111111' : '#e8e8e8')
+  : nz(hx(x % 4 === 0 ? '#9d2a1d' : '#c8392b'), R, .06));
+tile('tnt_top', (x, y, R) => Math.hypot(x - 7.5, y - 7.5) < 2.2 ? hx('#3a3a3a') : nz(hx('#c8392b'), R, .08));
+tile('pumpkin', (x, y, R) => nz(hx(x % 4 === 0 ? '#b8670f' : '#dc8a1e'), R, .07));
+tile('pumpkin_top', (x, y, R) => Math.abs(x - 7.5) < 1.5 && Math.abs(y - 7.5) < 1.5 ? hx('#5a3d14') : nz(hx('#d98620'), R, .07));
+tile('melon', (x, y, R) => nz(hx(x % 3 === 0 ? '#9ccf3c' : '#5d9a24'), R, .08));
+tile('melon_top', (x, y, R) => nz(hx(Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) < 2 ? '#86b83a' : '#6aa22a'), R, .08));
+plain('clay', '#a0a5b2', .05); plain('terracotta', '#a45a3e', .06);
+tile('lamp', (x, y, R) => (x % 5 === 0 || y % 5 === 0) ? hx('#7a4f22') : nz(hx('#f8d98c'), R, .12));
+tile('hay', (x, y, R) => nz(hx((y === 3 || y === 4 || y === 11 || y === 12) ? '#8f6c1d' : x % 2 ? '#c9a43c' : '#b8932f'), R, .08));
+tile('hay_top', (x, y, R) => nz(hx((x * 3 + y * 5) % 7 < 2 ? '#a8862a' : '#caa63e'), R, .08));
+plain('quartz', '#ede7dd', .025);
+const ORE_SP = [[3, 3], [10, 2], [6, 9], [12, 11], [2, 12]];
+function ore(name, col) {
+  const c = hx(col);
+  return tile(name, (x, y, R) => {
+    for (const s of ORE_SP) { const dx = x - s[0], dy = y - s[1]; if ((dx >= 0 && dx < 2 && dy >= 0 && dy < 2) || (dx === 2 && dy === 0)) return nz(c, R, .15); }
+    return stonePx(R);
+  });
+}
+ore('coal_ore', '#1e1e1e'); ore('iron_ore', '#d8af93'); ore('gold_ore', '#f5d442'); ore('diamond_ore', '#5ce6e0');
+tile('mossy', (x, y, R) => { const v = cob(x, y); if (v[1] < 1.1) return mul(hx('#5a5a5a'), .8 + R() * .2); return R() < .4 ? nz(hx('#4f7d33'), R, .15) : nz(mul(hx('#8a8a8a'), v[0]), R, .08); });
+const BLADES = [[1, 9], [3, 5], [4, 11], [6, 3], [8, 7], [9, 2], [11, 6], [12, 10], [14, 4]];
+tile('tallgrass', (x, y, R) => { for (const g of BLADES) if (x === g[0] && y >= g[1]) return nz(hx(y < g[1] + 3 ? '#7cc24f' : '#4f9a33'), R, .12); return CLR; });
+function flower(name, col, center) {
+  const c = hx(col);
+  return tile(name, (x, y, R) => {
+    if ((x === 7 || x === 8) && y >= 8) return nz(hx('#3f8a2a'), R, .1);
+    if (y === 11 && (x === 5 || x === 6)) return hx('#4f9a33');
+    const d = Math.hypot(x - 7.5, y - 5);
+    return d < 1.2 ? hx(center) : d < 3.2 ? nz(c, R, .1) : CLR;
+  });
+}
+flower('poppy', '#d8262b', '#2b1a10'); flower('dandelion', '#f6d32b', '#e3a514'); flower('cornflower', '#4a6fe3', '#28399b');
+tile('torch', (x, y, R) => (x < 7 || x > 8 || y < 6) ? CLR : y < 9 ? hx(y === 6 ? '#fff3a0' : '#ffb43a') : nz(hx('#7a5530'), R, .1));
+const COLORS = [['Белая', 'Белый', '#e9ecec'], ['Оранжевая', 'Оранжевый', '#f07613'], ['Пурпурная', 'Пурпурный', '#bd44b3'], ['Голубая', 'Голубой', '#3aafd9'],
+  ['Жёлтая', 'Жёлтый', '#f8c627'], ['Лаймовая', 'Лаймовый', '#70b919'], ['Розовая', 'Розовый', '#ed8dac'], ['Серая', 'Серый', '#3e4447'],
+  ['Светло-серая', 'Светло-серый', '#8e8e86'], ['Бирюзовая', 'Бирюзовый', '#158991'], ['Фиолетовая', 'Фиолетовый', '#792aac'], ['Синяя', 'Синий', '#35399d'],
+  ['Коричневая', 'Коричневый', '#724728'], ['Зелёная', 'Зелёный', '#546d1b'], ['Красная', 'Красный', '#a12722'], ['Чёрная', 'Чёрный', '#141519']];
+COLORS.forEach((c, i) => {
+  const h = hx(c[2]);
+  tile('wool' + i, (x, y, R) => nz(mul(h, (x + y) % 4 === 0 ? .9 : (x - y + 16) % 4 === 0 ? 1.06 : 1), R, .06));
+  tile('conc' + i, (x, y, R) => nz(h, R, .025));
+});
+
+/* ═════ Блоки. Номер (id) хранится в сохранениях: не менять и не переиспользовать, новые — только в конец ═════ */
+const CATS = ['Строительные', 'Природа', 'Плиты и ступени', 'Свет и декор', 'Шерсть', 'Бетон'];
+const NB = 256, B = [];
+const SHAPE = new Uint8Array(NB), OCC = new Uint8Array(NB), SOLID = new Uint8Array(NB), CUT = new Uint8Array(NB), TRANS = new Uint8Array(NB),
+  EMIT = new Uint8Array(NB), AXIS = new Uint8Array(NB), REPL = new Uint8Array(NB), LEAFY = new Uint8Array(NB), TT = new Uint8Array(NB * 3);
+// Форма: 0 куб, 1 крест (растения), 2 плита, 3 ступени, 4 факел.
+// Флаги: c — вырезы (стекло, листва), t — полупрозрачный, n — не твёрдый, e — светится, a — ось как у бревна,
+//        r — заменяемый (трава, вода), x — крест, s — плита, S — ступени, T — факел, l — листва.
+function def(id, name, cat, tex, fl) {
+  fl = fl || '';
+  const t = typeof tex === 'string' ? [tex, tex, tex] : tex;           // [верх, низ, бок]
+  const sh = fl.includes('x') ? 1 : fl.includes('s') ? 2 : fl.includes('S') ? 3 : fl.includes('T') ? 4 : 0;
+  B[id] = { id, name, cat };
+  SHAPE[id] = sh; CUT[id] = +(fl.includes('c') || sh === 1 || sh === 4); TRANS[id] = +fl.includes('t'); EMIT[id] = +fl.includes('e');
+  SOLID[id] = +!fl.includes('n'); AXIS[id] = +fl.includes('a'); REPL[id] = +fl.includes('r'); LEAFY[id] = +fl.includes('l');
+  OCC[id] = +(sh === 0 && !CUT[id] && !TRANS[id]);
+  for (let k = 0; k < 3; k++) { if (!(t[k] in TX)) throw new Error('Нет текстуры ' + t[k]); TT[id * 3 + k] = TX[t[k]]; }
+}
+const LOG = n => [n + '_top', n + '_top', n + '_log'];
+const SANDSTONE = ['sandstone_top', 'sandstone_top', 'sandstone'];
+def(1, 'Трава', 1, ['grass_top', 'dirt', 'grass_side']);
+def(2, 'Земля', 1, 'dirt');
+def(3, 'Камень', 0, 'stone');
+def(4, 'Булыжник', 0, 'cobble');
+def(5, 'Коренная порода', 1, 'bedrock');
+def(6, 'Песок', 1, 'sand');
+def(7, 'Гравий', 1, 'gravel');
+def(8, 'Дубовое бревно', 0, LOG('oak'), 'a');
+def(9, 'Дубовые доски', 0, 'oak_planks');
+def(10, 'Дубовая листва', 1, 'oak_leaves', 'cl');
+def(11, 'Стекло', 0, 'glass', 'c');
+def(12, 'Кирпичи', 0, 'bricks');
+def(13, 'Каменные кирпичи', 0, 'stone_bricks');
+def(14, 'Вода', 1, 'water', 'tnr');
+def(15, 'Снег', 1, 'snow');
+def(16, 'Лёд', 1, 'ice', 't');
+def(17, 'Берёзовое бревно', 0, LOG('birch'), 'a');
+def(18, 'Берёзовые доски', 0, 'birch_planks');
+def(19, 'Еловое бревно', 0, LOG('spruce'), 'a');
+def(20, 'Еловые доски', 0, 'spruce_planks');
+def(21, 'Песчаник', 0, SANDSTONE);
+def(22, 'Светокамень', 3, 'glowstone', 'e');
+def(23, 'Обсидиан', 0, 'obsidian');
+def(24, 'Золотой блок', 3, 'gold_block');
+def(25, 'Железный блок', 3, 'iron_block');
+def(26, 'Алмазный блок', 3, 'diamond_block');
+def(27, 'Изумрудный блок', 3, 'emerald_block');
+def(28, 'Книжная полка', 3, ['oak_planks', 'oak_planks', 'bookshelf']);
+def(29, 'Динамит', 3, ['tnt_top', 'tnt_top', 'tnt']);
+def(30, 'Тыква', 3, ['pumpkin_top', 'pumpkin_top', 'pumpkin']);
+def(31, 'Арбуз', 3, ['melon_top', 'melon_top', 'melon']);
+def(32, 'Глина', 1, 'clay');
+def(33, 'Терракота', 0, 'terracotta');
+def(34, 'Лампа', 3, 'lamp', 'e');
+def(35, 'Сноп сена', 3, ['hay_top', 'hay_top', 'hay'], 'a');
+def(36, 'Кварцевый блок', 0, 'quartz');
+def(37, 'Угольная руда', 1, 'coal_ore');
+def(38, 'Железная руда', 1, 'iron_ore');
+def(39, 'Золотая руда', 1, 'gold_ore');
+def(40, 'Алмазная руда', 1, 'diamond_ore');
+def(41, 'Замшелый булыжник', 0, 'mossy');
+def(42, 'Тёмные доски', 0, 'dark_planks');
+def(43, 'Берёзовая листва', 1, 'birch_leaves', 'cl');
+def(44, 'Еловая листва', 1, 'spruce_leaves', 'cl');
+def(45, 'Высокая трава', 1, 'tallgrass', 'xnr');
+def(46, 'Мак', 1, 'poppy', 'xn');
+def(47, 'Одуванчик', 1, 'dandelion', 'xn');
+def(48, 'Василёк', 1, 'cornflower', 'xn');
+def(49, 'Факел', 3, 'torch', 'Tne');
+[['Каменная плита', 'stone'], ['Булыжниковая плита', 'cobble'], ['Дубовая плита', 'oak_planks'], ['Кирпичная плита', 'bricks'],
+ ['Плита из каменных кирпичей', 'stone_bricks'], ['Песчаниковая плита', SANDSTONE], ['Кварцевая плита', 'quartz']]
+  .forEach((s, i) => def(50 + i, s[0], 2, s[1], 's'));
+[['Дубовые ступени', 'oak_planks'], ['Булыжниковые ступени', 'cobble'], ['Кирпичные ступени', 'bricks'], ['Ступени из каменных кирпичей', 'stone_bricks'],
+ ['Песчаниковые ступени', SANDSTONE], ['Кварцевые ступени', 'quartz'], ['Еловые ступени', 'spruce_planks']]
+  .forEach((s, i) => def(57 + i, s[0], 2, s[1], 'S'));
+COLORS.forEach((c, i) => { def(64 + i, c[0] + ' шерсть', 4, 'wool' + i); def(80 + i, c[1] + ' бетон', 5, 'conc' + i); });
+const BEDROCK = 5, WATER = 14, STONE = 3;
+const VALID = new Uint8Array(NB); VALID[0] = 1; B.forEach((b, i) => { if (b) VALID[i] = 1; });
+
+/* ═════ Формы блоков: наборы коробок в долях блока [x0,y0,z0,x1,y1,z1] ═════ */
+const FULL = [[0, 0, 0, 1, 1, 1]], SLAB_B = [[0, 0, 0, 1, .5, 1]], SLAB_T = [[0, .5, 0, 1, 1, 1]];
+const TORCH_BOX = [[7 / 16, 0, 7 / 16, 9 / 16, 10 / 16, 9 / 16]], CROSS_BOX = [[.15, 0, .15, .85, .8, .85]];
+const WTOP = [0, 0, 0, 1, .875, 1];                       // вода с открытым верхом чуть ниже края
+// Ступени: мета — биты 0–1 сторона высокой части (0: −Z, 1: +X, 2: +Z, 3: −X), бит 2 — перевёрнутые
+const STAIR_BOXES = [];
+(function () {
+  const q = [[0, .5, 0, 1, 1, .5], [.5, .5, 0, 1, 1, 1], [0, .5, .5, 1, 1, 1], [0, .5, 0, .5, 1, 1]];
+  for (let m = 0; m < 8; m++) {
+    const a = q[m & 3].slice();
+    let base = [0, 0, 0, 1, .5, 1];
+    if (m & 4) { base = [0, .5, 0, 1, 1, 1]; a[1] = 0; a[4] = .5; }
+    STAIR_BOXES.push([base, a]);
+  }
+})();
+// Плита: мета 0 — нижняя, 1 — верхняя, 2 — двойная. Бревно: мета 0 — ось Y, 1 — X, 2 — Z.
+function boxesOf(b, m) {
+  switch (SHAPE[b]) {
+    case 1: return CROSS_BOX;
+    case 2: return m === 1 ? SLAB_T : m === 2 ? FULL : SLAB_B;
+    case 3: return STAIR_BOXES[m & 7];
+    case 4: return TORCH_BOX;
+  }
+  return FULL;
+}
+
+/* ═════ Иконки блоков: изометрия на 2D-холсте ═════ */
+const icoCache = {}, IK = 2;                                 // иконка 96×96 (2× от 48) — чёткая и на экранах высокой плотности
+const isoP = (X, Y, Z) => [IK * (24 + (X - Z) * 20.5), IK * (24 + (X + Z) * 10.5 - Y * 22)];
+const isoL = (X, Y, Z) => [IK * (X - Z) * 20.5, IK * ((X + Z) * 10.5 - Y * 22)];
+function isoFace(c, t, O, U, V, u0, v0, u1, v1, shade) {
+  const o = isoP(O[0], O[1], O[2]), u = isoL(U[0], U[1], U[2]), v = isoL(V[0], V[1], V[2]);
+  const sx = (t % AT) * 16, sy = (t / AT | 0) * 16, w = (u1 - u0) * 16, h = (v1 - v0) * 16;
+  if (w <= 0 || h <= 0) return;
+  c.setTransform(u[0] / 16, u[1] / 16, v[0] / 16, v[1] / 16, o[0], o[1]);
+  c.drawImage(atlas, sx + u0 * 16, sy + v0 * 16, w, h, u0 * 16, v0 * 16, w, h);
+  if (shade < 1) {                                       // затемнение только нарисованных пикселей
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = 'rgba(0,0,0,' + (1 - shade) + ')'; c.fillRect(u0 * 16, v0 * 16, w, h);
+    c.globalCompositeOperation = 'source-over';
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+function isoBox(c, b, q) {
+  const x0 = q[0], y0 = q[1], z0 = q[2], x1 = q[3], y1 = q[4], z1 = q[5];
+  isoFace(c, TT[b * 3], [0, y1, 0], [1, 0, 0], [0, 0, 1], x0, z0, x1, z1, 1);                         // верх: u=x, v=z
+  isoFace(c, TT[b * 3 + 2], [x1, 1, 1], [0, 0, -1], [0, -1, 0], 1 - z1, 1 - y1, 1 - z0, 1 - y0, .78);  // +X: u=1−z, v=1−y
+  isoFace(c, TT[b * 3 + 2], [0, 1, z1], [1, 0, 0], [0, -1, 0], x0, 1 - y1, x1, 1 - y0, .6);          // +Z: u=x, v=1−y
+}
+function icon(b) {
+  if (icoCache[b]) return icoCache[b];
+  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 48 * IK;
+  const c = cv2.getContext('2d'); c.imageSmoothingEnabled = false;
+  const sh = SHAPE[b];
+  if (sh === 1 || sh === 4) { const t = TT[b * 3 + 2]; c.drawImage(atlas, (t % AT) * 16, (t / AT | 0) * 16, 16, 16, 4 * IK, 4 * IK, 40 * IK, 40 * IK); }
+  else for (const q of (sh === 2 ? SLAB_B : sh === 3 ? STAIR_BOXES[0] : FULL)) isoBox(c, b, q);
+  return (icoCache[b] = cv2.toDataURL());
+}
+
+/* ═════ Хранилище миров: IndexedDB «kucraft» (мир — мегабайты, в общий localStorage он не влезет) ═════ */
+let dbP = null;
+function idb() {
+  if (!dbP) {
+    dbP = new Promise((res, rej) => {
+      let r;
+      try { r = indexedDB.open('kucraft', 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('worlds')) d.createObjectStore('worlds', { keyPath: 'id' });   // описание мира и игрок
+        if (!d.objectStoreNames.contains('data')) d.createObjectStore('data', { keyPath: 'id' });       // блоки (RLE)
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('IndexedDB'));
+      r.onblocked = () => rej(new Error('IndexedDB занята'));
+    });
+    dbP.catch(() => { dbP = null; });
+  }
+  return dbP;
+}
+function idbReq(stores, mode, fn) {
+  return idb().then(d => new Promise((res, rej) => {
+    const t = d.transaction(stores, mode);
+    let out; const r = fn(t);
+    if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('Отмена записи'));
+  }));
+}
+const H = 128, SEA = 40, SIZES = [128, 256, 384], TYPES = ['Холмы', 'Равнина', 'Острова'];
+const validMeta = m => m && typeof m === 'object' && typeof m.id === 'string' && typeof m.name === 'string' && SIZES.includes(m.size);
+const dbList = () => idbReq('worlds', 'readonly', t => t.objectStore('worlds').getAll())
+  .then(a => (a || []).filter(validMeta).sort((p, q) => (q.played || 0) - (p.played || 0)));
+const dbData = id => idbReq('data', 'readonly', t => t.objectStore('data').get(id));
+const dbPut = (meta, data) => idbReq(data ? ['worlds', 'data'] : ['worlds'], 'readwrite', t => {
+  t.objectStore('worlds').put(meta); if (data) t.objectStore('data').put(data);
+});
+const dbDel = id => idbReq(['worlds', 'data'], 'readwrite', t => { t.objectStore('worlds').delete(id); t.objectStore('data').delete(id); });
+
+/* RLE: пары «длина серии (varint), значение» — мир из слоёв жмётся в десятки раз */
+function rleEnc(a) {
+  let buf = new Uint8Array(1 << 16), p = 0;
+  for (let i = 0, n = a.length; i < n;) {
+    const v = a[i]; let j = i + 1;
+    while (j < n && a[j] === v) j++;
+    let c = j - i;
+    if (p + 8 > buf.length) { const nb = new Uint8Array(buf.length * 2); nb.set(buf); buf = nb; }
+    while (c > 127) { buf[p++] = (c & 127) | 128; c >>>= 7; }
+    buf[p++] = c; buf[p++] = v; i = j;
+  }
+  return buf.slice(0, p);
+}
+function rleDec(src, out) {
+  let p = 0, o = 0;
+  while (p < src.length) {
+    let c = 0, s = 0, b;
+    do { if (p >= src.length || s > 28) throw new Error('RLE'); b = src[p++]; c += (b & 127) * Math.pow(2, s); s += 7; } while (b & 128);
+    if (p >= src.length || o + c > out.length) throw new Error('RLE');
+    out.fill(src[p++], o, o + c); o += c;
+  }
+  if (o !== out.length) throw new Error('RLE');
+}
+
+/* ═════ Мир: x — восток, y — вверх, z — юг; индекс (y·W + z)·W + x ═════ */
+let W = 0, SX = 0, blk = null, met = null, secs = [];
+const SY = H / 16;
+const idx = (x, y, z) => (y * W + z) * W + x;
+function getB(x, y, z) { return (x < 0 || z < 0 || x >= W || z >= W || y < 0 || y >= H) ? 0 : blk[(y * W + z) * W + x]; }
+function getM(x, y, z) { return (x < 0 || z < 0 || x >= W || z >= W || y < 0 || y >= H) ? 0 : met[(y * W + z) * W + x]; }
+function alloc(size) {
+  W = size; SX = W / 16;
+  const n = W * W * H;
+  if (!blk || blk.length !== n) { blk = null; met = null; blk = new Uint8Array(n); met = new Uint8Array(n); }
+  else { blk.fill(0); met.fill(0); }
+}
+function noise2(seed) {
+  const hs = (x, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295; };
+  const vn = (x, z) => {
+    const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+    const a = hs(xi, zi), b = hs(xi + 1, zi), c = hs(xi, zi + 1), d = hs(xi + 1, zi + 1);
+    return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+  };
+  return (x, z, oct) => { let s = 0, a = 1, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += vn(x * f + i * 19.1, z * f - i * 7.3) * a; n += a; a *= .5; f *= 2; } return s / n * 2 - 1; };
+}
+function seedOf(s) {
+  s = String(s || '').trim();
+  if (/^-?\d{1,10}$/.test(s)) return Number(s) | 0;
+  let h = 2166136261;
+  for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h | 0;
+}
+function genWorld(type, seed) {
+  const N = noise2(seed), R = rng(seed ^ 0x5bd1e995), hm = new Int16Array(W * W);
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+    let h;
+    if (type === 1) h = 4;
+    else if (type === 2) h = SEA - 7 + N(x / 56, z / 56, 4) * 26 + Math.max(0, N(x / 30 + 70, z / 30, 2)) * 10;
+    else { const e = N(x / 120, z / 120, 4), m = Math.max(0, N(x / 64 + 40, z / 64 - 90, 3)); h = SEA + 5 + e * 20 + m * m * 110; }
+    h = clamp(Math.round(h), 1, H - 24); hm[z * W + x] = h;
+    const top = type === 1 ? h : Math.max(h, SEA);
+    for (let y = 0; y <= top; y++) {
+      let b;
+      if (y === 0) b = BEDROCK;
+      else if (y > h) b = WATER;
+      else if (type === 1) b = y === h ? 1 : 2;
+      else {
+        const beach = h <= SEA + 1, deep = h < SEA - 6;
+        if (y === h) b = deep ? 7 : beach ? 6 : h > 78 ? 15 : h > 72 ? STONE : 1;
+        else if (y > h - 4) b = deep ? 7 : beach ? 6 : h > 72 ? STONE : 2;
+        else b = STONE;
+      }
+      blk[(y * W + z) * W + x] = b;
+    }
+  }
+  if (type === 1) return;
+  // руды — небольшие жилы в камне
+  for (let k = 0, n = W * W / 6 | 0; k < n; k++) {
+    const x = R() * W | 0, z = R() * W | 0, y = 1 + (R() * (hm[z * W + x] - 5) | 0), r = R();
+    if (y < 1) continue;
+    const o = y < 14 && r < .06 ? 40 : y < 28 && r < .14 ? 39 : y < 56 && r < .4 ? 38 : 37;
+    for (let v = 0; v < 4; v++) {
+      const xx = x + (R() * 3 | 0) - 1, yy = y + (R() * 3 | 0) - 1, zz = z + (R() * 3 | 0) - 1;
+      if (getB(xx, yy, zz) === STONE) blk[idx(xx, yy, zz)] = o;
+    }
+  }
+  // деревья: дуб и берёза, выше — ели; поляны там, где шум низкий
+  for (let k = 0, n = W * W / (type === 2 ? 70 : 55) | 0; k < n; k++) {
+    const x = 3 + (R() * (W - 6) | 0), z = 3 + (R() * (W - 6) | 0), h = hm[z * W + x];
+    if (blk[idx(x, h, z)] !== 1 || N(x / 40 + 300, z / 40, 2) < -.15) continue;
+    tree(x, h + 1, z, h > 62 ? 2 : R() < .3 ? 1 : 0, R);
+  }
+  // трава и цветы
+  for (let k = 0, n = W * W / 7 | 0; k < n; k++) {
+    const x = R() * W | 0, z = R() * W | 0, h = hm[z * W + x];
+    if (blk[idx(x, h, z)] !== 1 || getB(x, h + 1, z)) continue;
+    const r = R(); blk[idx(x, h + 1, z)] = r < .92 ? 45 : r < .95 ? 46 : r < .98 ? 47 : 48;
+  }
+}
+function tree(x, y, z, kind, R) {
+  const LOGB = [8, 17, 19][kind], LEAF = [10, 43, 44][kind];
+  const hgt = kind === 2 ? 6 + (R() * 3 | 0) : kind === 1 ? 5 + (R() * 2 | 0) : 4 + (R() * 2 | 0);
+  if (y + hgt + 2 >= H) return;
+  const leaf = (xx, yy, zz) => {
+    if (xx < 0 || zz < 0 || xx >= W || zz >= W || yy >= H) return;
+    const i = idx(xx, yy, zz); if (!blk[i] || blk[i] === 45) blk[i] = LEAF;
+  };
+  const top = y + hgt - 1;
+  if (kind === 2) {                                        // ель: конус из чередующихся колец
+    for (let ly = y + 2; ly <= top + 1; ly++) {
+      const r = ly > top ? 0 : ly === top ? 1 : (top - ly) % 2 ? 2 : 1;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dz * dz <= r * r + 1) leaf(x + dx, ly, z + dz);
+    }
+  } else {
+    for (let ly = top - 2; ly <= top + 1; ly++) {
+      const r = ly <= top - 1 ? 2 : 1;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (r === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2 && R() < .6) continue;
+        if (ly === top + 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
+        leaf(x + dx, ly, z + dz);
+      }
+    }
+  }
+  for (let ly = y; ly <= top; ly++) blk[idx(x, ly, z)] = LOGB;
+  blk[idx(x, y - 1, z)] = 2;
+}
+function topY(x, z) {
+  for (let y = H - 1; y >= 0; y--) { const b = blk[idx(x, y, z)]; if (b === WATER || (b && SOLID[b])) return y; }
+  return 0;
+}
+function spawnPoint() {
+  const c = W >> 1;
+  for (let r = 0; r < W / 2; r += 2) for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, x = clamp(c + Math.round(Math.cos(a) * r), 1, W - 2), z = clamp(c + Math.round(Math.sin(a) * r), 1, W - 2);
+    const y = topY(x, z);
+    if (blk[idx(x, y, z)] !== WATER && !SOLID[getB(x, y + 1, z)] && !SOLID[getB(x, y + 2, z)]) return [x + .5, y + 1, z + .5];
+  }
+  return [c + .5, topY(c, c) + 1, c + .5];
+}
+
+/* ═════ WebGL: шейдеры, текстура, секции 16×16×16 ═════ */
+const cv = $('gl');
+let gl = null, U32 = null, prog = null, lprog = null, tex = null, lineBuf = null;
+const VS = `attribute vec3 aP;attribute vec2 aT;attribute float aL;
+uniform mat4 uM;uniform vec3 uC;uniform float uFN,uFF;
+varying vec2 vT;varying float vL,vF;
+void main(){gl_Position=uM*vec4(aP,1.0);vT=aT;vL=aL;vF=clamp((length(aP.xz-uC.xz)-uFN)/(uFF-uFN),0.0,1.0);}`;
+const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uS;uniform vec3 uFC;uniform float uDay,uCut;
+varying vec2 vT;varying float vL,vF;
+void main(){vec4 c=texture2D(uS,vT);if(c.a<uCut)discard;float l=vL>1.5?vL-1.0:vL*uDay;gl_FragColor=vec4(mix(c.rgb*l,uFC,vF),c.a);}`;
+const LVS = 'attribute vec3 aP;uniform mat4 uM;void main(){gl_Position=uM*vec4(aP,1.0);}';
+const LFS = 'precision mediump float;uniform vec4 uCol;void main(){gl_FragColor=uCol;}';
+function mkProg(vs, fs, attrs, unis) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; unis.forEach(n => { u[n] = gl.getUniformLocation(p, n); });
+  return { p, u };
+}
+function initGL() {
+  try { gl = cv.getContext('webgl', { antialias: false, alpha: false, stencil: false }) || cv.getContext('experimental-webgl'); } catch (e) { gl = null; }
+  if (!gl) return false;
+  try {
+    U32 = gl.getExtension('OES_element_index_uint');
+    prog = mkProg(VS, FS, ['aP', 'aT', 'aL'], ['uM', 'uC', 'uFN', 'uFF', 'uS', 'uFC', 'uDay', 'uCut']);
+    lprog = mkProg(LVS, LFS, ['aP'], ['uM', 'uCol']);
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    lineBuf = gl.createBuffer();
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
+    return true;
+  } catch (e) { console.error(e); gl = null; return false; }
+}
+const secI = (sx, sy, sz) => (sy * SX + sz) * SX + sx;
+function mkSecs() {
+  secs = new Array(SX * SY * SX);
+  for (let i = 0; i < secs.length; i++) secs[i] = { vo: null, io: null, no: 0, vt: null, it: null, nt: 0, dirty: true };
+}
+function freeSec(s) {
+  if (s.vo) { gl.deleteBuffer(s.vo); gl.deleteBuffer(s.io); }
+  if (s.vt) { gl.deleteBuffer(s.vt); gl.deleteBuffer(s.it); }
+  s.vo = s.io = s.vt = s.it = null; s.no = s.nt = 0; s.dirty = true;
+}
+function freeAll() { if (gl) for (const s of secs) freeSec(s); secs = []; }
+// изменился блок — пересобрать его секцию и соседние, которых касаются тени в углах (AO)
+function markRegion(x0, y0, z0, x1, y1, z1) {
+  const ax = Math.max(0, x0 >> 4), bx = Math.min(SX - 1, x1 >> 4), ay = Math.max(0, y0 >> 4), by = Math.min(SY - 1, y1 >> 4),
+    az = Math.max(0, z0 >> 4), bz = Math.min(SX - 1, z1 >> 4);
+  for (let sy = ay; sy <= by; sy++) for (let sz = az; sz <= bz; sz++) for (let sx = ax; sx <= bx; sx++) secs[secI(sx, sy, sz)].dirty = true;
+}
+const markDirty = (x, y, z) => markRegion(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
+
+/* ── Сборка сетки секции ── */
+class MeshBuf {
+  constructor() { this.v = new Float32Array(6 * 8192); this.i = new Uint32Array(12288); this.nv = 0; this.ni = 0; }
+  room(n) {                                     // false — без OES_element_index_uint больше 65 535 вершин нельзя
+    if (!U32 && this.nv + n > 65535) return false;
+    if ((this.nv + n) * 6 > this.v.length) { const a = new Float32Array(this.v.length * 2); a.set(this.v); this.v = a; }
+    if (this.ni + n * 1.5 > this.i.length) { const a = new Uint32Array(this.i.length * 2); a.set(this.i); this.i = a; }
+    return true;
+  }
+}
+const MO = new MeshBuf(), MT = new MeshBuf();     // непрозрачное (с вырезами) и полупрозрачное (вода, лёд)
+function pushV(m, x, y, z, u, v, l) { const o = m.nv * 6, a = m.v; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = u; a[o + 4] = v; a[o + 5] = l; m.nv++; }
+function pushQ(m, flip) {
+  const b = m.nv - 4, o = m.ni, a = m.i;
+  if (flip) { a[o] = b + 1; a[o + 1] = b + 2; a[o + 2] = b + 3; a[o + 3] = b + 1; a[o + 4] = b + 3; a[o + 5] = b; }
+  else { a[o] = b; a[o + 1] = b + 1; a[o + 2] = b + 2; a[o + 3] = b; a[o + 4] = b + 2; a[o + 5] = b + 3; }
+  m.ni += 6;
+}
+// Грани: нормаль, углы (0 — минимум коробки, 1 — максимум по осям x,y,z) против часовой при взгляде снаружи, оттенок
+const FN = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const FC = [[1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1], [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0], [0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0],
+  [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1], [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1], [1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0]];
+const FSH = [.62, .62, 1, .5, .8, .8], FAX = [0, 0, 1, 1, 2, 2], AOK = [.42, .62, .8, 1], EPS = .01;
+// закрывает ли соседняя клетка грань целиком (полный непрозрачный куб или двойная плита)
+function occ(x, y, z) {
+  if (y < 0) return 1;
+  if (x < 0 || z < 0 || x >= W || z >= W || y >= H) return 0;
+  const i = (y * W + z) * W + x, b = blk[i];
+  return OCC[b] || (SHAPE[b] === 2 && met[i] === 2) ? 1 : 0;
+}
+function aoV(px, py, pz, a, c1, c2) {
+  let ax = 0, ay = 0, az = 0, bx = 0, by = 0, bz = 0;
+  if (a === 0) { ay = c1; bz = c2; } else if (a === 1) { az = c1; bx = c2; } else { ax = c1; by = c2; }
+  const s1 = occ(px + ax, py + ay, pz + az), s2 = occ(px + bx, py + by, pz + bz);
+  if (s1 && s2) return 0;
+  return 3 - s1 - s2 - occ(px + ax + bx, py + ay + by, pz + az + bz);
+}
+const T1 = [1, 2, 0], T2 = [2, 0, 1];
+function faceTex(b, m, f) {
+  if (AXIS[b]) { const ax = m & 3, end = ax === 0 ? f === 2 || f === 3 : ax === 1 ? f < 2 : f > 3; return TT[b * 3 + (end ? 0 : 2)]; }
+  return TT[b * 3 + (f === 2 ? 0 : f === 3 ? 1 : 2)];
+}
+const LV = [0, 0, 0, 0];
+function emitBox(x, y, z, b, m, q, useAO) {
+  const tr = TRANS[b], mb = tr ? MT : MO;
+  const x0 = q[0], y0 = q[1], z0 = q[2], x1 = q[3], y1 = q[4], z1 = q[5];
+  for (let f = 0; f < 6; f++) {
+    const n = FN[f], nx = x + n[0], ny = y + n[1], nz = z + n[2];
+    const edge = f === 0 ? x1 === 1 : f === 1 ? x0 === 0 : f === 2 ? y1 === 1 : f === 3 ? y0 === 0 : f === 4 ? z1 === 1 : z0 === 0;
+    if (edge) {
+      if (occ(nx, ny, nz)) continue;
+      const nb = getB(nx, ny, nz);
+      if (nb === b && SHAPE[b] === 0 && (tr || (CUT[b] && !LEAFY[b]))) continue;   // стекло к стеклу, вода к воде
+    }
+    if (!mb.room(4)) return;
+    const t = faceTex(b, m, f), tu = t % AT, tv = t / AT | 0, C = FC[f], sh = FSH[f];
+    const sw = AXIS[b] && ((m & 3) === 1 ? f >= 2 : (m & 3) === 2 ? f < 2 : false);   // повернуть волокна бревна
+    if (EMIT[b]) LV[0] = LV[1] = LV[2] = LV[3] = 1 + Math.max(sh, .8);                   // > 1,5 — светится
+    else if (useAO && edge) {
+      const a = FAX[f];
+      for (let k = 0; k < 4; k++) LV[k] = sh * AOK[aoV(nx, ny, nz, a, C[k * 3 + T1[a]] ? 1 : -1, C[k * 3 + T2[a]] ? 1 : -1)];
+    } else LV[0] = LV[1] = LV[2] = LV[3] = sh;
+    for (let k = 0; k < 4; k++) {
+      const cx = C[k * 3] ? x1 : x0, cy = C[k * 3 + 1] ? y1 : y0, cz = C[k * 3 + 2] ? z1 : z0;
+      let u, v;
+      switch (f) {
+        case 0: u = 1 - cz; v = 1 - cy; break;
+        case 1: u = cz; v = 1 - cy; break;
+        case 2: u = cx; v = cz; break;
+        case 3: u = cx; v = 1 - cz; break;
+        case 4: u = cx; v = 1 - cy; break;
+        default: u = 1 - cx; v = 1 - cy;
+      }
+      if (sw) { const s = u; u = v; v = s; }
+      u = u < EPS ? EPS : u > 1 - EPS ? 1 - EPS : u; v = v < EPS ? EPS : v > 1 - EPS ? 1 - EPS : v;
+      pushV(mb, x + cx, y + cy, z + cz, (tu + u) / AT, (tv + v) / AT, LV[k]);
+    }
+    pushQ(mb, LV[0] + LV[2] < LV[1] + LV[3]);
+  }
+}
+function emitCross(x, y, z, b) {
+  const t = TT[b * 3 + 2], u0 = (t % AT + EPS) / AT, u1 = (t % AT + 1 - EPS) / AT, v0 = ((t / AT | 0) + EPS) / AT, v1 = ((t / AT | 0) + 1 - EPS) / AT;
+  const a = .15, c = .85, l = .92;
+  const P = [[x + a, z + a, x + c, z + c], [x + a, z + c, x + c, z + a], [x + c, z + c, x + a, z + a], [x + c, z + a, x + a, z + c]];
+  for (const p of P) {                                    // две плоскости крест-накрест, с обеих сторон
+    if (!MO.room(4)) return;
+    pushV(MO, p[0], y, p[1], u0, v1, l); pushV(MO, p[2], y, p[3], u1, v1, l);
+    pushV(MO, p[2], y + 1, p[3], u1, v0, l); pushV(MO, p[0], y + 1, p[1], u0, v0, l);
+    pushQ(MO, false);
+  }
+}
+function buildSec(sx, sy, sz) {
+  const s = secs[secI(sx, sy, sz)];
+  MO.nv = MO.ni = MT.nv = MT.ni = 0;
+  const X0 = sx << 4, Y0 = sy << 4, Z0 = sz << 4;
+  for (let y = Y0; y < Y0 + 16; y++) for (let z = Z0; z < Z0 + 16; z++) {
+    let i = (y * W + z) * W + X0;
+    for (let x = X0; x < X0 + 16; x++, i++) {
+      const b = blk[i]; if (!b) continue;
+      const sh = SHAPE[b];
+      if (sh === 1) { emitCross(x, y, z, b); continue; }
+      const m = met[i];
+      if (sh === 0) {
+        if (b === WATER) emitBox(x, y, z, b, m, getB(x, y + 1, z) === WATER ? FULL[0] : WTOP, false);
+        else emitBox(x, y, z, b, m, FULL[0], !TRANS[b]);
+      } else {
+        const bs = boxesOf(b, m);
+        for (const q of bs) emitBox(x, y, z, b, m, q, bs === FULL);
+      }
+    }
+  }
+  s.no = upload(s, 'vo', 'io', MO); s.nt = upload(s, 'vt', 'it', MT); s.dirty = false;
+}
+function upload(s, vk, ik, m) {
+  if (!m.ni) { if (s[vk]) { gl.deleteBuffer(s[vk]); gl.deleteBuffer(s[ik]); s[vk] = s[ik] = null; } return 0; }
+  if (!s[vk]) { s[vk] = gl.createBuffer(); s[ik] = gl.createBuffer(); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, s[vk]); gl.bufferData(gl.ARRAY_BUFFER, m.v.subarray(0, m.nv * 6), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s[ik]);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, U32 ? m.i.subarray(0, m.ni) : new Uint16Array(m.i.subarray(0, m.ni)), gl.STATIC_DRAW);
+  return m.ni;
+}
+
+/* ── Камера, отсечение по пирамиде видимости, отрисовка ── */
+const PM = new Float32Array(16), VM = new Float32Array(16), MM = new Float32Array(16), FR = new Float32Array(24);
+function perspective(fovy, asp, n, f) {
+  const t = 1 / Math.tan(fovy / 2); PM.fill(0);
+  PM[0] = t / asp; PM[5] = t; PM[10] = (f + n) / (n - f); PM[11] = -1; PM[14] = 2 * f * n / (n - f);
+}
+function lookView(ex, ey, ez, yaw, pitch) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const fx = -sy * cp, fy = sp, fz = -cy * cp, rx = cy, rz = -sy, ux = sy * sp, uy = cp, uz = cy * sp;
+  VM[0] = rx; VM[4] = 0; VM[8] = rz; VM[12] = -(rx * ex + rz * ez);
+  VM[1] = ux; VM[5] = uy; VM[9] = uz; VM[13] = -(ux * ex + uy * ey + uz * ez);
+  VM[2] = -fx; VM[6] = -fy; VM[10] = -fz; VM[14] = fx * ex + fy * ey + fz * ez;
+  VM[3] = 0; VM[7] = 0; VM[11] = 0; VM[15] = 1;
+}
+function mul4(o, a, b) { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[i + k * 4] * b[k + j * 4]; o[i + j * 4] = s; } }
+function frustum(m) { for (let p = 0; p < 6; p++) { const r = p >> 1, sg = p & 1 ? -1 : 1; for (let k = 0; k < 4; k++) FR[p * 4 + k] = m[3 + k * 4] + sg * m[r + k * 4]; } }
+function inFr(x0, y0, z0, x1, y1, z1) {
+  for (let p = 0; p < 24; p += 4) {
+    const a = FR[p], b = FR[p + 1], c = FR[p + 2];
+    if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + FR[p + 3] < 0) return false;
+  }
+  return true;
+}
+const TIMES = [{ n: 'Утро', sky: [.96, .8, .66], d: .92 }, { n: 'День', sky: [.55, .76, 1], d: 1 },
+  { n: 'Вечер', sky: [.93, .55, .4], d: .74 }, { n: 'Ночь', sky: [.03, .05, .12], d: .3 }];
+let ring = [], ringR = -1;
+function mkRing(r) {          // смещения столбцов секций вокруг игрока — от ближних к дальним
+  ring = [];
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d = dx * dx + dz * dz; if (d <= (r + .5) * (r + .5)) ring.push([dx, dz, d]); }
+  ring.sort((a, b) => a[2] - b[2]); ringR = r;
+}
+function buildSome(ex, ez, ms, lim) {                       // lim — квадрат радиуса в секциях (Infinity — вся дальность)
+  if (ringR !== S.dist) mkRing(S.dist);
+  const t0 = performance.now(), pcx = Math.floor(ex) >> 4, pcz = Math.floor(ez) >> 4;
+  let left = 0;
+  for (const o of ring) {
+    if (o[2] > lim) break;                                  // кольцо отсортировано от ближних к дальним
+    const sx = pcx + o[0], sz = pcz + o[1];
+    if (sx < 0 || sz < 0 || sx >= SX || sz >= SX) continue;
+    for (let sy = 0; sy < SY; sy++) {
+      if (!secs[secI(sx, sy, sz)].dirty) continue;
+      if (performance.now() - t0 > ms) { left++; continue; }
+      buildSec(sx, sy, sz);
+    }
+  }
+  return left;                                              // сколько секций ещё ждут сборки
+}
+function unloadFar(ex, ez) {                                // дальние секции — освободить память видеокарты
+  const pcx = Math.floor(ex) >> 4, pcz = Math.floor(ez) >> 4, r = S.dist + 2;
+  for (let sz = 0; sz < SX; sz++) for (let sx = 0; sx < SX; sx++) {
+    if ((sx - pcx) * (sx - pcx) + (sz - pcz) * (sz - pcz) <= r * r) continue;
+    for (let sy = 0; sy < SY; sy++) { const s = secs[secI(sx, sy, sz)]; if (s.vo || s.vt) freeSec(s); }
+  }
+}
+function drawBuf(vb, ib, n) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.drawElements(gl.TRIANGLES, n, U32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+}
+const vis = [];
+function render(ex, ey, ez) {
+  const dpr = window.devicePixelRatio || 1, k = S.res === 0 ? .6 : S.res === 1 ? Math.min(dpr, 1.25) : Math.min(dpr, 2);
+  const w = Math.max(1, Math.round(cv.clientWidth * k)), h = Math.max(1, Math.round(cv.clientHeight * k));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  if (ringR !== S.dist) mkRing(S.dist);
+  const uw = getB(Math.floor(ex), Math.floor(ey), Math.floor(ez)) === WATER;
+  $('uw').classList.toggle('on', uw);
+  const T = TIMES[S.time], fog = uw ? [.1, .25, .6] : T.sky, far = S.dist * 16;
+  gl.clearColor(fog[0], fog[1], fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  perspective(S.fov * Math.PI / 180, w / h, .05, far + 96); lookView(ex, ey, ez, P.yaw, P.pitch); mul4(MM, PM, VM); frustum(MM);
+  gl.useProgram(prog.p);
+  gl.uniformMatrix4fv(prog.u.uM, false, MM); gl.uniform3f(prog.u.uC, ex, ey, ez);
+  gl.uniform1f(prog.u.uFN, uw ? 2 : far * .55); gl.uniform1f(prog.u.uFF, uw ? 22 : far - 4);
+  gl.uniform1i(prog.u.uS, 0); gl.uniform3f(prog.u.uFC, fog[0], fog[1], fog[2]); gl.uniform1f(prog.u.uDay, T.d); gl.uniform1f(prog.u.uCut, .5);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  const pcx = Math.floor(ex) >> 4, pcz = Math.floor(ez) >> 4;
+  vis.length = 0;
+  for (const o of ring) {
+    const sx = pcx + o[0], sz = pcz + o[1];
+    if (sx < 0 || sz < 0 || sx >= SX || sz >= SX) continue;
+    for (let sy = 0; sy < SY; sy++) {
+      const s = secs[secI(sx, sy, sz)];
+      if (!s.no && !s.nt) continue;
+      if (!inFr(sx * 16, sy * 16, sz * 16, sx * 16 + 16, sy * 16 + 16, sz * 16 + 16)) continue;
+      if (s.no) drawBuf(s.vo, s.io, s.no);
+      if (s.nt) vis.push(s);
+    }
+  }
+  if (vis.length) {                                         // вода и лёд — после, от дальних к ближним
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    gl.uniform1f(prog.u.uCut, .01);
+    for (let i = vis.length - 1; i >= 0; i--) drawBuf(vis[i].vt, vis[i].it, vis[i].nt);
+    gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  }
+  drawLines();
+}
+function lineBox(a, x0, y0, z0, x1, y1, z1) {
+  for (const bit of [1, 2, 4]) for (let i = 0; i < 8; i++) {
+    if (i & bit) continue;
+    for (const c of [i, i | bit]) a.push(c & 1 ? x1 : x0, c & 2 ? y1 : y0, c & 4 ? z1 : z0);
+  }
+}
+function drawLines() {
+  const tg = [], sel = [];
+  if (target) for (const q of boxesOf(target.b, target.m)) {
+    const e = .003; lineBox(tg, target.x + q[0] - e, target.y + q[1] - e, target.z + q[2] - e, target.x + q[3] + e, target.y + q[4] + e, target.z + q[5] + e);
+  }
+  if (selA) {
+    const b2 = selB || selA, e = .02;
+    lineBox(sel, Math.min(selA[0], b2[0]) - e, Math.min(selA[1], b2[1]) - e, Math.min(selA[2], b2[2]) - e,
+      Math.max(selA[0], b2[0]) + 1 + e, Math.max(selA[1], b2[1]) + 1 + e, Math.max(selA[2], b2[2]) + 1 + e);
+  }
+  if (!tg.length && !sel.length) return;
+  gl.useProgram(lprog.p); gl.uniformMatrix4fv(lprog.u.uM, false, MM);
+  gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  if (tg.length) {
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tg), gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(lprog.u.uCol, 0, 0, 0, .7); gl.drawArrays(gl.LINES, 0, tg.length / 3);
+  }
+  if (sel.length) {                                          // рамка области видна и сквозь блоки
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sel), gl.DYNAMIC_DRAW);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.disable(gl.DEPTH_TEST); gl.uniform4f(lprog.u.uCol, 0, .9, 1, selB ? .95 : .6); gl.drawArrays(gl.LINES, 0, sel.length / 3);
+    gl.enable(gl.DEPTH_TEST);
+  }
+  gl.disable(gl.BLEND);
+  gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+}
+
+/* ═════ Игрок и физика (фиксированный шаг 1/60 с) ═════ */
+const DT = 1 / 60, PW = .3, PH = 1.8, EYE = 1.62, REACH = 8, E = 1e-6;
+const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, fly: false, ground: false };
+const keys = {}, TB = { up: false, down: false }, JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
+let sprintLatch = false;
+// сдвиг по одной оси с упором в коробки твёрдых блоков; возвращает пройденное расстояние
+function collide(ax, d) {
+  if (!d) return 0;
+  const x0 = P.x - PW, x1 = P.x + PW, y0 = P.y, y1 = P.y + PH, z0 = P.z - PW, z1 = P.z + PW;
+  let bx0 = x0, bx1 = x1, by0 = y0, by1 = y1, bz0 = z0, bz1 = z1;
+  if (ax === 0) { if (d < 0) bx0 += d; else bx1 += d; } else if (ax === 1) { if (d < 0) by0 += d; else by1 += d; } else { if (d < 0) bz0 += d; else bz1 += d; }
+  const ix0 = Math.max(0, Math.floor(bx0)), ix1 = Math.min(W - 1, Math.floor(bx1)), iy0 = Math.max(0, Math.floor(by0)), iy1 = Math.min(H - 1, Math.floor(by1)),
+    iz0 = Math.max(0, Math.floor(bz0)), iz1 = Math.min(W - 1, Math.floor(bz1));
+  for (let y = iy0; y <= iy1; y++) for (let z = iz0; z <= iz1; z++) for (let x = ix0; x <= ix1; x++) {
+    const i = (y * W + z) * W + x, b = blk[i];
+    if (!b || !SOLID[b]) continue;
+    for (const q of boxesOf(b, met[i])) {
+      const qx0 = x + q[0], qy0 = y + q[1], qz0 = z + q[2], qx1 = x + q[3], qy1 = y + q[4], qz1 = z + q[5];
+      if (ax === 0) {
+        if (y1 <= qy0 + E || y0 >= qy1 - E || z1 <= qz0 + E || z0 >= qz1 - E) continue;
+        if (d > 0 && qx0 >= x1 - E) d = Math.min(d, qx0 - x1); else if (d < 0 && qx1 <= x0 + E) d = Math.max(d, qx1 - x0);
+      } else if (ax === 1) {
+        if (x1 <= qx0 + E || x0 >= qx1 - E || z1 <= qz0 + E || z0 >= qz1 - E) continue;
+        if (d > 0 && qy0 >= y1 - E) d = Math.min(d, qy0 - y1); else if (d < 0 && qy1 <= y0 + E) d = Math.max(d, qy1 - y0);
+      } else {
+        if (x1 <= qx0 + E || x0 >= qx1 - E || y1 <= qy0 + E || y0 >= qy1 - E) continue;
+        if (d > 0 && qz0 >= z1 - E) d = Math.min(d, qz0 - z1); else if (d < 0 && qz1 <= z0 + E) d = Math.max(d, qz1 - z0);
+      }
+    }
+  }
+  return d;
+}
+function move(dx, dy, dz) {
+  const my = collide(1, dy); P.y += my;
+  const landed = dy < 0 && my > dy + 1e-9;
+  if (my !== dy) P.vy = 0;
+  P.ground = landed;
+  const ox = P.x, oz = P.z;
+  let mx = collide(0, dx); P.x += mx;
+  let mz = collide(2, dz); P.z += mz;
+  if ((mx !== dx || mz !== dz) && landed && !P.fly) {       // шаг на плиту или ступень (до 0,6 блока)
+    const sx = P.x, sy = P.y, sz = P.z;
+    P.x = ox; P.z = oz;
+    const up = collide(1, .6); P.y += up;
+    const mx2 = collide(0, dx); P.x += mx2;
+    const mz2 = collide(2, dz); P.z += mz2;
+    P.y += collide(1, -up);
+    if (mx2 * mx2 + mz2 * mz2 > mx * mx + mz * mz + 1e-9) { mx = mx2; mz = mz2; } else { P.x = sx; P.y = sy; P.z = sz; }
+  }
+  if (mx !== dx) P.vx = 0;
+  if (mz !== dz) P.vz = 0;
+}
+function step(dt) {
+  P.ox = P.x; P.oy = P.y; P.oz = P.z;
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - JOY.y;
+  let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + JOY.x;
+  const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
+  const up = keys.Space || TB.up, down = keys.ShiftLeft || keys.ShiftRight || TB.down;
+  const sprint = (keys.KeyR || sprintLatch) && f > 0;
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+  const wx = -sy * f + cy * s, wz = -cy * f - sy * s;          // вперёд (−sin, −cos), вправо (cos, −sin)
+  const wet = getB(Math.floor(P.x), Math.floor(P.y + .4), Math.floor(P.z)) === WATER;
+  if (P.fly) {
+    const sp = sprint ? 22 : 11, k = Math.min(1, dt * 10);
+    P.vx += (wx * sp - P.vx) * k; P.vz += (wz * sp - P.vz) * k;
+    P.vy += (((up ? 1 : 0) - (down ? 1 : 0)) * (sprint ? 14 : 8) - P.vy) * k;
+  } else {
+    const sp = down ? 1.4 : sprint ? 5.6 : 4.3, k = Math.min(1, dt * (P.ground ? 14 : wet ? 6 : 3));
+    P.vx += (wx * sp - P.vx) * k; P.vz += (wz * sp - P.vz) * k;
+    if (wet) {                                                  // плавание
+      P.vy = (P.vy - 10 * dt) * Math.pow(.25, dt);
+      if (up) P.vy = Math.min(P.vy + 30 * dt, 3.4);
+      P.vy = Math.max(P.vy, -4);
+    } else {
+      P.vy = Math.max(P.vy - 28 * dt, -60);
+      if (up && P.ground) { P.vy = 8.6; P.ground = false; }
+    }
+  }
+  move(P.vx * dt, P.vy * dt, P.vz * dt);
+  if (P.fly && P.ground) P.fly = false;                         // приземлился — полёт выключается
+  if (P.x < PW) { P.x = PW; P.vx = 0; } else if (P.x > W - PW) { P.x = W - PW; P.vx = 0; }
+  if (P.z < PW) { P.z = PW; P.vz = 0; } else if (P.z > W - PW) { P.z = W - PW; P.vz = 0; }
+  if (P.y > H + 24) { P.y = H + 24; P.vy = 0; }
+  if (P.y < -20) { const sp = spawnPoint(); P.x = sp[0]; P.y = sp[1]; P.z = sp[2]; P.vx = P.vy = P.vz = 0; P.ox = P.x; P.oy = P.y; P.oz = P.z; }
+}
+function toggleFly() { P.fly = !P.fly; P.vy = 0; updFly(); KuArcade.toast(P.fly ? 'Полёт включён' : 'Полёт выключен', 'top', 1200); }
+
+/* ═════ Прицел: луч по клеткам (DDA), для плит и ступеней — по их коробкам ═════ */
+let target = null;
+function rayBoxes(ox, oy, oz, dx, dy, dz, x, y, z, bs) {
+  let best = null;
+  const O = [ox, oy, oz], D = [dx, dy, dz];
+  for (const q of bs) {
+    let tn = -Infinity, tf = Infinity, fa = -1, ok = true;
+    for (let a = 0; a < 3; a++) {
+      const lo = [x, y, z][a] + q[a], hi = [x, y, z][a] + q[a + 3];
+      if (Math.abs(D[a]) < 1e-12) { if (O[a] < lo || O[a] > hi) { ok = false; break; } continue; }
+      let t1 = (lo - O[a]) / D[a], t2 = (hi - O[a]) / D[a];
+      const fn = D[a] > 0 ? a * 2 + 1 : a * 2;                  // грань входа
+      if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+      if (t1 > tn) { tn = t1; fa = fn; }
+      if (t2 < tf) tf = t2;
+      if (tn > tf) { ok = false; break; }
+    }
+    if (!ok || tn < 0 || fa < 0) continue;
+    if (!best || tn < best[0]) best = [tn, fa];
+  }
+  return best;
+}
+function raycast(ox, oy, oz, dx, dy, dz, maxD) {
+  let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+  const sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0, sz = dz > 0 ? 1 : dz < 0 ? -1 : 0;
+  const tdx = sx ? Math.abs(1 / dx) : Infinity, tdy = sy ? Math.abs(1 / dy) : Infinity, tdz = sz ? Math.abs(1 / dz) : Infinity;
+  let tx = sx > 0 ? (x + 1 - ox) * tdx : sx < 0 ? (ox - x) * tdx : Infinity;
+  let ty = sy > 0 ? (y + 1 - oy) * tdy : sy < 0 ? (oy - y) * tdy : Infinity;
+  let tz = sz > 0 ? (z + 1 - oz) * tdz : sz < 0 ? (oz - z) * tdz : Infinity;
+  let f = -1, t = 0;
+  for (let n = 0; n < 64; n++) {
+    if (x >= 0 && z >= 0 && x < W && z < W && y >= 0 && y < H) {
+      const i = (y * W + z) * W + x, b = blk[i];
+      if (b && b !== WATER) {
+        const m = met[i];
+        if (SHAPE[b] === 0 || (SHAPE[b] === 2 && m === 2)) { if (f >= 0) return { x, y, z, b, m, f, t }; }
+        else { const r = rayBoxes(ox, oy, oz, dx, dy, dz, x, y, z, boxesOf(b, m)); if (r) return { x, y, z, b, m, f: r[1], t: r[0] }; }
+      }
+    }
+    if (tx < ty && tx < tz) { t = tx; x += sx; tx += tdx; f = sx > 0 ? 1 : 0; }
+    else if (ty < tz) { t = ty; y += sy; ty += tdy; f = sy > 0 ? 3 : 2; }
+    else { t = tz; z += sz; tz += tdz; f = sz > 0 ? 5 : 4; }
+    if (t > maxD) break;
+  }
+  return null;
+}
+function updateTarget(ex, ey, ez) {
+  const cp = Math.cos(P.pitch), dx = -Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = -Math.cos(P.yaw) * cp;
+  const h = raycast(ex, ey, ez, dx, dy, dz, REACH);
+  if (h) { h.px = ex + dx * h.t; h.py = ey + dy * h.t; h.pz = ez + dz * h.t; }
+  target = h;
+}
+
+/* ═════ Изменения мира и отмена ═════ */
+class Changes {                                   // i — индекс клетки, d — было блок/мета, стало блок/мета
+  constructor() { this.n = 0; this.i = new Int32Array(16); this.d = new Uint8Array(64); }
+  push(i, ob, om, nb, nm) {
+    if (this.n === this.i.length) {
+      const a = new Int32Array(this.n * 2); a.set(this.i); this.i = a;
+      const b = new Uint8Array(this.n * 8); b.set(this.d); this.d = b;
+    }
+    const k = this.n++, o = k * 4; this.i[k] = i; this.d[o] = ob; this.d[o + 1] = om; this.d[o + 2] = nb; this.d[o + 3] = nm;
+  }
+}
+let act = null, undoTotal = 0, dirtyWorld = false, lastChange = 0;
+const undoS = [], redoS = [];
+function changed() { dirtyWorld = true; lastChange = performance.now(); }
+function setI(i, b, m, mark) {
+  const ob = blk[i], om = met[i];
+  if (ob === b && om === m) return;
+  act.push(i, ob, om, b, m); blk[i] = b; met[i] = m;
+  if (mark) { const x = i % W, q = (i / W) | 0; markDirty(x, (q / W) | 0, q % W); }
+}
+function commit() {
+  const a = act; act = null;
+  if (!a || !a.n) return 0;
+  undoS.push(a); undoTotal += a.n; redoS.length = 0;
+  while (undoS.length > 1 && (undoS.length > 200 || undoTotal > 4e6)) undoTotal -= undoS.shift().n;
+  changed(); return a.n;
+}
+function applyCh(a, back) {
+  if (back) for (let k = a.n - 1; k >= 0; k--) { const i = a.i[k]; blk[i] = a.d[k * 4]; met[i] = a.d[k * 4 + 1]; }
+  else for (let k = 0; k < a.n; k++) { const i = a.i[k]; blk[i] = a.d[k * 4 + 2]; met[i] = a.d[k * 4 + 3]; }
+  let x0 = W, y0 = H, z0 = W, x1 = 0, y1 = 0, z1 = 0;          // пересобрать охватывающую область
+  for (let k = 0; k < a.n; k++) {
+    const i = a.i[k], x = i % W, q = (i / W) | 0, z = q % W, y = (q / W) | 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  markRegion(x0 - 1, y0 - 1, z0 - 1, x1 + 1, y1 + 1, z1 + 1);
+  changed();
+}
+function undo() {
+  const a = undoS.pop();
+  if (!a) { KuArcade.toast('Нечего отменять', 'top', 1200); return; }
+  undoTotal -= a.n; applyCh(a, true); redoS.push(a); sfx('place');
+}
+function redo() {
+  const a = redoS.pop();
+  if (!a) { KuArcade.toast('Нечего повторять', 'top', 1200); return; }
+  applyCh(a, false); undoS.push(a); undoTotal += a.n; sfx('place');
+}
+function stairFacing() { const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); return Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 1 : 3) : (fz > 0 ? 2 : 0); }
+function doBreak() {
+  const h = target; if (!h) return;
+  if (h.b === BEDROCK && h.y === 0) { KuArcade.toast('Нижний слой коренной породы не ломается', 'top', 1500); return; }
+  act = new Changes();
+  setI(idx(h.x, h.y, h.z), 0, 0, true);
+  const ab = getB(h.x, h.y + 1, h.z);                            // растение или факел без опоры
+  if (ab && (SHAPE[ab] === 1 || SHAPE[ab] === 4)) setI(idx(h.x, h.y + 1, h.z), 0, 0, true);
+  commit(); sfx('break');
+}
+function doPlace() {
+  const h = target; if (!h) return;
+  const b = hot[slot];
+  if (!b) { KuArcade.toast('Ячейка пуста — выберите блок (E)', 'top', 1500); return; }
+  const sh = SHAPE[b];
+  if (sh === 2 && h.b === b && ((h.m === 0 && h.f === 2) || (h.m === 1 && h.f === 3))) {   // плита на плиту — двойная
+    act = new Changes(); setI(idx(h.x, h.y, h.z), b, 2, true); commit(); sfx('place'); return;
+  }
+  let x = h.x, y = h.y, z = h.z;
+  if (!REPL[h.b]) { const n = FN[h.f]; x += n[0]; y += n[1]; z += n[2]; }
+  if (x < 0 || z < 0 || x >= W || z >= W || y < 1 || y >= H) return;
+  const cur = getB(x, y, z);
+  if (cur && sh === 2 && cur === b && getM(x, y, z) < 2) {   // во второй половине клетки — та же плита
+    act = new Changes(); setI(idx(x, y, z), b, 2, true); commit(); sfx('place'); return;
+  }
+  if (cur && !REPL[cur]) return;
+  const ly = h.py - h.y;                                     // высота точки попадания внутри блока
+  let m = 0;
+  if (sh === 2) m = h.f === 3 ? 1 : h.f === 2 ? 0 : ly > .5 ? 1 : 0;
+  else if (sh === 3) m = stairFacing() | ((h.f === 3 || (h.f !== 2 && ly > .5)) ? 4 : 0);
+  else if (AXIS[b]) m = h.f < 2 ? 1 : h.f < 4 ? 0 : 2;
+  if (SOLID[b]) for (const q of boxesOf(b, m)) {             // не замуровать себя
+    if (x + q[0] < P.x + PW - E && x + q[3] > P.x - PW + E && y + q[1] < P.y + PH - E && y + q[4] > P.y + E &&
+      z + q[2] < P.z + PW - E && z + q[5] > P.z - PW + E) return;
+  }
+  act = new Changes(); setI(idx(x, y, z), b, m, true); commit(); sfx('place');
+}
+function doPick() {
+  const h = target; if (!h || !B[h.b]) return;
+  const k = hot.indexOf(h.b);
+  if (k >= 0) selectSlot(k); else { hot[slot] = h.b; renderHot(); showName(h.b); }
+}
+
+/* ── Инструмент «Область» ── */
+const MAXV = 1 << 20;
+let tool = 0, selA = null, selB = null;
+function setCorner(k) {
+  const h = target;
+  if (!h) { KuArcade.toast('Наведите прицел на блок', 'top', 1200); return; }
+  const p = [h.x, h.y, h.z];
+  if (k === -1) k = (!selA || selB) ? 0 : 1;                  // касаниями — углы по очереди
+  if (k === 0) { selA = p; if (selB && touchUI) selB = null; } else { if (!selA) selA = p; else selB = p; }
+  updSel(); sfx('place');
+}
+function selBox() {
+  if (!selA || !selB) return null;
+  return [Math.min(selA[0], selB[0]), Math.min(selA[1], selB[1]), Math.min(selA[2], selB[2]),
+    Math.max(selA[0], selB[0]), Math.max(selA[1], selB[1]), Math.max(selA[2], selB[2])];
+}
+function updSel() {
+  const el = $('selInfo'), s = selBox();
+  if (s) {
+    const v = (s[3] - s[0] + 1) * (s[4] - s[1] + 1) * (s[5] - s[2] + 1);
+    el.innerHTML = 'Область <b>' + (s[3] - s[0] + 1) + '×' + (s[4] - s[1] + 1) + '×' + (s[5] - s[2] + 1) + '</b> = <b>' + v.toLocaleString('ru-RU') + '</b> бл.<br>Блок: <b>' + (hot[slot] ? B[hot[slot]].name : '—') + '</b>';
+  } else if (selA) el.innerHTML = 'Угол 1: <b>' + selA.join(' ') + '</b><br>' + (touchUI ? 'Коснитесь второго угла' : 'Правая кнопка — второй угол');
+  else el.innerHTML = touchUI ? 'Касаниями отметьте два угла области' : 'Левая кнопка — первый угол,<br>правая — второй';
+}
+function areaOp(kind) {
+  if (kind === 'reset') { selA = selB = null; updSel(); return; }
+  const s = selBox();
+  if (!s) { KuArcade.toast('Сначала отметьте два угла', 'top', 1500); return; }
+  const x0 = s[0], z0 = s[2], x1 = s[3], y1 = s[4], z1 = s[5], y0 = Math.max(1, s[1]);   // нижний слой не трогаем
+  if (y0 > y1) return;
+  const vol = (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1);
+  if (vol > MAXV) { KuArcade.toast('Слишком большая область: ' + vol.toLocaleString('ru-RU') + ' блоков (можно до 1 048 576)', 'bad top', 2600); return; }
+  const b = kind === 'clear' ? 0 : hot[slot];
+  if (kind !== 'clear' && !b) { KuArcade.toast('Выберите блок в панели', 'top', 1500); return; }
+  const m = b && SHAPE[b] === 3 ? stairFacing() : 0;
+  act = new Changes();
+  for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const i = (y * W + z) * W + x, side = x === x0 || x === x1 || z === z0 || z === z1;
+    if (kind === 'fill' || kind === 'clear') setI(i, b, m, false);
+    else if (kind === 'walls') { if (side) setI(i, b, m, false); }
+    else if (kind === 'box') { const shell = side || y === s[1] || y === y1; setI(i, shell ? b : 0, shell ? m : 0, false); }
+    else if (kind === 'paint') { if (blk[i] && blk[i] !== WATER) setI(i, b, m, false); }
+  }
+  markRegion(x0 - 1, y0 - 1, z0 - 1, x1 + 1, y1 + 1, z1 + 1);
+  const n = commit();
+  KuArcade.toast(n ? 'Изменено блоков: ' + n.toLocaleString('ru-RU') + ' (Ctrl+Z — отменить)' : 'Ничего не изменилось', n ? 'good top' : 'top', 1800);
+  if (n) sfx('place');
+}
+
+/* ═════ Сохранение, экспорт и импорт ═════ */
+let cur = null, saving = null, lastSave = 0, storeOK = true, saveErrShown = false;
+const MAGIC = new TextEncoder().encode('KUCRAFT1');
+function newId() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function fillMeta() {
+  cur.played = Date.now();
+  cur.player = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, fly: P.fly };
+  cur.hot = hot.slice(); cur.slot = slot;
+}
+function saveWorld() {
+  if (!cur || !storeOK) return Promise.resolve();
+  if (saving) return saving.then(() => (dirtyWorld ? saveWorld() : undefined));
+  const withData = dirtyWorld; dirtyWorld = false;
+  fillMeta();
+  const data = withData ? { id: cur.id, v: 1, W, H, blocks: rleEnc(blk), meta: rleEnc(met) } : null;
+  saving = dbPut(Object.assign({}, cur), data)
+    .then(() => { lastSave = performance.now(); })
+    .catch(e => {
+      if (withData) dirtyWorld = true;
+      lastSave = performance.now();
+      if (!saveErrShown) { saveErrShown = true; KuArcade.toast('Не удалось сохранить мир: ' + ((e && e.message) || 'ошибка хранилища'), 'bad top', 3500); }
+    })
+    .finally(() => { saving = null; });
+  return saving;
+}
+function u32(n) { const a = new Uint8Array(4); new DataView(a.buffer).setUint32(0, n, true); return a; }
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const fileName = s => (String(s).replace(/[\\/:*?"<>|]+/g, '_').trim() || 'mir').slice(0, 40);
+async function exportWorld(meta) {
+  try {
+    let blocks, metas;
+    if (cur && cur.id === meta.id) { fillMeta(); blocks = rleEnc(blk); metas = rleEnc(met); meta = cur; }
+    else { const d = await dbData(meta.id); if (!d) throw new Error('нет данных'); blocks = d.blocks; metas = d.meta; }
+    const js = new TextEncoder().encode(JSON.stringify({ name: meta.name, type: meta.type, size: meta.size, seed: meta.seed, H,
+      created: meta.created, player: meta.player, hot: meta.hot, slot: meta.slot }));
+    download(new Blob([MAGIC, u32(js.length), js, u32(blocks.length), blocks, u32(metas.length), metas], { type: 'application/octet-stream' }),
+      fileName(meta.name) + '.kucraft');
+    KuArcade.toast('Файл мира сохранён', 'good top', 1800);
+  } catch (e) { KuArcade.alert('Не удалось выгрузить мир: ' + ((e && e.message) || e)); }
+}
+async function importFile(file) {
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+    for (let k = 0; k < 8; k++) if (buf[k] !== MAGIC[k]) throw new Error('формат');
+    let p = 8;
+    const rd = () => { if (p + 4 > buf.length) throw new Error('обрезан'); const n = dv.getUint32(p, true); p += 4; if (p + n > buf.length) throw new Error('обрезан'); const a = buf.slice(p, p + n); p += n; return a; };
+    const js = JSON.parse(new TextDecoder().decode(rd())), blocks = rd(), metas = rd();
+    if (!js || !SIZES.includes(js.size) || js.H !== H) throw new Error('размер');
+    const tmp = new Uint8Array(js.size * js.size * H);
+    rleDec(blocks, tmp); rleDec(metas, tmp);                        // проверка: распаковывается в нужный объём
+    const meta = { id: newId(), v: 1, name: String(js.name || 'Мир').slice(0, 40), type: clamp(js.type | 0, 0, 2), size: js.size,
+      seed: js.seed | 0, H, created: Number(js.created) || Date.now(), played: Date.now(), player: js.player, hot: js.hot, slot: js.slot };
+    await dbPut(meta, { id: meta.id, v: 1, W: js.size, H, blocks, meta: metas });
+    KuArcade.toast('Мир «' + meta.name + '» добавлен', 'good', 2200);
+    refreshWorlds();
+  } catch (e) { KuArcade.alert('Файл не похож на мир КуКрафта или повреждён.', { title: 'ИМПОРТ' }); }
+}
+
+/* ═════ Звук: короткий шум через WebAudio ═════ */
+let AC = null, NOISE = null;
+function sfx(kind) {
+  if (!S.sound) return;
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    if (!NOISE) {
+      NOISE = AC.createBuffer(1, AC.sampleRate * .12 | 0, AC.sampleRate);
+      const d = NOISE.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    }
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), br = kind === 'break';
+    s.buffer = NOISE; s.playbackRate.value = br ? .8 : 1.25;
+    f.type = 'lowpass'; f.frequency.value = br ? 700 : 1500; g.gain.value = br ? .5 : .35;
+    s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+  } catch (e) {}
+}
+
+/* ═════ Интерфейс ═════ */
+let mode = 'menu', running = false, needDraw = false, busy = false, ctxLost = false;
+let touchUI = false, touchSeen = isCoarse, lastTouch = 0, breakMode = false, flyShown = null;
+let hot = [1, 3, 4, 9, 8, 12, 11, 13, 49], slot = 0, worlds = [];
+const ovOpen = id => $(id).classList.contains('open');
+const openOv = id => $(id).classList.add('open');
+const closeOv = id => $(id).classList.remove('open');
+const STACK = ['ovHelp', 'ovSet', 'ovNew', 'ovInv', 'ovPause'];
+
+function slotHTML(k) {
+  const b = hot[k];
+  return '<button class="slot' + (k === slot ? ' on' : '') + '" data-k="' + k + '" aria-label="' + (b ? B[b].name : 'Пусто') + '">' +
+    (b ? '<img alt="" src="' + icon(b) + '">' : '') + '<i>' + (k + 1) + '</i></button>';
+}
+function renderHot() { let h = ''; for (let k = 0; k < 9; k++) h += slotHTML(k); $('hotbar').innerHTML = h; $('invHot').innerHTML = h; }
+let nameT = 0;
+function showName(b) {
+  const el = $('bname'); el.textContent = b ? B[b].name : 'Пусто'; el.classList.add('show');
+  clearTimeout(nameT); nameT = setTimeout(() => el.classList.remove('show'), 1400);
+}
+function selectSlot(k) {
+  slot = ((k % 9) + 9) % 9;
+  document.querySelectorAll('.slot').forEach(el => el.classList.toggle('on', +el.dataset.k === slot));
+  showName(hot[slot]);
+  if (tool === 1) updSel();
+  if (ovOpen('ovInv')) renderInv();
+}
+function updFly() { flyShown = P.fly; $('tFly').classList.toggle('on', P.fly); $('tDown').hidden = !P.fly; }
+const DIRS = ['С', 'СЗ', 'З', 'ЮЗ', 'Ю', 'ЮВ', 'В', 'СВ'];
+function updCoords() {
+  const a = ((P.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  $('coords').textContent = 'X ' + Math.floor(P.x) + '  Y ' + Math.floor(P.y) + '  Z ' + Math.floor(P.z) + '  ' + DIRS[Math.round(a / (Math.PI / 4)) % 8] + (P.fly ? '  ✈' : '');
+}
+function setTouchUI(v) {
+  touchSeen = v; touchUI = S.touch === 1 || (S.touch === 0 && v);
+  $('touch').hidden = !touchUI; updHint();
+  if (tool === 1) updSel();
+}
+function setTool(t) {
+  tool = t; $('bTool').classList.toggle('on', t === 1); $('selPanel').hidden = t !== 1; $('scrGame').classList.toggle('area', t === 1);
+  if (t === 1) { updSel(); KuArcade.toast(touchUI ? 'Область: касаниями отметьте два угла' : 'Область: левая кнопка — первый угол, правая — второй', 'top', 2200); }
+  else { selA = selB = null; }
+}
+
+/* ── Пауза, окна ── */
+function pauseGame() {
+  running = false; holdBtn = -1; drag = null; touches.clear(); sprintLatch = false;
+  for (const k in keys) keys[k] = false;
+  TB.up = TB.down = false; JOY.x = JOY.y = 0; JOY.id = null; $('knob').style.transform = '';
+  updHint();
+}
+function openPause() {
+  if (mode !== 'game' || (!running && ovOpen('ovPause'))) return;
+  pauseGame(); exitLock();
+  $('pInfo').textContent = cur ? cur.name + ' · ' + (TYPES[cur.type] || 'мир') + ' · ' + cur.size + '×' + cur.size : '';
+  openOv('ovPause'); needDraw = true;
+  saveWorld();
+}
+function resume() {
+  ['ovPause', 'ovInv', 'ovSet', 'ovHelp'].forEach(closeOv);
+  if (mode !== 'game') return;
+  running = true; last = performance.now(); acc = 0;
+  if (!touchUI && !noLock) requestLock();
+  updHint();
+}
+function openInv() {
+  if (mode !== 'game') return;
+  pauseGame(); exitLock();
+  $('invSearch').value = ''; renderInv(); openOv('ovInv');
+  if (!touchUI) setTimeout(() => { try { $('invSearch').focus({ preventScroll: true }); } catch (e) {} }, 60);
+}
+let invCat = -1;                                            // раздел окна блоков: −1 — все
+function showInvCur() {
+  const b = hot[slot];
+  $('invCur').innerHTML = 'Ячейка ' + (slot + 1) + ': <b>' + (b ? B[b].name : 'пусто') + '</b>';
+}
+function renderInv() {
+  const q = $('invSearch').value.trim().toLowerCase();
+  $('invTabs').querySelectorAll('button').forEach(t => {
+    const on = +t.dataset.c === invCat; t.classList.toggle('active', on); t.setAttribute('aria-selected', on);
+  });
+  let h = '';
+  CATS.forEach((c, ci) => {
+    if (invCat >= 0 && ci !== invCat) return;
+    const list = B.filter(b => b && b.cat === ci && (!q || b.name.toLowerCase().includes(q)));
+    if (!list.length) return;
+    h += (invCat < 0 ? '<h3>' + c + '</h3>' : '') + '<div class="inv-grid">' + list.map(b => '<button class="inv-item' + (b.id === hot[slot] ? ' cur' : '') +
+      '" data-b="' + b.id + '" title="' + b.name + '" aria-label="' + b.name + '"><img alt="" src="' + icon(b.id) + '"></button>').join('') + '</div>';
+  });
+  $('invBody').innerHTML = h || '<p class="ku-muted">Ничего не найдено</p>';
+  showInvCur();
+}
+const swRow = (k, t) => '<label class="ku-switch-row"><span>' + t + '</span><input type="checkbox" data-sw="' + k + '"><span class="ku-switch"></span></label>';
+function renderSet() {
+  $('setBody').innerHTML = '<h3>Обзор</h3>' +
+    '<div class="ku-set-row"><span>Дальность прорисовки</span><div class="ku-stepper"><button data-st="-1" aria-label="Меньше">−</button><b id="vDist"></b><button data-st="1" aria-label="Больше">+</button></div></div>' +
+    '<div class="ku-set-row"><span>Поле зрения</span><input type="range" min="50" max="110" step="1" data-rg="fov"><span class="val" id="vFov"></span></div>' +
+    '<div class="ku-set-row"><span>Чувствительность</span><input type="range" min="0.2" max="3" step="0.05" data-rg="sens"><span class="val" id="vSens"></span></div>' +
+    '<h3>Чёткость</h3><div class="ku-seg" data-sg="res"><button data-v="0">Низкая</button><button data-v="1">Средняя</button><button data-v="2">Высокая</button></div>' +
+    '<h3>Время суток</h3><div class="ku-seg" data-sg="time">' + TIMES.map((t, i) => '<button data-v="' + i + '">' + t.n + '</button>').join('') + '</div>' +
+    '<h3>Экранные кнопки</h3><div class="ku-seg" data-sg="touch"><button data-v="0">Авто</button><button data-v="1">Всегда</button><button data-v="2">Скрыть</button></div>' +
+    '<h3>Разное</h3>' + swRow('coords', 'Координаты и сторона света') + swRow('sound', 'Звуки') + swRow('invY', 'Инверсия мыши по вертикали') +
+    '<p class="ku-muted" style="font-size:12px;margin:10px 0 0">Дальность — в секциях по 16 блоков. На слабом телефоне уменьшите дальность и чёткость.</p>';
+  syncSet();
+}
+function syncSet() {
+  const b = $('setBody');
+  $('vDist').textContent = S.dist; $('vFov').textContent = S.fov + '°'; $('vSens').textContent = S.sens.toFixed(2);
+  b.querySelectorAll('[data-rg]').forEach(i => { i.value = S[i.dataset.rg]; });
+  b.querySelectorAll('[data-sg]').forEach(g => g.querySelectorAll('button').forEach(x => x.classList.toggle('active', +x.dataset.v === S[g.dataset.sg])));
+  b.querySelectorAll('[data-sw]').forEach(i => { i.checked = !!S[i.dataset.sw]; });
+}
+function applySet() {
+  saveSet(); syncSet();
+  $('coords').hidden = !S.coords; if (S.coords) updCoords();
+  setTouchUI(touchSeen); needDraw = true;
+}
+$('setBody').addEventListener('click', e => {
+  const st = e.target.closest('[data-st]');
+  if (st) { S.dist = clamp(S.dist + (+st.dataset.st), 2, 12); applySet(); return; }
+  const sb = e.target.closest('[data-sg] button');
+  if (sb) { S[sb.parentNode.dataset.sg] = +sb.dataset.v; applySet(); }
+});
+$('setBody').addEventListener('input', e => {
+  const r = e.target.closest('[data-rg]');
+  if (r) { S[r.dataset.rg] = r.dataset.rg === 'fov' ? Math.round(+r.value) : +r.value; applySet(); }
+});
+$('setBody').addEventListener('change', e => {
+  const c = e.target.closest('[data-sw]');
+  if (c) { S[c.dataset.sw] = c.checked; applySet(); }
+});
+
+/* ── Меню: список миров ── */
+function btnEl(icoName, cls, label, fn) {
+  const b = document.createElement('button'); b.className = cls; b.innerHTML = ico(icoName); b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; return b;
+}
+const TYPE_ICO = [1, 50, 6];                                // значок мира по местности: трава, плита, песок
+function when(t) {
+  if (!t) return '';
+  const d = new Date(t), now = new Date(), hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return 'сегодня, ' + hm;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'вчера, ' + hm;
+  return d.toLocaleDateString('ru-RU');
+}
+async function refreshWorlds() {
+  const box = $('worldList');
+  try { worlds = await dbList(); storeOK = true; } catch (e) { worlds = []; storeOK = false; }
+  box.textContent = '';
+  $('worldCount').textContent = worlds.length; $('worldCount').hidden = !worlds.length;
+  if (!storeOK) $('menuHint').textContent = 'Хранилище браузера недоступно (приватный режим?) — построенное не сохранится.';
+  if (!worlds.length) {
+    const p = document.createElement('div'); p.className = 'worlds-empty';
+    const im = new Image(); im.alt = ''; im.src = icon(1);
+    const tx = document.createElement('span'); tx.textContent = storeOK ? 'Миров пока нет — создайте первый!' : 'Сохранённых миров нет.';
+    p.append(im, tx); box.appendChild(p); return;
+  }
+  for (const w of worlds) {
+    const el = document.createElement('div'); el.className = 'world ku-panel';
+    const th = document.createElement('div'); th.className = 'th'; th.onclick = () => playWorld(w);
+    const im = new Image(); im.alt = ''; im.src = icon(TYPE_ICO[w.type] || 1); th.appendChild(im);
+    const inf = document.createElement('div'); inf.className = 'inf';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = w.name;
+    const sub = document.createElement('div'); sub.className = 'sub';
+    sub.textContent = (TYPES[w.type] || 'Мир') + ' · ' + w.size + '×' + w.size + ' · ' + when(w.played);
+    inf.append(nm, sub); inf.onclick = () => playWorld(w);
+    const acts = document.createElement('div'); acts.className = 'acts';
+    acts.append(btnEl('down', 'ku-btn icon ghost', 'Экспорт в файл', () => exportWorld(w)),
+      btnEl('trash', 'ku-btn icon ghost del', 'Удалить', () => delWorld(w)),
+      btnEl('play', 'ku-btn icon primary', 'Играть', () => playWorld(w)));
+    el.append(th, inf, acts);
+    box.appendChild(el);
+  }
+}
+async function delWorld(w) {
+  if (!await KuArcade.confirm('Удалить мир «' + w.name + '»? Вернуть его будет нельзя.', { title: 'УДАЛЕНИЕ', ok: 'Удалить', danger: true })) return;
+  try { await dbDel(w.id); KuArcade.toast('Мир удалён'); } catch (e) { KuArcade.toast('Не удалось удалить мир', 'bad'); }
+  refreshWorlds();
+}
+function showLoad(t, p, f) { $('ldT').textContent = t; $('ldP').textContent = p; $('ldBar').style.width = Math.round(clamp(f, 0, 1) * 100) + '%'; openOv('ovLoad'); }
+const hideLoad = () => closeOv('ovLoad');
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+const segVal = id => +$(id).querySelector('.active').dataset.v;
+async function playWorld(w) {
+  if (busy) return;
+  if (!gl) { KuArcade.alert('Браузер не поддерживает WebGL.'); return; }
+  busy = true;
+  try {
+    showLoad('ОТКРЫВАЕМ МИР', 'Чтение…', 0);
+    const d = await dbData(w.id);
+    if (!d || !d.blocks || !d.meta) throw new Error('нет данных мира');
+    await enterWorld(w, d);
+  } catch (e) { hideLoad(); backToMenu(); KuArcade.alert('Не удалось открыть мир: ' + ((e && e.message) || e)); }
+  busy = false;
+}
+async function createWorld() {
+  if (busy) return;
+  busy = true;
+  const name = $('nwName').value.trim().slice(0, 40) || 'Мир', sd = $('nwSeed').value.trim();
+  const meta = { id: newId(), v: 1, name, type: segVal('nwType'), size: segVal('nwSize'), seed: sd ? seedOf(sd) : (Math.random() * 4294967296) | 0,
+    H, created: Date.now(), played: Date.now() };
+  closeOv('ovNew');
+  try { await enterWorld(meta, null); }
+  catch (e) { hideLoad(); backToMenu(); KuArcade.alert('Не удалось создать мир: ' + ((e && e.message) || e)); }
+  busy = false;
+}
+async function enterWorld(meta, data) {
+  showLoad(data ? 'ОТКРЫВАЕМ МИР' : 'СТРОИМ МИР', data ? 'Распаковка…' : 'Рельеф, деревья, руды…', .05);
+  await nextFrame();
+  freeAll(); alloc(meta.size);
+  if (data) {
+    rleDec(data.blocks, blk); rleDec(data.meta, met);
+    for (let i = 0, n = blk.length; i < n; i++) if (!VALID[blk[i]]) blk[i] = 0;     // неизвестные блоки — в воздух
+  } else genWorld(meta.type | 0, meta.seed | 0);
+  cur = meta; mkSecs();
+  undoS.length = redoS.length = 0; undoTotal = 0; setTool(0);
+  dirtyWorld = !data; saveErrShown = false; target = null;
+  const p = meta.player;
+  if (p && [p.x, p.y, p.z, p.yaw, p.pitch].every(Number.isFinite)) {
+    P.x = clamp(p.x, PW, W - PW); P.y = clamp(p.y, -5, H + 20); P.z = clamp(p.z, PW, W - PW);
+    P.yaw = p.yaw % (Math.PI * 2); P.pitch = clamp(p.pitch, -1.55, 1.55); P.fly = !!p.fly;
+  } else { const sp = spawnPoint(); P.x = sp[0]; P.y = sp[1]; P.z = sp[2]; P.yaw = Math.PI * .75; P.pitch = -.25; P.fly = false; }
+  P.vx = P.vy = P.vz = 0; P.ox = P.x; P.oy = P.y; P.oz = P.z; P.ground = false;
+  if (Array.isArray(meta.hot) && meta.hot.length === 9) hot = meta.hot.map(b => (Number.isInteger(b) && b > 0 && b < NB && B[b]) ? b : 0);
+  slot = Number.isInteger(meta.slot) ? clamp(meta.slot, 0, 8) : 0;
+  renderHot(); updFly();
+  mode = 'game';
+  $('scrMenu').classList.remove('active'); $('scrGame').classList.add('active'); document.body.classList.add('ku-nobg');
+  // сначала собрать сетку рядом с игроком, остальное — по ходу игры
+  if (ringR !== S.dist) mkRing(S.dist);
+  const r0 = Math.min(S.dist, 4), lim = (r0 + .5) * (r0 + .5);
+  let total = 0; for (const o of ring) if (o[2] <= lim) total += SY;
+  for (let left = total; left > 0;) {
+    left = buildSome(P.x, P.z, 30, lim);
+    showLoad(data ? 'ОТКРЫВАЕМ МИР' : 'СТРОИМ МИР', 'Собираем блоки…', .1 + .9 * (1 - left / total));
+    await nextFrame();
+  }
+  hideLoad();
+  running = true; last = performance.now(); acc = 0; needDraw = true; updHint();
+  if (!data) saveWorld().then(() => { if (mode === 'menu') refreshWorlds(); });
+  if (touchUI) KuArcade.toast(breakMode ? 'Касание — сломать, долгое — поставить' : 'Касание — поставить блок, долгое нажатие — сломать', 'top', 2600);
+}
+function backToMenu() {
+  pauseGame(); exitLock();
+  ['ovPause', 'ovInv', 'ovSet', 'ovHelp'].forEach(closeOv);
+  freeAll(); cur = null; mode = 'menu'; target = null; setTool(0);
+  $('scrGame').classList.remove('active'); $('scrMenu').classList.add('active'); document.body.classList.remove('ku-nobg');
+  updHint();
+}
+async function exitWorld() {
+  if (busy) return;
+  busy = true;
+  pauseGame(); exitLock();
+  showLoad('СОХРАНЯЕМ', 'Запись мира…', 1);
+  await saveWorld();
+  hideLoad(); backToMenu();
+  await refreshWorlds();
+  busy = false;
+}
+function shot() {
+  if (mode !== 'game' || !gl || ctxLost) return;
+  render(P.x, P.y + EYE, P.z);                                     // кадр и чтение — в одной задаче
+  cv.toBlob(b => {
+    if (!b) { KuArcade.toast('Снимок не удался', 'bad top'); return; }
+    download(b, 'kucraft-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + '.png');
+    KuArcade.toast('Снимок сохранён', 'good top', 1500);
+  }, 'image/png');
+}
+
+/* ═════ Ввод ═════ */
+let locked = false, noLock = false, expectUnlock = false, lastUnlock = 0, holdBtn = -1, nextRep = 0, drag = null;
+let lastSpace = 0, lastW = 0, wheelT = 0, lastUpTap = 0;
+const touches = new Map();
+function updHint() { $('lockHint').hidden = !(mode === 'game' && running && !touchUI && !locked && !noLock); }
+function requestLock() {
+  if (locked || noLock) return;
+  try { const r = cv.requestPointerLock(); if (r && typeof r.catch === 'function') r.catch(lockFail); } catch (e) { lockFail(); }
+}
+function lockFail() {
+  if (performance.now() - lastUnlock < 1600) { updHint(); return; }   // браузер не даёт сразу после Esc — щелчок позже
+  if (noLock) return;
+  noLock = true; updHint();
+  KuArcade.toast('Захват мыши недоступен — вращайте камеру, зажав кнопку мыши', 'top', 3500);
+}
+function exitLock() { if (document.pointerLockElement) { expectUnlock = true; try { document.exitPointerLock(); } catch (e) {} } }
+document.addEventListener('pointerlockchange', () => {
+  const was = locked; locked = document.pointerLockElement === cv;
+  if (was && !locked) { lastUnlock = performance.now(); if (!expectUnlock && mode === 'game' && running) openPause(); }
+  expectUnlock = false; updHint();
+});
+document.addEventListener('pointerlockerror', lockFail);
+function look(dx, dy, k) {
+  P.yaw -= dx * .0023 * S.sens * k;
+  P.pitch = clamp(P.pitch - dy * .0023 * S.sens * k * (S.invY ? -1 : 1), -1.55, 1.55);
+  if (Math.abs(P.yaw) > Math.PI * 4) P.yaw %= Math.PI * 2;
+}
+function mouseAct(btn) {
+  if (btn === 1) { doPick(); return; }
+  if (tool === 1) { setCorner(btn === 2 ? 1 : 0); return; }
+  if (btn === 0) doBreak(); else if (btn === 2) doPlace();
+}
+function tapAct(long) {
+  if (tool === 1) { if (!long) setCorner(-1); return; }
+  if (long ? !breakMode : breakMode) doBreak(); else doPlace();
+}
+// мышь
+cv.addEventListener('mousedown', e => {
+  if (mode !== 'game' || !running || performance.now() - lastTouch < 800) return;   // после касания браузер шлёт и мышиные события
+  if (S.touch === 0 && touchUI) setTouchUI(false);
+  e.preventDefault();
+  if (!locked && !noLock) { requestLock(); return; }                // первый щелчок только захватывает мышь
+  if (locked) { mouseAct(e.button); holdBtn = (tool === 1 || e.button === 1) ? -1 : e.button; nextRep = performance.now() + 300; }
+  else drag = { x: e.clientX, y: e.clientY, b: e.button, moved: false };
+});
+window.addEventListener('mouseup', () => { if (drag && !drag.moved && running) mouseAct(drag.b); drag = null; holdBtn = -1; });
+window.addEventListener('mousemove', e => {
+  if (!running) return;
+  if (locked) look(e.movementX || 0, e.movementY || 0, 1);
+  else if (drag) {
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
+    if (drag.moved) look(e.movementX || 0, e.movementY || 0, 1);
+  }
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => {
+  if (!running) return;
+  e.preventDefault();
+  const t = performance.now(); if (!e.deltaY || t - wheelT < 60) return; wheelT = t;
+  selectSlot(slot + (e.deltaY > 0 ? 1 : -1));
+}, { passive: false });
+// касания: ведение — обзор, касание — действие, долгое нажатие — обратное действие
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  lastTouch = performance.now();
+  if (S.touch === 0 && !touchUI) setTouchUI(true);
+  if (mode !== 'game' || !running) return;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false, long: false, next: 0 });
+});
+cv.addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId); if (!t) return;
+  const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY;
+  if (!t.moved && Math.hypot(e.clientX - t.sx, e.clientY - t.sy) > 10) t.moved = true;
+  if (t.moved && running) look(dx, dy, 2.2);
+});
+function touchEnd(e) {
+  const t = touches.get(e.pointerId); if (!t) return;
+  touches.delete(e.pointerId);
+  if (e.type === 'pointerup' && running && !t.moved && !t.long && performance.now() - t.t < 400) tapAct(false);
+}
+cv.addEventListener('pointerup', touchEnd); cv.addEventListener('pointercancel', touchEnd);
+// джойстик
+const stick = $('stick'), knob = $('knob');
+function joyMove(e) {
+  const R = 46; let dx = e.clientX - JOY.cx, dy = e.clientY - JOY.cy;
+  const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; }
+  const ax = dx / R, ay = dy / R, dead = Math.hypot(ax, ay) < .12;
+  JOY.x = dead ? 0 : ax; JOY.y = dead ? 0 : ay;
+  knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+stick.addEventListener('pointerdown', e => {
+  e.preventDefault(); lastTouch = performance.now();
+  try { stick.setPointerCapture(e.pointerId); } catch (_) {}
+  const r = stick.getBoundingClientRect(); JOY.id = e.pointerId; JOY.cx = r.left + r.width / 2; JOY.cy = r.top + r.height / 2;
+  joyMove(e);
+});
+stick.addEventListener('pointermove', e => { if (e.pointerId === JOY.id) joyMove(e); });
+function joyEnd(e) { if (e.pointerId !== JOY.id) return; JOY.id = null; JOY.x = JOY.y = 0; knob.style.transform = ''; }
+stick.addEventListener('pointerup', joyEnd); stick.addEventListener('pointercancel', joyEnd);
+function holdKey(el, key) {
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); lastTouch = performance.now();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    TB[key] = true; el.classList.add('pressed');
+    if (key === 'up') { const t = performance.now(); if (t - lastUpTap < 300) { if (running) toggleFly(); lastUpTap = 0; } else lastUpTap = t; }
+  });
+  const off = () => { TB[key] = false; el.classList.remove('pressed'); };
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+}
+holdKey($('tJump'), 'up'); holdKey($('tDown'), 'down');
+$('tFly').addEventListener('click', () => { if (running) toggleFly(); });
+$('tMode').addEventListener('click', () => {
+  breakMode = !breakMode; $('tMode').innerHTML = ico(breakMode ? 'pick' : 'brick');
+  KuArcade.toast(breakMode ? 'Касание — сломать, долгое — поставить' : 'Касание — поставить, долгое — сломать', 'top', 1600);
+});
+// клавиатура (по физическим клавишам — работает и в русской раскладке)
+window.addEventListener('keydown', e => {
+  if (ovOpen('ovLoad')) return;
+  const c = e.code, inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+  const top = STACK.find(ovOpen);
+  if (top) {
+    if (c === 'Escape') { e.preventDefault(); if (top === 'ovInv' || top === 'ovPause') resume(); else closeOv(top); }
+    else if (top === 'ovInv' && !inInput && c === 'KeyE') { e.preventDefault(); resume(); }
+    else if (top === 'ovInv' && !inInput && /^Digit[1-9]$/.test(c)) selectSlot(+c.slice(5) - 1);
+    else if (top === 'ovNew' && c === 'Enter') { e.preventDefault(); createWorld(); }
+    return;
+  }
+  if (mode !== 'game' || !running || inInput) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (c === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+    else if (c === 'KeyY') { e.preventDefault(); redo(); }
+    return;
+  }
+  if (c === 'Space' || c === 'Tab' || c.startsWith('Arrow')) e.preventDefault();
+  keys[c] = true;
+  if (e.repeat) return;
+  const t = performance.now();
+  switch (c) {
+    case 'Space': if (t - lastSpace < 300) { toggleFly(); lastSpace = 0; } else lastSpace = t; break;
+    case 'KeyW': if (t - lastW < 300) sprintLatch = true; lastW = t; break;
+    case 'KeyE': openInv(); break;
+    case 'KeyB': setTool(tool ? 0 : 1); break;
+    case 'KeyF': toggleFly(); break;
+    case 'KeyP': shot(); break;
+    case 'Escape': openPause(); break;
+    default: if (/^Digit[1-9]$/.test(c)) selectSlot(+c.slice(5) - 1);
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyW') sprintLatch = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; sprintLatch = false; });
+
+/* ── Кнопки ── */
+$('btnNew').onclick = () => {
+  if (!gl) { KuArcade.alert('Браузер не поддерживает WebGL — КуКрафт не запустится.'); return; }
+  $('nwName').value = 'Мир ' + (worlds.length + 1); $('nwSeed').value = '';
+  openOv('ovNew');
+  if (!isCoarse) setTimeout(() => { try { $('nwName').focus({ preventScroll: true }); $('nwName').select(); } catch (e) {} }, 60);
+};
+document.querySelectorAll('#nwType,#nwSize').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+}));
+$('nwOk').onclick = createWorld;
+$('nwCancel').onclick = () => closeOv('ovNew');
+$('btnImport').onclick = () => $('fileIn').click();
+$('fileIn').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
+$('btnSet').onclick = () => { renderSet(); openOv('ovSet'); };
+$('btnHelp').onclick = () => openOv('ovHelp');
+$('pResume').onclick = resume;
+$('pSet').onclick = () => { renderSet(); openOv('ovSet'); };
+$('pHelp').onclick = () => openOv('ovHelp');
+$('pShot').onclick = shot;
+$('pExport').onclick = () => { if (cur) exportWorld(cur); };
+$('pExit').onclick = exitWorld;
+$('setClose').onclick = () => closeOv('ovSet');
+$('helpClose').onclick = () => closeOv('ovHelp');
+$('invClose').onclick = resume;
+$('invSearch').addEventListener('input', () => { if ($('invSearch').value.trim()) invCat = -1; renderInv(); });   // поиск — по всем разделам
+$('invTabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-c]'); if (!t) return;
+  invCat = +t.dataset.c; renderInv(); $('invBody').scrollTop = 0;
+});
+// мышь над блоком — его название внизу окна
+$('invBody').addEventListener('mouseover', e => { const it = e.target.closest('[data-b]'); if (it) $('invCur').innerHTML = '<b>' + B[+it.dataset.b].name + '</b>'; });
+$('invBody').addEventListener('mouseleave', showInvCur);
+$('selClose').onclick = () => setTool(0);
+$('invBody').addEventListener('click', e => {
+  const it = e.target.closest('[data-b]'); if (!it) return;
+  const b = +it.dataset.b; hot[slot] = b; renderHot(); renderInv(); sfx('place');
+  KuArcade.toast(B[b].name + ' → ячейка ' + (slot + 1), 'top', 1000);
+});
+['hotbar', 'invHot'].forEach(id => $(id).addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) selectSlot(+s.dataset.k); }));
+$('bUndo').onclick = () => { if (mode === 'game') undo(); };
+$('bRedo').onclick = () => { if (mode === 'game') redo(); };
+$('bTool').onclick = () => { if (running) setTool(tool ? 0 : 1); };
+$('bInv').onclick = openInv;
+$('bPause').onclick = openPause;
+$('selPanel').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (b && running) areaOp(b.dataset.op); });
+// щелчок по подложке закрывает окно
+['ovNew', 'ovSet', 'ovHelp', 'ovInv'].forEach(id => $(id).addEventListener('click', e => {
+  if (e.target !== $(id)) return;
+  if (id === 'ovInv') resume(); else closeOv(id);
+}));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'game') { if (running) openPause(); else saveWorld(); }
+});
+window.addEventListener('pagehide', () => { if (mode === 'game') saveWorld(); });
+window.addEventListener('resize', () => { needDraw = true; });
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost = true; });
+cv.addEventListener('webglcontextrestored', () => {
+  ctxLost = false; initGL();
+  for (const s of secs) { s.vo = s.io = s.vt = s.it = null; s.no = s.nt = 0; s.dirty = true; }
+  needDraw = true;
+});
+
+/* ═════ Главный цикл: логика с фиксированным шагом, отрисовка с интерполяцией ═════ */
+let last = performance.now(), acc = 0, frameN = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (mode !== 'game' || !gl || ctxLost || !secs.length) { last = t; return; }
+  let d = (t - last) / 1000; last = t;
+  if (!(d > 0)) d = 0; if (d > .25) d = .25;
+  if (running) {
+    acc += d;
+    let n = 0;
+    while (acc >= DT && n < 8) { step(DT); acc -= DT; n++; }
+    if (n === 8) acc = 0;
+    if (holdBtn >= 0 && locked && t >= nextRep) { mouseAct(holdBtn); nextRep = t + 220; }
+    for (const tt of touches.values()) if (!tt.moved && t - tt.t > 420) {
+      if (!tt.long) { tt.long = true; tt.next = t; }
+      if (t >= tt.next) { tapAct(true); tt.next = t + 300; }
+    }
+  }
+  if (!running && !needDraw) return;
+  needDraw = false;
+  const a = running ? acc / DT : 1;
+  const ex = P.ox + (P.x - P.ox) * a, ey = P.oy + (P.y - P.oy) * a + EYE, ez = P.oz + (P.z - P.oz) * a;
+  updateTarget(ex, ey, ez);
+  buildSome(ex, ez, running ? 5 : 12, Infinity);
+  render(ex, ey, ez);
+  frameN++;
+  if (frameN % 120 === 0) unloadFar(ex, ez);
+  if (P.fly !== flyShown) updFly();
+  if (S.coords && frameN % 6 === 0) updCoords();
+  if (running && storeOK && !saving) {                              // автосохранение
+    const now = performance.now();
+    if ((dirtyWorld && now - lastChange > 2500 && now - lastSave > 5000) || now - lastSave > 30000) saveWorld();
+  }
+}
+
+/* ═════ Запуск ═════ */
+actx.putImageData(aimg, 0, 0);
+document.querySelectorAll('img[data-ico]').forEach(im => { im.src = icon(+im.dataset.ico); });   // витрина, местности, загрузка
+$('invTabs').innerHTML = ['Все'].concat(CATS).map((c, k) => '<button role="tab" data-c="' + (k - 1) + '">' + c + '</button>').join('');
+if (!initGL()) {
+  $('menuHint').textContent = 'Браузер не поддерживает WebGL — КуКрафт не запустится.';
+  $('btnNew').disabled = true;
+}
+setTouchUI(isCoarse);
+$('coords').hidden = !S.coords;
+renderHot();
+refreshWorlds();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

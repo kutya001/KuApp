@@ -72,3 +72,6 @@ target/
 *.tar.xz
 *.tar.zst
 ```
+
+# Чаты с ИИ (CodePad): хранятся в проекте, но не отправляются на GitHub
+AI/chats/
