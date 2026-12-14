@@ -639,7 +639,7 @@
         <div class="splash-name" id="splash-name"></div>
         <div class="splash-bar"><i></i></div>
     </div>
-    <iframe id="app-iframe" sandbox="allow-scripts allow-same-origin allow-modals allow-downloads" allowfullscreen></iframe>
+    <iframe id="app-iframe" sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-pointer-lock" allowfullscreen></iframe>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1034,7 +1034,7 @@ function appName(id) { return _appMeta[id]?.name || id; }
 function mountFrame(src) {
     const fr = document.createElement('iframe');
     fr.id = 'app-iframe';
-    fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-modals allow-downloads');
+    fr.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-modals allow-downloads allow-pointer-lock');
     fr.setAttribute('allowfullscreen', '');
     if (src) {
         fr.addEventListener('load', () => {
@@ -2100,7 +2100,7 @@ function renderSettDevGuide(c) {
 ## Архитектура
 
 Каждое приложение — это отдельный HTML-файл в папке \`apps/\`.
-Приложение загружается внутри \`<iframe>\` с sandbox="allow-scripts allow-same-origin allow-modals allow-downloads" (работают confirm/alert и скачивание файлов).
+Приложение загружается внутри \`<iframe>\` с sandbox="allow-scripts allow-same-origin allow-modals allow-downloads allow-pointer-lock" (работают confirm/alert, скачивание файлов и захват мыши).
 Платформа предоставляет API через \`window.parent.PlatformAPI\`.
 Все обращения к базе данных (Google Sheets) проходят через бэкенд на Google Apps Script.
 
