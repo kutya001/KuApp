@@ -79,6 +79,24 @@ html.ku-embedded .hero{margin-top:max(4vh,56px)}
 .ku-card.load{width:min(320px,88vw);align-items:center}
 .ld-ico{width:76px;height:76px;filter:drop-shadow(0 14px 12px rgba(0,0,0,.5));animation:kuFloat 1.6s ease-in-out infinite}
 .ku-card.load .ku-pbar{height:8px}
+/* ── Новый мир: размер, высота, настройки генерации ── */
+.ku-card.nw .ku-seg.sz button{padding:8px 2px;font-size:12.5px}
+.ku-seg button:disabled{opacity:.35;cursor:not-allowed}
+.ku-card .nw-mem{font-size:12px;line-height:1.4;margin:-2px 2px 0}
+.ku-card .nw-mem.warn{color:#ffd27a}
+.nw-more{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:10px 12px;border-radius:12px;cursor:pointer;
+  font:600 13.5px var(--font-body);color:var(--text);background:rgba(255,255,255,.04);border:1px solid var(--panel-border);
+  transition:border-color .2s;touch-action:manipulation}
+.nw-more .chev{margin-left:auto;transition:transform .2s}
+.nw-more[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.nw-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.nw-more:hover{border-color:rgba(0,229,255,.45)}}
+.nw-adv{display:flex;flex-direction:column;gap:6px;padding:2px}
+.nw-adv[hidden]{display:none}
+.nw-adv .ku-seg button{padding:6px 2px;min-height:32px;font-size:12px}
+.nw-rg{display:flex;align-items:center;gap:10px}
+.nw-rg input{flex:1;min-width:0}
+.nw-rg b{min-width:34px;text-align:right;font:13px var(--font-display);color:var(--accent)}
 
 /* ── Игровой экран ── */
 #scrGame{position:fixed;inset:0;z-index:2;display:none;overflow:hidden;touch-action:none;background:#8cb8f5;
@@ -260,7 +278,7 @@ html.ku-embedded .hero{margin-top:max(4vh,56px)}
     </div>
     <h1 class="ku-logo">КУКРАФТ</h1>
     <p class="ku-tagline">Творческий режим · строй без ограничений</p>
-    <div class="ku-pills"><span>95 блоков</span><span>полёт</span><span>заливка областей</span><span>отмена действий</span></div>
+    <div class="ku-pills"><span>95 блоков</span><span>животные</span><span>миры до 1024×1024</span><span>заливка областей</span></div>
     <div class="ku-menu-btns">
       <button class="ku-btn big primary" id="btnNew"><span class="bt"><svg class="i"><use href="#i-plus"/></svg>Новый мир</span><span class="best">холмы, равнина или острова</span></button>
       <div class="worlds-box">
@@ -339,9 +357,14 @@ html.ku-embedded .hero{margin-top:max(4vh,56px)}
     <button data-v="2"><img alt="" data-ico="6"><b>Острова</b><small>суша среди моря</small></button>
   </div>
   <span class="ku-label">Размер <small>· блоков по стороне</small></span>
-  <div class="ku-seg" id="nwSize"><button data-v="128">128</button><button data-v="256" class="active">256</button><button data-v="384">384</button></div>
+  <div class="ku-seg sz" id="nwSize"><button data-v="128">128</button><button data-v="256" class="active">256</button><button data-v="384">384</button><button data-v="512">512</button><button data-v="768">768</button><button data-v="1024">1024</button></div>
+  <span class="ku-label">Высота <small>· блоков</small></span>
+  <div class="ku-seg" id="nwH"><button data-v="128" class="active">128</button><button data-v="256">256 — горы выше</button></div>
+  <p class="nw-mem" id="nwMem"></p>
   <label class="ku-label" for="nwSeed">Зерно <small>· необязательно</small></label>
   <input class="inp" id="nwSeed" maxlength="32" autocomplete="off" placeholder="случайное">
+  <button type="button" class="nw-more" id="nwMoreBtn" aria-expanded="false" aria-controls="nwAdv"><svg class="i"><use href="#i-sliders"/></svg>Настройки мира<svg class="i chev"><use href="#i-sink"/></svg></button>
+  <div class="nw-adv" id="nwAdv" hidden></div>
   <div class="btn-row">
     <button class="ku-btn ghost" id="nwCancel">Отмена</button>
     <button class="ku-btn primary" id="nwOk">Создать мир</button>
@@ -410,6 +433,13 @@ html.ku-embedded .hero{margin-top:max(4vh,56px)}
       <li><b>Ступени</b> поднимаются «от вас»; по верхней половине грани или к потолку — перевёрнутые.</li>
       <li><b>Брёвна</b> и <b>сено</b> ложатся вдоль грани, к которой их ставите.</li>
       <li>Нижний слой коренной породы не ломается — из мира не выпасть.</li>
+    </ul>
+    <h3>Животные</h3>
+    <ul class="ku-rules">
+      <li>Свиньи, коровы, овцы и куры бродят, пасутся и запрыгивают на блоки. Сколько их в новом мире — в «Настройках мира» при создании.</li>
+      <li>Своих животных берите в разделе <b>«Животные»</b> окна блоков: яйцо ставится как блок — на этом месте появляется животное.</li>
+      <li>Удар отталкивает и пугает животное, после трёх ударов подряд оно исчезает. Нажатие колеса по животному кладёт его яйцо в панель.</li>
+      <li>Двигаются животные в пределах ~96 блоков от вас. Отмена действий (Ctrl+Z) их не возвращает.</li>
     </ul>
     <h3>Сохранение</h3>
     <ul class="ku-rules">
@@ -593,9 +623,28 @@ COLORS.forEach((c, i) => {
   tile('wool' + i, (x, y, R) => nz(mul(h, (x + y) % 4 === 0 ? .9 : (x - y + 16) % 4 === 0 ? 1.06 : 1), R, .06));
   tile('conc' + i, (x, y, R) => nz(h, R, .025));
 });
+// животные: шкуры и морды (морда натягивается на переднюю грань головы целиком)
+const EYE_X = [3, 4, 11, 12];
+const eyes = (x, y, y0) => (y === y0 || y === y0 + 1) && EYE_X.includes(x) ? hx(x === 3 || x === 12 ? '#ffffff' : '#1c1c1c') : null;
+plain('pig', '#eda3a0', .06);
+tile('pig_face', (x, y, R) => eyes(x, y, 5) || nz(hx('#eda3a0'), R, .06));
+tile('pig_snout', (x, y, R) => ((x === 4 || x === 5 || x === 10 || x === 11) && y >= 6 && y <= 9) ? hx('#8f4a4a') : nz(hx('#d9807d'), R, .05));
+const cowSpot = (x, y) => Math.sin(x * .7 + 1.3) + Math.sin(y * .6 + x * .4 + 2) > 1.15;
+tile('cow', (x, y, R) => nz(hx(cowSpot(x, y) ? '#e8e4dc' : '#4a3326'), R, .07));
+tile('cow_face', (x, y, R) => {
+  if (y >= 12 && y <= 13 && (x === 5 || x === 6 || x === 9 || x === 10)) return hx('#5a3a34');   // ноздри
+  if (y >= 11) return nz(hx('#c9a59a'), R, .05);                                               // морда
+  return eyes(x, y, 5) || nz(hx(x >= 6 && x <= 9 ? '#e8e4dc' : '#4a3326'), R, .07);            // белая проточина
+});
+plain('horn', '#d8d0bc', .05);
+plain('sheep_skin', '#d4bfa6', .06);
+tile('sheep_face', (x, y, R) => eyes(x, y, 6) || (y >= 11 && y <= 12 && x >= 6 && x <= 9 ? hx('#e8a5a5') : nz(hx('#d4bfa6'), R, .06)));
+plain('chicken', '#f3f1ec', .04);
+tile('chicken_face', (x, y, R) => (y >= 4 && y <= 6 && (x === 2 || x === 3 || x === 12 || x === 13)) ? hx('#151515') : nz(hx('#f3f1ec'), R, .04));
+plain('beak', '#f0a028', .06); plain('wattle', '#d42a2a', .06);
 
 /* ═════ Блоки. Номер (id) хранится в сохранениях: не менять и не переиспользовать, новые — только в конец ═════ */
-const CATS = ['Строительные', 'Природа', 'Плиты и ступени', 'Свет и декор', 'Шерсть', 'Бетон'];
+const CATS = ['Строительные', 'Природа', 'Плиты и ступени', 'Свет и декор', 'Шерсть', 'Бетон', 'Животные'];
 const NB = 256, B = [];
 const SHAPE = new Uint8Array(NB), OCC = new Uint8Array(NB), SOLID = new Uint8Array(NB), CUT = new Uint8Array(NB), TRANS = new Uint8Array(NB),
   EMIT = new Uint8Array(NB), AXIS = new Uint8Array(NB), REPL = new Uint8Array(NB), LEAFY = new Uint8Array(NB), TT = new Uint8Array(NB * 3);
@@ -673,6 +722,43 @@ COLORS.forEach((c, i) => { def(64 + i, c[0] + ' шерсть', 4, 'wool' + i); d
 const BEDROCK = 5, WATER = 14, STONE = 3;
 const VALID = new Uint8Array(NB); VALID[0] = 1; B.forEach((b, i) => { if (b) VALID[i] = 1; });
 
+/* ═════ Животные: виды и модели из коробок (вперёд — −Z, начало — у ног в центре) ═════ */
+// часть: [текстура, текстура передней грани или null, x0,y0,z0,x1,y1,z1, тип: 0 тело, 1 голова, 2 и 3 — ноги в противофазе]
+// hp — ось наклона головы [y, z]; v — голос [волна, частота от, до, длительность, повторов, громкость]
+const MOB = [
+  { name: 'Свинья', hw: .4, hh: .95, sp: 1.3, hp: [.62, -.36], egg: ['#eda3a0', '#c0605e'], v: ['square', 190, 120, .12, 2, .07], parts: [
+    ['pig', null, -.31, .375, -.44, .31, .875, .44, 0], ['pig', 'pig_face', -.25, .45, -.82, .25, .95, -.34, 1],
+    ['pig_snout', 'pig_snout', -.125, .52, -.88, .125, .7, -.82, 1],
+    ['pig', null, -.3, 0, -.38, -.08, .375, -.16, 2], ['pig', null, .08, 0, -.38, .3, .375, -.16, 3],
+    ['pig', null, -.3, 0, .16, -.08, .375, .38, 3], ['pig', null, .08, 0, .16, .3, .375, .38, 2]] },
+  { name: 'Корова', hw: .45, hh: 1.55, sp: 1.1, hp: [1.15, -.52], egg: ['#4a3326', '#e8e4dc'], v: ['sawtooth', 150, 100, .8, 1, .08], parts: [
+    ['cow', null, -.38, .75, -.55, .38, 1.38, .6, 0], ['cow', 'cow_face', -.27, 1.05, -.92, .27, 1.55, -.5, 1],
+    ['horn', null, -.36, 1.48, -.8, -.27, 1.66, -.7, 1], ['horn', null, .27, 1.48, -.8, .36, 1.66, -.7, 1],
+    ['cow', null, -.34, 0, -.48, -.1, .75, -.24, 2], ['cow', null, .1, 0, -.48, .34, .75, -.24, 3],
+    ['cow', null, -.34, 0, .3, -.1, .75, .54, 3], ['cow', null, .1, 0, .3, .34, .75, .54, 2]] },
+  { name: 'Овца', hw: .4, hh: 1.38, sp: 1.1, hp: [1, -.48], egg: ['#e9ecec', '#d4bfa6'], v: ['triangle', 430, 360, .5, 1, .18], parts: [
+    ['wool0', null, -.36, .6, -.5, .36, 1.18, .52, 0], ['sheep_skin', 'sheep_face', -.2, .92, -.82, .2, 1.32, -.45, 1],
+    ['wool0', null, -.23, 1.22, -.74, .23, 1.38, -.45, 1],
+    ['sheep_skin', null, -.3, 0, -.42, -.1, .6, -.22, 2], ['sheep_skin', null, .1, 0, -.42, .3, .6, -.22, 3],
+    ['sheep_skin', null, -.3, 0, .26, -.1, .6, .46, 3], ['sheep_skin', null, .1, 0, .26, .3, .6, .46, 2]] },
+  { name: 'Курица', hw: .2, hh: .85, sp: 1, hp: [.6, -.2], fall: -2.5, egg: ['#f3f1ec', '#d42a2a'], v: ['square', 1100, 1500, .07, 3, .04], parts: [
+    ['chicken', null, -.17, .28, -.22, .17, .6, .24, 0],
+    ['chicken', null, -.22, .34, -.14, -.17, .56, .18, 0], ['chicken', null, .17, .34, -.14, .22, .56, .18, 0],
+    ['chicken', 'chicken_face', -.11, .5, -.34, .11, .84, -.14, 1],
+    ['beak', null, -.07, .66, -.44, .07, .74, -.34, 1], ['wattle', null, -.04, .54, -.38, .04, .66, -.34, 1],
+    ['beak', null, -.1, 0, -.03, -.05, .28, .03, 2], ['beak', null, .05, 0, -.03, .1, .28, .03, 3]] }
+];
+MOB.forEach(D => {
+  D.parts = D.parts.map(p => {
+    if (!(p[0] in TX) || (p[1] && !(p[1] in TX))) throw new Error('Нет текстуры ' + p[0]);
+    return { t: TX[p[0]], f: p[1] ? TX[p[1]] : -1, b: p.slice(2, 8), k: p[8] };
+  });
+});
+// Яйца призыва — предметы окна блоков (раздел «Животные»). В мир как блоки не ставятся: VALID для них 0
+const EGG0 = 240;
+MOB.forEach((D, k) => { B[EGG0 + k] = { id: EGG0 + k, name: D.name, cat: 6, egg: k }; });
+const isEgg = b => b >= EGG0 && !!B[b] && B[b].egg !== undefined;
+
 /* ═════ Формы блоков: наборы коробок в долях блока [x0,y0,z0,x1,y1,z1] ═════ */
 const FULL = [[0, 0, 0, 1, 1, 1]], SLAB_B = [[0, 0, 0, 1, .5, 1]], SLAB_T = [[0, .5, 0, 1, 1, 1]];
 const TORCH_BOX = [[7 / 16, 0, 7 / 16, 9 / 16, 10 / 16, 9 / 16]], CROSS_BOX = [[.15, 0, .15, .85, .8, .85]];
@@ -722,10 +808,22 @@ function isoBox(c, b, q) {
   isoFace(c, TT[b * 3 + 2], [x1, 1, 1], [0, 0, -1], [0, -1, 0], 1 - z1, 1 - y1, 1 - z0, 1 - y0, .78);  // +X: u=1−z, v=1−y
   isoFace(c, TT[b * 3 + 2], [0, 1, z1], [1, 0, 0], [0, -1, 0], x0, 1 - y1, x1, 1 - y0, .6);          // +Z: u=x, v=1−y
 }
+function eggIcon(c, col) {                                   // яйцо призыва: овал с пятнами и бликом
+  c.save(); c.scale(IK, IK);
+  const egg = () => { c.beginPath(); c.ellipse(24, 26, 14, 18, 0, 0, Math.PI * 2); };
+  egg(); c.fillStyle = col[0]; c.fill();
+  c.save(); egg(); c.clip(); c.fillStyle = col[1];
+  for (const s of [[17, 18, 3.6], [29, 23, 4.4], [20, 33, 3.8], [32, 36, 3], [26, 12, 2.4], [14, 27, 2]]) { c.beginPath(); c.arc(s[0], s[1], s[2], 0, Math.PI * 2); c.fill(); }
+  c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(18, 16, 3, 5.5, -.5, 0, Math.PI * 2); c.fill();
+  c.restore();
+  egg(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.4)'; c.stroke();
+  c.restore();
+}
 function icon(b) {
   if (icoCache[b]) return icoCache[b];
   const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 48 * IK;
   const c = cv2.getContext('2d'); c.imageSmoothingEnabled = false;
+  if (isEgg(b)) { eggIcon(c, MOB[B[b].egg].egg); return (icoCache[b] = cv2.toDataURL()); }
   const sh = SHAPE[b];
   if (sh === 1 || sh === 4) { const t = TT[b * 3 + 2]; c.drawImage(atlas, (t % AT) * 16, (t / AT | 0) * 16, 16, 16, 4 * IK, 4 * IK, 40 * IK, 40 * IK); }
   else for (const q of (sh === 2 ? SLAB_B : sh === 3 ? STAIR_BOXES[0] : FULL)) isoBox(c, b, q);
@@ -762,8 +860,14 @@ function idbReq(stores, mode, fn) {
     t.onabort = () => rej(t.error || new Error('Отмена записи'));
   }));
 }
-const H = 128, SEA = 40, SIZES = [128, 256, 384], TYPES = ['Холмы', 'Равнина', 'Острова'];
-const validMeta = m => m && typeof m === 'object' && typeof m.id === 'string' && typeof m.name === 'string' && SIZES.includes(m.size);
+// Размер по стороне и высота. Объём не больше MAXVOL: блоки и мета — по байту на клетку, 1024×1024×128 ≈ 256 МБ памяти
+const SIZES = [128, 256, 384, 512, 768, 1024], HEIGHTS = [128, 256], MAXVOL = 1024 * 1024 * 128, TYPES = ['Холмы', 'Равнина', 'Острова'];
+const volOK = (s, h) => s * s * h <= MAXVOL;
+const memMB = (s, h) => Math.round(s * s * h * 2 / 1048576);
+const sizeStr = w => w.size + '×' + w.size + (w.H && w.H !== 128 ? '×' + w.H : '');
+let H = 128;                                                 // высота открытого мира (meta.H; у прежних миров — 128)
+const validMeta = m => m && typeof m === 'object' && typeof m.id === 'string' && typeof m.name === 'string' && SIZES.includes(m.size) &&
+  (m.H === undefined || (HEIGHTS.includes(m.H) && volOK(m.size, m.H)));
 const dbList = () => idbReq('worlds', 'readonly', t => t.objectStore('worlds').getAll())
   .then(a => (a || []).filter(validMeta).sort((p, q) => (q.played || 0) - (p.played || 0)));
 const dbData = id => idbReq('data', 'readonly', t => t.objectStore('data').get(id));
@@ -797,16 +901,18 @@ function rleDec(src, out) {
 }
 
 /* ═════ Мир: x — восток, y — вверх, z — юг; индекс (y·W + z)·W + x ═════ */
-let W = 0, SX = 0, blk = null, met = null, secs = [];
-const SY = H / 16;
+let W = 0, SX = 0, SY = H / 16, blk = null, met = null, secs = [];
 const idx = (x, y, z) => (y * W + z) * W + x;
 function getB(x, y, z) { return (x < 0 || z < 0 || x >= W || z >= W || y < 0 || y >= H) ? 0 : blk[(y * W + z) * W + x]; }
 function getM(x, y, z) { return (x < 0 || z < 0 || x >= W || z >= W || y < 0 || y >= H) ? 0 : met[(y * W + z) * W + x]; }
-function alloc(size) {
-  W = size; SX = W / 16;
+function alloc(size, h) {
+  W = size; SX = W / 16; H = h; SY = H / 16;
   const n = W * W * H;
-  if (!blk || blk.length !== n) { blk = null; met = null; blk = new Uint8Array(n); met = new Uint8Array(n); }
-  else { blk.fill(0); met.fill(0); }
+  if (!blk || blk.length !== n) {
+    blk = null; met = null;
+    try { blk = new Uint8Array(n); met = new Uint8Array(n); }
+    catch (e) { blk = met = null; throw new Error('не хватает памяти для мира ' + W + '×' + W + '×' + H + ' — выберите размер поменьше'); }
+  } else { blk.fill(0); met.fill(0); }
 }
 function noise2(seed) {
   const hs = (x, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295; };
@@ -824,32 +930,64 @@ function seedOf(s) {
   for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
   return h | 0;
 }
-function genWorld(type, seed) {
-  const N = noise2(seed), R = rng(seed ^ 0x5bd1e995), hm = new Int16Array(W * W);
-  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
-    let h;
-    if (type === 1) h = 4;
-    else if (type === 2) h = SEA - 7 + N(x / 56, z / 56, 4) * 26 + Math.max(0, N(x / 30 + 70, z / 30, 2)) * 10;
-    else { const e = N(x / 120, z / 120, 4), m = Math.max(0, N(x / 64 + 40, z / 64 - 90, 3)); h = SEA + 5 + e * 20 + m * m * 110; }
-    h = clamp(Math.round(h), 1, H - 24); hm[z * W + x] = h;
-    const top = type === 1 ? h : Math.max(h, SEA);
-    for (let y = 0; y <= top; y++) {
-      let b;
-      if (y === 0) b = BEDROCK;
-      else if (y > h) b = WATER;
-      else if (type === 1) b = y === h ? 1 : 2;
-      else {
-        const beach = h <= SEA + 1, deep = h < SEA - 6;
-        if (y === h) b = deep ? 7 : beach ? 6 : h > 78 ? 15 : h > 72 ? STONE : 1;
-        else if (y > h - 4) b = deep ? 7 : beach ? 6 : h > 72 ? STONE : 2;
-        else b = STONE;
+// Параметры генерации (meta.gen): уровни 0…3 (размах рельефа 0…2), уровень моря и высота равнины — в блоках.
+// Значения по умолчанию для холмов и островов дают прежний рельеф (новое — только пещеры)
+const LV4 = ['Нет', 'Мало', 'Обычно', 'Много'];
+const RELIEF = [.3, .6, 1, 1.6], MOUNT = [0, .45, 1, 1.8], SCALE = [.6, 1, 1.8], DENS = [0, .4, 1, 2.2];
+const GEN_DEF = { sea: 40, flat: 4, relief: 2, mount: 2, scale: 1, trees: 2, plants: 2, ores: 2, caves: 2, animals: 2 };
+const GEN_FLAT = Object.assign({}, GEN_DEF, { trees: 0, plants: 0, ores: 0, caves: 0 });
+function normGen(g, type, h) {
+  const d = type === 1 ? GEN_FLAT : GEN_DEF;
+  if (!g || typeof g !== 'object') g = {};
+  const lv = (k, n) => num(g[k], d[k], 0, n, true);
+  return { sea: num(g.sea, d.sea, 4, h - 40, true), flat: num(g.flat, d.flat, 1, h - 40, true), relief: lv('relief', 3), mount: lv('mount', 3),
+    scale: lv('scale', 2), trees: lv('trees', 3), plants: lv('plants', 3), ores: lv('ores', 3), caves: lv('caves', 3), animals: lv('animals', 3) };
+}
+const CARVE = new Uint8Array(NB); [1, 2, 3, 7, 37, 38, 39, 40].forEach(b => { CARVE[b] = 1; });
+function carve(cx, cy, cz, r) {                               // пещера: шар воздуха; под водой не вырезаем — вода не «повиснет»
+  const r2 = r * r, WW = W * W;
+  for (let y = Math.max(1, Math.floor(cy - r)); y <= Math.min(H - 2, Math.floor(cy + r)); y++)
+    for (let z = Math.max(0, Math.floor(cz - r)); z <= Math.min(W - 1, Math.floor(cz + r)); z++)
+      for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.floor(cx + r)); x++) {
+        const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz;
+        if (dx * dx + dy * dy + dz * dz > r2) continue;
+        const i = (y * W + z) * W + x;
+        if (CARVE[blk[i]] && blk[i + WW] !== WATER) blk[i] = 0;
       }
-      blk[(y * W + z) * W + x] = b;
+}
+// prog(доля 0…1, подпись) → Promise: генерация большого мира идёт кусками, экран загрузки обновляется
+async function genWorld(type, seed, G, prog) {
+  const N = noise2(seed), R = rng(seed ^ 0x5bd1e995), hm = new Int16Array(W * W);
+  const SEA = G.sea, rel = RELIEF[G.relief], mnt = MOUNT[G.mount], sc = SCALE[G.scale];
+  const snowL = SEA + 38, stoneL = SEA + 32, spruceL = SEA + 22;
+  let tY = performance.now();
+  const tick = (f, txt) => performance.now() - tY < 50 ? null : prog(f, txt).then(() => { tY = performance.now(); });
+  for (let z = 0; z < W; z++) {
+    for (let x = 0; x < W; x++) {
+      let h;
+      if (type === 1) h = G.flat;
+      else if (type === 2) h = SEA - 7 + N(x / (56 * sc), z / (56 * sc), 4) * 26 * rel + Math.max(0, N(x / (30 * sc) + 70, z / (30 * sc), 2)) * 10 * mnt;
+      else { const e = N(x / (120 * sc), z / (120 * sc), 4), m = Math.max(0, N(x / (64 * sc) + 40, z / (64 * sc) - 90, 3)); h = SEA + 5 + e * 20 * rel + m * m * 110 * mnt; }
+      h = clamp(Math.round(h), 1, H - 24); hm[z * W + x] = h;
+      const top = type === 1 ? h : Math.max(h, SEA);
+      for (let y = 0; y <= top; y++) {
+        let b;
+        if (y === 0) b = BEDROCK;
+        else if (y > h) b = WATER;
+        else if (type === 1) b = y === h ? 1 : y > h - 4 ? 2 : STONE;
+        else {
+          const beach = h <= SEA + 1, deep = h < SEA - 6;
+          if (y === h) b = deep ? 7 : beach ? 6 : h > snowL ? 15 : h > stoneL ? STONE : 1;
+          else if (y > h - 4) b = deep ? 7 : beach ? 6 : h > stoneL ? STONE : 2;
+          else b = STONE;
+        }
+        blk[(y * W + z) * W + x] = b;
+      }
     }
+    const w = tick(z / W * .6, 'Рельеф…'); if (w) await w;
   }
-  if (type === 1) return;
   // руды — небольшие жилы в камне
-  for (let k = 0, n = W * W / 6 | 0; k < n; k++) {
+  for (let k = 0, n = W * W / 6 * DENS[G.ores] | 0; k < n; k++) {
     const x = R() * W | 0, z = R() * W | 0, y = 1 + (R() * (hm[z * W + x] - 5) | 0), r = R();
     if (y < 1) continue;
     const o = y < 14 && r < .06 ? 40 : y < 28 && r < .14 ? 39 : y < 56 && r < .4 ? 38 : 37;
@@ -858,18 +996,54 @@ function genWorld(type, seed) {
       if (getB(xx, yy, zz) === STONE) blk[idx(xx, yy, zz)] = o;
     }
   }
+  // пещеры — «черви»: извилистые ходы из шаров воздуха (свой генератор случайных чисел — остальное не сдвигается)
+  if (G.caves) {
+    const R2 = rng(seed ^ 0x2c1b3c6d), n = Math.max(1, Math.round(W * W / 9000 * DENS[G.caves]));
+    for (let k = 0; k < n; k++) {
+      let x = R2() * W, z = R2() * W, yaw = R2() * Math.PI * 2, pitch = (R2() - .5) * .6;
+      let y = 5 + R2() * Math.max(1, hm[(z | 0) * W + (x | 0)] - 8);
+      const len = 50 + R2() * 110 | 0, r0 = 1.3 + R2() * 1.6;
+      for (let s = 0; s < len; s++) {
+        yaw += (R2() - .5) * .5; pitch = clamp(pitch * .9 + (R2() - .5) * .25, -.7, .7);
+        x += Math.sin(yaw) * Math.cos(pitch); z += Math.cos(yaw) * Math.cos(pitch); y += Math.sin(pitch);
+        if (x < 1 || z < 1 || x >= W - 1 || z >= W - 1 || y < 3 || y >= H - 2) break;
+        carve(x, y, z, r0 * (.75 + .5 * Math.sin(s * .21 + k)));
+      }
+      const w = tick(.6 + .15 * k / n, 'Пещеры…'); if (w) await w;
+    }
+  }
   // деревья: дуб и берёза, выше — ели; поляны там, где шум низкий
-  for (let k = 0, n = W * W / (type === 2 ? 70 : 55) | 0; k < n; k++) {
+  for (let k = 0, n = W * W / (type === 2 ? 70 : 55) * DENS[G.trees] | 0; k < n; k++) {
+    if ((k & 1023) === 0) { const w = tick(.75 + .15 * k / n, 'Деревья…'); if (w) await w; }
     const x = 3 + (R() * (W - 6) | 0), z = 3 + (R() * (W - 6) | 0), h = hm[z * W + x];
     if (blk[idx(x, h, z)] !== 1 || N(x / 40 + 300, z / 40, 2) < -.15) continue;
-    tree(x, h + 1, z, h > 62 ? 2 : R() < .3 ? 1 : 0, R);
+    tree(x, h + 1, z, h > spruceL ? 2 : R() < .3 ? 1 : 0, R);
   }
   // трава и цветы
-  for (let k = 0, n = W * W / 7 | 0; k < n; k++) {
+  for (let k = 0, n = W * W / 7 * DENS[G.plants] | 0; k < n; k++) {
+    if ((k & 4095) === 0) { const w = tick(.9 + .05 * k / n, 'Трава и цветы…'); if (w) await w; }
     const x = R() * W | 0, z = R() * W | 0, h = hm[z * W + x];
     if (blk[idx(x, h, z)] !== 1 || getB(x, h + 1, z)) continue;
     const r = R(); blk[idx(x, h + 1, z)] = r < .92 ? 45 : r < .95 ? 46 : r < .98 ? 47 : 48;
   }
+  return G.animals ? genMobs(seed, DENS[G.animals]) : [];
+}
+// стада по 2–4 (куры — до 5) на траве
+function genMobs(seed, dens) {
+  const R = rng(seed ^ 0x6a09e667), out = [], herds = Math.max(1, Math.round(W * W / 6000 * dens));
+  let made = 0;
+  for (let a = 0; a < herds * 6 && made < herds && out.length < MAXMOB; a++) {
+    const cx = 2 + (R() * (W - 4) | 0), cz = 2 + (R() * (W - 4) | 0), cy = topY(cx, cz);
+    if (blk[idx(cx, cy, cz)] !== 1 || SOLID[getB(cx, cy + 1, cz)] || SOLID[getB(cx, cy + 2, cz)]) continue;
+    const r = R(), kind = r < .28 ? 0 : r < .53 ? 1 : r < .83 ? 2 : 3, cnt = 2 + (R() * (kind === 3 ? 4 : 3) | 0);
+    made++;
+    for (let j = 0; j < cnt && out.length < MAXMOB; j++) {
+      const x = clamp(cx + (R() * 7 | 0) - 3, 1, W - 2), z = clamp(cz + (R() * 7 | 0) - 3, 1, W - 2), y = topY(x, z), b = blk[idx(x, y, z)];
+      if (b === WATER || !SOLID[b] || LEAFY[b] || SOLID[getB(x, y + 1, z)] || SOLID[getB(x, y + 2, z)]) continue;
+      out.push(mkMob(kind, x + .5, y + 1, z + .5, R() * Math.PI * 2));
+    }
+  }
+  return out;
 }
 function tree(x, y, z, kind, R) {
   const LOGB = [8, 17, 19][kind], LEAF = [10, 43, 44][kind];
@@ -914,7 +1088,7 @@ function spawnPoint() {
 
 /* ═════ WebGL: шейдеры, текстура, секции 16×16×16 ═════ */
 const cv = $('gl');
-let gl = null, U32 = null, prog = null, lprog = null, tex = null, lineBuf = null;
+let gl = null, U32 = null, prog = null, lprog = null, tex = null, lineBuf = null, mobBuf = null;
 const VS = `attribute vec3 aP;attribute vec2 aT;attribute float aL;
 uniform mat4 uM;uniform vec3 uC;uniform float uFN,uFF;
 varying vec2 vT;varying float vL,vF;
@@ -955,7 +1129,7 @@ function initGL() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    lineBuf = gl.createBuffer();
+    lineBuf = gl.createBuffer(); mobBuf = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     return true;
   } catch (e) { console.error(e); gl = null; return false; }
@@ -1193,6 +1367,7 @@ function render(ex, ey, ez) {
       if (s.nt) vis.push(s);
     }
   }
+  drawMobs(ex, ez);
   if (vis.length) {                                         // вода и лёд — после, от дальних к ближним
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
     gl.uniform1f(prog.u.uCut, .01);
@@ -1209,7 +1384,10 @@ function lineBox(a, x0, y0, z0, x1, y1, z1) {
 }
 function drawLines() {
   const tg = [], sel = [];
-  if (target) for (const q of boxesOf(target.b, target.m)) {
+  if (tMob) {                                                // животное под прицелом — рамка по его коробке
+    const m = tMob, x = m.ox + (m.x - m.ox) * rA, y = m.oy + (m.y - m.oy) * rA, z = m.oz + (m.z - m.oz) * rA;
+    lineBox(tg, x - m.hw, y, z - m.hw, x + m.hw, y + m.hh, z + m.hw);
+  } else if (target) for (const q of boxesOf(target.b, target.m)) {
     const e = .003; lineBox(tg, target.x + q[0] - e, target.y + q[1] - e, target.z + q[2] - e, target.x + q[3] + e, target.y + q[4] + e, target.z + q[5] + e);
   }
   if (selA) {
@@ -1239,13 +1417,14 @@ function drawLines() {
 
 /* ═════ Игрок и физика (фиксированный шаг 1/60 с) ═════ */
 const DT = 1 / 60, PW = .3, PH = 1.8, EYE = 1.62, REACH = 8, E = 1e-6;
-const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, fly: false, ground: false };
+const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ox: 0, oy: 0, oz: 0, yaw: 0, pitch: 0, fly: false, ground: false, hw: PW, hh: PH };
 const keys = {}, TB = { up: false, down: false }, JOY = { x: 0, y: 0, id: null, cx: 0, cy: 0 };
 let sprintLatch = false;
-// сдвиг по одной оси с упором в коробки твёрдых блоков; возвращает пройденное расстояние
-function collide(ax, d) {
+// сдвиг тела e (игрок или животное: x, y, z, полуширина hw, высота hh) по одной оси с упором в коробки твёрдых блоков;
+// возвращает пройденное расстояние
+function collide(e, ax, d) {
   if (!d) return 0;
-  const x0 = P.x - PW, x1 = P.x + PW, y0 = P.y, y1 = P.y + PH, z0 = P.z - PW, z1 = P.z + PW;
+  const x0 = e.x - e.hw, x1 = e.x + e.hw, y0 = e.y, y1 = e.y + e.hh, z0 = e.z - e.hw, z1 = e.z + e.hw;
   let bx0 = x0, bx1 = x1, by0 = y0, by1 = y1, bz0 = z0, bz1 = z1;
   if (ax === 0) { if (d < 0) bx0 += d; else bx1 += d; } else if (ax === 1) { if (d < 0) by0 += d; else by1 += d; } else { if (d < 0) bz0 += d; else bz1 += d; }
   const ix0 = Math.max(0, Math.floor(bx0)), ix1 = Math.min(W - 1, Math.floor(bx1)), iy0 = Math.max(0, Math.floor(by0)), iy1 = Math.min(H - 1, Math.floor(by1)),
@@ -1270,20 +1449,20 @@ function collide(ax, d) {
   return d;
 }
 function move(dx, dy, dz) {
-  const my = collide(1, dy); P.y += my;
+  const my = collide(P, 1, dy); P.y += my;
   const landed = dy < 0 && my > dy + 1e-9;
   if (my !== dy) P.vy = 0;
   P.ground = landed;
   const ox = P.x, oz = P.z;
-  let mx = collide(0, dx); P.x += mx;
-  let mz = collide(2, dz); P.z += mz;
+  let mx = collide(P, 0, dx); P.x += mx;
+  let mz = collide(P, 2, dz); P.z += mz;
   if ((mx !== dx || mz !== dz) && landed && !P.fly) {       // шаг на плиту или ступень (до 0,6 блока)
     const sx = P.x, sy = P.y, sz = P.z;
     P.x = ox; P.z = oz;
-    const up = collide(1, .6); P.y += up;
-    const mx2 = collide(0, dx); P.x += mx2;
-    const mz2 = collide(2, dz); P.z += mz2;
-    P.y += collide(1, -up);
+    const up = collide(P, 1, .6); P.y += up;
+    const mx2 = collide(P, 0, dx); P.x += mx2;
+    const mz2 = collide(P, 2, dz); P.z += mz2;
+    P.y += collide(P, 1, -up);
     if (mx2 * mx2 + mz2 * mz2 > mx * mx + mz * mz + 1e-9) { mx = mx2; mz = mz2; } else { P.x = sx; P.y = sy; P.z = sz; }
   }
   if (mx !== dx) P.vx = 0;
@@ -1321,8 +1500,187 @@ function step(dt) {
   if (P.z < PW) { P.z = PW; P.vz = 0; } else if (P.z > W - PW) { P.z = W - PW; P.vz = 0; }
   if (P.y > H + 24) { P.y = H + 24; P.vy = 0; }
   if (P.y < -20) { const sp = spawnPoint(); P.x = sp[0]; P.y = sp[1]; P.z = sp[2]; P.vx = P.vy = P.vz = 0; P.ox = P.x; P.oy = P.y; P.oz = P.z; }
+  stepMobs(dt);
 }
 function toggleFly() { P.fly = !P.fly; P.vy = 0; updFly(); KuArcade.toast(P.fly ? 'Полёт включён' : 'Полёт выключен', 'top', 1200); }
+
+/* ═════ Животные: бродят, пасутся, запрыгивают на блоки, убегают от ударов ═════ */
+const MAXMOB = 1000, MOB_ACT = 96;                          // предел на мир; дальше MOB_ACT блоков от игрока животные замирают
+let mobs = [], tMob = null, rA = 1, lastEgg = 0;            // tMob — животное под прицелом; rA — доля шага для плавной отрисовки
+function mkMob(k, x, y, z, yaw) {
+  const D = MOB[k];
+  return { k, x, y, z, ox: x, oy: y, oz: z, yaw, oyaw: yaw, ty: yaw, vx: 0, vy: 0, vz: 0, hw: D.hw, hh: D.hh,
+    st: 0, tm: Math.random() * 3, hurt: 0, flee: 0, hp: 3, ph: 0, oph: 0, sw: 0, head: 0, ohead: 0, ground: false };
+}
+// из сохранения: [вид, x, y, z, поворот]; испорченные записи пропускаются
+function loadMobs(a) {
+  mobs = [];
+  if (!Array.isArray(a)) return;
+  for (const r of a) {
+    if (mobs.length >= MAXMOB) break;
+    if (!Array.isArray(r) || !Number.isInteger(r[0]) || !MOB[r[0]] || ![r[1], r[2], r[3], r[4]].every(Number.isFinite)) continue;
+    mobs.push(mkMob(r[0], clamp(r[1], .5, W - .5), clamp(r[2], 0, H + 10), clamp(r[3], .5, W - .5), r[4] % (Math.PI * 2)));
+  }
+}
+function solidAt(e) {                                       // тело пересекается с твёрдым блоком
+  const x0 = e.x - e.hw, x1 = e.x + e.hw, y0 = e.y, y1 = e.y + e.hh, z0 = e.z - e.hw, z1 = e.z + e.hw;
+  for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.floor(y1 - E)); y++)
+    for (let z = Math.max(0, Math.floor(z0)); z <= Math.min(W - 1, Math.floor(z1)); z++)
+      for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.floor(x1)); x++) {
+        const i = (y * W + z) * W + x, b = blk[i];
+        if (!b || !SOLID[b]) continue;
+        for (const q of boxesOf(b, met[i]))
+          if (x + q[0] < x1 - E && x + q[3] > x0 + E && y + q[1] < y1 - E && y + q[4] > y0 + E && z + q[2] < z1 - E && z + q[5] > z0 + E) return true;
+      }
+  return false;
+}
+function safeAhead(m, fx, fz) {                             // впереди опора не глубже 3 блоков и не вода
+  const x = Math.floor(m.x + fx * (m.hw + .5)), z = Math.floor(m.z + fz * (m.hw + .5)), y = Math.floor(m.y + .01);
+  if (x < 0 || z < 0 || x >= W || z >= W) return false;
+  for (let yy = y; yy >= y - 3; yy--) { const b = getB(x, yy, z); if (b === WATER) return false; if (b && SOLID[b]) return true; }
+  return false;
+}
+function stepMobs(dt) {
+  const r2 = MOB_ACT * MOB_ACT;
+  for (let i = 0; i < mobs.length; i++) {
+    const m = mobs[i], dx = m.x - P.x, dz = m.z - P.z, d2 = dx * dx + dz * dz;
+    m.ox = m.x; m.oy = m.y; m.oz = m.z; m.oyaw = m.yaw; m.oph = m.ph; m.ohead = m.head;
+    if (d2 < r2) mobStep(m, dt, d2);
+  }
+}
+function mobStep(m, dt, d2) {
+  const D = MOB[m.k];
+  if (m.hurt > 0) m.hurt -= dt;
+  if (m.flee > 0 && (m.flee -= dt) <= 0) m.hp = 3;          // успокоилось — снова три удара до исчезновения
+  if ((m.tm -= dt) <= 0) {
+    const r = Math.random();
+    if (m.flee > 0) { m.st = 1; m.tm = .5 + Math.random() * .8; m.ty = m.yaw + (Math.random() - .5) * 1.2; }
+    else if (r < .5) { m.st = 0; m.tm = 1 + Math.random() * 4; }
+    else if (r < .85) { m.st = 1; m.tm = 1.5 + Math.random() * 4; m.ty = m.yaw + (Math.random() - .5) * 3; }
+    else { m.st = 2; m.tm = 1.5 + Math.random() * 2; }   // пасётся: голова вниз
+  }
+  let da = m.ty - m.yaw; da = Math.atan2(Math.sin(da), Math.cos(da));
+  m.yaw += clamp(da, -5 * dt, 5 * dt);
+  const turning = Math.abs(da) > .3, fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw);
+  const wet = getB(Math.floor(m.x), Math.floor(m.y + m.hh * .4), Math.floor(m.z)) === WATER;
+  if (m.st === 1 && m.ground && !wet && !turning && !safeAhead(m, fx, fz)) {   // обрыв или вода — развернуться
+    m.ty = m.yaw + Math.PI * (.6 + Math.random() * .8); m.st = 0; m.tm = .3 + Math.random() * .5;
+  }
+  const sp = m.st === 1 ? D.sp * (m.flee > 0 ? 2.3 : 1) : 0, k = Math.min(1, dt * (m.ground ? 10 : wet ? 4 : 1.5));
+  m.vx += (fx * sp - m.vx) * k; m.vz += (fz * sp - m.vz) * k;
+  if (wet) m.vy = Math.min(m.vy + 22 * dt, 1.6) * Math.pow(.3, dt);        // всплывают
+  else m.vy = Math.max(m.vy - 28 * dt, D.fall || -40);                     // курица падает медленно
+  if (solidAt(m)) { m.y = Math.min(Math.floor(m.y) + 1, H); m.vy = 0; }    // замуровали блоком — вылезает наверх
+  const ox = m.x, oz = m.z, ddx = m.vx * dt, ddy = m.vy * dt, ddz = m.vz * dt;
+  const my = collide(m, 1, ddy); m.y += my;
+  m.ground = ddy < 0 && my > ddy + 1e-9;
+  if (my !== ddy) m.vy = 0;
+  const mx = collide(m, 0, ddx); m.x += mx;
+  const mz = collide(m, 2, ddz); m.z += mz;
+  if ((mx !== ddx || mz !== ddz) && m.st === 1 && !turning) {   // упёрлось: ступенька — запрыгнуть, стена выше — развернуться
+    const ax = Math.floor(m.x + fx * (m.hw + .4)), az = Math.floor(m.z + fz * (m.hw + .4)), ay = Math.floor(m.y + .01);
+    if (SOLID[getB(ax, ay + 1, az)]) m.ty = m.yaw + Math.PI * (.5 + Math.random());
+    else if (m.ground || wet) m.vy = wet ? 6 : 8;
+  }
+  if (m.x <= m.hw || m.x >= W - m.hw || m.z <= m.hw || m.z >= W - m.hw) {     // край мира — повернуть к центру
+    m.x = clamp(m.x, m.hw, W - m.hw); m.z = clamp(m.z, m.hw, W - m.hw);
+    m.ty = Math.atan2(-(W / 2 - m.x), -(W / 2 - m.z));
+  }
+  if (m.y < -10) { m.y = topY(Math.floor(m.x), Math.floor(m.z)) + 1; m.vy = 0; }
+  const v = Math.hypot(m.x - ox, m.z - oz) / dt;
+  m.sw += (Math.min(1, v / 1.5) - m.sw) * Math.min(1, dt * 8);              // размах шага
+  m.ph += v * dt * 5;
+  m.head += ((m.st === 2 && m.flee <= 0 ? 1 : 0) - m.head) * Math.min(1, dt * 5);
+  if (d2 < 196 && Math.random() < dt / 10) mobVoice(m, Math.sqrt(d2), true);
+}
+function rayMob(ox, oy, oz, dx, dy, dz, tmax) {             // ближайшее животное на луче ближе tmax
+  const ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12), lim = (tmax + 2) * (tmax + 2);
+  let best = null;
+  for (const m of mobs) {
+    const cx = m.x - ox, cz = m.z - oz; if (cx * cx + cz * cz > lim) continue;
+    let t1 = (m.x - m.hw - ox) * ix, t2 = (m.x + m.hw - ox) * ix, tn = Math.min(t1, t2), tf = Math.max(t1, t2);
+    t1 = (m.y - oy) * iy; t2 = (m.y + m.hh - oy) * iy; tn = Math.max(tn, Math.min(t1, t2)); tf = Math.min(tf, Math.max(t1, t2));
+    t1 = (m.z - m.hw - oz) * iz; t2 = (m.z + m.hw - oz) * iz; tn = Math.max(tn, Math.min(t1, t2)); tf = Math.min(tf, Math.max(t1, t2));
+    if (tf < 0 || tn > tf || tn >= tmax) continue;
+    tmax = Math.max(tn, 0); best = m;
+  }
+  return best;
+}
+function hitMob(m) {
+  const dx = m.x - P.x, dz = m.z - P.z, l = Math.hypot(dx, dz) || 1;
+  m.vx = dx / l * 6; m.vz = dz / l * 6; m.vy = 5.5; m.ground = false;
+  m.hurt = .3; m.flee = 5; m.st = 1; m.tm = .8; m.ty = Math.atan2(-dx, -dz);   // убегает от игрока
+  sfx('hit'); mobVoice(m, 0);
+  if (--m.hp <= 0) {
+    mobs.splice(mobs.indexOf(m), 1); tMob = null; sfx('break');
+    KuArcade.toast(MOB[m.k].name + ' исчезла', 'top', 1200);
+  }
+}
+function placeEgg(h, k) {
+  const t = performance.now();
+  if (t - lastEgg < 350) return;                            // удержание кнопки не плодит стадо
+  if (mobs.length >= MAXMOB) { KuArcade.toast('В мире уже ' + MAXMOB + ' животных — больше нельзя', 'bad top', 2000); return; }
+  let x = h.x, y = h.y, z = h.z;
+  if (!REPL[h.b]) { const n = FN[h.f]; x += n[0]; y += n[1]; z += n[2]; }
+  if (x < 0 || z < 0 || x >= W || z >= W || y < 1 || y >= H || SOLID[getB(x, y, z)]) return;
+  const m = mkMob(k, x + .5, y, z + .5, Math.atan2(-(P.x - x - .5), -(P.z - z - .5)));   // смотрит на игрока
+  mobs.push(m); lastEgg = t; sfx('place'); mobVoice(m, 0);
+}
+/* отрисовка: модели собираются каждый кадр в один буфер (треугольники, тот же шейдер, что у блоков) */
+let mobArr = new Float32Array(6 * 4096);
+const MC = new Float32Array(12), MU = new Float32Array(8), QI = [0, 1, 2, 0, 2, 3];
+function drawMobs(ex, ez) {
+  if (!mobs.length) return;
+  const far = S.dist * 16, f2 = far * far;
+  let n = 0;
+  for (const m of mobs) {
+    const x = m.ox + (m.x - m.ox) * rA, z = m.oz + (m.z - m.oz) * rA;
+    if ((x - ex) * (x - ex) + (z - ez) * (z - ez) > f2) continue;
+    const y = m.oy + (m.y - m.oy) * rA;
+    if (!inFr(x - 1, y, z - 1, x + 1, y + m.hh + .3, z + 1)) continue;
+    n = emitMob(m, x, y, z, n);
+  }
+  if (!n) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, mobBuf); gl.bufferData(gl.ARRAY_BUFFER, mobArr.subarray(0, n * 6), gl.DYNAMIC_DRAW);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 20);
+  gl.drawArrays(gl.TRIANGLES, 0, n);
+}
+function emitMob(m, x, y, z, n) {
+  const D = MOB[m.k];
+  let da = m.yaw - m.oyaw; da = Math.atan2(Math.sin(da), Math.cos(da));
+  const yaw = m.oyaw + da * rA, cs = Math.cos(yaw), sn = Math.sin(yaw);
+  const leg = Math.sin(m.oph + (m.ph - m.oph) * rA) * m.sw * .7, head = -.9 * (m.ohead + (m.head - m.ohead) * rA), hurt = m.hurt > 0;
+  for (const p of D.parts) {
+    if ((n + 36) * 6 > mobArr.length) { const a = new Float32Array(mobArr.length * 2); a.set(mobArr); mobArr = a; }
+    const b = p.b, a = p.k === 1 ? head : p.k === 2 ? leg : p.k === 3 ? -leg : 0;
+    const py = p.k === 1 ? D.hp[0] : b[4], pz = p.k === 1 ? D.hp[1] : (b[2] + b[5]) / 2, ca = Math.cos(a), sa = Math.sin(a);
+    for (let f = 0; f < 6; f++) {
+      const C = FC[f], t = f === 5 && p.f >= 0 ? p.f : p.t, tu = t % AT, tv = t / AT | 0, l = hurt ? 2.6 : FSH[f];   // > 1,5 — вспышка от удара
+      for (let k = 0; k < 4; k++) {
+        const fx = C[k * 3], fy = C[k * 3 + 1], fz = C[k * 3 + 2];
+        let lx = fx ? b[3] : b[0], ly = fy ? b[4] : b[1], lz = fz ? b[5] : b[2];
+        if (a) { const yy = ly - py, zz = lz - pz; ly = py + yy * ca - zz * sa; lz = pz + yy * sa + zz * ca; }   // наклон головы, шаг ног
+        MC[k * 3] = x + lx * cs + lz * sn; MC[k * 3 + 1] = y + ly; MC[k * 3 + 2] = z - lx * sn + lz * cs;           // поворот вокруг вертикали
+        let u, v;
+        switch (f) {
+          case 0: u = 1 - fz; v = 1 - fy; break;
+          case 1: u = fz; v = 1 - fy; break;
+          case 2: u = fx; v = fz; break;
+          case 3: u = fx; v = 1 - fz; break;
+          case 4: u = fx; v = 1 - fy; break;
+          default: u = 1 - fx; v = 1 - fy;
+        }
+        MU[k * 2] = (tu + (u ? 1 - EPS : EPS)) / AT; MU[k * 2 + 1] = (tv + (v ? 1 - EPS : EPS)) / AT;
+      }
+      for (const k of QI) {
+        const o = n * 6;
+        mobArr[o] = MC[k * 3]; mobArr[o + 1] = MC[k * 3 + 1]; mobArr[o + 2] = MC[k * 3 + 2];
+        mobArr[o + 3] = MU[k * 2]; mobArr[o + 4] = MU[k * 2 + 1]; mobArr[o + 5] = l; n++;
+      }
+    }
+  }
+  return n;
+}
 
 /* ═════ Прицел: луч по клеткам (DDA), для плит и ступеней — по их коробкам ═════ */
 let target = null;
@@ -1375,6 +1733,7 @@ function updateTarget(ex, ey, ez) {
   const h = raycast(ex, ey, ez, dx, dy, dz, REACH);
   if (h) { h.px = ex + dx * h.t; h.py = ey + dy * h.t; h.pz = ez + dz * h.t; }
   target = h;
+  tMob = mobs.length ? rayMob(ex, ey, ez, dx, dy, dz, h ? h.t : REACH) : null;   // животное ближе блока
 }
 
 /* ═════ Изменения мира и отмена ═════ */
@@ -1427,6 +1786,7 @@ function redo() {
 }
 function stairFacing() { const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); return Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 1 : 3) : (fz > 0 ? 2 : 0); }
 function doBreak() {
+  if (tMob) { hitMob(tMob); return; }
   const h = target; if (!h) return;
   if (h.b === BEDROCK && h.y === 0) { KuArcade.toast('Нижний слой коренной породы не ломается', 'top', 1500); return; }
   act = new Changes();
@@ -1439,6 +1799,7 @@ function doPlace() {
   const h = target; if (!h) return;
   const b = hot[slot];
   if (!b) { KuArcade.toast('Ячейка пуста — выберите блок (E)', 'top', 1500); return; }
+  if (isEgg(b)) { placeEgg(h, B[b].egg); return; }
   const sh = SHAPE[b];
   if (sh === 2 && h.b === b && ((h.m === 0 && h.f === 2) || (h.m === 1 && h.f === 3))) {   // плита на плиту — двойная
     act = new Changes(); setI(idx(h.x, h.y, h.z), b, 2, true); commit(); sfx('place'); return;
@@ -1463,9 +1824,10 @@ function doPlace() {
   act = new Changes(); setI(idx(x, y, z), b, m, true); commit(); sfx('place');
 }
 function doPick() {
-  const h = target; if (!h || !B[h.b]) return;
-  const k = hot.indexOf(h.b);
-  if (k >= 0) selectSlot(k); else { hot[slot] = h.b; renderHot(); showName(h.b); }
+  const b = tMob ? EGG0 + tMob.k : target && B[target.b] ? target.b : 0;   // по животному — его яйцо
+  if (!b) return;
+  const k = hot.indexOf(b);
+  if (k >= 0) selectSlot(k); else { hot[slot] = b; renderHot(); showName(b); }
 }
 
 /* ── Инструмент «Область» ── */
@@ -1502,6 +1864,7 @@ function areaOp(kind) {
   if (vol > MAXV) { KuArcade.toast('Слишком большая область: ' + vol.toLocaleString('ru-RU') + ' блоков (можно до 1 048 576)', 'bad top', 2600); return; }
   const b = kind === 'clear' ? 0 : hot[slot];
   if (kind !== 'clear' && !b) { KuArcade.toast('Выберите блок в панели', 'top', 1500); return; }
+  if (kind !== 'clear' && isEgg(b)) { KuArcade.toast('Для области выберите блок, а не животное', 'top', 1800); return; }
   const m = b && SHAPE[b] === 3 ? stairFacing() : 0;
   act = new Changes();
   for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
@@ -1525,6 +1888,8 @@ function fillMeta() {
   cur.played = Date.now();
   cur.player = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, fly: P.fly };
   cur.hot = hot.slice(); cur.slot = slot;
+  const r2 = v => Math.round(v * 100) / 100;
+  cur.mobs = mobs.map(m => [m.k, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw)]);   // животные — в описании мира, не в блоках
 }
 function saveWorld() {
   if (!cur || !storeOK) return Promise.resolve();
@@ -1554,8 +1919,8 @@ async function exportWorld(meta) {
     let blocks, metas;
     if (cur && cur.id === meta.id) { fillMeta(); blocks = rleEnc(blk); metas = rleEnc(met); meta = cur; }
     else { const d = await dbData(meta.id); if (!d) throw new Error('нет данных'); blocks = d.blocks; metas = d.meta; }
-    const js = new TextEncoder().encode(JSON.stringify({ name: meta.name, type: meta.type, size: meta.size, seed: meta.seed, H,
-      created: meta.created, player: meta.player, hot: meta.hot, slot: meta.slot }));
+    const js = new TextEncoder().encode(JSON.stringify({ name: meta.name, type: meta.type, size: meta.size, seed: meta.seed, H: meta.H || 128,
+      created: meta.created, player: meta.player, hot: meta.hot, slot: meta.slot, gen: meta.gen, mobs: meta.mobs }));
     download(new Blob([MAGIC, u32(js.length), js, u32(blocks.length), blocks, u32(metas.length), metas], { type: 'application/octet-stream' }),
       fileName(meta.name) + '.kucraft');
     KuArcade.toast('Файл мира сохранён', 'good top', 1800);
@@ -1568,12 +1933,14 @@ async function importFile(file) {
     let p = 8;
     const rd = () => { if (p + 4 > buf.length) throw new Error('обрезан'); const n = dv.getUint32(p, true); p += 4; if (p + n > buf.length) throw new Error('обрезан'); const a = buf.slice(p, p + n); p += n; return a; };
     const js = JSON.parse(new TextDecoder().decode(rd())), blocks = rd(), metas = rd();
-    if (!js || !SIZES.includes(js.size) || js.H !== H) throw new Error('размер');
-    const tmp = new Uint8Array(js.size * js.size * H);
-    rleDec(blocks, tmp); rleDec(metas, tmp);                        // проверка: распаковывается в нужный объём
+    const hh = js && js.H === undefined ? 128 : js && js.H;
+    if (!js || !SIZES.includes(js.size) || !HEIGHTS.includes(hh) || !volOK(js.size, hh)) throw new Error('размер');
+    let tmp = new Uint8Array(js.size * js.size * hh);
+    rleDec(blocks, tmp); rleDec(metas, tmp); tmp = null;            // проверка: распаковывается в нужный объём
     const meta = { id: newId(), v: 1, name: String(js.name || 'Мир').slice(0, 40), type: clamp(js.type | 0, 0, 2), size: js.size,
-      seed: js.seed | 0, H, created: Number(js.created) || Date.now(), played: Date.now(), player: js.player, hot: js.hot, slot: js.slot };
-    await dbPut(meta, { id: meta.id, v: 1, W: js.size, H, blocks, meta: metas });
+      seed: js.seed | 0, H: hh, created: Number(js.created) || Date.now(), played: Date.now(), player: js.player, hot: js.hot, slot: js.slot,
+      gen: js.gen && typeof js.gen === 'object' ? js.gen : undefined, mobs: Array.isArray(js.mobs) ? js.mobs.slice(0, MAXMOB) : undefined };
+    await dbPut(meta, { id: meta.id, v: 1, W: js.size, H: hh, blocks, meta: metas });
     KuArcade.toast('Мир «' + meta.name + '» добавлен', 'good', 2200);
     refreshWorlds();
   } catch (e) { KuArcade.alert('Файл не похож на мир КуКрафта или повреждён.', { title: 'ИМПОРТ' }); }
@@ -1581,20 +1948,41 @@ async function importFile(file) {
 
 /* ═════ Звук: короткий шум через WebAudio ═════ */
 let AC = null, NOISE = null;
+function audio() {
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
 function sfx(kind) {
   if (!S.sound) return;
   try {
-    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); }
-    if (AC.state === 'suspended') AC.resume();
+    if (!audio()) return;
     if (!NOISE) {
       NOISE = AC.createBuffer(1, AC.sampleRate * .12 | 0, AC.sampleRate);
       const d = NOISE.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
     }
-    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), br = kind === 'break';
-    s.buffer = NOISE; s.playbackRate.value = br ? .8 : 1.25;
-    f.type = 'lowpass'; f.frequency.value = br ? 700 : 1500; g.gain.value = br ? .5 : .35;
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), br = kind === 'break', hit = kind === 'hit';
+    s.buffer = NOISE; s.playbackRate.value = hit ? 1.7 : br ? .8 : 1.25;
+    f.type = 'lowpass'; f.frequency.value = hit ? 1100 : br ? 700 : 1500; g.gain.value = hit ? .45 : br ? .5 : .35;
     s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
+  } catch (e) {}
+}
+// голос животного: короткий тон с понижением/повышением; тише с расстоянием.
+// ambient — случайный звук рядом: звук не включается сам, пока игрок не сделал ни одного действия
+function mobVoice(m, d, ambient) {
+  if (!S.sound || (ambient && !AC)) return;
+  try {
+    const ac = audio(); if (!ac) return;
+    const V = MOB[m.k].v, vol = V[5] * Math.max(0, 1 - d / 16);
+    if (vol < .004) return;
+    for (let r = 0; r < V[4]; r++) {
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + r * V[3] * 1.2;
+      o.type = V[0]; o.frequency.setValueAtTime(V[1], t0); o.frequency.exponentialRampToValueAtTime(V[2], t0 + V[3]);
+      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(.04, V[3] / 3));
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + V[3]);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + V[3] + .05);
+    }
   } catch (e) {}
 }
 
@@ -1652,7 +2040,7 @@ function pauseGame() {
 function openPause() {
   if (mode !== 'game' || (!running && ovOpen('ovPause'))) return;
   pauseGame(); exitLock();
-  $('pInfo').textContent = cur ? cur.name + ' · ' + (TYPES[cur.type] || 'мир') + ' · ' + cur.size + '×' + cur.size : '';
+  $('pInfo').textContent = cur ? cur.name + ' · ' + (TYPES[cur.type] || 'мир') + ' · ' + sizeStr(cur) + (mobs.length ? ' · животных: ' + mobs.length : '') : '';
   openOv('ovPause'); needDraw = true;
   saveWorld();
 }
@@ -1762,7 +2150,7 @@ async function refreshWorlds() {
     const inf = document.createElement('div'); inf.className = 'inf';
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = w.name;
     const sub = document.createElement('div'); sub.className = 'sub';
-    sub.textContent = (TYPES[w.type] || 'Мир') + ' · ' + w.size + '×' + w.size + ' · ' + when(w.played);
+    sub.textContent = (TYPES[w.type] || 'Мир') + ' · ' + sizeStr(w) + ' · ' + when(w.played);
     inf.append(nm, sub); inf.onclick = () => playWorld(w);
     const acts = document.createElement('div'); acts.className = 'acts';
     acts.append(btnEl('down', 'ku-btn icon ghost', 'Экспорт в файл', () => exportWorld(w)),
@@ -1795,23 +2183,36 @@ async function playWorld(w) {
 }
 async function createWorld() {
   if (busy) return;
+  const size = segVal('nwSize'), h = segVal('nwH'), type = segVal('nwType');
+  if (!volOK(size, h)) return;
   busy = true;
+  if (isCoarse && size * size * h > 512 * 512 * 128 &&
+    !await KuArcade.confirm('Мир ' + size + '×' + size + '×' + h + ' займёт около ' + memMB(size, h) + ' МБ памяти. На телефоне её может не хватить — браузер перезагрузит вкладку. Создать?',
+      { title: 'БОЛЬШОЙ МИР', ok: 'Создать' })) { busy = false; return; }
   const name = $('nwName').value.trim().slice(0, 40) || 'Мир', sd = $('nwSeed').value.trim();
-  const meta = { id: newId(), v: 1, name, type: segVal('nwType'), size: segVal('nwSize'), seed: sd ? seedOf(sd) : (Math.random() * 4294967296) | 0,
-    H, created: Date.now(), played: Date.now() };
+  const meta = { id: newId(), v: 1, name, type, size, seed: sd ? seedOf(sd) : (Math.random() * 4294967296) | 0,
+    H: h, gen: normGen(nwG, type, h), created: Date.now(), played: Date.now() };
   closeOv('ovNew');
   try { await enterWorld(meta, null); }
   catch (e) { hideLoad(); backToMenu(); KuArcade.alert('Не удалось создать мир: ' + ((e && e.message) || e)); }
   busy = false;
 }
 async function enterWorld(meta, data) {
-  showLoad(data ? 'ОТКРЫВАЕМ МИР' : 'СТРОИМ МИР', data ? 'Распаковка…' : 'Рельеф, деревья, руды…', .05);
+  const T = data ? 'ОТКРЫВАЕМ МИР' : 'СТРОИМ МИР';
+  showLoad(T, data ? 'Распаковка…' : 'Рельеф…', .05);
   await nextFrame();
-  freeAll(); alloc(meta.size);
+  freeAll(); mobs = []; tMob = null;
+  const h = data ? (data.H || 128) : (meta.H || 128);
+  if (!HEIGHTS.includes(h) || !volOK(meta.size, h)) throw new Error('неизвестный размер мира');
+  alloc(meta.size, h); meta.H = h;
   if (data) {
     rleDec(data.blocks, blk); rleDec(data.meta, met);
     for (let i = 0, n = blk.length; i < n; i++) if (!VALID[blk[i]]) blk[i] = 0;     // неизвестные блоки — в воздух
-  } else genWorld(meta.type | 0, meta.seed | 0);
+    loadMobs(meta.mobs);
+  } else {
+    meta.gen = normGen(meta.gen, meta.type | 0, h);
+    mobs = await genWorld(meta.type | 0, meta.seed | 0, meta.gen, (f, txt) => { showLoad(T, txt, .05 + .45 * f); return nextFrame(); });
+  }
   cur = meta; mkSecs();
   undoS.length = redoS.length = 0; undoTotal = 0; setTool(0);
   dirtyWorld = !data; saveErrShown = false; target = null;
@@ -1830,9 +2231,10 @@ async function enterWorld(meta, data) {
   if (ringR !== S.dist) mkRing(S.dist);
   const r0 = Math.min(S.dist, 4), lim = (r0 + .5) * (r0 + .5);
   let total = 0; for (const o of ring) if (o[2] <= lim) total += SY;
+  const b0 = data ? .1 : .5;
   for (let left = total; left > 0;) {
     left = buildSome(P.x, P.z, 30, lim);
-    showLoad(data ? 'ОТКРЫВАЕМ МИР' : 'СТРОИМ МИР', 'Собираем блоки…', .1 + .9 * (1 - left / total));
+    showLoad(T, 'Собираем блоки…', b0 + (1 - b0) * (1 - left / total));
     await nextFrame();
   }
   hideLoad();
@@ -1843,7 +2245,8 @@ async function enterWorld(meta, data) {
 function backToMenu() {
   pauseGame(); exitLock();
   ['ovPause', 'ovInv', 'ovSet', 'ovHelp'].forEach(closeOv);
-  freeAll(); cur = null; mode = 'menu'; target = null; setTool(0);
+  freeAll(); cur = null; mode = 'menu'; target = null; tMob = null; mobs = []; setTool(0);
+  if (blk && blk.length > 4e7) blk = met = null;            // большой мир — вернуть память браузеру
   $('scrGame').classList.remove('active'); $('scrMenu').classList.add('active'); document.body.classList.remove('ku-nobg');
   updHint();
 }
@@ -2023,13 +2426,56 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; s
 $('btnNew').onclick = () => {
   if (!gl) { KuArcade.alert('Браузер не поддерживает WebGL — КуКрафт не запустится.'); return; }
   $('nwName').value = 'Мир ' + (worlds.length + 1); $('nwSeed').value = '';
+  nwG = normGen({}, segVal('nwType'), segVal('nwH')); updSizeUI();
   openOv('ovNew');
   if (!isCoarse) setTimeout(() => { try { $('nwName').focus({ preventScroll: true }); $('nwName').select(); } catch (e) {} }, 60);
 };
-document.querySelectorAll('#nwType,#nwSize').forEach(g => g.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+document.querySelectorAll('#nwType,#nwSize,#nwH').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
   g.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+  if (g.id === 'nwType') nwG = normGen({}, +b.dataset.v, segVal('nwH'));   // у равнины свои значения по умолчанию
+  updSizeUI();
 }));
+/* ── Настройки генерации нового мира ── */
+let nwG = normGen({}, 0, 128);
+const NW_SEG = [['relief', 'Холмистость', ['Ровно', 'Мягко', 'Обычно', 'Круто']], ['mount', 'Горы', ['Нет', 'Низкие', 'Обычные', 'Высокие']],
+  ['scale', 'Размах рельефа', ['Мелкий', 'Обычный', 'Крупный']], ['trees', 'Деревья', LV4], ['plants', 'Трава и цветы', LV4],
+  ['ores', 'Руды', LV4], ['caves', 'Пещеры', LV4], ['animals', 'Животные', LV4]];
+function updSizeUI() {
+  const s = segVal('nwSize'), hb = $('nwH').querySelectorAll('button');
+  hb.forEach(x => { x.disabled = !volOK(s, +x.dataset.v); });
+  if (!volOK(s, segVal('nwH'))) hb.forEach(x => x.classList.toggle('active', +x.dataset.v === 128));   // высокий мир — только до 512
+  const h = segVal('nwH'), mb = memMB(s, h), el = $('nwMem');
+  nwG = normGen(nwG, segVal('nwType'), h);                  // уровень моря и высота равнины — в пределах высоты
+  el.textContent = 'Около ' + mb + ' МБ памяти' + (mb > 100 ? ' · большой мир дольше создаётся и сохраняется' : '') +
+    (s > 512 ? ' · высота 256 — для миров до 512' : '');
+  el.classList.toggle('warn', mb > 100);
+  renderAdv();
+}
+function renderAdv() {
+  const t = segVal('nwType'), h = segVal('nwH'), flat = t === 1;
+  const rg = (k, label, min, max) => '<span class="ku-label">' + label + '</span><div class="nw-rg"><input type="range" min="' + min + '" max="' + max +
+    '" step="1" data-g="' + k + '" value="' + nwG[k] + '" aria-label="' + label + '"><b id="nwv_' + k + '">' + nwG[k] + '</b></div>';
+  let s = flat ? rg('flat', 'Высота поверхности', 1, h - 40) : rg('sea', 'Уровень моря', 4, h - 40);
+  for (const [k, label, opts] of NW_SEG) {
+    if (flat && (k === 'relief' || k === 'mount' || k === 'scale')) continue;
+    s += '<span class="ku-label">' + label + '</span><div class="ku-seg" data-g="' + k + '">' +
+      opts.map((o, i) => '<button type="button" data-v="' + i + '"' + (i === nwG[k] ? ' class="active"' : '') + '>' + o + '</button>').join('') + '</div>';
+  }
+  $('nwAdv').innerHTML = s;
+}
+$('nwAdv').addEventListener('click', e => {
+  const b = e.target.closest('[data-g] button'); if (!b) return;
+  const g = b.parentNode; nwG[g.dataset.g] = +b.dataset.v;
+  g.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+});
+$('nwAdv').addEventListener('input', e => {
+  const r = e.target.closest('input[data-g]'); if (!r) return;
+  nwG[r.dataset.g] = +r.value; $('nwv_' + r.dataset.g).textContent = r.value;
+});
+$('nwMoreBtn').onclick = () => {
+  const on = $('nwAdv').hidden; $('nwAdv').hidden = !on; $('nwMoreBtn').setAttribute('aria-expanded', String(on));
+};
 $('nwOk').onclick = createWorld;
 $('nwCancel').onclick = () => closeOv('ovNew');
 $('btnImport').onclick = () => $('fileIn').click();
@@ -2103,7 +2549,7 @@ function loop(t) {
   }
   if (!running && !needDraw) return;
   needDraw = false;
-  const a = running ? acc / DT : 1;
+  const a = running ? acc / DT : 1; rA = a;
   const ex = P.ox + (P.x - P.ox) * a, ey = P.oy + (P.y - P.oy) * a + EYE, ez = P.oz + (P.z - P.oz) * a;
   updateTarget(ex, ey, ez);
   buildSome(ex, ez, running ? 5 : 12, Infinity);
@@ -2114,7 +2560,8 @@ function loop(t) {
   if (S.coords && frameN % 6 === 0) updCoords();
   if (running && storeOK && !saving) {                              // автосохранение
     const now = performance.now();
-    if ((dirtyWorld && now - lastChange > 2500 && now - lastSave > 5000) || now - lastSave > 30000) saveWorld();
+    const big = blk.length > 3e7;                                     // большой мир: сжатие при записи заметно — пишем реже
+    if ((dirtyWorld && now - lastChange > (big ? 8000 : 2500) && now - lastSave > (big ? 20000 : 5000)) || now - lastSave > 30000) saveWorld();
   }
 }
 
