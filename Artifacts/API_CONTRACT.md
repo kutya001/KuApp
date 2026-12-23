@@ -1,5 +1,8 @@
 # API Contract (OpenAPI 3.0) — KuApp Platform
 
+> ⚠️ **Архив (апрель 2026).** Документ описывает прежний вход по логину и паролю и прежний набор приложений.
+> Действующее описание — [`README.md`](../README.md) §2 и шапка [`gas/Code.gs`](../gas/Code.gs); автотесты — [`tests/`](../tests/README.md).
+
 **Версия:** 1.0  
 **Дата:** 06.04.2026  
 **Бэкенд:** Google Apps Script (`gas/Code.gs`)  

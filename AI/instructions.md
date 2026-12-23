@@ -11,13 +11,13 @@ Google Apps Script. Боевой адрес: https://kutya001.github.io/KuApp/. 
 
 ## Технологии и запуск
 - Технологии: чистые HTML/CSS/JS (ES2022), без сборки и npm; бэкенд — Google Apps Script (`gas/Code.gs`, V8)
-  + Google Sheets; PWA (`sw.js`, `manifest.json`). Исключение — `apps/TrainingProgramBuilder.html`
-  (React 18 + Babel + lucide с unpkg, без сети не работает).
+  + Google Sheets; PWA (`sw.js`, `manifest.json`). `apps/TrainingProgramBuilder.html` — React 18
+  без JSX, библиотеки в `apps/vendor/`.
 - Как запустить: из корня `python -m http.server 8765 --bind 127.0.0.1` (это `.claude/launch.json`) →
   http://127.0.0.1:8765/. Только через сервер, не `file://`. Локальная копия ходит в боевой GAS (адрес вшит).
 - Как проверить: каталог открывается, игра запускается внутри платформы, «←» и системная «Назад» её закрывают,
-  в консоли нет ошибок; экраны 360×640, 390×844, 844×390 (альбом) и 1280×800. В коде и `Artifacts/CODE_REVIEW.md`
-  упомянуты тесты (`tests/test_engine.js`, `shell_test.py`, `sw_test.py` и др.), но в проекте их нет — …
+  в консоли нет ошибок; экраны 360×640, 390×844, 844×390 (альбом) и 1280×800. Автотесты: `node --test` и
+  `python tests/browser_test.py` (см. `tests/README.md`) — запускать после каждой правки.
 - Деплой: фронтенд — `git push origin main` (GitHub Pages публикует сам). Бэкенд — `gas/Code.gs` в Apps Script
   (есть `gas/.clasp.json`), Script Properties: `SPREADSHEET_ID` (обязательно), `ADMIN_CODE`, `PLAYER_CODE`;
   затем развёртывание веб-приложения — как именно (clasp или вручную, новая версия того же развёртывания) — …
@@ -25,7 +25,7 @@ Google Apps Script. Боевой адрес: https://kutya001.github.io/KuApp/. 
 ## Устройство
 - `index.html` — оболочка: каталог, вход по коду, вкладки «Статистика», «Рейтинг», «Справочники» (`data`),
   «Настройки»; `PlatformAPI`, `gasCall`, `HARDCODED_GAS_URL`.
-- `sw.js` — Service Worker: stale-while-revalidate для своих файлов, предзагрузка `SHELL`, `CACHE_NAME` (`app-v19`).
+- `sw.js` — Service Worker: stale-while-revalidate для своих файлов, предзагрузка `SHELL`, `CACHE_NAME` (`app-v22`).
 - `apps/` — приложения, по одному файлу `<id>.html` (стили и скрипт внутри файла).
 - `apps/index.json` — каталог: категории `arcade | sport | puzzle | logic | tools`, у записи `id`, `file`, `color`, `tags`.
 - `apps/ku-arcade.css` + `apps/ku-arcade.js` — общий стиль игр «Неоновая аркада» (эталон — Тетрис);
@@ -54,6 +54,7 @@ Google Apps Script. Боевой адрес: https://kutya001.github.io/KuApp/. 
 - KuNet: новый формат состояния — только под новым идентификатором игры, чтобы старая версия из кэша SW
   либо играла с новой, либо не видела её комнаты.
 - Очки: `PlatformAPI.gameplay.submitScore(appId, rawScore, xp)` — отправлять только прирост, чтобы повтор не «фармил».
+- Асинхронное сохранение (IndexedDB) — через `window.kuBeforeClose = () => Promise`, иначе данные теряются при выходе.
 - Права проверяет сервер (`authorize` в `gas/Code.gs`); клиентским проверкам не доверять.
 - Листы приложений — `appname_table`, только `[a-zA-Z0-9_]`; `sys_*` приложениям недоступны.
 - Адрес GAS вшит в двух местах — `index.html` (`HARDCODED_GAS_URL`) и `apps/kunet.js` (`FALLBACK_URL`): менять вместе.

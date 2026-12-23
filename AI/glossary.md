@@ -14,7 +14,7 @@
 | Адрес GAS | `HARDCODED_GAS_URL` (`index.html`), `FALLBACK_URL` (`apps/kunet.js`) | URL веб-приложения Apps Script, вшит в клиент |
 | Таблица бэкенда | Script Property `SPREADSHEET_ID` | ID Google Таблицы, без него GAS не работает |
 | Действие | `action`: `loginCode`, `logout`, `me`, `addXP`, `read`, `append`, `update`, `batchValues`, `meta`, `addSheets`, `deleteSheet`, `deleteRows`, `room*` | Операция, которую клиент просит у GAS |
-| Код доступа | Script Properties `ADMIN_CODE`, `PLAYER_CODE` (по умолчанию `DEFAULT_CODES`) | Вход без логина и пароля: код определяет роль |
+| Код доступа | Script Properties `ADMIN_CODE`, `PLAYER_CODE` (без значений по умолчанию) | Вход без логина и пароля: код определяет роль |
 | Роль | `admin`, `player`; на клиенте ещё `guest` | Гость — без токена, играет только локально |
 | Персональный ID | `P-XXXXXX`; `localStorage.kuapp_pid`; столбцы `ID` и `Email` в `sys_Users` | Выдаётся при первом входе, закрепляет XP и имя за устройством |
 | Гость | `localStorage.kuapp_guest`, «Гость XXXXXX» | Анонимный идентификатор вместо IP |
@@ -37,4 +37,4 @@
 | Движок | например `TE` в Тетрисе | Чистая логика игры без DOM, проверяется тестами в Node |
 | Тренировочная программа | `workouts/<file>.json` → `programs[].protocol[]` | Шаги `type`: `prep`, `work`, `rest`, `finish`; каталог — `workouts/index.json` |
 | СтройМаркет | `apps/marketplace.html`; `localStorage.stroymarket_data`, `stroymarket_uid` | Маркетплейс стройматериалов; данные и вход — только локально, без GAS |
-| Кэш приложения | `CACHE_NAME` в `sw.js` (`app-v19`), список `SHELL` | Смена версии удаляет старый кэш целиком |
+| Кэш приложения | `CACHE_NAME` в `sw.js` (`app-v22`), список `SHELL` | Смена версии удаляет старый кэш целиком |
