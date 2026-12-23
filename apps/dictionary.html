@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Словарь</title>
+<link rel="stylesheet" href="ku-arcade.css">
+<script src="ku-arcade.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{
   --bg:#0a0a0f;--sf:#111118;--sf2:#1a1a24;--sf3:#22222f;
   --bd:rgba(255,255,255,.07);--bdh:rgba(255,255,255,.15);
@@ -15,7 +16,7 @@
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
-body{font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
+body{font-family:'Rubik',system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
 input,select,textarea,button{font-family:inherit}
 
 /* ===== HEADER ===== */
@@ -584,14 +585,15 @@ function loadConfig(){
 }
 function saveCfg(){
   cfg.langFrom=ui.langFrom; cfg.langTo=ui.langTo;
-  localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+  lsSave(LS_CFG,cfg);
 }
 function loadProgress(){try{const s=localStorage.getItem(LS_PROG);if(s)progress=JSON.parse(s)}catch(e){}}
-function saveProgress(){localStorage.setItem(LS_PROG,JSON.stringify(progress))}
+function lsSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function saveProgress(){lsSave(LS_PROG,progress)}
 function loadCache(){
   try{const s=localStorage.getItem(LS_CACHE);if(s) data=JSON.parse(s)}catch(e){}
 }
-function saveCache(){localStorage.setItem(LS_CACHE,JSON.stringify(data))}
+function saveCache(){lsSave(LS_CACHE,data)}
 
 function afterLogin(){
   document.getElementById('hdr-user').textContent=currentUser.login;
@@ -643,14 +645,27 @@ function goBack(){
 
 /* ===== PLATFORM API WRAPPERS (replaces JWT / Service Account auth) ===== */
 async function apiRead(range){ return Platform.db.read(range); }
-async function apiAppend(range,values){ return Platform.db.append(range,values); }
-async function apiUpdate(range,values){ return Platform.db.update(range,values); }
-async function apiClearRow(sheet,rowIndex){
-  const headers=DICT_SCHEMA[sheet]?.headers||[];
-  return Platform.db.update(sheet+'!'+rowIndex+':'+rowIndex,[new Array(headers.length||8).fill('')]);
+// общий словарь меняют только вошедшие (сервер проверяет это сам, здесь — понятное сообщение)
+function canEdit(){ return !Platform.user.isGuest(); }
+function editGuard(){ if(canEdit()) return true; toast('Чтобы изменять словарь, войдите по коду','err'); return false; }
+function needLogin(){ if(!canEdit()) throw new Error('чтобы изменять словарь, войдите по коду'); }
+async function apiAppend(range,values){ needLogin(); return Platform.db.append(range,values); }
+async function apiUpdate(range,values){ needLogin(); return Platform.db.update(range,values); }
+/* Номер строки листа ищем по её содержимому перед каждой записью: в таблице бывают пустые строки,
+   и её мог изменить кто-то другой — порядковый номер в памяти может указывать на чужую запись. */
+async function findRow(sheet,vals){
+  const last=String.fromCharCode(64+vals.length);
+  const rows=(await apiRead(sheet+'!A2:'+last)).values||[];
+  const want=vals.map(v=>String(v??'').trim());
+  const i=rows.findIndex(r=>want.every((v,k)=>String(r[k]??'').trim()===v));
+  if(i<0) throw new Error('запись уже изменена или удалена — обновите словарь (🔄)');
+  return i+2;
 }
-async function apiBatchUpdate(requests){ return Platform.db.batchStructural(requests); }
-async function apiBatchValueUpdate(batchData){ return Platform.db.batchValues(batchData); }
+const wordRow=w=>[w.category,w.langFrom,w.wordFrom,w.langTo,w.wordTo,w.transcription||''];
+async function apiClearRow(sheet,rowIndex,cols){
+  return apiUpdate(sheet+'!A'+rowIndex+':'+String.fromCharCode(64+cols)+rowIndex,[new Array(cols).fill('')]);
+}
+async function apiBatchValueUpdate(batchData){ needLogin(); return Platform.db.batchValues(batchData); }
 
 
 /* ===== AUTH helpers (delegated to platform) ===== */
@@ -1398,8 +1413,8 @@ function importFromPaste(){
   document.getElementById('imp-paste-wrap').style.display='none';
 }
 
-function clearProgress(){
-  if(!confirm('Сбросить весь прогресс?')) return;
+async function clearProgress(){
+  if(!await KuArcade.confirm('Сбросить весь прогресс?',{ok:'Сбросить',danger:true})) return;
   progress={};
   saveProgress();
   toast('Прогресс сброшен','ok');
@@ -1416,6 +1431,7 @@ function closeModal(){document.getElementById('modal-bg').classList.remove('show
 document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
 
 function openAddLang(){
+  if(!editGuard())return;
   showModal(`
     <h3>Добавить язык</h3>
     <div class="input-group"><label>Код (en, ko, fr...)</label><input type="text" id="m-lcode" maxlength="5" placeholder="en"></div>
@@ -1440,6 +1456,7 @@ async function addLang(){
 }
 
 function openAddCat(){
+  if(!editGuard())return;
   showModal(`
     <h3>Добавить категорию</h3>
     <div class="input-group"><label>ID (латиница)</label><input type="text" id="m-catid" placeholder="food"></div>
@@ -1467,6 +1484,7 @@ async function addCat(){
 }
 
 function openAddWord(){
+  if(!editGuard())return;
   const catsOpts=data.categories.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
   const langsOpts=data.languages.map(l=>`<option value="${l.code}">${l.name}</option>`).join('');
   showModal(`
@@ -1514,6 +1532,7 @@ async function addWord(){
 
 /* ===== EDIT / DELETE LANGUAGE ===== */
 function openEditLang(idx){
+  if(!editGuard())return;
   const l=data.languages[idx];if(!l)return;
   showModal(`
     <h3>Редактировать язык</h3>
@@ -1530,17 +1549,19 @@ async function saveLang(idx){
   if(!code||!name){toast('Заполните все поля','err');return}
   showLoader(true);
   try{
-    await apiUpdate('dict_languages!A'+(idx+2)+':B'+(idx+2),[code,name]);
+    const l=data.languages[idx], row=await findRow('dict_languages',[l.code,l.name]);
+    await apiUpdate('dict_languages!A'+row+':B'+row,[code,name]);
     data.languages[idx]={code,name};saveCache();initLangSelectors();
     toast('Язык обновлён','ok');closeModal();if(ui.view==='settings')renderSettings();
   }catch(e){toast('Ошибка: '+e.message,'err')}
   showLoader(false);
 }
 async function deleteLang(idx){
-  if(!confirm('Удалить язык '+data.languages[idx].name+'?'))return;
+  if(!await KuArcade.confirm('Удалить язык «'+data.languages[idx].name+'»?',{ok:'Удалить',danger:true}))return;
   showLoader(true);
   try{
-    await apiClearRow('dict_languages',idx+2);
+    const l=data.languages[idx];
+    await apiClearRow('dict_languages',await findRow('dict_languages',[l.code,l.name]),2);
     data.languages.splice(idx,1);saveCache();initLangSelectors();
     toast('Язык удалён','ok');closeModal();if(ui.view==='settings')renderSettings();
   }catch(e){toast('Ошибка: '+e.message,'err')}
@@ -1549,6 +1570,7 @@ async function deleteLang(idx){
 
 /* ===== EDIT / DELETE CATEGORY ===== */
 function openEditCat(idx){
+  if(!editGuard())return;
   const c=data.categories[idx];if(!c)return;
   showModal(`
     <h3>Редактировать категорию</h3>
@@ -1567,7 +1589,8 @@ async function saveCat(idx){
   if(!id||!name){toast('Заполните ID и название','err');return}
   showLoader(true);
   try{
-    await apiUpdate('dict_categories!A'+(idx+2)+':C'+(idx+2),[id,name,icon]);
+    const c=data.categories[idx], row=await findRow('dict_categories',[c.id,c.name]);
+    await apiUpdate('dict_categories!A'+row+':C'+row,[id,name,icon]);
     data.categories[idx]={id,name,icon};saveCache();
     toast('Категория обновлена','ok');closeModal();
     if(ui.view==='settings')renderSettings();if(ui.view==='home')renderHome();
@@ -1575,10 +1598,11 @@ async function saveCat(idx){
   showLoader(false);
 }
 async function deleteCat(idx){
-  if(!confirm('Удалить категорию '+data.categories[idx].name+'?'))return;
+  if(!await KuArcade.confirm('Удалить категорию «'+data.categories[idx].name+'»?',{ok:'Удалить',danger:true}))return;
   showLoader(true);
   try{
-    await apiClearRow('dict_categories',idx+2);
+    const c=data.categories[idx];
+    await apiClearRow('dict_categories',await findRow('dict_categories',[c.id,c.name]),3);
     data.categories.splice(idx,1);saveCache();
     toast('Категория удалена','ok');closeModal();
     if(ui.view==='settings')renderSettings();if(ui.view==='home')renderHome();
@@ -1588,6 +1612,7 @@ async function deleteCat(idx){
 
 /* ===== EDIT / DELETE WORD ===== */
 function openEditWord(idx){
+  if(!editGuard())return;
   const w=data.words[idx];if(!w)return;
   const catsOpts=data.categories.map(c=>`<option value="${esc(c.id)}"${c.id===w.category?' selected':''}>${esc(c.icon+' '+c.name)}</option>`).join('');
   const langsOpts=data.languages.map(l=>`<option value="${esc(l.code)}">${esc(l.name)}</option>`).join('');
@@ -1618,7 +1643,7 @@ async function saveWord(idx){
   if(!wf||!wt){toast('Введите слово и перевод','err');return}
   showLoader(true);
   try{
-    const row=idx+2;
+    const row=await findRow('dict_words',wordRow(data.words[idx]));
     await apiUpdate('dict_words!A'+row+':F'+row,[cat,lf,wf,lt,wt,tr]);
     data.words[idx]={category:cat,langFrom:lf,wordFrom:wf,langTo:lt,wordTo:wt,transcription:tr};
     saveCache();toast('Слово обновлено','ok');closeModal();
@@ -1627,10 +1652,10 @@ async function saveWord(idx){
   showLoader(false);
 }
 async function deleteWord(idx){
-  if(!confirm('Удалить слово "'+data.words[idx].wordFrom+'"?'))return;
+  if(!await KuArcade.confirm('Удалить слово «'+data.words[idx].wordFrom+'»?',{ok:'Удалить',danger:true}))return;
   showLoader(true);
   try{
-    await apiClearRow('dict_words',idx+2);
+    await apiClearRow('dict_words',await findRow('dict_words',wordRow(data.words[idx])),6);
     data.words.splice(idx,1);saveCache();
     toast('Слово удалено','ok');closeModal();
     if(ui.view==='words')renderWords();if(ui.view==='home')renderHome();
@@ -1642,6 +1667,7 @@ async function deleteWord(idx){
 async function bulkImport(){
   const cat=document.getElementById('imp-cat').value;
   const text=document.getElementById('imp-text').value.trim();
+  if(!editGuard())return;
   if(!cat||!text){toast('Выберите категорию и введите слова','err');return}
   const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
   if(!lines.length){toast('Нет строк для импорта','err');return}
@@ -1706,14 +1732,15 @@ function onImportFile(event){
 
 async function importJSON(json){
   if(!json.words||!Array.isArray(json.words)){toast('Неверный формат JSON','err');return}
+  if(!editGuard())return;
   const lf=json.langFrom||ui.langFrom;
   const lt=json.langTo||ui.langTo;
   showLoader(true);
   // Always fresh-read words from Sheets to avoid stale cache causing false duplicates
   try{
     const fresh=await apiRead('dict_words!A2:F5000');
-    data.words=(fresh.values||[]).map(r=>({category:(r[0]||'').trim(),langFrom:(r[1]||'').trim(),wordFrom:(r[2]||'').trim(),langTo:(r[3]||'').trim(),wordTo:(r[4]||'').trim(),transcription:(r[5]||'').trim()})).filter(w=>w.wordFrom&&w.wordTo);
-  }catch(e){/* fallback to cache */}
+    data.words=(fresh.values||[]).map((r,i)=>({row:i+2,category:(r[0]||'').trim(),langFrom:(r[1]||'').trim(),wordFrom:(r[2]||'').trim(),langTo:(r[3]||'').trim(),wordTo:(r[4]||'').trim(),transcription:(r[5]||'').trim()})).filter(w=>w.wordFrom&&w.wordTo);
+  }catch(e){toast('Импорт отменён: нет связи со словарём ('+e.message+')','err');showLoader(false);return}   // по кэшу номера строк ненадёжны
   let added=0,updated=0,skipped=0;
   const newRows=[];
   const updates=[];
@@ -1724,7 +1751,7 @@ async function importJSON(json){
     if(existing>=0){
       const old=data.words[existing];
       if(old.wordTo===w.wordTo&&old.transcription===(w.transcription||'')){skipped++;continue}
-      updates.push({range:'dict_words!A'+(existing+2)+':F'+(existing+2),values:[[cat,lf,w.wordFrom,lt,w.wordTo,w.transcription||'']],idx:existing,obj:{category:cat,langFrom:lf,wordFrom:w.wordFrom,langTo:lt,wordTo:w.wordTo,transcription:w.transcription||''}});
+      updates.push({range:'dict_words!A'+old.row+':F'+old.row,values:[[cat,lf,w.wordFrom,lt,w.wordTo,w.transcription||'']],idx:existing,obj:{category:cat,langFrom:lf,wordFrom:w.wordFrom,langTo:lt,wordTo:w.wordTo,transcription:w.transcription||''}});
       updated++;
     }else{
       newRows.push([cat,lf,w.wordFrom,lt,w.wordTo,w.transcription||'']);
@@ -1760,7 +1787,7 @@ async function importJSON(json){
 
 /* ===== RATING ===== */
 async function updateRating(){
-  if(!currentUser)return;
+  if(!currentUser||!canEdit())return;          // гость в общий рейтинг не попадает
   const login=currentUser.login;
   const wordsLearned=Object.values(progress).filter(p=>p.known>=3).length;
   const idx=data.ratings.findIndex(r=>r.login===login);
@@ -1770,7 +1797,7 @@ async function updateRating(){
     data.ratings[idx].quizzes_done=(data.ratings[idx].quizzes_done||0)+1;
     data.ratings[idx].quiz_score=Math.round(qz.score/qz.words.length*100);
     data.ratings[idx].last_active=now;
-    try{await apiUpdate('dict_ratings!A'+(idx+2)+':E'+(idx+2),[login,String(wordsLearned),String(data.ratings[idx].quizzes_done),String(data.ratings[idx].quiz_score),now])}catch(e){}
+    try{const row=await findRow('dict_ratings',[login]);await apiUpdate('dict_ratings!A'+row+':E'+row,[login,String(wordsLearned),String(data.ratings[idx].quizzes_done),String(data.ratings[idx].quiz_score),now])}catch(e){}
   }else{
     const entry={login,words_learned:wordsLearned,quizzes_done:1,quiz_score:Math.round(qz.score/qz.words.length*100),last_active:now};
     data.ratings.push(entry);

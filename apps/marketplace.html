@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>СтройМаркет</title>
+<link rel="stylesheet" href="ku-arcade.css">
+<script src="ku-arcade.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
 :root{
   --bg:#0a0a0f;--sf:#111118;--sf2:#1a1a24;--sf3:#22222f;
   --bd:rgba(255,255,255,.07);--bdh:rgba(255,255,255,.15);
@@ -15,7 +16,7 @@
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
-body{font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
+body{font-family:'Rubik',system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
 input,select,textarea,button{font-family:inherit}
 a{color:var(--blue);text-decoration:none}
 
@@ -28,7 +29,7 @@ a{color:var(--blue);text-decoration:none}
 .auth-logo{text-align:center}
 .auth-logo .ico{font-size:2.8rem;line-height:1;margin-bottom:6px}
 .auth-logo h1{font-size:1.3rem;font-weight:800}
-.auth-logo p{font-size:.72rem;color:var(--tx2);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.auth-logo p{font-size:.72rem;color:var(--tx2);margin-top:4px;font-family:ui-monospace,Consolas,Menlo,monospace}
 .inp-group{display:flex;flex-direction:column;gap:5px}
 .inp-label{font-size:.72rem;color:var(--tx2);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .inp-field{width:100%;padding:11px 12px;background:var(--sf2);border:1px solid var(--bdh);border-radius:var(--rs);color:var(--tx);font-size:.88rem;outline:none;transition:border-color .15s}
@@ -52,7 +53,7 @@ select.inp-field option{background:var(--sf2);color:var(--tx)}
 .auth-sep{display:flex;align-items:center;gap:12px;color:var(--tx3);font-size:.72rem}
 .auth-sep::before,.auth-sep::after{content:'';flex:1;height:1px;background:var(--bd)}
 .otp-inputs{display:flex;gap:8px;justify-content:center}
-.otp-inp{width:44px;height:50px;text-align:center;font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;background:var(--sf2);border:1px solid var(--bdh);border-radius:var(--rs);color:var(--tx);outline:none}
+.otp-inp{width:44px;height:50px;text-align:center;font-size:1.3rem;font-weight:700;font-family:ui-monospace,Consolas,Menlo,monospace;background:var(--sf2);border:1px solid var(--bdh);border-radius:var(--rs);color:var(--tx);outline:none}
 .otp-inp:focus{border-color:var(--blue)}
 .role-select{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .role-card{background:var(--sf2);border:2px solid var(--bd);border-radius:var(--r);padding:16px 12px;cursor:pointer;text-align:center;transition:all .15s}
@@ -75,13 +76,13 @@ select.inp-field option{background:var(--sf2);color:var(--tx)}
 .side-item .badge{margin-left:auto;font-size:.6rem;background:var(--red);color:#fff;padding:1px 6px;border-radius:10px;font-weight:700}
 .side-sep{height:1px;background:var(--bd);margin:6px 12px}
 .side-footer{padding:12px 16px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:4px}
-.side-user{font-size:.72rem;color:var(--tx2);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-user{font-size:.72rem;color:var(--tx2);font-family:ui-monospace,Consolas,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-role{font-size:.6rem;color:var(--blue);font-weight:600}
 
 .plat-main{display:flex;flex-direction:column;flex:1;overflow:hidden;min-width:0}
 .plat-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--sf);border-bottom:1px solid var(--bd);flex-shrink:0;min-height:54px;z-index:10}
 .plat-title{flex:1;font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdr-badge{font-size:.6rem;background:var(--sf2);border:1px solid var(--bdh);border-radius:4px;padding:2px 8px;color:var(--tx2);font-family:'JetBrains Mono',monospace}
+.hdr-badge{font-size:.6rem;background:var(--sf2);border:1px solid var(--bdh);border-radius:4px;padding:2px 8px;color:var(--tx2);font-family:ui-monospace,Consolas,Menlo,monospace}
 .btn-icon{width:36px;height:36px;border-radius:var(--rs);border:1px solid var(--bdh);background:var(--sf2);color:var(--tx2);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s,color .15s;font-size:1rem;position:relative}
 .btn-icon:hover{background:var(--sf3);color:var(--tx)}
 .btn-icon .notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--red);border-radius:50%;border:1.5px solid var(--sf)}
@@ -188,15 +189,15 @@ select.inp-field option{background:var(--sf2);color:var(--tx)}
 .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
 .bar-fill{width:100%;border-radius:4px 4px 0 0;transition:height .3s;min-height:2px}
 .bar-fill.green{background:var(--green)}.bar-fill.blue{background:var(--blue)}
-.bar-lbl{font-size:.55rem;color:var(--tx3);font-family:'JetBrains Mono',monospace}
-.bar-val{font-size:.55rem;color:var(--tx2);font-family:'JetBrains Mono',monospace}
+.bar-lbl{font-size:.55rem;color:var(--tx3);font-family:ui-monospace,Consolas,Menlo,monospace}
+.bar-val{font-size:.55rem;color:var(--tx2);font-family:ui-monospace,Consolas,Menlo,monospace}
 
 /* ===== REQUESTS/ORDERS ===== */
 .req-list{display:flex;flex-direction:column;gap:8px;padding:12px 16px}
 .req-card{background:var(--sf2);border:1px solid var(--bd);border-radius:var(--r);padding:14px;cursor:pointer;transition:all .15s}
 .req-card:hover{border-color:var(--bdh)}
 .req-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.req-id{font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--tx2)}
+.req-id{font-size:.72rem;font-family:ui-monospace,Consolas,Menlo,monospace;color:var(--tx2)}
 .req-status{font-size:.62rem;font-weight:700;padding:3px 8px;border-radius:10px}
 .st-open{background:rgba(91,140,255,.15);color:var(--blue)}
 .st-assigned{background:rgba(179,136,255,.15);color:var(--purple)}
@@ -292,7 +293,7 @@ select.inp-field option{background:var(--sf2);color:var(--tx)}
 
 /* ===== PROMO ===== */
 .promo-slider{display:flex;align-items:center;gap:12px;padding:8px 0}
-.promo-val{font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;min-width:60px;text-align:center}
+.promo-val{font-size:1.1rem;font-weight:700;font-family:ui-monospace,Consolas,Menlo,monospace;min-width:60px;text-align:center}
 .promo-slider input[type=range]{flex:1;accent-color:var(--gold);height:4px}
 
 /* ===== EMPTY STATE ===== */
@@ -655,12 +656,15 @@ const SUBS = [
 let DB, currentUser, navHistory = [], currentTab = '', editingProductId = null;
 
 function loadDB() {
-  const raw = localStorage.getItem(STORE_KEY);
+  const raw = lsGet(STORE_KEY);
   if (raw) { try { DB = JSON.parse(raw); } catch(e) { DB = null; } }
   if (!DB) DB = createDemoDB();
   return DB;
 }
-function saveDB() { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function saveDB() { if(!lsSet(STORE_KEY, JSON.stringify(DB)) && !saveDB.warned){ saveDB.warned=true; KuArcade.toast('Память браузера недоступна или заполнена: изменения не сохраняются','bad',5000); } }
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function now() { return new Date().toISOString(); }
@@ -813,7 +817,7 @@ function verifyOTP(){
   u.phoneVerified=true;
   currentUser=u;
   saveDB();
-  localStorage.setItem('stroymarket_uid',u.id);
+  lsSet('stroymarket_uid',u.id);
   toast('✅ Номер подтверждён','ok');
   enterPlatform();
 }
@@ -822,7 +826,7 @@ function verifyVia(method){ toast('📱 Код отправлен через '+m
 function quickGoogleAuth(){
   loadDB();
   const u=DB.users.find(u=>u.id==='b1');
-  if(u){currentUser=u;localStorage.setItem('stroymarket_uid',u.id);enterPlatform();}
+  if(u){currentUser=u;lsSet('stroymarket_uid',u.id);enterPlatform();}
 }
 
 // OTP input auto-focus
@@ -1174,7 +1178,7 @@ function openReqDetail(rid){
   document.getElementById('req-detail-content').innerHTML=`
     <div class="section">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <span style="font-size:.78rem;font-family:'JetBrains Mono',monospace;color:var(--tx2)">#${esc(r.id)}</span>
+        <span style="font-size:.78rem;font-family:ui-monospace,Consolas,Menlo,monospace;color:var(--tx2)">#${esc(r.id)}</span>
         <span class="req-status ${STATUS_CLASS[r.status]}">${STATUS_MAP[r.status]}</span>
       </div>
       <div style="font-size:1.05rem;font-weight:700;margin-bottom:4px">${esc(p?.name||'Товар')}</div>
@@ -1273,8 +1277,8 @@ function renderMyProducts(){
   ).join(''):'<div class="empty"><div class="ico">📦</div><p>Нет товаров</p><div class="sub">Добавьте свой первый товар</div></div>';
 }
 function filterMyProducts(){ renderMyProducts(); }
-function deleteProduct(pid){
-  if(!confirm('Удалить товар?')) return;
+async function deleteProduct(pid){
+  if(!await KuArcade.confirm('Удалить товар?',{ok:'Удалить',danger:true})) return;
   DB.products=DB.products.filter(p=>p.id!==pid);saveDB();renderMyProducts();toast('Товар удалён','');
 }
 
@@ -1651,7 +1655,7 @@ function changeSub(plan){
    LOGOUT
    ====================================================================== */
 function doLogout(){
-  localStorage.removeItem('stroymarket_uid');
+  lsDel('stroymarket_uid');
   currentUser=null;navHistory=[];currentTab='';authPhone='';
   document.getElementById('auth-phone').value='';
   document.getElementById('auth-err').textContent='';
@@ -1662,7 +1666,7 @@ function doLogout(){
    BOOT
    ====================================================================== */
 loadDB();
-const savedUid=localStorage.getItem('stroymarket_uid');
+const savedUid=lsGet('stroymarket_uid');
 if(savedUid){
   currentUser=getUser(savedUid);
   if(currentUser) enterPlatform();
