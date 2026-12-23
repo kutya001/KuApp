@@ -10,22 +10,25 @@
  *   3. Добавьте Script Property:
  *        SPREADSHEET_ID = <ID вашей Google Таблицы>
  *      (Файл → Настройки проекта → Свойства скрипта)
- *      SALT — соль для хэширования паролей. Создаётся автоматически при
- *      первом логине/регистрации, если не задана. Не меняйте её после
- *      появления пользователей — все хэши станут недействительными.
+ *      ADMIN_CODE  — свой код администратора (без него вход администратора выключен)
+ *      PLAYER_CODE — код для игроков
  *   4. Разверните как веб-приложение:
  *        Развернуть → Новое развёртывание → Веб-приложение
  *        Выполнять как: Я
  *        Доступ:       Все
  *   5. Скопируйте URL развёртывания и вставьте в KuApp
  *
+ * Обновление: Развернуть → Управление развёртываниями → ✏️ → Версия: «Новая версия».
+ * Так адрес веб-приложения не меняется (он вшит в index.html и apps/kunet.js).
+ *
  * Авторизация (см. раздел AUTH):
- *   - login / register выдают токен сессии (CacheService, 6 ч, продлевается).
+ *   - loginCode по коду доступа выдаёт токен сессии (CacheService, 6 ч, продлевается).
  *   - Клиент передаёт его в теле запроса: { action, params, token }.
- *   - Без токена доступны: meta, чтение любых листов кроме sys_Users,
- *     запись в приложения (не sys_*), append в sys_Logs, действия room*.
- *   - Любая запись в sys_* (кроме append в sys_Logs и sys_Scores),
- *     addSheets / deleteSheet / deleteRows и чтение sys_Users — только admin.
+ *   - Без токена (гость): meta, чтение листов приложений, append в sys_Logs (строка
+ *     приводится к безопасному виду), просмотр открытых комнат. Писать в листы гость не может.
+ *   - Не-администратору sys_Logs отдаётся обезличенно: только сессии, без подробностей.
+ *   - Запись в sys_* (кроме append в sys_Logs), addSheets / deleteSheet / deleteRows
+ *     и чтение sys_Users и sys_Scores — только admin.
  */
 
 /* ═══════════════════════════════════════════════════
@@ -65,7 +68,12 @@ function parseRange(rangeStr) {
   rangeStr = String(rangeStr || '');
   var idx = rangeStr.indexOf('!');
   if (idx === -1) return { sheet: rangeStr, range: null };
-  return { sheet: rangeStr.substring(0, idx), range: rangeStr.substring(idx + 1) };
+  var range = rangeStr.substring(idx + 1);
+  // только A1-адрес: иначе «dict_words!sys_Users!A1» прошёл бы проверку прав по чужому имени листа
+  if (!/^[A-Za-z]{0,3}[0-9]{0,7}(:[A-Za-z]{0,3}[0-9]{0,7})?$/.test(range) || range === '' || range.charAt(0) === ':') {
+    throw new Error('Некорректный диапазон: ' + range.slice(0, 40));
+  }
+  return { sheet: rangeStr.substring(0, idx), range: range };
 }
 
 /** Буквенный столбец → номер (A=1, B=2, AA=27) */
@@ -113,7 +121,7 @@ function setTextValues(range, values) {
  * ═══════════════════════════════════════════════════ */
 
 function doGet(e) {
-  return ok({ service: 'KuApp Backend', version: '1.2' });
+  return ok({ service: 'KuApp Backend', version: '1.3' });
 }
 
 function doPost(e) {
@@ -140,8 +148,12 @@ function doPost(e) {
     switch (action) {
       case 'me':           return ok(doMe(ss, sess, body.token));
       case 'addXP':        return ok(doAddXP(ss, sess, params));
-      case 'read':         return ok(doRead(ss, params));
-      case 'append':       return ok(doAppend(ss, params));
+      case 'read':
+        if (isLogsSheet(parseRange(params.range).sheet) && !isAdminSession(ss, sess)) return ok(doReadPublicLogs(ss, params, sess));
+        return ok(doRead(ss, params));
+      case 'append':
+        if (isLogsSheet(parseRange(params.range).sheet) && !isAdminSession(ss, sess)) return ok(doAppendLog(ss, params, sess));
+        return ok(doAppend(ss, params));
       case 'update':       return ok(doUpdate(ss, params));
       case 'batchValues':  return ok(doBatchValues(ss, params));
       case 'meta':         return ok(doMeta(ss));
@@ -164,9 +176,14 @@ function isRoomAction(action) {
  * AUTH — вход по коду доступа, роли, сессии
  *
  * Коды хранятся в Script Properties (Настройки проекта → Свойства скрипта):
- *   ADMIN_CODE  — код администратора   (по умолчанию 123321)
- *   PLAYER_CODE — общий код игроков     (по умолчанию 112233)
- * Если свойств нет, они создаются с значениями по умолчанию при первом входе.
+ *   ADMIN_CODE  — код администратора
+ *   PLAYER_CODE — общий код игроков
+ * Значений по умолчанию нет: пока свойство не задано, вход по этому коду выключен.
+ * Прежний код администратора из репозитория (OLD_PUBLIC_ADMIN_CODE) не принимается.
+ *
+ * Перебор: после LOGIN_MAX_FAILS неверных кодов за LOGIN_WINDOW_SEC новые попытки
+ * отклоняются до конца окна. Игрок с уже выданным ID считается отдельно
+ * (LOGIN_MAX_FAILS_KNOWN), чтобы чужой перебор не закрыл вход своим.
  *
  * Роли: admin — всё; player — игры по сети, рейтинг, XP;
  *       гость (без кода) — только локальные игры.
@@ -188,7 +205,11 @@ var SCORES_HEADERS  = ['Timestamp', 'Email', 'AppID', 'RawScore', 'XP'];
 var LOGS_HEADERS    = ['Timestamp', 'Email', 'AppID', 'EventType', 'Details'];
 var U_ID = 0, U_LOGIN = 1, U_PASS = 2, U_ROLE = 3, U_XP = 4, U_CREATED = 5, U_STATUS = 6, U_NAME = 7;
 var PLAYER_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-var DEFAULT_CODES   = { ADMIN_CODE: '123321', PLAYER_CODE: '112233' };
+var OLD_PUBLIC_ADMIN_CODE = '123321';               // был опубликован в репозитории — больше не действует
+var LOGIN_WINDOW_SEC      = 600;
+var LOGIN_MAX_FAILS       = 20;                     // на всех, у кого нет известного ID
+var LOGIN_MAX_FAILS_KNOWN = 5;                      // на один известный ID
+var GUEST_LOGS_MAX        = 200;                    // записей гостей в журнал за окно; лишние отбрасываются
 
 function isSysSheet(name)   { return /^sys_/i.test(String(name || '')); }
 function isUsersSheet(name) { return String(name || '').toLowerCase() === USERS_SHEET.toLowerCase(); }
@@ -203,25 +224,12 @@ function withScriptLock(fn) {
 
 /* ── Коды доступа (Script Properties) ── */
 
-/** → { ADMIN_CODE, PLAYER_CODE }; отсутствующие свойства создаются со значениями по умолчанию. */
+/** → { ADMIN_CODE, PLAYER_CODE }; незаданный или прежний публичный код администратора → ''. */
 function getAccessCodes() {
   var props = PropertiesService.getScriptProperties();
-  var out = {}, missing = [];
-  for (var k in DEFAULT_CODES) {
-    var v = props.getProperty(k);
-    if (v === null || v === undefined || String(v).trim() === '') missing.push(k);
-    else out[k] = String(v).trim();
-  }
-  if (missing.length) {
-    withScriptLock(function () {
-      for (var i = 0; i < missing.length; i++) {
-        var cur = props.getProperty(missing[i]);
-        if (cur === null || cur === undefined || String(cur).trim() === '') props.setProperty(missing[i], DEFAULT_CODES[missing[i]]);
-        out[missing[i]] = String(props.getProperty(missing[i])).trim();
-      }
-    });
-  }
-  return out;
+  var admin  = String(props.getProperty('ADMIN_CODE')  || '').trim();
+  var player = String(props.getProperty('PLAYER_CODE') || '').trim();
+  return { ADMIN_CODE: admin === OLD_PUBLIC_ADMIN_CODE ? '' : admin, PLAYER_CODE: player };
 }
 
 function safeEqual(a, b) {
@@ -235,9 +243,27 @@ function safeEqual(a, b) {
 /** Роль по коду доступа или null. */
 function roleForCode(code) {
   var codes = getAccessCodes();
-  if (safeEqual(code, codes.ADMIN_CODE))  return 'admin';
-  if (safeEqual(code, codes.PLAYER_CODE)) return 'player';
+  if (codes.ADMIN_CODE  && safeEqual(code, codes.ADMIN_CODE))  return 'admin';
+  if (codes.PLAYER_CODE && safeEqual(code, codes.PLAYER_CODE)) return 'player';
   return null;
+}
+
+/* ── Счётчики в окне времени (CacheService) ── */
+
+/** Сколько событий уже было в текущем окне. */
+function windowCount(key) {
+  var w = JSON.parse(sessCache().get('cnt:' + key) || 'null');
+  return w && new Date().getTime() < w.until ? w.n : 0;
+}
+
+/** Учесть событие; окно начинается с первого события и не продлевается. */
+function windowAdd(key, sec) {
+  var now = new Date().getTime();
+  var w = JSON.parse(sessCache().get('cnt:' + key) || 'null');
+  if (!w || now >= w.until) w = { n: 0, until: now + sec * 1000 };
+  w.n++;
+  sessCache().put('cnt:' + key, JSON.stringify(w), sec);
+  return w.n;
 }
 
 /* ── Сессии (CacheService) ── */
@@ -364,7 +390,17 @@ function doLoginCode(ss, params) {
   if (!code) throw new AuthError('Введите код доступа', 'BAD_CODE');
   if (code.length > 64) throw new AuthError('Неверный код', 'BAD_CODE');
 
-  var role = roleForCode(code);
+  // проверка и учёт попытки — под одной блокировкой, чтобы параллельные запросы не обошли лимит
+  var role = withScriptLock(function () {
+    var known  = !!pid && !!findUserRow(usersSheet(ss), pid).row;
+    var key    = known ? 'login:' + pid : 'login';
+    var limit  = known ? LOGIN_MAX_FAILS_KNOWN : LOGIN_MAX_FAILS;
+    if (windowCount(key) >= limit) return 'locked';
+    var r = roleForCode(code);
+    if (!r) windowAdd(key, LOGIN_WINDOW_SEC);
+    return r;
+  });
+  if (role === 'locked') throw new AuthError('Слишком много неверных кодов. Попробуйте через 10 минут', 'TOO_MANY');
   if (!role) {
     logEvent(ss, pid || 'unknown', 'platform', 'login_failed', 'неверный код (' + code.length + ' симв.)' + (name ? ', имя: ' + name : ''));
     throw new AuthError('Неверный код доступа', 'BAD_CODE');
@@ -378,6 +414,12 @@ function doLoginCode(ss, params) {
       if (userBlocked(f.row)) {
         logEvent(ss, pid, 'platform', 'login_blocked', 'роль по коду: ' + role);
         throw new AuthError('Доступ заблокирован администратором', 'BLOCKED');
+      }
+      // ID администратора нельзя занять по коду игрока: иначе после входа настоящего администратора
+      // чужая сессия с тем же ID получила бы его права
+      if (role !== 'admin' && userRole(f.row) === 'admin') {
+        logEvent(ss, pid, 'platform', 'login_blocked', 'код игрока для ID администратора');
+        throw new AuthError('Этот ID принадлежит администратору — введите код администратора', 'ADMIN_ID');
       }
       row = f.row.slice();
       row[U_ROLE] = role;
@@ -446,10 +488,10 @@ function requireAdmin(ss, sess) {
 
 /**
  * Политика доступа по действиям.
- *   гость (без токена): meta; read всего кроме sys_Users; append в sys_Logs;
- *                       append/update/batchValues в листы приложений (не sys_*)
- *   player:             + append в sys_Scores, addXP, me, сетевые комнаты
- *   admin:              + любая запись в sys_*, read sys_Users,
+ *   гость (без токена): meta; read листов приложений и обезличенного sys_Logs; append в sys_Logs
+ *   player:             + append/update/batchValues в листы приложений (не sys_*),
+ *                         addXP, me, сетевые комнаты
+ *   admin:              + любая запись в sys_*, read sys_Users / sys_Scores / полного sys_Logs,
  *                       addSheets / deleteSheet / deleteRows
  */
 function authorize(ss, action, params, sess) {
@@ -459,19 +501,19 @@ function authorize(ss, action, params, sess) {
       return;
     case 'read':
       sheet = parseRange(params.range).sheet;
-      if (isUsersSheet(sheet)) requireAdmin(ss, sess);
+      if (isSysSheet(sheet) && !isLogsSheet(sheet)) requireAdmin(ss, sess);
       return;
     case 'append':
       sheet = parseRange(params.range).sheet;
-      if (!isSysSheet(sheet) || isLogsSheet(sheet)) return;
-      if (isScoresSheet(sheet)) { requireAuth(sess); return; }
-      requireAdmin(ss, sess);
+      if (isLogsSheet(sheet)) return;                         // строки приводит к виду doAppendLog
+      if (isSysSheet(sheet)) requireAdmin(ss, sess); else requireAuth(sess);
       return;
     case 'update':
       sheet = parseRange(params.range).sheet;
-      if (isSysSheet(sheet)) requireAdmin(ss, sess);
+      if (isSysSheet(sheet)) requireAdmin(ss, sess); else requireAuth(sess);
       return;
     case 'batchValues':
+      requireAuth(sess);
       var data = Array.isArray(params.data) ? params.data : [];
       for (var i = 0; i < data.length; i++) {
         if (isSysSheet(parseRange(data[i] && data[i].range).sheet)) { requireAdmin(ss, sess); return; }
@@ -487,8 +529,84 @@ function authorize(ss, action, params, sess) {
       requireAuth(sess);
       return;
     default:
-      return;
+      throw new Error('Неизвестное действие: ' + action);
   }
+}
+
+function isAdminSession(ss, sess) {
+  if (!sess) return false;
+  try { requireAdmin(ss, sess); return true; } catch (e) { return false; }
+}
+
+/* ═══════════════════════════════════════════════════
+ * ЖУРНАЛ ДЛЯ НЕ-АДМИНИСТРАТОРОВ
+ * ═══════════════════════════════════════════════════ */
+
+/** Имя в журнале → обезличенное и постоянное: «Игрок 1A2B» / «Гость 1A2B». */
+function publicWho(who, sess) {
+  who = String(who || '');
+  if (sess && who === sess.login) return who;                   // своя строка — для пометки «вы»
+  var h = 0;
+  for (var i = 0; i < who.length; i++) h = (h * 31 + who.charCodeAt(i)) >>> 0;
+  return (/^P-/.test(who) ? 'Игрок ' : 'Гость ') + ('000' + (h % 65536).toString(16).toUpperCase()).slice(-4);
+}
+
+/** sys_Logs для гостя и игрока: только сессии, без подробностей и ID. Столбцы запроса не учитываются — всегда A:E. */
+function doReadPublicLogs(ss, params, sess) {
+  var sh = ss.getSheetByName(LOGS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return { values: [] };
+  var rows = stringify2D(sh.getRange(2, 1, sh.getLastRow() - 1, LOGS_HEADERS.length).getValues());
+  var out = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (r[3] !== 'session') continue;
+    out.push([r[0], publicWho(r[1], sess), r[2], 'session', String(parseInt(r[4], 10) || 0)]);
+  }
+  out = out.slice(-5000);
+  if (/^[A-Za-z]*1(:|$)/.test(parseRange(params.range).range || '')) out.unshift(LOGS_HEADERS);   // просмотр листа целиком
+  return { values: out };
+}
+
+/**
+ * Запись в журнал от клиента. Время и автора ставит сервер: игрок не может писать
+ * от чужого имени, гость — подделать вход; IP-адреса из старых версий клиента не сохраняются.
+ */
+function doAppendLog(ss, params, sess) {
+  var values = Array.isArray(params.values) ? params.values.slice(0, 5) : [];
+  var added = 0;
+  for (var i = 0; i < values.length; i++) {
+    var v = Array.isArray(values[i]) ? values[i] : [];
+    if (!sess && windowAdd('guestlogs', LOGIN_WINDOW_SEC) > GUEST_LOGS_MAX) break;
+    var who  = sess ? sess.login : (/^Гость [A-Z2-9]{6}$/.test(String(v[1])) ? String(v[1]) : 'Гость');
+    var type = String(v[3] || 'event').slice(0, 40);
+    if (/^login/i.test(type)) type = 'app_' + type;
+    var details = String(v[4] === undefined || v[4] === null ? '' : v[4]).slice(0, 300);
+    if (type === 'session') details = String(Math.max(0, Math.min(86400, parseInt(details, 10) || 0)));
+    logEvent(ss, who, String(v[2] || '').slice(0, 64), type, details);
+    added++;
+  }
+  return { updatedRows: added };
+}
+
+/**
+ * Разовая чистка журнала: заменяет IP-адреса гостей в старых записях на обезличенные имена.
+ * Запускается вручную из редактора Apps Script (выбрать cleanupLogs → «Выполнить»).
+ */
+function cleanupLogs() {
+  return withScriptLock(function () {
+    var sh = getSpreadsheet().getSheetByName(LOGS_SHEET);
+    if (!sh || sh.getLastRow() < 2) return 0;
+    var range = sh.getRange(2, 2, sh.getLastRow() - 1, 1);
+    var changed = 0;
+    var vals = range.getValues().map(function (r) {
+      var who = String(r[0]);
+      if (/^Гость\s*\(.+\)$/.test(who)) { changed++; return [publicWho(who, null)]; }
+      return [who];
+    });
+    if (changed) setTextValues(range, vals);
+    Logger.log('Обезличено записей: ' + changed);
+    return changed;
+  });
 }
 
 /* ═══════════════════════════════════════════════════
