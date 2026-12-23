@@ -215,23 +215,29 @@ const KEY_DATA = 'snakepuzzle', KEY_SET = 'snakepuzzle_settings', KEY_SAVE = 'sn
  * # — земля, . — пусто, A — яблоко, O — портал, B — камень, ^ — шипы, * — пила,
  * H — голова змеи, 1…9 — тело по порядку от головы. Строки — сверху вниз.
  * id уровня — ключ прогресса в localStorage: не менять, новые уровни — с новыми id.
+ * r — редакция карты (по умолчанию 1): при смене карты увеличить, тогда уровень останется пройденным,
+ * а лучший результат и недоигранная партия прежней карты сбросятся.
+ * Уровень не должен решаться движением в одну сторону — это проверяет tests/games.test.mjs.
  * Проверка решаемости всех уровней: открыть snakepuzzle.html?check (итог — в консоли). */
 const LEVELS = [
-  { id: 'w1', n: 'Первый обед', t: 'Стрелки, WASD или свайп — ползти. Съешьте яблоко и заползите в портал.', m: [
+  { id: 'w1', n: 'Первый обед', t: 'Стрелки, WASD или свайп — ползти. Съешьте яблоко, поднимитесь на ступеньку — и в портал.', r: 2, m: [
     '..........',
-    '..........',
-    '.21H..A..O',
+    '.........O',
+    '.21H..A..#',
     '##########'] },
   { id: 'w2', n: 'Ступенька', t: 'Голова может подниматься, пока тело опирается на землю.', m: [
     '...........',
     '........A.O',
     '21H....####',
     '###########'] },
-  { id: 'w3', n: 'Мост', t: 'Змея падает, только если ни одна её часть не стоит на опоре. Длинное тело — мост.', m: [
-    '............',
-    '............',
-    '1H.A......O.',
-    '#####..#####'] },
+  { id: 'w3', n: 'Мост', t: 'Змея падает, только если ни одна её часть не стоит на опоре. Длинное тело — мост.', r: 2, m: [
+    '...........',
+    '...........',
+    '........A..',
+    '....#A..O..',
+    '1H.###.####',
+    '######..###',
+    '######..###'] },
   { id: 'w4', n: 'Стена', t: 'Чем длиннее змея, тем выше она дотянется.', m: [
     '............',
     '............',
@@ -247,11 +253,14 @@ const LEVELS = [
     '...........',
     '21H......O.',
     '###########'] },
-  { id: 'w6', n: 'Два пролёта', m: [
-    '...............',
-    '...............',
-    '1HA....A.....O.',
-    '####..###...###'] },
+  { id: 'w6', n: 'Два пролёта', r: 2, m: [
+    '.............',
+    '.............',
+    '.............',
+    '....#A.#..A..',
+    '1H.#..##..#O.',
+    '####..##..###',
+    '####..##..###'] },
   { id: 'w7', n: 'Лестница', m: [
     '.............',
     '...........O.',
@@ -269,11 +278,15 @@ const LEVELS = [
     '#####..#####',
     '#####A.#####',
     '############'] },
-  { id: 'w9', n: 'Над пропастью', m: [
-    '...............',
-    '...............',
-    '21H....A.A...O.',
-    '######....#####'] },
+  { id: 'w9', n: 'Над пропастью', r: 2, m: [
+    '.............',
+    '.............',
+    '...A.......#A',
+    '.....A##...O.',
+    '...##....###.',
+    '21H##....####',
+    '#####....####',
+    '#####....####'] },
   { id: 'w10', n: 'Восхождение', m: [
     '..............',
     '.......A......',
@@ -290,12 +303,14 @@ const LEVELS = [
     '........####',
     '.1H.B...####',
     '############'] },
-  { id: 'r2', n: 'Два в яму', t: 'Можно толкать несколько камней подряд. Камни падают вниз.', m: [
+  { id: 'r2', n: 'Два в яму', t: 'Можно толкать несколько камней подряд. Камни падают вниз.', r: 2, m: [
     '............',
-    '............',
-    '1HBB.....AO.',
-    '######..####',
-    '######..####',
+    '....A.......',
+    '.........A..',
+    '.........O..',
+    '1H..B...####',
+    '#####...####',
+    '#####.B.####',
     '############'] },
   { id: 'r3', n: 'Под карнизом', m: [
     '.............',
@@ -339,17 +354,21 @@ const LEVELS = [
     '............###',
     '1HA...A...B.###',
     '#####...#######'] },
-  { id: 'h1', n: 'Шипы', t: 'Шипы и пилы смертельны. Не падайте на них.', m: [
+  { id: 'h1', n: 'Шипы', t: 'Шипы и пилы смертельны. Не падайте на них.', r: 2, m: [
+    '...........',
+    '...........',
+    '...........',
+    '...........',
+    '1H..##A.OA.',
+    '#####^^####',
+    '###########'] },
+  { id: 'h2', n: 'Камень на шипы', t: 'Камень закрывает шипы — по нему можно ползти.', r: 2, m: [
     '............',
     '............',
-    '1HA.......O.',
-    '#####^^#####',
-    '############'] },
-  { id: 'h2', n: 'Камень на шипы', t: 'Камень закрывает шипы — по нему можно ползти.', m: [
-    '............',
-    '............',
-    '1H.B.....AO.',
-    '#####^^#####',
+    '....A.......',
+    '....#.......',
+    '1HB.....#O..',
+    '######^^^###',
     '############'] },
   { id: 'h3', n: 'Пила', t: 'Над пилой можно проползти, если тело держится за опору.', m: [
     '............',
@@ -358,18 +377,24 @@ const LEVELS = [
     '............',
     '1HA.A..*..O.',
     '############'] },
-  { id: 'h4', n: 'Мост из камней', m: [
+  { id: 'h4', n: 'Мост из камней', r: 2, m: [
     '.............',
+    '..........##.',
     '.............',
-    '1HBB......AO.',
-    '#####^^^#####',
+    '....B.A......',
+    '....##....O.#',
+    '1H.B.....A###',
+    '#####^^^^####',
     '#############'] },
-  { id: 'h5', n: 'Острова', m: [
-    '...............',
-    '...............',
-    '21H..A.......O.',
-    '###^^#^^^#^^###',
-    '###############'] },
+  { id: 'h5', n: 'Острова', r: 2, m: [
+    '..............',
+    '..............',
+    '.........A....',
+    '.......#......',
+    '..A........OA#',
+    '21H##^^#^^^#^#',
+    '##############',
+    '##############'] },
   { id: 'h6', n: 'Выбор', t: 'Камень один — подумайте, где он нужнее.', m: [
     '.............',
     '.............',
@@ -402,12 +427,17 @@ function loadJSON(k) { try { const s = localStorage.getItem(k); return s ? JSON.
 function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function clearSave() { try { localStorage.removeItem(KEY_SAVE); } catch (e) {} }
 const levelIdx = id => LEVELS.findIndex(L => L.id === id);
+const rev = L => L.r || 1;
 function loadData() {
-  const d = loadJSON(KEY_DATA), out = { v: 1, done: {}, cur: LEVELS[0].id, skin: 'green' };
+  const d = loadJSON(KEY_DATA), out = { v: 1, done: {}, rev: {}, cur: LEVELS[0].id, skin: 'green' };
   if (d && typeof d === 'object') {
     if (d.done && typeof d.done === 'object') for (const k in d.done) {
       const m = Number(d.done[k]);
-      if (levelIdx(k) >= 0 && Number.isFinite(m) && m > 0 && m < 1e5) out.done[k] = Math.floor(m);
+      const L = LEVELS[levelIdx(k)];
+      if (!L || !Number.isFinite(m) || m < 0 || m >= 1e5) continue;
+      const same = ((d.rev && Number(d.rev[k])) || 1) === rev(L);
+      out.done[k] = same ? Math.floor(m) : 0;                  // 0 — пройден, но на прежней карте: рекорда ещё нет
+      out.rev[k] = rev(L);
     }
     if (levelIdx(d.cur) >= 0) out.cur = d.cur;
     if (SKINS.some(s => s.id === d.skin)) out.skin = d.skin;
@@ -841,7 +871,7 @@ function startLevel(i, resume) {
   anim = null; queue = []; buffered = null; bgCanvas = null;
   if (resume) {
     const sv = loadJSON(KEY_SAVE);
-    if (sv && sv.lvl === LEVELS[i].id && typeof sv.path === 'string') replay(sv.path.slice(0, 3000));
+    if (sv && sv.lvl === LEVELS[i].id && (sv.rev || 1) === rev(LEVELS[i]) && typeof sv.path === 'string') replay(sv.path.slice(0, 3000));
   }
   shown = snap(state, 'idle');
   data.cur = LEVELS[i].id; saveJSON(KEY_DATA, data);
@@ -859,7 +889,7 @@ function replay(p) {
     hist.push({ st: state, p: path.join('') }); state = r; path.push(d);
   }
 }
-function writeSave() { saveJSON(KEY_SAVE, { v: 1, lvl: LEVELS[li].id, path: path.join('') }); }
+function writeSave() { saveJSON(KEY_SAVE, { v: 1, lvl: LEVELS[li].id, rev: rev(LEVELS[li]), path: path.join('') }); }
 const BLOCK_MSG = { wall: 'Там стена', body: 'Сквозь себя не проползти', stone: 'Камень упёрся — не сдвинуть', high: 'Не дотянуться: нужна опора или тело длиннее' };
 function tryMove(d) {
   if (phase !== 'play' || screen !== 'game' || anyOverlay()) return;
@@ -920,8 +950,8 @@ function showDead() { $('dead-why').textContent = (DEATH[state.dead] || '') + ' 
 function showWin() {
   if (screen !== 'game') return;
   const L = LEVELS[li], moves = path.length, prev = data.done[L.id];
-  const first = prev == null, better = !first && moves < prev, last = li === LEVELS.length - 1;
-  if (first || better) data.done[L.id] = moves;
+  const first = prev == null, noBest = prev === 0, better = !first && !noBest && moves < prev, last = li === LEVELS.length - 1;
+  if (first || noBest || better) { data.done[L.id] = moves; data.rev[L.id] = rev(L); }
   data.cur = LEVELS[last ? li : li + 1].id;
   saveJSON(KEY_DATA, data); clearSave();
   const sk = first ? SKINS.find(s => s.need === li) : null;
@@ -1038,7 +1068,7 @@ function buildLevels() {
       btn.className = 'lv-btn' + (best != null ? ' done' : '') + (L.id === data.cur ? ' cur' : '');
       btn.disabled = !ok; btn.title = (i + 1) + '. ' + L.n;
       const nb = document.createElement('b'), sp = document.createElement('span');
-      nb.textContent = i + 1; sp.textContent = !ok ? '🔒' : best != null ? '✓ ' + best : 'новый';
+      nb.textContent = i + 1; sp.textContent = !ok ? '🔒' : best != null ? '✓' + (best ? ' ' + best : '') : 'новый';
       btn.append(nb, sp);
       btn.onclick = () => startLevel(i, true);
       grid.appendChild(btn);
@@ -1074,7 +1104,7 @@ function syncSettings() { $('set-sound').checked = settings.sound; $('set-vibro'
 $('set-reset').onclick = async () => {
   const ok = await KuArcade.confirm('Стереть пройденные уровни, рекорды и выбор скина? Настройки останутся.', { title: 'Сброс прогресса', ok: 'Стереть', danger: true });
   if (!ok) return;
-  data = { v: 1, done: {}, cur: LEVELS[0].id, skin: 'green' };
+  data = { v: 1, done: {}, rev: {}, cur: LEVELS[0].id, skin: 'green' };
   saveJSON(KEY_DATA, data); clearSave(); refreshMenu();
   KuArcade.toast('Прогресс сброшен');
 };
