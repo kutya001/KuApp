@@ -1,6 +1,6 @@
 """Проверка платформы в браузере. Нужны: Node 18+, pip install playwright, playwright install chromium.
    python tests/browser_test.py            — всё
-   python tests/browser_test.py launch     — одна группа: launch | kucraft | cache | dictionary | admin | utils | offline
+   python tests/browser_test.py launch     — одна группа: launch | kucraft | cache | dictionary | admin | utils | blockblast | mathcross | offline
    Боевой сервер не затрагивается: запросы к Google Apps Script идут в tests/gas-server.mjs."""
 import asyncio, http.server, json, pathlib, subprocess, sys, threading, urllib.request
 from playwright.async_api import async_playwright
@@ -192,6 +192,90 @@ async def t_utils(b):
     check(not pg.errs, 'Утилиты: без ошибок', pg.errs); await c.close()
 
 
+async def touch_drag(pg, a, z, steps=8):
+    cdp = await pg.context.new_cdp_session(pg)
+    P = lambda x, y: {'touchPoints': [{'x': x, 'y': y, 'id': 1}]}
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', **P(*a)})
+    for k in range(1, steps + 1):
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', **P(a[0] + (z[0] - a[0]) * k / steps, a[1] + (z[1] - a[1]) * k / steps)}); await pg.wait_for_timeout(16)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await cdp.detach(); await pg.wait_for_timeout(250)
+
+
+async def hooked(b, app, size):
+    """Приложение с доступом к внутренностям: window.__ev('выражение')."""
+    c = await context(b, size); src = (ROOT / f'apps/{app}.html').read_text('utf-8'); end = 'menu();\n})();\n</script>'
+    assert src.count(end) == 1; src = src.replace(end, 'window.__ev = c => eval(c);\n' + end)
+    await c.route(f'**/{app}.html*', lambda r: r.fulfill(body=src, content_type='text/html; charset=utf-8'))
+    pg = await home(c); f = await launch(pg, app); await pg.wait_for_timeout(500)
+    return c, pg, f, lambda e: f.evaluate('c => __ev(c)', e)
+
+
+async def t_blockblast(b):
+    for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        c, pg, f, ev = await hooked(b, 'blockblast', size); tag = f'Block Blast {size[0]}×{size[1]}: '
+        await f.click('#btn-classic'); await pg.wait_for_timeout(500)
+        g = await ev('({x:G.x,y:G.y,c:G.c,B:G.B,W:G.W,H:G.H,s:G.slots})')
+        check(g['c'] >= 24 and all(q['x'] >= -1 and q['x'] + q['w'] <= g['W'] + 1 and q['y'] + q['h'] <= g['H'] + 1 for q in g['s']), tag + 'поле и лоток помещаются', g)
+        box = await f.evaluate("(() => { const r = document.getElementById('cv').getBoundingClientRect(); return [r.left, r.top]; })()")
+        for corner in ('[0,0]', '[N-w,N-h]'):                          # в том числе самый низ поля
+            i, tx, ty, w, h = await ev(f"(()=>{{const i=S.p.findIndex(Boolean),q=SHAPES[S.p[i].s],w=q.w,h=q.h,[x,y]={corner};return [i,x,y,w,h]}})()")
+            fits = await ev(f'fits(S.b,SHAPES[S.p[{i}].s],{tx},{ty})'); s = g['s'][i]; a = (box[0] + s['x'] + s['w'] / 2, box[1] + s['y'] + s['h'] / 2)
+            touch = size[0] < 1000; land = g['W'] > g['H'] * 1.15
+            z = (box[0] + g['x'] + (tx + w / 2) * g['c'], box[1] + g['y'] + (ty + h) * g['c'] + g['c'] * (.15 if land else 1.1) if touch else box[1] + g['y'] + (ty + h / 2) * g['c'])
+            check(z[1] < size[1] - 2, tag + 'палец не уходит за экран при постановке в нижний ряд', z)
+            m0 = await ev('S.moves')
+            if touch: await touch_drag(pg, a, z)
+            else: await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(250)
+            check(await ev('S.moves') == m0 + (1 if fits else 0), tag + 'фигура ставится перетаскиванием', [corner, fits])
+        score = await ev('S.score'); await pg.go_back(); f = await launch(pg, 'blockblast'); await pg.wait_for_timeout(400); await f.click('#btn-classic'); await pg.wait_for_timeout(300)
+        check(await f.evaluate("__ev('S.score')") == score > 0, tag + 'партия продолжается после выхода')
+        if size[0] == 1280:
+            m0 = await f.evaluate("__ev('S.moves')"); await f.evaluate("__ev('S.b.fill(0)')"); await f.focus('#cv')
+            for k in ('ArrowDown', 'ArrowLeft', 'Enter'): await pg.keyboard.press(k)
+            check(await f.evaluate("__ev('S.moves')") == m0 + 1, tag + 'клавиатура')
+        await f.evaluate("__ev(\"start('adv',1,true);S.got=S.need.slice();S.b.fill(0);for(let x=1;x<8;x++)S.b[x]=1;S.p[0]={s:0,c:1,g:[0]};drop(0,0,0)\")"); await pg.wait_for_timeout(1300)
+        check(await f.locator('#ov-win.open').count() == 1, tag + 'победа в приключении')
+        await f.evaluate("__ev(\"start('classic',0,true);S.b=S.b.map((_,i)=>(i%8+(i>>3))%2);S.p=[{s:0,c:1,g:[0]},{s:9,c:1,g:[0,0,0,0]},null];drop(0,0,0)\")"); await pg.wait_for_timeout(1900)
+        check(await f.locator('#ov-over.open').count() == 1, tag + 'конец партии')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
+async def t_mathcross(b):
+    for size in ((390, 844), (360, 640), (844, 390), (568, 320), (1280, 800)):
+        c, pg, f, ev = await hooked(b, 'mathcross', size); tag = f'Кроссворд {size[0]}×{size[1]}: '
+        await ev("start('classic',3,2,true)"); await pg.wait_for_timeout(500)
+        q = await f.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect(), b = r('#board'), p = r('#pool'), a = r('.mc-acts'), h = r('.mc-hud');
+          const hit = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1;
+          return { cs: __ev('cs'), over: hit(b, p) || hit(b, h) || hit(p, a) || hit(p, h), inside: [b, p, a, h].every(x => x.left >= -1 && x.right <= innerWidth + 1 && x.top >= 0 && x.bottom <= innerHeight + 1) }; }""")
+        check(q['inside'] and not q['over'], tag + 'эксперт помещается без наложений', q); check(q['cs'] >= 16, tag + 'клетка не мельче 16 px', q); print('   ', size, 'клетка', q['cs'])
+        touch = size[0] < 1000; el = "(i,v)=>{const r=(v===undefined?__ev('els')[i]:document.querySelector('.mc-t[data-v=\"'+v+'\"]')).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"
+        cell, v = await ev('(()=>{const i=blanks()[3];return [i,P.sol[i]]})()')
+        z = await f.evaluate(f'({el})({cell})'); a = await f.evaluate(f'({el})(0,{v})')
+        if touch: await touch_drag(pg, a, (z[0], z[1] + 46))
+        else: await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(200)
+        check(await ev(f'value({cell})') == v, tag + 'число ставится перетаскиванием')
+        tap = pg.touchscreen.tap if touch else pg.mouse.click
+        await tap(*z); await pg.wait_for_timeout(120); await tap(*z); await pg.wait_for_timeout(120)
+        check(await ev(f'value({cell})') is None, tag + 'повторное нажатие убирает число')
+        a = await f.evaluate(f'({el})(0,{v})'); await tap(*a); await pg.wait_for_timeout(120)
+        check(await ev(f'value({cell})') == v, tag + 'клетка, потом число')
+        await f.click('#btn-undo'); check(await ev(f'value({cell})') is None, tag + 'отмена')
+        await ev(f"put({cell}, poolCount().keys().next().value === {v} ? [...poolCount().keys()][1] : poolCount().keys().next().value)"); await ev(f'sel={cell},hint()')
+        check(await ev(f'value({cell})===P.sol[{cell}] && S.lock.includes({cell}) && S.hints===2'), tag + 'подсказка исправляет ошибку')
+        check(await ev('[...poolCount().values()].every(n=>n>=0)'), tag + 'запас чисел сходится')
+        await pg.go_back(); f = await launch(pg, 'mathcross'); await pg.wait_for_timeout(300); await f.evaluate("__ev(\"start('classic',3,2)\")")
+        check(await f.evaluate(f"__ev('S.lock.includes({cell}) && S.hints===2')"), tag + 'кроссворд продолжается после выхода')
+        await f.evaluate("__ev(\"blanks().forEach(i=>{if(value(i)===null)put(i,P.sol[i])})\")"); await pg.wait_for_timeout(1300)
+        check(await f.locator('#ov-win.open').count() == 1, tag + 'победа')
+        await f.evaluate("__ev(\"start('arcade',0,0,true);S.lives=1;const B=blanks(),V=B.map(i=>P.sol[i]);const k=V.findIndex(x=>x!==V[0]);[V[0],V[k]]=[V[k],V[0]];B.forEach((i,n)=>put(i,V[n]))\")"); await pg.wait_for_timeout(1500)
+        check(await f.locator('#ov-lose.open').count() == 1, tag + 'аркада: попытки кончились')
+        if not touch:
+            await f.evaluate("__ev(\"start('classic',0,1,true)\")"); i, v = await f.evaluate("__ev('[sel,P.sol[sel]]')")
+            for ch in str(v): await pg.keyboard.press(ch)
+            await pg.wait_for_timeout(900); check(await f.evaluate(f"__ev('value({i})')") == v, tag + 'ввод числа с клавиатуры')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
 async def t_offline(b, server):
     c = await context(b, sw='allow'); pg = await home(c)
     for _ in range(60):
@@ -220,7 +304,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('launch', t_launch)):
+            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('launch', t_launch)):
                 if only and name not in only: continue
                 print('—', name)
                 try: await fn(b)

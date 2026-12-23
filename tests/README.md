@@ -8,12 +8,12 @@ python tests/browser_test.py      # все приложения в браузе�
 ```
 
 Для браузерных тестов один раз: `pip install playwright` и `playwright install chromium`.
-Одна группа: `python tests/browser_test.py kucraft` (`launch`, `cache`, `dictionary`, `admin`, `utils`, `offline`).
+Одна группа: `python tests/browser_test.py kucraft` (`launch`, `cache`, `dictionary`, `admin`, `utils`, `blockblast`, `mathcross`, `offline`).
 
 | Файл | Что проверяет |
 |---|---|
 | `gas.test.mjs` | Настоящий `gas/Code.gs`: вход, лимит попыток, права ролей, журнал, XP, сетевые комнаты |
-| `games.test.mjs` | Уровни Змейки-головоломки (решаются, и не в одну сторону), 2048, физика и судья бильярда |
+| `games.test.mjs` | Уровни Змейки-головоломки (решаются, и не в одну сторону), Block Blast, кроссворд, 2048, физика и судья бильярда |
 | `project.test.mjs` | Каталог, синтаксис страниц, нет внешних скриптов и системных окон, файлы для работы без сети |
 | `browser_test.py` | Запуск всех приложений на 4 экранах, «Назад», сохранение миров, Словарь, админка, работа без сети |
 | `gas-mock.mjs`, `gas-server.mjs` | Имитация Google Apps Script |
