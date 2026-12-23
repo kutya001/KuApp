@@ -371,6 +371,65 @@ async def t_billiard(b):
     check(not pg.errs, 'Бильярд: без ошибок', pg.errs); await c.close()
 
 
+async def t_farm(b):
+    fit = """() => { const bad = []; for (const e of document.querySelectorAll('button, .fm-chip, .fm-quest')) { const r = e.getBoundingClientRect(), v = getComputedStyle(e).visibility; if (r.width && v !== 'hidden' && !e.closest('#p-body,.ku-overlay') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 || (r.left < 62 && r.top < 60))) bad.push(e.id || e.textContent.trim().slice(0, 20)); } const p = $('p-body'); if (panel && p.scrollWidth > p.clientWidth + 1) bad.push('панель шире'); return bad; }"""
+    async def pt(f, x, z): return await f.evaluate(f"project({x}, 0, {z})")
+    for size in ((390, 844), (360, 640), (844, 390), (568, 320), (1280, 800)):
+        c = await context(b, size); pg = await home(c); f = await launch(pg, 'farm'); await pg.wait_for_timeout(700); n = f'Ферма {size[0]}×{size[1]}: '
+        check(not await f.evaluate(fit), n + 'меню помещается', await f.evaluate(fit)); await f.click('#btn-play'); await pg.wait_for_timeout(400)
+        for view in ('3d', 'iso', '2d'):
+            await f.click(f'.fm-side [data-view="{view}"]'); await pg.wait_for_timeout(300); check(await f.evaluate('cam.mode') == view, n + 'вид ' + view)
+            r = await f.evaluate("[[8.5, 13.5], [12, 12], [15, 10]].every(([x, z]) => { const p = project(x, 0, z), g = groundAt(...p); return Math.hypot(g[0] - x, g[1] - z) < .02; })"); check(r, n + view + ': касание попадает в свою клетку')
+        check(not await f.evaluate(fit), n + 'экран игры помещается', await f.evaluate(fit))
+        for p in ("{t:'shop'}", "{t:'orders'}", "{t:'market'}", "{t:'barn'}", "{t:'quests'}", "{t:'house'}", "{t:'obj',id:S.objs.find(o => o.k === 'bed' && !o.c).id}"):
+            await f.evaluate(f'open({p})'); await pg.wait_for_timeout(260); bad = await f.evaluate(fit); check(not bad, n + 'панель ' + p, bad)
+        check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
+
+    c = await context(b); pg = await home(c); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); await f.click('#btn-play'); await pg.wait_for_timeout(400)
+    touch = await c.new_cdp_session(pg)
+    async def swipe(a, z):
+        ev = lambda t, p: touch.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': p[0], 'y': p[1]}] if p else []})
+        await ev('touchStart', a)
+        for i in range(1, 9): await ev('touchMove', (a[0] + (z[0] - a[0]) * i / 8, a[1] + (z[1] - a[1]) * i / 8))
+        await ev('touchEnd', None)
+    for i, view in enumerate(('3d', 'iso', '2d')):                    # собрать и посадить одним движением в каждом виде
+        await f.evaluate(f"applyView('{view}'); Object.assign(cam, {{ x: 10.5, z: 12.5 }}); setTool(null); close()"); await pg.wait_for_timeout(300)
+        if i: await f.evaluate("S.objs.filter(o => o.k === 'bed' && o.z === 12).forEach(o => { o.c = 'wheat'; o.s = 0; o.e = S.clock; }); changed()"); await pg.wait_for_timeout(200)
+        await f.evaluate("S.inv.wheat = 4"); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await pg.wait_for_timeout(200)
+        check(await f.evaluate("S.inv.wheat") == 10, f'Ферма {view}: три грядки собраны одним движением', await f.evaluate("S.inv.wheat"))
+        p = await pt(f, 10.5, 12.5); await pg.touchscreen.tap(*p); await pg.wait_for_timeout(500); check('посадить' in (await f.inner_text('#p-title')).lower(), f'Ферма {view}: нажатие на пустую грядку открывает семена')
+        await f.click('[data-a="seed:wheat"]'); await pg.wait_for_timeout(200); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await pg.wait_for_timeout(200)
+        check(await f.evaluate("S.objs.filter(o => o.z === 12 && o.c === 'wheat').length") == 3, f'Ферма {view}: три грядки засеяны'); await f.click('#tool-x')
+        x = await f.evaluate('[cam.x, cam.z]'); await swipe((200, 640), (120, 560)); y = await f.evaluate('[cam.x, cam.z]'); check(x != y, f'Ферма {view}: палец двигает ферму')
+    # стройка: магазин → место → готово; перенос
+    await f.evaluate("applyView('iso'); S.xp = xpAt[12]; S.coins = 50000; lvlQ.length = 0; changed()"); await pg.wait_for_timeout(300)
+    await f.evaluate("document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open'))")
+    await f.click('#dock-shop'); await f.click('[data-a="tab:animal"]'); await f.click('[data-a="buy:coop"]'); await pg.wait_for_timeout(200)
+    check(await f.evaluate('!!ghost && ghost.ok'), 'Ферма: для курятника найдено место'); await f.click('#tool-ok'); await pg.wait_for_timeout(400)
+    check(await f.evaluate("F.count('coop')") == 1 and await f.inner_text('#p-title') == 'Курятник', 'Ферма: курятник построен'); await f.click('[data-a^="animal:"]'); await f.click('[data-a^="feed:"]'); await pg.wait_for_timeout(300)
+    check(await f.evaluate("(o => o.n === 1 && o.f === 1)(S.objs.find(o => o.k === 'coop'))") and await f.evaluate("agents.filter(a => a.k === 'hen').length") == 1, 'Ферма: курица гуляет и накормлена')
+    await f.evaluate("S.clock += 3 * MIN"); await pg.wait_for_timeout(500); await f.click('[data-a^="take:"]'); check(await f.evaluate("S.inv.egg") == 1, 'Ферма: яйцо собрано')
+    r = await f.evaluate("(() => { const o = S.objs.find(o => o.k === 'coop'); A.move(o.id); ghost.x = 7; ghost.z = 7; checkGhost(); const bad = ghost.ok; spotGhost(); checkGhost(); const ok = ghost.ok; placeGhost(); return [bad, ok, tool]; })()"); check(r == [False, True, None], 'Ферма: на дом поставить нельзя, рядом можно', r)
+    # продажа и заказ
+    await f.evaluate("S.inv.wheat = 30; S.orders[0] = { who: 1, need: { wheat: 5 }, coins: 40, xp: 4 }; open({ t: 'orders' })"); m = await f.evaluate('S.coins'); await f.click('[data-a="fill:0"]'); check(await f.evaluate('S.coins') >= m + 40 and await f.evaluate('S.inv.wheat') == 25, 'Ферма: заказ выполнен')
+    await f.click('[data-p="market"]'); await f.click('[data-a="pick:wheat"]'); await f.click('#deal'); check(await f.evaluate('S.inv.wheat || 0') == 0, 'Ферма: партия продана')
+    # все модели строятся, уровень, день / ночь / дождь — без ошибок в трёх видах
+    await f.evaluate("S.land.fill(1); touch(); S.xp = xpAt[20]; S.coins = 1e7; for (const k in KINDS) if (!KINDS[k].fixed) for (let i = 0; i < 576; i++) if (F.build(k, i % 24, i / 24 | 0).ok) break; changed()")
+    await f.evaluate("document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open')); close()")
+    check(await f.evaluate("Object.keys(KINDS).every(k => F.count(k))"), 'Ферма: построить можно всё')
+    for view in ('3d', 'iso', '2d'):
+        for t in (12, 22, 5): await f.evaluate(f"applyView('{view}'); S.clock = (Math.floor(S.clock / MIN / 24) * 24 + 24 + {t}) * MIN; changed()"); await pg.wait_for_timeout(250)
+    # сохранение и рост без игры
+    await f.evaluate("S.objs.filter(o => o.k === 'bed').forEach(o => { o.c = 'corn'; o.s = S.clock; o.e = S.clock + 60000; o.w = 1; }); setTool(null); save()"); n0 = await f.evaluate('S.objs.length'); await pg.go_back(); await pg.wait_for_timeout(600)
+    await pg.evaluate("(() => { const d = JSON.parse(localStorage.farm_save); d.at -= 36e5; localStorage.farm_save = JSON.stringify(d); })()"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(400)
+    check(await f.evaluate("S.objs.length") == n0 and await f.evaluate("S.objs.filter(o => o.k === 'bed').every(o => F.ready(o))"), 'Ферма: сохранилась и выросла без игры'); check('Продолжить' in await f.inner_text('#play-t'), 'Ферма: в меню «Продолжить»')
+    await f.click('#btn-play'); check(await f.locator('#ov-away.open').count() == 1, 'Ферма: рассказывает, сколько созрело'); await f.click('#away-ok'); await pg.go_back(); await pg.wait_for_timeout(500)
+    await pg.evaluate("localStorage.farm_save = '{сломано'"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(300); check(await f.evaluate("S.coins === 60 && localStorage.farm_save_bad === '{сломано'"), 'Ферма: испорченное сохранение отложено, игра открылась')
+    # без WebGL — рисованный 2D
+    await f.evaluate("gl = null; glDead = true; applyView('3d')"); await pg.wait_for_timeout(200); check(await f.evaluate('cam.mode') == '2d', 'Ферма: без WebGL включается 2D')
+    check(not pg.errs, 'Ферма: без ошибок', pg.errs); await c.close()
+
+
 async def t_offline(b, server):
     c = await context(b, sw='allow'); pg = await home(c)
     for _ in range(60):
@@ -399,7 +458,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('billiard', t_billiard), ('launch', t_launch)):
+            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('billiard', t_billiard), ('farm', t_farm), ('launch', t_launch)):
                 if only and name not in only: continue
                 print('—', name)
                 try: await fn(b)

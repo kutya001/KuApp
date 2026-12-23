@@ -8,7 +8,7 @@ python tests/browser_test.py      # все приложения в браузе�
 ```
 
 Для браузерных тестов один раз: `pip install playwright` и `playwright install chromium`.
-Одна группа: `python tests/browser_test.py kucraft` (`launch`, `cache`, `dictionary`, `admin`, `utils`, `blockblast`, `mathcross`, `billiard`, `offline`).
+Одна группа: `python tests/browser_test.py kucraft` (`launch`, `cache`, `dictionary`, `admin`, `utils`, `blockblast`, `mathcross`, `billiard`, `farm`, `offline`).
 
 | Файл | Что проверяет |
 |---|---|

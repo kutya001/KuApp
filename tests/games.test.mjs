@@ -151,3 +151,50 @@ test('2048: слияния по правилам оригинала', () => {
     assert.ok(go(1).x < 1400, 'оттяжка'); assert.ok(go(-1).x > 1500 || !go(-1).active, 'накат');
   });
 }
+
+/* ── Ферма ── */
+{
+  const M = new Function(cut(html('farm'), '/* ═══ ЯДРО: правила', '/* ═══ КОНЕЦ ЯДРА') + '; return { newState, farm, loadState, CROPS, ITEMS, RECIPES, KINDS, PENS, QUESTS, MIN, N, xpAt };')();
+  const { CROPS, ITEMS, RECIPES, KINDS, PENS, MIN, N } = M, copy = o => JSON.parse(JSON.stringify(o));
+  const start = seed => { const S = M.newState(seed); return { S, F: M.farm(S) }; }, rich = (S, l = 30) => { S.coins = 1e6; S.xp = M.xpAt[l]; S.barn = 20; };
+  const put = (F, k) => { for (let i = 0; i < N * N; i++) if (F.fits(k, i % N, i / N | 0)) { const r = F.build(k, i % N, i / N | 0); assert.ok(r.ok, k + ': ' + r.why); return r.o; } assert.fail('нет места: ' + k); };
+  const source = k => CROPS[k] ? CROPS[k].lvl : RECIPES[k] ? RECIPES[k].lvl : Math.min(...Object.values(KINDS).filter(d => d.tree === k || (d.pen && PENS[d.pen].item === k)).map(d => d.lvl));
+  test('Ферма: рецепты выполнимы на своём уровне и выгоднее сырья', () => {
+    for (const r in RECIPES) { const R = RECIPES[r]; assert.ok(KINDS[R.at].lvl <= R.lvl, r); let v = 0; for (const k in R.in) { assert.ok(source(k) <= R.lvl, `${r}: ${k} открывается позже`); v += ITEMS[k].p * R.in[k]; }
+      assert.ok(ITEMS[r].p * R.out > v, r + ' дешевле сырья'); assert.ok(ITEMS[r].p * R.out * 1.15 * 1.5 < v * 3, r + ': перепродажа с рынка приносит прибыль'); }
+    for (const c in CROPS) assert.ok(ITEMS[c].p * CROPS[c].y > CROPS[c].cost * 2, c);
+  });
+  test('Ферма: посадить, полить, собрать, продать', () => {
+    const { S, F } = start(3), b = S.objs.find(o => o.k === 'bed' && !o.c), coins = S.coins; assert.ok(F.plant(b, 'wheat').ok); assert.equal(S.coins, coins - 1); assert.ok(!F.harvest(b).ok); const e = b.e;
+    assert.ok(F.water(b).ok); assert.ok(b.e < e); assert.ok(!F.water(b).ok); F.advance(MIN); const w = S.inv.wheat; assert.ok(F.harvest(b).ok); assert.equal(S.inv.wheat, w + 2);
+    const q = F.quote('wheat', 5), r = F.sell('wheat', 5); assert.equal(r.c, q); assert.ok(!F.plant(b, 'corn').ok, 'кукуруза ещё закрыта');
+  });
+  test('Ферма: цена падает от продаж и восстанавливается', () => {
+    const { S, F } = start(4); S.inv.wheat = 40; const a = F.rate('wheat', []); F.sell('wheat', 40); const b = F.rate('wheat', []); assert.ok(b < a * .7); F.advance(40 * MIN); assert.ok(F.rate('wheat', []) / F.mood('wheat') > .98);
+  });
+  test('Ферма: животные, мастерская, очередь, полный амбар', () => {
+    const { S, F } = start(5); rich(S); const c = put(F, 'coop'), m = put(F, 'mill'); for (let i = 0; i < 3; i++) assert.ok(F.buyAnimal(c).ok); assert.ok(!F.buyAnimal(c).ok); S.inv = { feed: 2, wheat: 12 };
+    assert.equal(F.feed(c).n, 2); assert.ok(!F.collect(c).ok); assert.ok(F.craft(m, 'flour').ok && F.craft(m, 'flour').ok); assert.ok(!F.craft(m, 'flour').ok, 'очередь из двух'); F.advance(1.5 * MIN); assert.equal(F.takeOut(m).out.length, 1); F.advance(10 * MIN); assert.equal(F.collect(c).n, 2); assert.equal(S.inv.egg, 2);
+    S.barn = 1; S.inv.wheat = 100; assert.equal(F.takeOut(m).why, 'Амбар полон'); assert.equal(m.q.length, 1, 'товар не пропал');
+  });
+  test('Ферма: заказы всегда выполнимы', () => {
+    for (let l = 1; l <= 30; l += 3) { const { S, F } = start(l); rich(S, l); S.land.fill(1); for (const k in KINDS) if (KINDS[k].lvl <= l && !KINDS[k].fixed && KINDS[k].g !== 'decor') { const o = put(F, k); if (KINDS[k].pen) F.buyAnimal(o); } const can = F.can(); for (let i = 0; i < 60; i++) { const o = F.makeOrder(); assert.ok(o.coins > 0 && o.xp > 0); for (const k in o.need) { assert.ok(can.includes(k), k); assert.ok(o.need[k] > 0 && o.need[k] < 30); } } }
+  });
+  test('Ферма: сохранение без потерь, испорченное не ломает игру', () => {
+    const { S, F } = start(6); rich(S); S.land.fill(1); for (const k in KINDS) if (!KINDS[k].fixed) { const o = put(F, k); if (KINDS[k].pen) { F.buyAnimal(o); S.inv.feed = 9; F.feed(o); } } S.inv.wheat = 9; F.craft(S.objs.find(o => o.k === 'mill'), 'flour'); F.newDay('2026-12-23'); F.advance(5 * MIN);
+    const norm = s => { s = copy(s); for (const o of s.objs) { o.m = o.m || 0; o.w = o.w || 0; } return s; }, a = norm(S), b = norm(M.loadState(copy(S))); assert.deepEqual(b, a);
+    for (const bad of [null, 5, [], {}, { v: 1 }, { v: 1, objs: [], land: [] }, { v: 2, objs: [], land: [] }]) { const s = M.loadState(bad); if (s) assert.ok(s.objs.some(o => o.k === 'board')); }
+    const j = copy(S); Object.assign(j, { coins: 'много', xp: -5, barn: 999, inv: { wheat: -3, egg: 'x', gold: 7 }, orders: [null, { need: { gold: 1 } }], led: 'нет', st: null }); j.objs.push({ k: 'dragon', x: 1, z: 1 }, { k: 'bed', x: 7, z: 7 }, { k: 'bed', x: -4, z: 2.5 }, null); const s = M.loadState(j); assert.equal(s.coins, 0); assert.equal(s.xp, 0); assert.deepEqual(s.inv, {}); assert.equal(s.objs.length, S.objs.length); M.farm(s).advance(MIN);
+  });
+  test('Ферма: игрок-бот развивается: 3 часа игры подряд', () => {
+    const { S, F } = start(7); const zone = () => S.objs;
+    for (let m = 0; m < 180; m++) { F.advance(MIN); while (F.claim().ok); for (const o of zone()) { if (o.c || KINDS[o.k].tree) F.harvest(o); if (o.q) F.takeOut(o); if (o.n) F.collect(o); }
+      S.orders.forEach((o, i) => { if (o.need && !F.fill(i).ok && m % 25 === 24) F.drop(i); }); const need = {}; for (const o of S.orders) if (o.need) for (const k in o.need) need[k] = (need[k] || 0) + o.need[k]; for (const k of ['wheat', 'corn', 'egg', 'flour']) need[k] = (need[k] || 0) + 8; need.feed = 6;
+      for (const o of zone()) if (o.q) for (const r in RECIPES) if ((S.inv[r] || 0) < (need[r] || 1)) F.craft(o, r); const l = F.lvl(), cs = Object.keys(CROPS).filter(c => CROPS[c].lvl <= l); let i = 0;
+      for (const o of zone()) { if (o.k === 'bed' && !o.c) { const c = cs.find(c => (S.inv[c] || 0) < (need[c] || 0)) || cs[i++ % cs.length]; F.plant(o, c); F.water(o); } if (KINDS[o.k].pen) { if (S.coins > 80) F.buyAnimal(o); F.feed(o); } }
+      for (const k in S.inv) if (S.inv[k] > (need[k] || 0) + 6) F.sell(k, S.inv[k] - (need[k] || 0) - 6); if (F.space() < 8) { F.upgrade(S.objs.find(o => o.k === 'barn')); for (const k in S.inv) F.sell(k, S.inv[k] >> 1); }
+      for (const k of ['coop', 'mill', 'bakery', 'apple_t', 'cows', 'dairy', 'bed']) if ((k === 'bed' || F.count(k) < 1) && F.canBuy(k).ok && S.coins > F.price(k) + 15) for (let q = 0; q < N * N; q++) if (F.build(k, q % N, q / N | 0).ok) break;
+      if (F.landNext()) for (let c = 0; c < 16; c++) F.buyLand(c); assert.ok(S.coins >= 0 && F.used() <= F.cap() && Number.isFinite(S.coins)); }
+    assert.ok(F.lvl() >= 7 && F.lvl() <= 20, 'уровень ' + F.lvl()); assert.ok(S.st.orders >= 5, 'заказов ' + S.st.orders); assert.ok(S.quest >= 8, 'задание ' + S.quest);
+  });
+}
