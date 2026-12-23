@@ -276,6 +276,101 @@ async def t_mathcross(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
+# Мгновенный удар: угол, сила, биток; шары докатываются сразу, решение принимает судья
+BILLIARD_FAST = """window.__shot = (b, ang, p) => {
+  const g = gameState; g.stroke = null; g.selectedBall = b; g.aimAngle = ang; fireShot(b, ang, p, new Vec2(0, 0), 0);
+  for (let i = 0; i < 60000 && stepPhysics(SUBSTEP); i++); falling = []; g.ballsMoving = false; ballsVersion++; onTurnEnd(); };
+window.__best = l => { const it = aiThink(l); let r; do r = it.next(); while (!r.done); return r.value; };
+window.__play = l => { const g = gameState, me = g.currentPlayer; closeModalSilent();
+  if (g.phase === 'pick') { applyPick(balls.find(canPickBall)); afterDecision(); }
+  else if (g.phase === 'choose') { closeChoice(); applyChoice('shoot'); afterDecision(); }
+  else { const c = __best(l); if (c.at) { balls[0].x = c.at.x; balls[0].y = c.at.y; ballsVersion++; } __shot(c.b, c.ang, c.p); }
+  return me; };"""
+
+
+async def t_billiard(b):
+    ok = lambda f, js: f.evaluate(js)
+    fit = """() => { const bad = []; for (const e of document.querySelectorAll('.ku-screen.active button, .ku-overlay.open button')) {
+      const r = e.getBoundingClientRect(); if (r.width && (r.left < -1 || r.right > innerWidth + 1)) bad.push(e.id || e.textContent.trim()); }
+      return bad.concat(document.documentElement.scrollWidth > innerWidth + 1 ? ['прокрутка'] : []); }"""
+    for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        c = await context(b, size); pg = await home(c); f = await launch(pg, 'billiard'); await pg.wait_for_timeout(400)
+        n = f'Бильярд {size[0]}×{size[1]}: '
+        check(not await ok(f, fit), n + 'меню помещается', await ok(f, fit))
+        r = await ok(f, "(() => { const r = $('btn-ai').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+        check(r[0] >= 0 and r[1] <= r[2], n + '«Против компьютера» видно без прокрутки', r)
+        await f.click('#btn-train'); await pg.wait_for_timeout(500)
+        check(not await ok(f, fit), n + 'тренировка помещается', await ok(f, fit))
+        v = await ok(f, "[...document.querySelectorAll('.ku-screen.active [data-tr]')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e.contains(t) && r.width >= 36; })")
+        check(v == [True, True], n + 'кнопки тренировки на месте', v)
+        check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
+
+    c = await context(b); pg = await home(c); f = await launch(pg, 'billiard'); await ok(f, BILLIARD_FAST)
+    check(await ok(f, "$('btn-continue').hidden"), 'Бильярд: без партии «Продолжить» скрыта')
+    # тренировка: фол без наказания, удар возвращается
+    await f.click('#btn-train'); await pg.wait_for_timeout(300)
+    a = await ok(f, "JSON.stringify(ballsSnapshot())")
+    await ok(f, "__shot(balls[0], Math.PI, .1)")
+    r = await ok(f, "[gameState.phase, gameState.currentPlayer, solo.shots, gameState.score1, gameState.score2, $('modal-message').classList.contains('open')]")
+    check(r == ['aim', 1, 1, 0, 0, False], 'Бильярд: в тренировке фол не наказывается', r)
+    await ok(f, 'trainUndo()')
+    check(a == await ok(f, "JSON.stringify(ballsSnapshot())") and await ok(f, "gameState.phase === 'place' && solo.shots === 0"), 'Бильярд: удар возвращён, шары на прежних местах')
+    await ok(f, "__play(3); for (let i = 0; i < 12; i++) __play(3)"); r = await ok(f, '[solo.shots, solo.pots, gameState.score1]')
+    check(r[0] == 13 and r[1] == r[2] and r[1] > 0, 'Бильярд: счёт тренировки', r)
+    await ok(f, 'trainHand()'); check(await ok(f, "gameState.phase") == 'place', 'Бильярд: биток с руки в тренировке')
+    await ok(f, 'toMenu()'); check('тренировка' in await f.inner_text('#continue-sub'), 'Бильярд: тренировка сохранена')
+    await f.click('#btn-continue'); await pg.wait_for_timeout(300)
+    check(await ok(f, 'isTrain() && solo.shots') == 13, 'Бильярд: тренировка продолжена')
+    await ok(f, 'toMenu(); dropSave(); renderMenu()')
+
+    # компьютер ходит сам, по-настоящему: думает, целится, бьёт
+    for kind in ('free', 'moscow'):
+        await f.click(f'#kind-seg button[data-kind="{kind}"]' if await f.locator(f'#kind-seg button[data-kind="{kind}"]').count() else f'#kind-seg button:nth-child({1 if kind == "free" else 2})')
+        await f.click('#level-seg [data-l="2"]'); await f.click('#btn-ai'); await pg.wait_for_timeout(300)
+        check(await ok(f, 'isAi() && myAction() && gameState.kind') == kind, f'Бильярд ({kind}): начинает игрок')
+        await ok(f, "initGame(gameState.kind, 2)"); await pg.wait_for_timeout(400)
+        check(await ok(f, '!myAction() && !canControl()'), f'Бильярд ({kind}): в ход компьютера стол закрыт')
+        try:
+            await f.wait_for_function('gameState.shotSeq >= 1 && !gameState.ballsMoving', timeout=40000)
+            for _ in range(40):                               # довести до хода игрока и снова отдать ход
+                if await ok(f, 'gameState.shotSeq') >= 5 or await ok(f, "gameState.phase === 'over'"): break
+                if await ok(f, "$('modal-message').classList.contains('open')"): await ok(f, 'closeModal()')
+                if await ok(f, 'gameState.currentPlayer === 1 && !gameState.ballsMoving'): await ok(f, '__play(1)')
+                await pg.wait_for_timeout(1000)
+            check(await ok(f, 'gameState.shotSeq') >= 3, f'Бильярд ({kind}): партия идёт', await ok(f, '[gameState.phase, gameState.currentPlayer, gameState.shotSeq]'))
+        except Exception as e: check(False, f'Бильярд ({kind}): компьютер не сходил', repr(e)[:200])
+        await ok(f, 'toMenu()'); s = await ok(f, 'loadSave()')
+        if s:
+            await f.click('#btn-continue'); await pg.wait_for_timeout(100)
+            r = await ok(f, '[isAi(), solo.level, gameState.score1, gameState.score2, gameState.kind]')
+            check(r == [True, 2, s['snap']['score1'], s['snap']['score2'], kind], f'Бильярд ({kind}): партия продолжена', r)
+        await ok(f, 'toMenu(); dropSave(); renderMenu()')
+
+    # выход, пока шары катятся: удар доигран и засчитан
+    await f.click('#btn-ai'); await ok(f, "beginStroke(balls[0], Math.PI, .1, () => fireShot(balls[0], Math.PI, .1, new Vec2(0, 0), 0), 0, null); toMenu()")
+    r = await ok(f, '(() => { const s = loadSave().snap; return [s.shotSeq, s.currentPlayer, !!(s.verdict && s.verdict.foul)]; })()')
+    check(r == [1, 2, True], 'Бильярд: выход во время удара не отменяет фол', r)
+    # испорченное сохранение не ломает меню
+    for bad in ('{', '{"v":1,"snap":{}}', '{"v":1,"solo":{"mode":"ai","level":9},"snap":null}', '[]'):
+        await ok(f, f"store.set('billiard_save', {json.dumps(bad)}); renderMenu()")
+        check(await ok(f, "$('btn-continue').hidden"), 'Бильярд: испорченное сохранение отброшено', bad)
+    # конец партии: статистика один раз, сохранение убрано
+    await f.click('#btn-ai'); await ok(f, "gameState.score1 = 7; gameState.pocketed1 = ['1','2','3','4','5','6','7']; award(1, '8'); finishGame(); if ($('modal-title').textContent !== 'ПОБЕДА!') showWin()")
+    r = await ok(f, "[$('modal-title').textContent, aiStats()[2], !!loadSave()]")
+    check(r == ['ПОБЕДА!', {'w': 1, 'l': 0}, False], 'Бильярд: победа записана', r)
+    await f.click('#modal-ok'); await pg.wait_for_timeout(200)
+    check(await ok(f, 'gameState.currentPlayer') == 2, 'Бильярд: следующую партию разбивает компьютер')
+    await ok(f, 'toMenu(); dropSave(); renderMenu()')
+    # вдвоём — как раньше
+    await f.click('#btn-local'); await pg.wait_for_timeout(200)
+    for _ in range(12): await ok(f, "gameState.phase !== 'over' && __play(1)")
+    check(await ok(f, '!isAi() && !isTrain() && gameState.shotSeq > 3'), 'Бильярд: игра вдвоём работает')
+    await ok(f, "if (gameState.phase === 'over') { closeModalSilent(); initGame('free', 1); } saveGame(true)"); await pg.go_back(); await pg.wait_for_timeout(500)
+    f = await launch(pg, 'billiard'); await pg.wait_for_timeout(300)
+    check('вдвоём' in await f.inner_text('#continue-sub'), 'Бильярд: партия вдвоём ждёт после закрытия', await ok(f, "[store.get('billiard_save').slice(0, 900), $('continue-sub').textContent]"))
+    check(not pg.errs, 'Бильярд: без ошибок', pg.errs); await c.close()
+
+
 async def t_offline(b, server):
     c = await context(b, sw='allow'); pg = await home(c)
     for _ in range(60):
@@ -304,7 +399,7 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('launch', t_launch)):
+            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('billiard', t_billiard), ('launch', t_launch)):
                 if only and name not in only: continue
                 print('—', name)
                 try: await fn(b)

@@ -312,6 +312,29 @@
 
   /* ── Меню: вид пирамиды ── */
   .bl-kind{width:100%;max-width:340px}
+  .bl-level{margin-top:12px}
+  #screen-menu .ku-menu-btns{margin-top:18px;gap:11px}
+  #btn-train{padding:11px}
+  /* телефон боком: слева выбор партии, справа кнопки — всё видно без прокрутки */
+  @media (max-height:500px) and (orientation:landscape){
+    #screen-menu.active{display:grid;grid-template-columns:minmax(0,340px) minmax(0,340px);gap:0 28px;justify-content:center;align-content:center;align-items:center;padding-top:10px;padding-bottom:10px}
+    #screen-menu>*{grid-column:1;margin-top:0;min-width:0}
+    #screen-menu .ku-logo{font-size:38px!important;margin:0!important;text-align:center}
+    #screen-menu .ku-tagline{margin:4px 0 10px;font-size:10px;letter-spacing:1.5px;text-align:center}
+    #screen-menu .bl-level{margin-top:6px} #screen-menu .bl-kind-note{margin-top:5px}
+    #screen-menu .ku-menu-btns{grid-column:2;grid-row:1/span 4;margin-top:0;gap:8px}
+    #screen-menu .ku-menu-btns .ku-btn{padding-top:8px;padding-bottom:8px}
+    #screen-menu .ku-menu-row{grid-column:2;grid-row:5;margin-top:8px}
+    #screen-menu .ku-menu-hint{display:none}
+  }
+  /* тренировка: вместо второго игрока — «вернуть удар» и «биток с руки» */
+  .bl-tr{display:none;gap:8px;align-items:center}
+  .solo-train .bl-tr{display:flex}
+  .solo-train #player2-panel,.solo-train #mini-p2,.solo-train .bl-mini-sep,.solo-train .bl-score small,.solo-train .bl-pips,.solo-train #pocketed1{display:none!important}
+  .bl-mini .bl-tr .ku-btn{width:40px;height:40px}
+  #play.ch .bl-tr{justify-content:center}
+  .bl-think{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;border:2px solid var(--accent2);border-right-color:transparent;vertical-align:-2px;animation:blSpin .8s linear infinite}
+  @keyframes blSpin{to{transform:rotate(360deg)}}
   .bl-kind .ku-seg{width:100%}
   .bl-kind .ku-seg button{flex:1 1 0}
   .bl-kind-note{font-size:12px;line-height:1.4;color:var(--muted);margin-top:7px;min-height:2.8em;text-align:center}
@@ -395,23 +418,25 @@
   <section id="screen-menu" class="ku-screen menu active">
     <h1 class="ku-logo">БИЛЬЯРД</h1>
     <p class="ku-tagline">Пирамида • 16 шаров • До 8 очков</p>
-    <div class="ku-pills"><span>🎱 Реалистичная физика</span><span>✋ Биток с руки</span><span>🌀 Винт</span><span>🎯 Траектория</span><span>👥 Вдвоём</span><span>🌐 По сети</span></div>
-    <div class="ku-field bl-kind"><div class="ku-label">Вид пирамиды</div>
+        <div class="ku-field bl-kind"><div class="ku-label">Вид пирамиды</div>
       <div class="ku-seg" id="kind-seg"><button data-k="free">Свободная</button><button data-k="moscow">Московская</button></div>
       <div class="bl-kind-note" id="kind-note"></div></div>
+    <div class="ku-field bl-kind bl-level"><div class="ku-label">Компьютер</div>
+      <div class="ku-seg" id="level-seg"><button data-l="1">Новичок</button><button data-l="2">Любитель</button><button data-l="3">Мастер</button></div></div>
     <div class="ku-menu-btns">
-      <button class="ku-btn big primary" id="btn-local">👥 Вдвоём<span class="best">на одном устройстве</span></button>
-      <button class="ku-btn big green" id="btn-net">🌐 По сети<span class="best">с другом по коду комнаты</span></button>
+      <button class="ku-btn big gold" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub"></span></button>
+      <button class="ku-btn big primary" id="btn-ai">🤖 Против компьютера<span class="best" id="ai-sub"></span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-local">👥 Вдвоём<span class="best">на одном экране</span></button>
+        <button class="ku-btn duo green" id="btn-net">🌐 По сети<span class="best">по коду комнаты</span></button>
+      </div>
+      <button class="ku-btn wide" id="btn-train">🎯 Тренировка</button>
     </div>
     <div class="ku-menu-row">
       <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
       <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
     </div>
-    <div class="ku-menu-stats" id="menu-stats">Разбой с руки • Биток — любой шар • Фол — штрафной шар</div>
-    <div class="ku-menu-hint">Разбой: поставь биток в доме — тяни шар пальцем или тапни в доме, «Готово» — к прицелу<br>
-      Тап по столу — прицел в точку · веди пальцем — поворот прицела · линейка — точная доводка<br>
-      «Сила» — потяни шкалу (− / + на концах — по 1&nbsp;%) и «Ударить»<br>
-      Мышь: клик и ведение — прицел, колесо — точно · клавиши: ← → прицел, ↑ ↓ сила, пробел — удар, P — пауза</div>
+    <div class="ku-menu-hint">Тап по столу — прицел в точку · веди пальцем — поворот прицела<br>Потяни «Силу» и нажми «Ударить». Всё управление — в «Правилах»</div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
@@ -437,6 +462,7 @@
         <b class="bl-score" id="score2-box"><span id="score2">0</span><small>/8</small></b>
         <div class="bl-balls" id="pocketed2"></div>
       </div>
+      <span class="bl-tr"><button class="ku-btn icon" data-tr="undo" aria-label="Вернуть удар" title="Вернуть удар (Z)">↶</button><button class="ku-btn icon" data-tr="hand" aria-label="Поставить биток с руки" title="Поставить жёлтый биток в любое место">✋</button></span>
     </div>
 
     <div id="play" class="vert">
@@ -447,6 +473,7 @@
             <span class="bl-mini-p on" id="mini-p1"><i></i><b id="mini-name1">Игрок 1</b><em id="mini-score1">0</em><span class="bl-pips" id="mini-pips1" aria-hidden="true"></span></span>
             <span class="bl-mini-sep">:</span>
             <span class="bl-mini-p" id="mini-p2"><em id="mini-score2">0</em><b id="mini-name2">Игрок 2</b><i></i><span class="bl-pips" id="mini-pips2" aria-hidden="true"></span></span>
+            <span class="bl-tr"><button class="ku-btn icon" data-tr="undo" aria-label="Вернуть удар" title="Вернуть удар (Z)">↶</button><button class="ku-btn icon" data-tr="hand" aria-label="Поставить биток с руки" title="Поставить жёлтый биток в любое место">✋</button></span>
           </div>
           <div class="bl-mini-status" id="mini-status">Ход: Игрок 1</div>
         </div>
@@ -600,6 +627,12 @@
         <li>Если <b>все прицельные шары в доме</b>, удар с руки делается из <b>временного дома</b> — части стола за задней линией (через заднюю отметку), и тогда первым нужен шар вне временного дома.</li>
         <li>Штрафной шар — только прицельный. Если при фоле биток упал в лузу, после штрафного шара его ставит с руки в доме тот, кто будет бить.</li>
       </ul>
+      <h3>Режимы</h3>
+      <ul class="ku-rules">
+        <li><b>Против компьютера</b> — по полным правилам: он тоже ставит биток с руки, снимает штрафные шары и решает, бить самому или передать удар. «Новичок» часто мажет, «Мастер» просчитывает удары той же физикой и играет на отыгрыш.</li>
+        <li><b>Тренировка</b> — один за столом, фолы не наказываются (игра только подскажет, что было не так). <b>↶</b> или Z — вернуть удар, <b>✋</b> — поставить жёлтый биток в любое место.</li>
+        <li>Партия с компьютером, вдвоём и тренировка сохраняются сами: в меню появится «Продолжить». Если выйти, пока шары катятся, удар доигрывается и засчитывается.</li>
+      </ul>
       <h3>Управление</h3>
       <ul class="ku-rules">
         <li><b>Биток с руки</b> (разбой, московская): дом подсвечен, биток — бегущим пунктиром. Тяните шар пальцем или мышью, или тапните в доме. Туда, где нельзя (за линией и на линии дома, вплотную к шару, у лузы), шар не встаёт — красный «призрак» и подсказка. <b>«Готово»</b> (Enter) — к прицелу, <b>«✋ Переставить»</b> (H) — снова двигать; тап или ведение вне дома — сразу прицел. Пока двигаете шар, прицел остаётся на цели, траектория пересчитывается. Стрелки — сдвиг на 2 мм (Shift — 2 см). В 3D камера встаёт над домом, протяжка по столу двигает шар.</li>
@@ -740,7 +773,7 @@ const DEPTHS = [1, 2, 3, 4, 5, 99];        // глубина полной тра
 // Виды пирамиды: «Свободная» — битком может быть любой шар; «Московская» (официально «Комбинированная») —
 // биток только жёлтый, после свояка — шар себе на полку и удар с руки из дома
 const KINDS = { free: 'Свободная', moscow: 'Московская' };
-const prefs = { theme: 0, numbers: true, traj: 'short', depth: 2, shootBtn: true, view3d: false, kind: 'free', loupe: true, tip: 0 };
+const prefs = { theme: 0, numbers: true, traj: 'short', depth: 2, shootBtn: true, view3d: false, kind: 'free', loupe: true, tip: 0, level: 1 };
 try {
   const s = JSON.parse(store.get('billiard_prefs') || '{}') || {};
   if (s.numbers === false) prefs.numbers = false;
@@ -751,6 +784,7 @@ try {
   if (s.shootBtn === false) prefs.shootBtn = false;
   if (s.view3d === true) prefs.view3d = true;
   if (s.kind === 'moscow') prefs.kind = 'moscow';
+  if ([1, 2, 3].includes(s.level)) prefs.level = s.level;
   if (s.loupe === false) prefs.loupe = false;
   if (s.tip > 0 && s.tip < 100) prefs.tip = s.tip | 0;
 } catch (e) {}
@@ -761,12 +795,13 @@ let trajDepth = prefs.depth;
 let shootByButton = prefs.shootBtn;        // сила задаётся заранее, удар — кнопкой «Ударить»
 let view3d = prefs.view3d;
 let menuKind = prefs.kind;                 // вид пирамиды, выбранный в меню (для новой партии)
+let aiLevel = prefs.level;                 // сила компьютера в новой партии: 1…3
 let aimLoupe = prefs.loupe;                // лупа: увеличенная точка соударения, пока прицел доводят
 let tipShown = prefs.tip;                  // номер разовой подсказки по управлению, которую уже показали
 function savePrefs() {
   store.set('billiard_prefs', JSON.stringify({ v: 2, theme: currentThemeIndex, numbers: showNumbers, traj: trajMode, depth: trajDepth,
                                                shootBtn: shootByButton, view3d, kind: menuKind,
-                                               loupe: aimLoupe, tip: tipShown }));
+                                               loupe: aimLoupe, tip: tipShown, level: aiLevel }));
 }
 
 // === ВЕКТОР (для интерфейса) ===
@@ -812,6 +847,7 @@ function thump(t, f0, f1, gain, dur) {
 }
 const lastSound = {};
 function playSound(type, speed) {
+  if (muted) return;
   if (!audioCtx) return;
   if (audioCtx.state === 'suspended') resumeAudio();
   const t = audioCtx.currentTime;
@@ -1076,16 +1112,24 @@ let net = null, mySeat = 0, netRound = 0, replaying = false, replayState = null,
 let netOut = null, netSending = false, netTries = 0, histSeen = 0, lastShot = null;
 const replayQueue = [];
 const isNet = () => !!(net && net.room);
+// Режим на этом устройстве: null — вдвоём; { mode: 'ai', level } — игрок 1 против компьютера (игрок 2);
+// { mode: 'train', shots, pots } — тренировка
+let solo = null;
+const isAi = () => !!solo && solo.mode === 'ai' && !isNet();
+const isTrain = () => !!solo && solo.mode === 'train' && !isNet();
+const isVs = () => isNet() || isAi();                    // один соперник «за экраном»: подписи «Вы» / «Соперник»
+const mySide = () => isNet() ? mySeat + 1 : 1;
+const aiTurn = () => isAi() && gameState.currentPlayer === 2;
 // можно ли сейчас действовать с этого устройства (по сети — только в свой ход, когда ничего не проигрывается)
 function canControl() {
-  if (gameState.stroke) return false;
+  if (gameState.stroke || aiTurn()) return false;
   return !isNet() || (net.room.status === 'playing' && net.isMyTurn() && gameState.currentPlayer === mySeat + 1 &&
                       !replaying && !net.busy && !netSending && replayQueue.length === 0);
 }
 // моё действие по ходу партии (прицел, установка битка, выбор шара, выбор после фола): по сети — мой ход по состоянию
 // партии; предыдущее моё действие может ещё отправляться — следующее встанет в очередь. Удар — только canControl().
 function myAction() {
-  if (gameState.stroke) return false;
+  if (gameState.stroke || aiTurn()) return false;
   return !isNet() || (net.room.status === 'playing' && gameState.currentPlayer === mySeat + 1 && !replaying && replayQueue.length === 0);
 }
 function ballsSnapshot() { return balls.map(b => ({ x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: b.active ? 1 : 0 })); }
@@ -1143,7 +1187,7 @@ function afterApply(s, replayed) {
   if (isNet() && net.room.status === 'finished' && !netFinished) { netShowWinner(); return; }
   if (s) announceRemote(s, replayed);
 }
-function netName(p) { return isNet() ? (net.room.players[p - 1] || ('Игрок ' + p)) : ('Игрок ' + p); }
+function netName(p) { return isNet() ? (net.room.players[p - 1] || ('Игрок ' + p)) : isAi() ? (p === 1 ? 'Вы' : 'Компьютер') : 'Игрок ' + p; }
 function netStatus() {
   if (!isNet()) return;
   if (net.room.status === 'closed') { setStatus('Соперник вышел'); return; }
@@ -1281,6 +1325,7 @@ function leaveNet() {
 function openNetLobby() {
   resumeAudio();
   if (isNet()) leaveNet();
+  solo = null;
   const kind = menuKind;
   KuNet.openLobby({
     game: NET_GAME, title: 'БИЛЬЯРД · ' + KINDS[kind].toUpperCase(),
@@ -1289,7 +1334,7 @@ function openNetLobby() {
     onStart: sess => { showScreen('game'); startNet(sess); }
   });
 }
-window.addEventListener('pagehide', () => { if (net) net.leaveBeacon(); });
+window.addEventListener('pagehide', () => { if (net) net.leaveBeacon(); else if (gameScreen.classList.contains('active')) saveGame(true); });
 
 // === ШАР ===
 // Координаты стола: x — вдоль стола, y — поперёк (вниз на экране), z — вниз, в сукно.
@@ -1795,6 +1840,7 @@ function enterChoose(brk) {
 }
 // конец удара ударившего: судья → очки, фол, следующая фаза
 function resolveShot(v) {
+  if (isTrain()) return resolveTrain(v);
   const g = gameState, S = g.currentPlayer, O = 3 - S, k = g.kind, brk = !!v.brk;
   g.breakShot = false; g.hand = null;
   g.verdict = { n: g.shotSeq, by: S, code: v.code, foul: v.foul, brk, cush: v.cush, crossed: v.crossed, zone: v.zone || null,
@@ -1873,7 +1919,7 @@ function onTurnEnd() {
   }
   const v = ref ? ref.verdict() : { foul: false, code: 'ok', potted: [], cuePotted: false, brk: false, zone: null, cush: 0, crossed: false };
   resolveShot(v);
-  updateHUD(); resetSpin();
+  updateHUD(); resetSpin(); saveGame();
   const shot = pendingShot; pendingShot = null;
   netCommit(shot);
   announceShot();
@@ -2202,7 +2248,7 @@ function pickCycle(d) {                                     // клавиату�
 }
 // после решения (снят шар / выбор): счёт, сеть, следующее окно
 function afterDecision() {
-  updateHUD(); resetSpin(); netCommit(null);
+  updateHUD(); resetSpin(); netCommit(null); saveGame();
   setStatus(phaseStatus());
   showPhaseUI();
 }
@@ -2217,10 +2263,10 @@ function openChoice() {
   const g = gameState; if (g.phase !== 'choose' || !g.choice) return;
   const me = g.currentPlayer, off = g.offender || 3 - me;
   $('choice-title').textContent = g.choice.brk ? 'НЕПРАВИЛЬНЫЙ РАЗБОЙ' : 'ПОСЛЕ ФОЛА';
-  $('choice-desc').textContent = (isNet() ? 'Ваш выбор' : netName(me) + ', ваш выбор') + ': как продолжим?' +
+  $('choice-desc').textContent = (isVs() ? 'Ваш выбор' : netName(me) + ', ваш выбор') + ': как продолжим?' +
     (g.choice.brk && !g.choice.opts.includes('rerack') ? '\nПерестановка невозможна: жёлтый шар снят штрафным.' : '') +
     (g.cueOff ? '\nБиток в лузе — кто бьёт, тот ставит его с руки ' + ZONES[handZoneAuto()].in + '.' : '');
-  const offWho = isNet() ? 'соперник' : netName(off);
+  const offWho = isVs() ? 'соперник' : netName(off);
   const LBL = { shoot: ['🎯 Бить самому', g.choice.brk ? 'принять позицию' : 'с этой позиции', 'primary'],
                 pass: ['↪ Передать удар', 'бьёт ' + offWho, ''],
                 rerack: ['🔺 Перестановка', 'новый разбой — сам', 'accent2'],
@@ -2242,23 +2288,26 @@ let shownShot = 0, hintUntil = 0, hintMsg = '';
 function flashHint(msg) { if (!msg) return; hintMsg = msg; hintUntil = performance.now() + 1800; }
 // строка состояния: что сейчас происходит и кто действует
 function phaseStatus() {
-  const g = gameState, p = g.currentPlayer, me = !isNet() || p === mySeat + 1, name = netName(p);
+  if (isTrain()) return gameState.phase === 'place' ? 'Поставьте биток' : solo.shots ? 'Ударов ' + solo.shots + ' · забито ' + solo.pots : 'Тренировка';
+  const g = gameState, p = g.currentPlayer, me = !isVs() || p === mySide(), name = netName(p);
   switch (g.phase) {
     case 'place':
-      if (g.hand && g.hand.brk) return isNet() ? (me ? 'Ваш разбой: биток с руки' : 'Разбой соперника…') : 'Разбой: ' + name;
-      return isNet() ? (me ? 'Ваш удар с руки' : 'Соперник бьёт с руки…') : 'С руки: ' + name;
-    case 'aim': return isNet() ? (me ? 'Ваш ход' : 'Ход соперника…') : 'Ход: ' + name;
+      if (g.hand && g.hand.brk) return isVs() ? (me ? 'Ваш разбой: биток с руки' : 'Разбой соперника…') : 'Разбой: ' + name;
+      return isVs() ? (me ? 'Ваш удар с руки' : 'Соперник бьёт с руки…') : 'С руки: ' + name;
+    case 'aim': return isVs() ? (me ? 'Ваш ход' : 'Ход соперника…') : 'Ход: ' + name;
     case 'pick': {
       const what = g.pick && g.pick.why === 'svk' ? 'шар за свояк' : 'штрафной шар';
-      return isNet() ? (me ? 'Ваш ' + what : 'Соперник: ' + what + '…') : name + ': ' + what;
+      return isVs() ? (me ? 'Ваш ' + what : 'Соперник: ' + what + '…') : name + ': ' + what;
     }
-    case 'choose': return isNet() ? (me ? 'Ваш выбор после фола' : 'Соперник выбирает…') : name + ': выбор';
-    case 'over': { const w = winnerNow() || (g.score1 >= g.score2 ? 1 : 2); return isNet() ? (w === mySeat + 1 ? 'Победа!' : 'Поражение') : 'Победа: ' + netName(w); }
+    case 'choose': return isVs() ? (me ? 'Ваш выбор после фола' : 'Соперник выбирает…') : name + ': выбор';
+    case 'over': { const w = winnerNow() || (g.score1 >= g.score2 ? 1 : 2); return isVs() ? (w === mySide() ? 'Победа!' : 'Поражение') : 'Победа: ' + netName(w); }
   }
   return '';
 }
 function showWin() {
   if (isNet()) { if (!netFinished) netShowWinner(); return; }
+  dropSave();
+  if (isAi()) { showAiResult(); return; }
   const g = gameState, w = winnerNow() || (g.score1 >= g.score2 ? 1 : 2);
   const last = g.hist.length && g.hist[g.hist.length - 1].n === g.seq && / штрафной /.test(g.hist[g.hist.length - 1].t) ? '\nПоследнее очко — штрафной шар за фол соперника.' : '';
   setStatus('Победа: ' + netName(w));
@@ -2272,18 +2321,18 @@ function announceShot() {
   setStatus(phaseStatus());
   if (!v || v.n <= shownShot) return;
   shownShot = v.n;
-  const mine = !isNet() || g.currentPlayer === mySeat + 1;
+  const mine = !isVs() || g.currentPlayer === mySide();
   if (v.foul) {
     const C = g.currentPlayer, back = (v.potted || []).filter(n => !(g.kind === 'moscow' && n === 0));
     let desc = foulText(v);
     if (back.length) desc += '\nЗабитые при фоле шары выставлены на заднюю отметку.';
     if (g.cueOff) desc += '\nБиток в лузе — следующий удар с руки из дома.';
-    desc += '\n\n' + (isNet() ? (mine ? 'Вы снимаете' : 'Соперник снимает') : netName(C) + ' снимает') +
+    desc += '\n\n' + (isVs() ? (mine ? 'Вы снимаете' : 'Соперник снимает') : netName(C) + ' снимает') +
             ' со стола любой ' + (g.kind === 'moscow' ? 'прицельный ' : '') + 'шар — штрафной (+1 очко), затем ' +
             (v.brk ? 'выбор: бить самому, передать удар или перестановка и новый разбой.' : 'выбор: бить самому или передать удар.');
-    const title = v.brk ? 'НЕПРАВИЛЬНЫЙ РАЗБОЙ' : (isNet() && !mine ? 'ФОЛ' : (isNet() ? 'ФОЛ СОПЕРНИКА' : 'ФОЛ'));
+    const title = v.brk ? 'НЕПРАВИЛЬНЫЙ РАЗБОЙ' : (isVs() && !mine ? 'ФОЛ' : (isVs() ? 'ФОЛ СОПЕРНИКА' : 'ФОЛ'));
     showModal(title, desc, null, { cls: 'lose', ok: mine ? 'Выбрать штрафной шар' : 'Понятно' });
-  } else if (v.svk) toast('Свояк! ' + (isNet() ? (mine ? 'Снимите шар себе на полку' : 'Соперник снимает шар') : netName(g.currentPlayer) + ' снимает шар себе на полку'), 'gold');
+  } else if (v.svk) toast('Свояк! ' + (isVs() ? (mine ? 'Снимите шар себе на полку' : 'Соперник снимает шар') : netName(g.currentPlayer) + ' снимает шар себе на полку'), 'gold');
   else if (v.brk) toast('Правильный разбой', 'good');
 }
 // после снимка соперника: его решения (снял шар, выбрал…) и итог его удара
@@ -2301,7 +2350,7 @@ function updateChip() {
   const g = gameState, my = myAction() && !g.ballsMoving && !anyOverlay() && gameScreen.classList.contains('active');
   let txt = '', ok = '', x = false, bad = false;
   if (my && performance.now() < hintUntil) { txt = hintMsg; bad = true; }
-  const who = isNet() ? '' : netName(g.currentPlayer) + ': ';
+  const who = isVs() || isTrain() ? '' : netName(g.currentPlayer) + ': ';
   if (my && g.phase === 'place' && g.hand) {
     const z = ZONES[g.hand.zone];
     if (handMode === 'place') {
@@ -2887,7 +2936,7 @@ function cueState() {
   const s = gameState.stroke;
   if (s) return { x: s.x0, y: s.y0, ang: s.ang, gap: s.gap, alpha: s.alpha, elev: s.elev, spin: s.spin };
   const b = gameState.selectedBall;
-  if (!b || !b.active || gameState.ballsMoving || !myAction() || !aimPhase()) return null;
+  if (!b || !b.active || gameState.ballsMoving || !(myAction() || (aiTurn() && aiShow)) || !aimPhase()) return null;
   return { x: b.x, y: b.y, ang: gameState.aimAngle, gap: R + 12 + gameState.aimPower * 300, alpha: 1, elev: gameState.elev, spin: gameState.spin };
 }
 // наклон кия для картинки: не меньше пары градусов (кий лежит на мостике руки)
@@ -3120,7 +3169,7 @@ function loop(ts) {
     if (gameState.ballsMoving && !moving && falling.length === 0) { gameState.ballsMoving = false; ballsVersion++; onTurnEnd(); }
     else if (moving && !replaying) setStatus('Шары катятся…');
   }
-  updateShootBtn(); updateChip(); maybeTip();
+  aiTick(); updateShootBtn(); updateChip(); maybeTip();
   if (view3d) { loupeOn = false; V3.render(dt); } else render();
 }
 
@@ -3970,6 +4019,7 @@ function initGame(kind, breaker) {
     phase: 'place', hand: null, breakShot: false, pick: null, choice: null, offender: 0,
     breaker: breaker === 2 ? 2 : 1, cueOff: false, verdict: null, shotSeq: 0, seq: 0, hist: [], stroke: null
   });
+  aiReset(); trainHist.length = 0;
   physAcc = 0; referee = null; pendingShot = null; lastShot = null; shownShot = 0; histSeen = 0;
   balls.push(new Ball(HOUSE_X * 0.8, TABLE_H / 2, 0));
   for (let n = 1; n <= 15; n++) balls.push(new Ball(0, 0, n));
@@ -3981,6 +4031,281 @@ function initGame(kind, breaker) {
   updateTitle(); updateHUD(); setStatus(phaseStatus()); netStatus();
 }
 
+// === СОХРАНЕНИЕ ПАРТИИ (вдвоём, с компьютером, тренировка): одна незаконченная ===
+const SAVE_KEY = 'billiard_save', STATS_KEY = 'billiard_stats';
+function parseStore(k) { try { return JSON.parse(store.get(k)) || null; } catch (e) { return null; } }
+function loadSave() {
+  const v = parseStore(SAVE_KEY), t = v && v.snap;
+  if (!v || v.v !== 1 || !t || t.pv !== NET_PROTO || !Array.isArray(t.balls) || t.balls.length !== 16 || !PHASES.includes(t.phase) || t.phase === 'over') return null;
+  if (!t.balls.every(b => b && Number.isFinite(b.x) && Number.isFinite(b.y)) || !(t.score1 < 8 && t.score2 < 8 || (v.solo && v.solo.mode === 'train'))) return null;
+  const o = v.solo;
+  if (o && !(o.mode === 'ai' && AI[o.level]) && o.mode !== 'train') return null;
+  return v;
+}
+function dropSave() { store.set(SAVE_KEY, ''); }
+// settle — выходим из игры: катящиеся шары доигрываются сразу, чтобы неудачный удар нельзя было отменить выходом
+function saveGame(settle) {
+  if (isNet() || !gameScreen.classList.contains('active')) return;
+  const g = gameState;
+  if (settle && (g.stroke || g.ballsMoving)) {
+    const st = g.stroke; g.stroke = null; muted = true;
+    if (st && st.onHit) st.onHit();
+    for (let i = 0; i < 40000 && stepPhysics(SUBSTEP); i++);
+    falling = []; g.ballsMoving = false; ballsVersion++;
+    const ref = referee; referee = null; muted = false;
+    if (ref) resolveShot(ref.verdict());
+    if (g.phase === 'over' && isAi()) countAi();
+  }
+  if (g.phase === 'over') { dropSave(); return; }
+  if (g.stroke || g.ballsMoving) return;
+  store.set(SAVE_KEY, JSON.stringify({ v: 1, solo, snap: snapshot(null) }));
+}
+function continueGame() {
+  const v = loadSave(); if (!v) { renderMenu(); return; }
+  if (isNet()) leaveNet();
+  const o = v.solo;
+  solo = !o ? null : o.mode === 'ai' ? { mode: 'ai', level: o.level } : { mode: 'train', shots: Math.max(0, o.shots | 0), pots: Math.max(0, o.pots | 0) };
+  showScreen('game'); initGame(v.snap.kind, v.snap.breaker); applySnapshot(v.snap);
+  shownShot = gameState.shotSeq; updateTitle(); updateHUD(); setStatus(phaseStatus());
+  if (gameState.phase === 'place') aimAtTarget();
+  showPhaseUI();
+}
+function aiStats() {
+  const d = parseStore(STATS_KEY) || {}, out = {}, n = v => Number.isInteger(v) && v >= 0 ? v : 0;
+  for (const l of [1, 2, 3]) out[l] = { w: n(d[l] && d[l].w), l: n(d[l] && d[l].l) };
+  return out;
+}
+function countAi() { const d = aiStats(), won = winnerNow() === 1; d[solo.level][won ? 'w' : 'l']++; store.set(STATS_KEY, JSON.stringify(d)); return d; }
+function showAiResult() {
+  const won = winnerNow() === 1, d = countAi()[solo.level], g = gameState;
+  setStatus(won ? 'Победа!' : 'Поражение');
+  showModal(won ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ', (won ? 'Вы первыми набрали 8 очков!' : 'Компьютер первым набрал 8 очков.') +
+            '\nСоперник «' + AI[solo.level].name + '»: побед ' + d.w + ', поражений ' + d.l + '.', () => { initGame(g.kind, 3 - g.breaker); saveGame(); },
+            { cls: won ? 'win' : 'lose', ok: 'Играть снова', menu: true, stats: true });
+}
+function renderMenu() {
+  document.querySelectorAll('#level-seg button').forEach(b => b.classList.toggle('active', +b.dataset.l === aiLevel));
+  const d = aiStats()[aiLevel], v = loadSave();
+  $('ai-sub').textContent = d.w + d.l ? 'Побед ' + d.w + ' из ' + (d.w + d.l) : AI[aiLevel].note;
+  $('btn-continue').hidden = !v;
+  if (v) $('continue-sub').textContent = KINDS[v.snap.kind === 'moscow' ? 'moscow' : 'free'] + ' · ' + (!v.solo ? 'вдвоём ' + v.snap.score1 + ':' + v.snap.score2
+    : v.solo.mode === 'ai' ? AI[v.solo.level].name + ' ' + v.snap.score1 + ':' + v.snap.score2 : 'тренировка');
+}
+
+// === ТРЕНИРОВКА: фолы без наказания, удар можно вернуть ===
+const trainHist = [];
+function trainMark(ang, p) {
+  trainHist.push({ s: snapshot(null), ang, p, shots: solo.shots, pots: solo.pots });
+  if (trainHist.length > 50) trainHist.shift();
+}
+function trainUndo() {
+  if (!isTrain()) return;
+  const h = trainHist.pop(); if (!h) { toast('Возвращать нечего'); return; }
+  const g = gameState; g.stroke = null; g.ballsMoving = false; referee = null; physAcc = 0;
+  applySnapshot(h.s); solo.shots = h.shots; solo.pots = h.pots;
+  g.aimAngle = h.ang; g.aimPower = h.p; setPowerUI(h.p); if (g.phase === 'place') handMode = 'aim';
+  shownShot = Math.min(shownShot, g.shotSeq); updateHUD(); setStatus(phaseStatus()); saveGame();
+}
+function trainHand() {
+  if (!isTrain() || gameState.ballsMoving || gameState.stroke || !gameScreen.classList.contains('active')) return;
+  if (gameState.phase === 'place' && gameState.hand && gameState.hand.brk) { toast('Разбой — из дома: поставьте биток за линию'); return; }
+  const was = balls[0].active ? { x: balls[0].x, y: balls[0].y } : null;
+  enterPlace(1, { zone: 'table' });
+  if (was) { balls[0].x = was.x; balls[0].y = was.y; ballsVersion++; aimAtTarget(); }
+  setStatus(phaseStatus());
+}
+function resolveTrain(v) {
+  const g = gameState, cueIn = v.potted.includes(0);
+  g.breakShot = false; g.hand = null; solo.shots++;
+  g.verdict = null;
+  for (const i of v.potted) { if (g.kind === 'moscow' && i === 0) continue; solo.pots++; g.score1++; popScore(1); }
+  const left = balls.filter(b => b.active && (g.kind === 'free' || b.number > 0)).length;
+  if (left < (g.kind === 'free' ? 2 : 1)) {
+    toast('Стол чист! Новая пирамида', 'gold');
+    const n = g.score1; initGame(g.kind, 1); gameState.score1 = n; updateHUD(); return;
+  }
+  if (g.kind === 'moscow' && cueIn) { if (!v.foul) toast('Свояк! Биток с руки', 'gold'); enterPlace(1, { zone: 'table' }); }
+  else enterAim(1);
+  if (v.foul) toast('В партии это фол. ' + foulText(v), 'top', 3600);
+  else if (v.brk) toast('Правильный разбой', 'good');
+}
+
+// === КОМПЬЮТЕР ===
+// Удары ищутся в три шага: 1) геометрия — какие шары видны и куда могут упасть (прицельный в лузу или свояк);
+// 2) тот же расчёт, что рисует линию прицела, находит точный угол и «ширину окна», в котором шар ещё падает;
+// 3) лучшие удары целиком проигрываются той же физикой с тем же судьёй. Затем к углу и силе добавляется
+// ошибка руки — она и отличает уровни. Расчёт идёт порциями по несколько миллисекунд, кадры не пропускаются.
+const AI = {
+  1: { name: 'Новичок', note: 'Часто ошибается', err: .007, perr: .12, geo: 14, full: 2, safe: 5, wait: 700 },
+  2: { name: 'Любитель', note: 'Забивает несложные шары', err: .003, perr: .06, geo: 26, full: 4, safe: 8, wait: 600 },
+  3: { name: 'Мастер', note: 'Считает удары и отыгрывается', err: .001, perr: .03, geo: 44, full: 7, safe: 12, wait: 500 },
+};
+let aiJob = null, aiPlan = null, aiKey = '', aiAt = 0, aiShow = false, aiFrom = 0, muted = false;
+function aiReset() { aiJob = null; aiPlan = null; aiKey = ''; aiShow = false; }
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+/** Выполнить fn так, будто игрок прицелился: биток b (из точки at), угол, сила, винт. */
+function withAim(b, at, ang, p, sp, fn) {
+  const g = gameState, o = [g.selectedBall, g.aimAngle, g.aimPower, g.spin, g.elev, b.x, b.y];
+  g.selectedBall = b; g.aimAngle = ang; g.aimPower = p; g.spin = new Vec2(0, sp); g.elev = 0;
+  if (at) { b.x = at.x; b.y = at.y; ballsVersion++; }
+  try { return fn(); }
+  finally { [g.selectedBall, g.aimAngle, g.aimPower, g.spin, g.elev] = o; if (at) { b.x = o[5]; b.y = o[6]; ballsVersion++; } }
+}
+/** Шаг 1. Возможные удары битком b из точки C: { t, ang, tol — допуск угла, sv — свояк, len } */
+function aiGeo(b, C, at, rule) {
+  const out = [];
+  for (const T of balls) {
+    if (!T.active || T === b || (rule && inZone(ZONES[rule], T.x))) continue;
+    const dct = Math.hypot(T.x - C.x, T.y - C.y); if (dct < 2 * R) continue;
+    const seen = ang => { const h = castBall(C.x, C.y, Math.cos(ang), Math.sin(ang), b); return h.type === 'ball' && h.ball === T ? h : null; };
+    for (const P of pockets) {
+      let dx = P.mx - T.x, dy = P.my - T.y; const D = Math.hypot(dx, dy) || 1; dx /= D; dy /= D;
+      // прицельный — в лузу
+      const face = dx * P.ax + dy * P.ay;
+      if (face > (P.corner ? .72 : .55)) {
+        const gx = T.x - dx * 2 * R, gy = T.y - dy * 2 * R, ang = Math.atan2(gy - C.y, gx - C.x), L = Math.hypot(gx - C.x, gy - C.y), cut = Math.cos(ang) * dx + Math.sin(ang) * dy;
+        if (cut > .3 && seen(ang)) {
+          const h = castBall(T.x, T.y, dx, dy, T, b);
+          if (h.type === 'pocket' && h.pocket === P || (h.type === 'cushion' && Math.hypot(h.x - P.mx, h.y - P.my) < 110))
+            out.push({ t: T, b, at, ang, tol: (P.corner ? 4 : 6) * face / D * 2 * R * cut / Math.max(120, L), sv: false, len: L / cut + D / cut });
+        }
+      }
+      // свояк: биток после касания уходит в лузу почти под прямым углом к линии центров
+      if (D > 2.6 * R) {
+        const a0 = Math.atan2(P.my - T.y, P.mx - T.x), al = Math.acos(2 * R / D);
+        for (const k of [1, -1]) {
+          const a = a0 + k * al, gx = T.x + Math.cos(a) * 2 * R, gy = T.y + Math.sin(a) * 2 * R, ang = Math.atan2(gy - C.y, gx - C.x), L = Math.hypot(gx - C.x, gy - C.y);
+          const cut = (Math.cos(ang) * (T.x - gx) + Math.sin(ang) * (T.y - gy)) / (2 * R); if (cut < .06 || cut > .985) continue;
+          let ex = P.mx - gx, ey = P.my - gy; const E = Math.hypot(ex, ey) || 1; ex /= E; ey /= E;
+          if (ex * P.ax + ey * P.ay < (P.corner ? .72 : .55) || Math.cos(ang) * ex + Math.sin(ang) * ey <= 0 || !seen(ang)) continue;
+          const h = castBall(gx, gy, ex, ey, b, T); if (h.type === 'ball') continue;
+          out.push({ t: T, b, at, ang, tol: 4 / E * 2 * R * Math.max(.2, cut) / Math.max(120, L) * .8, sv: true, len: L + E / Math.sqrt(1 - cut * cut) });
+        }
+      }
+    }
+  }
+  return out;
+}
+/** Шаг 2. Найти середину и ширину окна углов, в котором удар забивает. */
+function* aiRefine(c, L) {
+  const p = Math.max(.24, Math.min(.72, .2 + Math.pow(c.len / 5200, .8) * .42)), best = { w: 0 };
+  for (const sp of c.sv && L > 1 ? [0, -.45] : [0]) {
+    const step = Math.max(c.tol * .5, .00012), n = c.sv ? 11 : 6; let run = 0;
+    for (let k = -n; k <= n + 1; k++) {
+      const ok = k <= n && withAim(c.b, c.at, c.ang + k * step * (c.sv ? 2.2 : 1), p, sp, () => { const v = aimPreview(); return !!v && v.hit.type === 'ball' && v.hit.ball === c.t && !!(v.pot || v.svoyak); });
+      if (ok) run++;
+      else { if (run) { const st = step * (c.sv ? 2.2 : 1), w = run * st; if (w > best.w) Object.assign(best, { w, ang: c.ang + (k - 1 - (run - 1) / 2) * st, p, sp }); } run = 0; }
+      if ((k & 3) === 0) yield;
+    }
+  }
+  return best.w ? Object.assign({}, c, best) : null;
+}
+/** Шаг 3. Проиграть удар целиком. → { v — решение судьи, left — лёгких шаров сопернику } */
+function* aiSim(c, look) {
+  const j = withAim(c.b, c.at, c.ang, c.p, c.sp || 0, () => shotJob(c.b, ''));
+  while (!runShotJob(j, 4)) yield;
+  let easy = 0;
+  if (look) {
+    const keep = balls.map(b => [b.x, b.y, b.active]);
+    balls.forEach((b, i) => { b.x = j.list[i].x; b.y = j.list[i].y; b.active = j.list[i].active; });
+    for (const b of gameState.kind === 'moscow' ? [balls[0]] : balls) if (b.active) easy += aiGeo(b, b, null, null).filter(q => q.tol > .0016).length;
+    balls.forEach((b, i) => { [b.x, b.y, b.active] = keep[i]; });
+    yield;
+  }
+  return { v: j.result.verdict, easy };
+}
+/** Точки для битка с руки: напротив луз через прицельные шары, плюс случайные. */
+function aiSpots(zone, n) {
+  const z = ZONES[zone], out = [], lo = Math.max(R + 5, z.x0 + 5), hi = Math.min(TABLE_W - R - 5, z.x1 - 5);
+  for (const T of balls) if (T.active && T !== balls[0] && !inZone(z, T.x)) for (const P of pockets) {
+    const dx = T.x - P.mx, dy = T.y - P.my, x = lo + Math.random() * (hi - lo), k = (x - T.x) / (dx || 1e-9);
+    if (k > 0) out.push({ x, y: T.y + dy * k + (Math.random() - .5) * 120 });
+  }
+  for (let i = 0; i < 10; i++) out.push({ x: lo + Math.random() * (hi - lo), y: R + Math.random() * (TABLE_H - 2 * R) });
+  return out.filter(q => !handWhy(q.x, q.y, zone, balls[0])).sort(() => Math.random() - .5).slice(0, n);
+}
+function* aiThink(level) {
+  const g = gameState, L = AI[level], h = g.phase === 'place' ? g.hand : null;
+  if (h && h.brk) {                                          // разбой: сильно, почти в вершину
+    let last = null;
+    for (let i = 0; i < 6; i++) {
+      const at = { x: HOUSE_X - 20 - Math.random() * 200, y: TABLE_H / 2 + (Math.random() - .5) * 700 };
+      if (handWhy(at.x, at.y, 'house', balls[0])) continue;
+      last = { b: balls[0], at, ang: Math.atan2(TABLE_H / 2 + (Math.random() - .5) * 50 - at.y, BACK_SPOT_X - at.x), p: level === 1 ? .7 : .82 + Math.random() * .12, sp: 0, w: 0 };
+      if (!(yield* aiSim(last, false)).v.foul) break;
+    }
+    return last;
+  }
+  let list = [];
+  if (h) for (const at of aiSpots(h.zone, 6 + level * 5)) { list.push(...aiGeo(balls[0], at, at, h.rule ? h.zone : null)); yield; }
+  else for (const b of g.kind === 'moscow' ? [balls[0]] : balls) if (b.active) { list.push(...aiGeo(b, b, null, null)); yield; }
+  list.sort((a, b) => b.tol - a.tol);
+  const good = [];
+  for (const c of list.slice(0, L.geo)) { const q = yield* aiRefine(c, level); if (q) good.push(q); }
+  good.sort((a, b) => b.w - a.w);
+  let best = null, bv = -1;
+  for (const c of good.slice(0, L.full)) {
+    const r = yield* aiSim(c, level === 3); if (r.v.foul || !r.v.potted.length) continue;
+    const pr = Math.min(1, c.w / (L.err * 2.5)), val = pr * (1 + .5 * (r.v.potted.length - 1)) + (level === 3 ? Math.min(3, r.easy) * .05 : 0);
+    if (val > bv) { bv = val; best = c; best.pr = pr; }
+  }
+  if (best && (level < 3 || best.pr > .12)) return best;
+  // отыгрыш: законный удар, «Мастер» — такой, после которого сопернику труднее
+  let safe = null, sv = 1e9, any = null;
+  for (let i = 0, k = 0; i < 90 && k < L.safe; i++) {
+    const cues = g.kind === 'moscow' || h ? [balls[0]] : balls.filter(b => b.active), b = cues[Math.floor(Math.random() * cues.length)];
+    const at = h ? aiSpots(h.zone, 1)[0] || null : null, C = at || b, ts = balls.filter(t => t.active && t !== b && !(h && h.rule && inZone(ZONES[h.zone], t.x)));
+    if (!ts.length) break;
+    const T = ts[Math.floor(Math.random() * ts.length)], d = Math.hypot(T.x - C.x, T.y - C.y), ang = Math.atan2(T.y - C.y, T.x - C.x) + (Math.random() - .5) * 1.5 * Math.asin(Math.min(1, 2 * R / d));
+    const hit = castBall(C.x, C.y, Math.cos(ang), Math.sin(ang), b); if (hit.type !== 'ball' || (h && h.rule && inZone(ZONES[h.zone], hit.ball.x))) continue;
+    k++; const c = { b, at, ang, p: .3 + Math.random() * .3, sp: 0, w: 0 }; any = any || c;
+    const r = yield* aiSim(c, level === 3); if (r.v.foul) continue;
+    const val = r.v.potted.length ? -5 : r.easy; if (val < sv) { sv = val; safe = c; }
+    if (level < 3 || val <= 0) break;
+  }
+  return safe || best || any;
+}
+/** Стоит ли бить самому: есть ли удар, который уровень скорее забьёт. */
+function aiHasShot() {
+  const g = gameState, one = g.kind === 'moscow' || g.cueOff; if (g.cueOff) return true;
+  return (one ? [balls[0]] : balls).some(b => b.active && aiGeo(b, b, null, null).some(q => q.tol > AI[solo.level].err * .9));
+}
+function aiTick() {
+  if (!aiTurn() || gameState.phase === 'over') { if (aiJob || aiPlan) aiReset(); return; }
+  if (gameState.ballsMoving || gameState.stroke || anyOverlay()) return;
+  const g = gameState, L = AI[solo.level], t = performance.now(), key = g.phase + '|' + g.shotSeq + '|' + g.seq;
+  if (key !== aiKey) { aiReset(); aiKey = key; aiAt = t + L.wait; if (aimPhase()) { aiJob = aiThink(solo.level); setStatus('Компьютер думает…'); } }
+  if (g.phase === 'pick') {
+    if (t < aiAt + 500) return;
+    // себе — шар, который стоит неудобнее всего: удобные пригодятся
+    const list = balls.filter(canPickBall), far = b => Math.min(...pockets.map(p => Math.hypot(p.mx - b.x, p.my - b.y)));
+    const b = list.sort((p, q) => far(q) - far(p))[0]; if (b && applyPick(b)) { toast('Компьютер снял ' + ballName(b)); afterDecision(); }
+    return;
+  }
+  if (g.phase === 'choose') {
+    if (t < aiAt) return;
+    const o = solo.level === 1 || aiHasShot() ? 'shoot' : 'pass';
+    if (applyChoice(o)) { toast(o === 'shoot' ? 'Компьютер бьёт сам' : 'Компьютер передал удар вам', o === 'pass' ? 'gold' : ''); afterDecision(); }
+    return;
+  }
+  if (aiJob) {
+    const t0 = performance.now(); let r;
+    do r = aiJob.next(); while (!r.done && performance.now() - t0 < 8);
+    if (!r.done) return;
+    aiJob = null; const c = r.value || { b: g.selectedBall || balls.find(b => b.active), at: null, ang: 0, p: .3, sp: 0 };
+    aiPlan = Object.assign({}, c, { ang: c.ang + gauss() * L.err, p: Math.max(.05, Math.min(1, c.p * (1 + gauss() * L.perr))) });
+    if (c.at) { balls[0].x = c.at.x; balls[0].y = c.at.y; ballsVersion++; }
+    g.selectedBall = c.b; aiFrom = aiPlan.ang + (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .35); g.aimAngle = aiFrom; aiShow = true; aiAt = Math.max(aiAt, t + 900);
+    setStatus('Компьютер целится…'); return;
+  }
+  if (aiPlan) {
+    const k = Math.max(0, Math.min(1, 1 - (aiAt - t - 200) / 700)), e = 1 - Math.pow(1 - k, 3); g.aimAngle = aiFrom + (aiPlan.ang - aiFrom) * e;
+    if (t < aiAt) return;
+    const c = aiPlan, sp = new Vec2(0, c.sp || 0); aiPlan = null; aiShow = false; g.aimAngle = c.ang;
+    beginStroke(c.b, c.ang, c.p, () => fireShot(c.b, c.ang, c.p, sp, 0), 0, sp);
+  }
+}
+
 // === UI ===
 function showScreen(name) {
   $('screen-menu').classList.toggle('active', name === 'menu');
@@ -3989,11 +4314,12 @@ function showScreen(name) {
 }
 function updateTitle() {
   const k = (KINDS[gameState.kind] || KINDS.free).toUpperCase();
-  $('game-title').textContent = k + ' · ' + (isNet() ? 'СЕТЬ ' + net.room.id : 'ВДВОЁМ');
+  $('game-title').textContent = k + ' · ' + (isNet() ? 'СЕТЬ ' + net.room.id : isAi() ? AI[solo.level].name.toUpperCase() : isTrain() ? 'ТРЕНИРОВКА' : 'ВДВОЁМ');
 }
 function updateHUD() {
+  gameScreen.classList.toggle('solo-train', isTrain()); $('menu-pause').classList.toggle('solo-train', isTrain());
   const p1 = $('player1-panel'); const p2 = $('player2-panel');
-  $('name1').textContent = netName(1) + (isNet() && mySeat === 0 ? ' (вы)' : '');
+  $('name1').textContent = isTrain() ? 'Забито' : netName(1) + (isNet() && mySeat === 0 ? ' (вы)' : '');
   $('name2').textContent = netName(2) + (isNet() && mySeat === 1 ? ' (вы)' : '');
   p1.classList.toggle('on', gameState.currentPlayer === 1);
   p2.classList.toggle('on', gameState.currentPlayer === 2);
@@ -4076,9 +4402,10 @@ function closeOverlays() { ['menu-pause', 'menu-rules', 'menu-settings', 'menu-s
 function anyOverlay() { return document.querySelector('.ku-overlay.open') !== null || !!document.querySelector('.kn-ov'); }
 function toMenu() {
   closeModalSilent(); closeOverlays(); closeChoice();
-  if (isNet()) leaveNet();
+  if (isNet()) leaveNet(); else saveGame(true);
+  solo = null;
   showScreen('menu');
-  initGame(menuKind, 1);
+  initGame(menuKind, 1); renderMenu();
 }
 
 // Пауза / правила / настройки
@@ -4095,7 +4422,7 @@ function openPause() {
 $('btn-pause').onclick = e => { e.currentTarget.blur(); openPause(); };
 $('btn-menu').onclick = e => { e.currentTarget.blur(); openPause(); };
 $('btn-resume').onclick = $('btn-pause-x').onclick = () => $('menu-pause').classList.remove('open');
-$('btn-restart').onclick = () => { $('menu-pause').classList.remove('open'); if (!isNet()) initGame(gameState.kind, gameState.breaker); };
+$('btn-restart').onclick = () => { $('menu-pause').classList.remove('open'); if (!isNet()) { if (isTrain()) solo.shots = solo.pots = 0; initGame(gameState.kind, gameState.breaker); saveGame(); } };
 $('btn-quit').onclick = toMenu;
 function openSub(id, from) {
   returnTo = from || null;
@@ -4170,21 +4497,27 @@ function setView3d(on) {
 }
 document.querySelectorAll('.bl-view-btn').forEach(b => { b.onclick = e => { e.currentTarget.blur(); setView3d(!view3d); }; });
 
-$('btn-local').onclick = () => { resumeAudio(); if (isNet()) leaveNet(); showScreen('game'); initGame(menuKind, 1); };
+async function startLocal(mode) {
+  if (loadSave() && !await KuArcade.confirm('Начать новую партию? Незаконченная пропадёт.', { ok: 'Новая партия' })) return;
+  resumeAudio(); if (isNet()) leaveNet();
+  solo = mode === 'ai' ? { mode, level: aiLevel } : mode === 'train' ? { mode, shots: 0, pots: 0 } : null;
+  showScreen('game'); initGame(menuKind, 1); saveGame();
+}
+$('btn-local').onclick = () => startLocal(null);
+$('btn-ai').onclick = () => startLocal('ai');
+$('btn-train').onclick = () => startLocal('train');
+$('btn-continue').onclick = () => { resumeAudio(); continueGame(); };
+$('level-seg').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) { aiLevel = +b.dataset.l; savePrefs(); renderMenu(); } });
+document.querySelectorAll('[data-tr]').forEach(b => { b.onclick = e => { e.currentTarget.blur(); $('menu-pause').classList.remove('open'); if (b.dataset.tr === 'undo') trainUndo(); else trainHand(); }; });
 $('btn-net').onclick = openNetLobby;
 // Вид пирамиды в меню
 const KIND_NOTE = {
   free: 'Битком может быть любой шар. Фол — сопернику штрафной шар и выбор: бить или передать удар.',
   moscow: 'Биток — только жёлтый. Свояк — снимаешь шар себе и бьёшь с руки из дома (первым — по шару вне дома).'
 };
-const KIND_STATS = {
-  free: 'Разбой с руки • Биток — любой шар • Фол — штрафной шар',
-  moscow: 'Разбой с руки • Биток — жёлтый • Свояк — удар с руки'
-};
 function renderKind() {
   document.querySelectorAll('#kind-seg button[data-k]').forEach(b => b.classList.toggle('active', b.dataset.k === menuKind));
   $('kind-note').textContent = KIND_NOTE[menuKind];
-  $('menu-stats').textContent = KIND_STATS[menuKind];
 }
 $('kind-seg').addEventListener('click', e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
@@ -4350,6 +4683,7 @@ function releaseShot() {
 // Кий коснулся шара: биток «в игре» (с руки — больше не переставить), судья следит за ударом
 function fireShot(b, ang, p, spin, elev) {
   if (!b.active) return;
+  if (isTrain()) trainMark(ang, p);
   const g = gameState, h = g.phase === 'place' ? g.hand : null;
   const ref = { brk: !!g.breakShot, zone: h && h.rule ? h.zone : null };
   g.hitOccurred = false; g.selectedBall = b; g.shotSeq++;
@@ -4572,6 +4906,7 @@ document.addEventListener('keydown', e => {
     else if (!anyOverlay()) { e.preventDefault(); openPause(); }
     return;
   }
+  if (e.code === 'KeyZ' && isTrain() && !anyOverlay()) { e.preventDefault(); trainUndo(); return; }
   const g = gameState, free = !anyOverlay() && myAction() && !g.ballsMoving;
   const onCtl = e.target && e.target.closest && e.target.closest('button,input,[tabindex]');
   const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
@@ -4636,7 +4971,7 @@ window.addEventListener('resize', resize);
 buildTable();
 initGame(menuKind, 1);
 if (view3d) setView3d(true);
-renderSettings(); renderKind();
+renderSettings(); renderKind(); renderMenu();
 requestAnimationFrame(loop);
 </script>
 </body>
