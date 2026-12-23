@@ -2521,6 +2521,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'game') { if (running) openPause(); else saveWorld(); }
 });
 window.addEventListener('pagehide', () => { if (mode === 'game') saveWorld(); });
+// платформа ждёт этот Promise, прежде чем выгрузить игру (index.html → retireFrame)
+window.kuBeforeClose = () => {
+  if (mode !== 'game' || !storeOK) return saving;
+  pauseGame(); exitLock();
+  return saveWorld();
+};
 window.addEventListener('resize', () => { needDraw = true; });
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ctxLost = true; });
 cv.addEventListener('webglcontextrestored', () => {
@@ -2561,7 +2567,9 @@ function loop(t) {
   if (running && storeOK && !saving) {                              // автосохранение
     const now = performance.now();
     const big = blk.length > 3e7;                                     // большой мир: сжатие при записи заметно — пишем реже
-    if ((dirtyWorld && now - lastChange > (big ? 8000 : 2500) && now - lastSave > (big ? 20000 : 5000)) || now - lastSave > 30000) saveWorld();
+    const idle = now - lastChange, since = now - lastSave;
+    // в паузе между действиями — почти сразу; при непрерывной стройке — не реже раза в 8 с (большой мир — 20 с)
+    if (dirtyWorld ? (idle > (big ? 4000 : 1000) && since > (big ? 12000 : 3000)) || since > (big ? 20000 : 8000) : since > 30000) saveWorld();
   }
 }
 

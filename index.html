@@ -1047,6 +1047,30 @@ function mountFrame(src) {
     $('app-iframe').replaceWith(fr);
 }
 
+/* Приложение может объявить window.kuBeforeClose() → Promise: платформа скроет его сразу,
+   но выгрузит только после завершения записи (или через CLOSE_WAIT_MS, если запись зависла). */
+const CLOSE_WAIT_MS = 20000;
+const _closing = new Map();      // id приложения → Promise: прошлый запуск ещё сохраняет данные
+
+function retireFrame(appId) {
+    const old = $('app-iframe');
+    let job = null;
+    try { const f = old.contentWindow.kuBeforeClose; if (typeof f === 'function') job = f(); } catch {}
+    if (!job || typeof job.then !== 'function') { mountFrame(''); return; }
+    // iframe нельзя переносить по DOM (перезагрузится): прячем на месте, рядом ставим пустой
+    old.removeAttribute('id');
+    old.className = 'app-frame-retired';
+    old.inert = true;
+    const fr = document.createElement('iframe');
+    fr.id = 'app-iframe';
+    old.after(fr);
+    const done = Promise.race([Promise.resolve(job).catch(() => {}), new Promise(r => setTimeout(r, CLOSE_WAIT_MS))])
+        .then(() => { old.remove(); if (_closing.get(appId) === done) _closing.delete(appId); });
+    _closing.set(appId, done);
+}
+// вкладку закрывают, пока запись не закончена — браузер переспросит
+window.addEventListener('beforeunload', e => { if (_closing.size) { e.preventDefault(); e.returnValue = ''; } });
+
 function showSplash(g) {
     const s = $('app-splash'), ico = $('splash-ico');
     s.setAttribute('style', cardVars(g));
@@ -1079,7 +1103,10 @@ function launchApp(file, appId) {
     $('update-bar').classList.remove('show');
     showSplash(g);
     $('immersive-container').classList.add('open');
-    mountFrame(/^https?:\/\//.test(file) ? file : `./apps/${file}`);
+    const src = /^https?:\/\//.test(file) ? file : `./apps/${file}`;
+    const session = currentSession, prev = _closing.get(appId);
+    if (prev) prev.then(() => { if (currentSession === session) { showSplash(g); mountFrame(src); } });   // дождаться записи прошлого запуска
+    else mountFrame(src);
     try { history.pushState({ kuApp: appId }, ''); } catch {}
 }
 
@@ -1090,9 +1117,10 @@ function closeApp(fromHistory) {
         const durationSec = Math.round((Date.now() - currentSession.startTime) / 1000);
         if (durationSec > 5) window.PlatformAPI.system.logSession(currentSession.appId, durationSec);
     }
+    const closedId = currentSession.appId;
     currentSession = { appId: null, startTime: null };
     $('immersive-container').classList.remove('open');
-    mountFrame('');
+    retireFrame(closedId);
     hideSplash(true);
     if (fromHistory !== true) { try { if (history.state && history.state.kuApp) { _skipPop = true; history.back(); } } catch {} }
     if (activeTab === 'apps') renderAppsGrid(false);
@@ -1158,7 +1186,12 @@ function precacheCatalog() {
     if (!('serviceWorker' in navigator) || !appsData) return;
     if (navigator.connection && navigator.connection.saveData) return;      // включена экономия трафика
     const urls = allGames().map(g => g.file).filter(f => f && !/^https?:\/\//.test(f)).map(f => './apps/' + f);
-    navigator.serviceWorker.ready
+    // библиотеки Конструктора и программы Тренера
+    urls.push(...['react-18.3.1.min.js', 'react-dom-18.3.1.min.js', 'icons.js', 'drag-drop-touch-1.3.1.js'].map(f => './apps/vendor/' + f));
+    const workouts = fetch('./workouts/index.json').then(r => r.json())
+        .then(list => urls.push('./workouts/index.json', ...list.filter(w => w && w.file).map(w => './workouts/' + w.file)))
+        .catch(() => {});
+    workouts.then(() => navigator.serviceWorker.ready)
         .then(reg => { if (reg.active) reg.active.postMessage({ type: 'PRECACHE', urls }); })
         .catch(() => {});
 }
@@ -1444,7 +1477,7 @@ async function renderStatsTab() {
     const c = $('stats-content');
     c.innerHTML = '<div class="empty-state"><div class="loader-spin" style="margin:0 auto"></div></div>';
     try {
-        const res = await apiRead('sys_Logs!A2:E5000');
+        const res = await apiRead('sys_Logs!A2:E');
         const allRows = (res.values || []).filter(r => r[0] && r[3] === 'session');
 
         if (!allRows.length) {
@@ -1524,7 +1557,7 @@ async function renderBoardTab() {
     const c = $('board-content');
     c.innerHTML = '<div class="empty-state"><div class="loader-spin" style="margin:0 auto"></div></div>';
     try {
-        const res = await apiRead('sys_Logs!A2:E5000');
+        const res = await apiRead('sys_Logs!A2:E');
         const sessions = (res.values || []).filter(r => r[0] && r[3] === 'session');
         if (!sessions.length) {
             c.innerHTML = '<div class="empty-state"><div class="empty-ico">🏆</div>Нет данных для рейтинга</div>';
@@ -1729,6 +1762,16 @@ async function deleteDataRow(rowNum) {
     if (!confirm(`Удалить строку ${rowNum}?`)) return;
     showLoader(true);
     try {
+        // строка на сервере должна быть той же, что на экране: таблицу мог изменить кто-то другой
+        const now = ((await apiRead(`${sheet}!A${rowNum}:ZZ${rowNum}`)).values || [])[0] || [];
+        const shown = _dataRows[rowNum - 2] || [];
+        const n = Math.max(now.length, shown.length);
+        for (let i = 0; i < n; i++) {
+            if (String(now[i] ?? '') !== String(shown[i] ?? '')) {
+                await openDataSheet(sheet);
+                throw new Error('таблица изменилась, список обновлён — проверьте и повторите');
+            }
+        }
         await gasCall('deleteRows', { sheetId, startIndex: rowNum - 1, endIndex: rowNum });
         toast('✓ Строка удалена', 'ok');
         await openDataSheet(sheet);
@@ -1886,11 +1929,19 @@ async function loadAdminUsers() {
     }
 }
 
+/** Строка пользователя ищется по ID прямо перед записью: номер строки мог сдвинуться. → [номер строки, данные] */
+async function findUserRowById(id) {
+    const rows = (await apiRead('sys_Users!A2:H')).values || [];
+    const i = rows.findIndex(x => x[1] === id);
+    if (i < 0) throw new Error('пользователь ' + id + ' не найден — обновите список');
+    return [i + 2, rows[i]];
+}
+
 async function adminToggleRole(idx) {
     const r = _adminUsers[idx]; if (!r) return;
     const newRole = (r[3] || 'player') === 'admin' ? 'player' : 'admin';
     showLoader(true);
-    try { await apiUpdate(`sys_Users!D${idx + 2}`, newRole); toast('Роль изменена', 'ok'); loadAdminUsers(); }
+    try { const [row] = await findUserRowById(r[1]); await apiUpdate(`sys_Users!D${row}`, newRole); toast('Роль изменена', 'ok'); loadAdminUsers(); }
     catch (e) { toast('Ошибка: ' + e.message, 'err'); }
     showLoader(false);
 }
@@ -1899,7 +1950,7 @@ async function adminToggleBlock(idx) {
     const r = _adminUsers[idx]; if (!r) return;
     const newStatus = (r[6] || 'active') === 'blocked' ? 'active' : 'blocked';
     showLoader(true);
-    try { await apiUpdate(`sys_Users!G${idx + 2}`, newStatus); toast(newStatus === 'blocked' ? 'Заблокирован' : 'Разблокирован', 'ok'); loadAdminUsers(); }
+    try { const [row] = await findUserRowById(r[1]); await apiUpdate(`sys_Users!G${row}`, newStatus); toast(newStatus === 'blocked' ? 'Заблокирован' : 'Разблокирован', 'ok'); loadAdminUsers(); }
     catch (e) { toast('Ошибка: ' + e.message, 'err'); }
     showLoader(false);
 }
@@ -1924,7 +1975,7 @@ async function renderLogsInSettings() {
     if (currentUser?.role !== 'admin') { c.innerHTML = '<p style="font-size:.78rem;color:var(--c-danger)">Только для администраторов</p>'; return; }
     c.innerHTML = '<div class="loader-spin" style="margin:8px auto;width:24px;height:24px"></div>';
     try {
-        const res = await apiRead('sys_Logs!A2:E5000');
+        const res = await apiRead('sys_Logs!A2:E');
         const rows = [...(res.values || [])].filter(r => r[0]).reverse().slice(0, 200);
         if (!rows.length) { c.innerHTML = '<p style="font-size:.78rem;color:var(--text-2)">Журнал пуст</p>'; return; }
         let html = '<div class="table-scroll" style="margin-top:8px"><table class="data-table"><tr><th>Время</th><th>Пользователь</th><th>Приложение</th><th>Событие</th><th>Детали</th></tr>';
@@ -2019,8 +2070,41 @@ function createCacheKey() {
     }
 }
 
-function clearAppCache() {
+/* Миры КуКрафта лежат в IndexedDB, а не в localStorage */
+const KUCRAFT_DB = 'kucraft';
+async function kucraftWorldCount() {
+    try {
+        if (indexedDB.databases && !(await indexedDB.databases()).some(d => d.name === KUCRAFT_DB)) return 0;
+        return await new Promise(res => {
+            const q = indexedDB.open(KUCRAFT_DB);
+            q.onupgradeneeded = () => q.transaction.abort();      // базы не было — не создавать пустую
+            q.onerror = () => res(0);
+            q.onsuccess = () => {
+                const d = q.result;
+                if (!d.objectStoreNames.contains('worlds')) { d.close(); res(0); return; }
+                const c = d.transaction('worlds').objectStore('worlds').count();
+                c.onsuccess = () => { d.close(); res(c.result); };
+                c.onerror = () => { d.close(); res(0); };
+            };
+        });
+    } catch { return 0; }
+}
+function deleteKucraftWorlds() {
+    return new Promise(res => {
+        try {
+            const q = indexedDB.deleteDatabase(KUCRAFT_DB);
+            q.onsuccess = () => res(true);
+            q.onerror = q.onblocked = () => res(false);
+        } catch { res(false); }
+    });
+}
+
+async function clearAppCache() {
     if (!confirm('Удалить сохранения, рекорды и настройки всех игр на этом устройстве? Аккаунт и избранное останутся.')) return;
+    const worlds = await kucraftWorldCount();
+    if (worlds && confirm(`Удалить и миры КуКрафта (${worlds})? Вернуть их будет нельзя. «Отмена» — миры останутся.`)) {
+        if (!await deleteKucraftWorlds()) toast('Миры КуКрафта удалить не удалось: закройте другие вкладки с игрой', 'err');
+    }
     const keep = new Set([LS_CFG, LS_USER, LS_LAUNCHES, LS_PID, LS_FAVS, LS_GUEST]);
     for (const k of Object.keys(localStorage)) if (!keep.has(k)) localStorage.removeItem(k);
     if ('caches' in window) caches.keys().then(names => names.forEach(n => caches.delete(n)));
@@ -2028,8 +2112,9 @@ function clearAppCache() {
     renderSettingsTab();
 }
 
-function resetAllData() {
-    if (!confirm('Удалить ВСЕ данные платформы? Потребуется настройка заново.')) return;
+async function resetAllData() {
+    if (!confirm('Удалить ВСЕ данные платформы на этом устройстве, включая сохранения игр и миры КуКрафта?')) return;
+    if (await kucraftWorldCount()) await deleteKucraftWorlds();
     localStorage.clear();
     if ('caches' in window) caches.keys().then(names => names.forEach(n => caches.delete(n)));
     location.reload();
