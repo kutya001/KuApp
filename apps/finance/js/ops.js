@@ -18,9 +18,10 @@ function periodOf(kind) {
 }
 Pages.ops = {
   title: 'Операции',
+  add: () => { const t = { inc: 'i', mov: 'm', calc: 'a' }[Ops.f.type] || 'e'; return [{ act: 'addTx', t, n: { e: 'Расход', i: 'Доход', m: 'Перевод', a: 'Начисление' }[t] }]; },
   draw(main) {
-    main.innerHTML = `<div class="ops"><div class="tools"><div class="tools-row"><label class="search">${ic('search')}<input id="ops-q" type="search" placeholder="Поиск: статья, сумма, примечание" aria-label="Поиск по операциям" autocomplete="off" value="${esc(Ops.f.q)}"></label>
-      <button type="button" class="icon-btn boxed" data-act="opsFilter" aria-label="Отбор">${ic('filter')}</button></div>
+    main.innerHTML = `<div class="ops"><div class="tools isle"><div class="tools-row"><label class="search">${ic('search')}<input id="ops-q" type="search" placeholder="Поиск: статья, сумма, примечание" aria-label="Поиск по операциям" autocomplete="off" value="${esc(Ops.f.q)}"></label>
+      <button type="button" class="icon-btn boxed" data-act="opsFilter" aria-label="Отбор" title="Отбор">${ic('filter')}</button></div>
       ${seg('opsType', [['', 'Все'], ['exp', 'Расходы'], ['inc', 'Доходы'], ['mov', 'Переводы'], ['calc', 'Расчёты']], Ops.f.type || '', 'Вид операций')}
       <div id="ops-chips"></div></div><p id="ops-sum" class="hint" role="status"></p><div id="ops-list"></div><div id="ops-end"></div></div>`;
     let t = 0; $('ops-q').oninput = e => { clearTimeout(t); t = setTimeout(() => { Ops.f.q = e.target.value; drawOps(); }, 120); };
@@ -46,7 +47,7 @@ function moreOps() {
   while (i < end) {
     const d = Ops.list[i].d, from = i; let exp = 0, inc = 0;
     while (i < end && Ops.list[i].d === d) { const x = Ops.list[i++]; if (x.t === 'e') exp += x.a; else if (x.t === 'i') inc += x.a; }
-    h += `<section class="day"><h3><span>${FinCore.dayName(d, now)}</span><span class="sum">${[inc ? '+' + fmtShort(inc) : '', exp ? '−' + fmtShort(exp) : ''].filter(Boolean).map(s => `<span>${s}</span>`).join('')}</span></h3>${Ops.list.slice(from, i).map(x => txRow(x)).join('')}</section>`;
+    h += `<section class="day"><h3><span>${FinCore.dayName(d, now)}</span><span class="sum">${[inc ? '+' + fmtShort(inc) : '', exp ? '−' + fmtShort(exp) : ''].filter(Boolean).map(s => `<span>${s}</span>`).join('')}</span></h3><div class="isle">${Ops.list.slice(from, i).map(x => txRow(x)).join('')}</div></section>`;
   }
   Ops.shown = end; box.insertAdjacentHTML('beforeend', h);
   if (Ops.io && end < Ops.list.length) { Ops.io.unobserve($('ops-end')); Ops.io.observe($('ops-end')); }      // конец всё ещё виден — просим следующую порцию
@@ -56,7 +57,7 @@ Acts.openOps = d => {
   Ops.f = { type: d.t || '', q: '', w: d.w || '', k: d.k || '', i: d.i || '', p: d.p || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
   go('ops');
 };
-Acts.opsType = d => { Ops.f.type = d.v; document.querySelectorAll('.tools .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); drawOps(); };
+Acts.opsType = d => { Ops.f.type = d.v; document.querySelectorAll('.tools .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); drawOps(); drawFab(); };
 Acts.opsDrop = d => { Ops.f[d.k] = ''; if (d.k === 'from') Ops.f.to = ''; drawOps(); };
 Acts.opsReset = () => { Ops.f = { type: Ops.f.type, q: Ops.f.q }; drawOps(); };
 Acts.opsFilter = () => {

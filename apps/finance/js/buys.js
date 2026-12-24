@@ -3,24 +3,27 @@
 const Buys = { tab: 'o' };
 const qty = n => String(n).replace('.', ',');
 const BUY_ST = { o: 'Открыт', d: 'Выполнен', x: 'Отменён' };
+const buyDay = x => (x.s === 'd' && x.d2) || x.d;
+/** Строка закупки; у открытой справа — отметка «куплено». */
+const buyRow = x => {
+  const q = x.s === 'd' ? x.q2 ?? x.q : x.q, a = x.s === 'd' ? x.a2 ?? x.a : x.a, sub = [x.s === 'x' && 'отменена', a ? `${qty(q)} × ${fmtShort(a)}` : `${qty(q)} шт. без цены`, dateRu(buyDay(x)), x.n].filter(Boolean).join(' · ');
+  return `<div class="buy ${x.s === 'x' ? 'off' : ''}"><button type="button" class="tx" data-act="openBuy" data-id="${esc(x.id)}"><span class="tx-main"><b>${esc(nameOf('prods', x.p))}</b><small>${esc(sub)}</small></span><span class="sum">${a ? fmt(FinCore.buySum(x)) : ''}</span></button>${x.s === 'o' ? `<button type="button" class="tick" data-act="buyDone" data-id="${esc(x.id)}" aria-label="Куплено: ${esc(nameOf('prods', x.p))}">${ic('check')}</button>` : ''}</div>`;
+};
 Pages.buys = {
   title: 'Закупки', tab: 'more', up: 'more',
-  head: () => `<button type="button" class="icon-btn boxed" data-act="addBuy" aria-label="Новая закупка">${ic('plus')}</button>`,
+  add: () => [{ act: 'addBuy', n: 'Закупка' }],
   draw(main) {
-    const D = Store.data, open = D.buys.filter(x => x.s === 'o'), past = D.buys.filter(x => x.s !== 'o'), list = Buys.tab === 'o' ? open : past, day = x => (x.s === 'd' && x.d2) || x.d;
+    const D = Store.data, open = D.buys.filter(x => x.s === 'o'), past = D.buys.filter(x => x.s !== 'o'), list = Buys.tab === 'o' ? open : past, day = buyDay;
     const sum = l => l.reduce((s, x) => s + (x.s === 'x' ? 0 : FinCore.buySum(x)), 0), groups = new Map();
     // открытые — по категориям, как ходят по магазину; прошлые — по месяцам, новые сверху
     for (const x of [...list].sort((a, b) => Buys.tab === 'o' ? nameOf('prods', a.p).localeCompare(nameOf('prods', b.p), 'ru') : day(a) < day(b) ? 1 : -1)) {
       const g = Buys.tab === 'o' ? nameOf('pcats', refs().prods.get(x.p)?.k) || 'Без категории' : monthName(day(x).slice(0, 7)); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x);
     }
-    const row = x => { const q = x.s === 'd' ? x.q2 ?? x.q : x.q, a = x.s === 'd' ? x.a2 ?? x.a : x.a, sub = [x.s === 'x' && 'отменена', a ? `${qty(q)} × ${fmtShort(a)}` : `${qty(q)} шт. без цены`, dateRu(day(x)), x.n].filter(Boolean).join(' · ');
-      return `<div class="buy ${x.s === 'x' ? 'off' : ''}">${x.s === 'o' ? `<button type="button" class="tick" data-act="buyDone" data-id="${esc(x.id)}" aria-label="Куплено: ${esc(nameOf('prods', x.p))}">${ic('check')}</button>` : ''}<button type="button" class="tx" data-act="editBuy" data-id="${esc(x.id)}"><span class="tx-main"><b>${esc(nameOf('prods', x.p))}</b><small>${esc(sub)}</small></span><span class="sum">${a ? fmt(FinCore.buySum(x)) : ''}</span></button></div>`; };
     const keys = [...groups.keys()]; if (Buys.tab === 'o') keys.sort((a, b) => a.localeCompare(b, 'ru'));
     main.innerHTML = `<div class="narrow">${seg('buyTab', [['o', `Купить${open.length ? ' · ' + open.length : ''}`], ['d', `Прошлые${past.length ? ' · ' + past.length : ''}`]], Buys.tab, 'Какие закупки показать')}
       ${list.length ? `<p class="hint buys-sum">${Buys.tab === 'o' ? 'По плану' : 'Потрачено'}: ${fmt(sum(list))} ${esc(cur())}</p>` : ''}
-      ${keys.map(g => `<section class="card"><h3>${esc(g)}</h3><div class="rows">${groups.get(g).map(row).join('')}</div></section>`).join('') || `<section class="card"><p class="empty">${Buys.tab === 'o' ? 'Покупать нечего. Добавьте продукт — он останется в списке, пока не отметите покупку' : 'Прошлых закупок нет'}</p></section>`}
-      <section class="card"><div class="rows"><button type="button" class="row nav-row" data-act="go" data-page="list" data-arg="pcats">${ic('tag')}<span><b>Продукты и категории</b><small>${prodCount()}</small></span>${ic('next')}</button></div></section>
-      <button type="button" class="btn" data-act="addBuy">${ic('plus')}Новая закупка</button></div>`;
+      ${keys.map(g => `<section class="card"><h3>${esc(g)}</h3><div class="rows">${groups.get(g).map(buyRow).join('')}</div></section>`).join('') || `<section class="card"><p class="empty">${Buys.tab === 'o' ? 'Покупать нечего. Добавьте продукт — он останется в списке, пока не отметите покупку' : 'Прошлых закупок нет'}</p></section>`}
+      <section class="card"><div class="rows"><button type="button" class="row nav-row" data-act="go" data-page="list" data-arg="pcats">${ic('tag')}<span><b>Продукты и категории</b><small>${prodCount()}</small></span>${ic('next')}</button></div></section></div>`;
   }
 };
 const prodCount = () => { const p = Store.data.ref.prods.filter(x => !x.off).length, c = Store.data.ref.pcats.filter(x => !x.off).length; return `${p} ${plural(p, 'продукт', 'продукта', 'продуктов')}, ${c} ${plural(c, 'категория', 'категории', 'категорий')}`; };
@@ -36,7 +39,7 @@ const putBuy = (from, to) => Store.change(D => {
 Acts.buyDone = d => {
   const x = Store.data.buys.find(x => x.id === d.id); if (!x) return;
   const y = { ...x, s: 'd', d2: FinCore.today(), q2: x.q, a2: x.a };
-  if (putBuy(x, y)) { refresh(); toast(`Куплено: ${nameOf('prods', x.p)}`, 'Отменить', () => { if (putBuy(y, x)) refresh(); }); }
+  if (putBuy(x, y)) { sheets.at(-1)?.close(); refresh(); toast(`Куплено: ${nameOf('prods', x.p)}`, 'Отменить', () => { if (putBuy(y, x)) refresh(); }); }
 };
 function buySheet(x) {
   const v = x ? { ...x } : { s: 'o', d: FinCore.today(), p: '', q: 1, a: 0, n: '' }, price = a => a ? fmtShort(a).replace(/\u00a0/g, '') : '';
@@ -46,7 +49,7 @@ function buySheet(x) {
     <label>Статус<select id="b-s">${Object.entries(BUY_ST).map(([k, n]) => `<option value="${k}" ${k === v.s ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div class="form" id="b-fact"><h4>Куплено на самом деле</h4>${pair(v.q2 ?? v.q, v.a2 ?? v.a, 2)}<label>Дата покупки<input type="date" id="b-d2" value="${v.d2 || FinCore.today()}"></label></div>
     <label>Примечание<input id="b-n" maxlength="300" autocomplete="off" value="${esc(v.n)}"></label><p class="hint" id="b-sum" role="status"></p><button hidden></button></form>`,
-    foot: (x ? '<button type="button" class="btn danger" id="b-del">Удалить</button>' : '') + '<button type="button" class="btn main" id="b-ok">Сохранить</button>' });
+    foot: '<button type="button" class="btn main" id="b-ok">Сохранить</button>' });
   const $$ = q => s.$(q), money = q => $$(q).value.trim() ? FinCore.parseMoney($$(q).value) : 0;
   const prod = () => { $$('#b-p').innerHTML = `<span>${esc(nameOf('prods', v.p) || 'Выберите продукт')}</span>${ic('down')}`; };
   const read = () => {
@@ -69,5 +72,5 @@ function buySheet(x) {
     if (putBuy(x, y)) { s.close(); if (!x) Buys.tab = y.s === 'o' ? 'o' : 'd'; refresh(); toast('Сохранено'); }
   };
   $$('#b-ok').onclick = save; $$('form').onsubmit = e => { e.preventDefault(); save(); };
-  if (x) $$('#b-del').onclick = () => { if (putBuy(x, null)) { s.close(); refresh(); toast('Закупка удалена', 'Отменить', () => { if (putBuy(null, x)) refresh(); }); } };
 }
+Acts.delBuy = d => { const x = Store.data.buys.find(b => b.id === d.id); if (x && putBuy(x, null)) { refresh(); toast('Закупка удалена', 'Отменить', () => { if (putBuy(null, x)) refresh(); }); } };

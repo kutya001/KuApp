@@ -281,6 +281,67 @@ const FinCore = (() => {
     }
     return out;
   }
+  /* ── Отчёты. period везде: «ГГГГ-ММ», «ГГГГ» или пусто — за всё время ── */
+  const lastDay = ym => ym + '-' + daysIn(ym.slice(0, 4), ym.slice(5, 7));
+  /** Дни месяца по порядку: [{ d, exp, inc, c }]. */
+  function days(tx, ym) {
+    const out = Array.from({ length: daysIn(ym.slice(0, 4), ym.slice(5, 7)) }, (_, i) => ({ d: ym + '-' + pad(i + 1), exp: 0, inc: 0, c: 0 }));
+    for (const x of tx) if ((x.t === 'e' || x.t === 'i') && x.d.startsWith(ym)) { const r = out[+x.d.slice(8) - 1]; r[x.t === 'e' ? 'exp' : 'inc'] += x.a; r.c++; }
+    return out;
+  }
+  /** Нарастающий итог: по дням месяца или по месяцам года. После дня now — null: будущего ещё нет. */
+  function running(tx, period, now, f = 'exp') {
+    const year = period.length === 4; let sum = 0;
+    const list = year ? MONTHS.map((_, i) => { const m = period + '-' + pad(i + 1); return { d: m, a: 0 }; }) : days(tx, period).map(r => ({ d: r.d, a: r[f] }));
+    if (year) for (const x of tx) if (x.t === (f === 'exp' ? 'e' : 'i') && x.d.startsWith(period)) list[+x.d.slice(5, 7) - 1].a += x.a;
+    return list.map(r => { sum += r.a; return r.d > now.slice(0, r.d.length) ? null : sum; });
+  }
+  /** Итоги периода: { inc, exp, c, days — прошло дней, idle — из них без трат, big — крупнейшая трата }. */
+  function summary(tx, period, now) {
+    const r = { inc: 0, exp: 0, c: 0, days: 0, idle: 0, big: null }, spent = new Set(); let first = '';
+    for (const x of tx) if (x.d.startsWith(period)) {
+      if (!first) first = x.d; r.c++;
+      if (x.t === 'i') r.inc += x.a; else if (x.t === 'e') { r.exp += x.a; spent.add(x.d); if (!r.big || x.a > r.big.a) r.big = x; }
+    }
+    const from = period.length === 7 ? period + '-01' : period && tx.length && tx[0].d < period ? period + '-01-01' : first, end = period.length === 7 ? lastDay(period) : period ? period + '-12-31' : now, to = end < now ? end : now;
+    if (from && from <= to) { r.days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1; for (const d of spent) if (d <= to) r.idle++; r.idle = r.days - r.idle; }
+    return r;
+  }
+  /** Оборот кошельков, как лист «Касса»: [{ id, open, inc, exp, out, into, close }] — было, пришло, ушло, переводы, стало. */
+  function turnover(data, period) {
+    const m = new Map(), get = id => { let r = m.get(id); if (!r) m.set(id, r = { id, open: 0, inc: 0, exp: 0, out: 0, into: 0, close: 0 }); return r; }, n = period.length;
+    for (const w of data.ref.wallets) get(w.id).open = w.open || 0;
+    for (const x of data.tx) {
+      const p = x.d.slice(0, n); if (p > period) break;
+      if (p < period) flow(x, (w, a) => { get(w).open += a; });
+      else if (x.t === 'e') get(x.w).exp += x.a; else if (x.t === 'i') get(x.w).inc += x.a; else if (x.t === 'm') { get(x.w).out += x.a; get(x.w2).into += x.a; }
+    }
+    return [...m.values()].map(r => ({ ...r, close: r.open + r.inc - r.exp - r.out + r.into })).filter(r => r.open || r.close || r.inc || r.exp || r.out || r.into).sort((a, b) => b.close - a.close);
+  }
+  /** Остаток на конец каждого месяца, от первой операции до месяца upto: [{ m, a }]. w — кошелёк, без него — все вместе. */
+  function balanceLine(data, upto, w) {
+    if (!data.tx.length) return [];
+    let a = 0, i = 0; const out = [], tx = data.tx;
+    for (const x of data.ref.wallets) if (w === undefined || x.id === w) a += x.open || 0;
+    for (let m = tx[0].d.slice(0, 7); m <= upto; m = addMonths(m, 1)) {
+      for (; i < tx.length && tx[i].d.slice(0, 7) <= m; i++) flow(tx[i], (id, v) => { if (w === undefined || id === w) a += v; });
+      out.push({ m, a });
+    }
+    return out;
+  }
+  /** Суммы по контрагентам, крупные сверху: [{ id, a, c }]. */
+  function byParty(tx, period, t) {
+    const m = new Map();
+    for (const x of tx) if (x.t === t && x.d.startsWith(period)) { const r = m.get(x.p) || { id: x.p, a: 0, c: 0 }; r.a += x.a; r.c++; m.set(x.p, r); }
+    return [...m.values()].sort((a, b) => b.a - a.a);
+  }
+  const largest = (tx, period, t, n) => tx.filter(x => x.t === t && x.d.startsWith(period)).sort((a, b) => b.a - a.a || (a.d < b.d ? 1 : -1)).slice(0, n);
+  /** Последние n месяцев до upto по операциям, прошедшим отбор: [{ m, a }]. */
+  function series(tx, upto, n, test) {
+    const out = Array.from({ length: n }, (_, i) => ({ m: addMonths(upto, i - n + 1), a: 0 })), at = new Map(out.map(r => [r.m, r]));
+    for (const x of tx) { const r = at.get(x.d.slice(0, 7)); if (r && test(x)) r.a += x.a; }
+    return out;
+  }
   const totals = list => { const r = { inc: 0, exp: 0 }; for (const x of list) if (x.t === 'i') r.inc += x.a; else if (x.t === 'e') r.exp += x.a; return r; };
 
   /* ── Закупки и напоминания ── */
@@ -314,5 +375,5 @@ const FinCore = (() => {
   }
 
   return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
-    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, CSV_HEAD, toCsv, makeBackup, readBackup };
+    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();

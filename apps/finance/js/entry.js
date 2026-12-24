@@ -18,14 +18,14 @@ function recent(t, limit) {
   for (const x of Store.data.ref[l]) if (seen.length < limit && !x.off && !seen.includes(x) && (l === 'items' || !x.t || x.t === t)) seen.push(x);
   return seen.slice(0, limit);
 }
-function openEntry(x, type = 'e') {
+function openEntry(x, type = 'e', preset) {
   const def = Store.data.ref.wallets.find(w => w.def && !w.off) || Store.data.ref.wallets.find(w => !w.off), d = FinCore.today();
   En = x ? { ...x, edit: x.id, neg: x.a < 0, sum: fmt(Math.abs(x.a)).replace(/\u00a0/g, '').replace(/,00$/, '') }
-    : { t: type, sum: '', d, w: def?.id || '', w2: '', k: '', i: '', p: '', n: '', m: d.slice(0, 7) };
+    : { t: type, sum: '', d, w: def?.id || '', w2: '', k: '', i: '', p: '', n: '', m: d.slice(0, 7), ...preset };
   En.was = JSON.stringify(En);
   const keys = ['7', '8', '9', 'del', '4', '5', '6', '+', '1', '2', '3', ',', '0', '00', 'ok'];
   const s = En.sheet = openSheet({
-    title: x ? 'Правка операции' : 'Новая операция', cls: 'entry', focus: '#en-sum',
+    title: x ? 'Правка операции' : preset ? 'Повторить операцию' : 'Новая операция', cls: 'entry', focus: '#en-sum',
     guard: async () => { const { sheet, was, ...now } = En; return JSON.stringify(now) === was || !En.sum || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); },
     body: `<div class="en-top"><div id="en-type"></div><div class="en-sum"><label for="en-sum" class="lbl">Сумма, ${esc(cur())}</label><input id="en-sum" inputmode="none" autocomplete="off" placeholder="0" maxlength="60" aria-describedby="en-total"><output id="en-total"></output></div></div>
       <div class="en-fields" id="en-fields"></div>
@@ -57,7 +57,6 @@ function drawEntry() {
     h += `<label class="fld"><span class="lbl">За какой месяц</span><select id="en-m">${months.map(m => `<option value="${m}" ${m === En.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>`; }
   if (big !== 'm') h += `<div class="fld"><span class="lbl">Контрагент</span><button type="button" class="field-btn" data-act="enParty"><span>${esc(nameOf('parties', En.p) || 'Не указан')}</span>${ic('down')}</button></div>`;
   h += `<label class="fld"><span class="lbl">Примечание</span><input id="en-n" maxlength="500" autocomplete="off" value="${esc(En.n)}" placeholder="Необязательно"></label>`;
-  if (En.edit) h += `<button type="button" class="btn danger" data-act="enDelete">${ic('trash')}Удалить операцию</button>${En.ts ? `<p class="hint">Записана ${FinCore.stampRu(En.ts)}</p>` : ''}`;
   const box = s.$('#en-fields'), top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   s.$('#en-date').onchange = e => { if (FinCore.isDate(e.target.value)) { const same = En.m === En.d.slice(0, 7); En.d = e.target.value; if (same && !En.edit) En.m = En.d.slice(0, 7); drawEntry(); } };
   s.$('#en-n').oninput = e => { En.n = e.target.value; };
@@ -94,12 +93,14 @@ function saveEntry() {
   En.sheet.close(); refresh();
   toast(`${old ? 'Изменено' : 'Записано'}: ${itemName(x).toLowerCase()}, ${fmtShort(x.a)}`, 'Отменить', () => { if (put(x, old || null)) { refresh(); toast('Отменено'); } });
 }
-Acts.enDelete = () => {
-  const x = Store.data.tx.find(y => y.id === En.edit), imported = x && /^[EIM]/.test(x.id); if (!x) return;
+Acts.delTx = d => {
+  const x = Store.data.tx.find(y => y.id === d.id), imported = x && /^[EIM]/.test(x.id); if (!x) return;
   const at = Store.data.tx.indexOf(x);
   if (!Store.change(D => { D.tx.splice(D.tx.indexOf(x), 1); if (imported) D.ref.dead.push(x.id); })) return;      // помним удалённые: повторный импорт их не вернёт
-  En.sheet.close(); refresh();
+  refresh();
   toast('Операция удалена', 'Отменить', () => { if (Store.change(D => { D.tx.splice(at, 0, x); D.ref.dead = D.ref.dead.filter(id => id !== x.id); })) { refresh(); toast('Операция возвращена'); } });
 };
 Acts.addTx = d => { if (Store.empty) return go('home'); openEntry(null, d.t || 'e'); };
+/** Такая же операция сегодняшним числом: сумму можно поправить перед записью. */
+Acts.copyTx = d => { const x = Store.data.tx.find(y => y.id === d.id); if (!x) return; sheets.at(-1)?.close(); const { t, w, w2, k, i, p, n } = x; openEntry(null, t, { t, w: refs().wallets.get(w)?.off ? '' : w, w2, k, i, p, n, neg: x.a < 0, sum: fmt(Math.abs(x.a)).replace(/\u00a0/g, '').replace(/,00$/, '') }); };
 Acts.editTx = d => { const x = Store.data.tx.find(y => y.id === d.id); if (x) openEntry(x); };

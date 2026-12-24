@@ -15,16 +15,16 @@
 <div id="app">
   <header id="top">
     <button type="button" class="icon-btn" id="head-back" data-act="go" data-ic="back" aria-label="Назад к разделу" hidden></button>
-    <h1 id="title">Мой учёт</h1><div id="head-extra"></div>
+    <h1 id="title">Мой учёт</h1>
   </header>
-  <nav aria-label="Разделы">
+  <nav aria-label="Разделы" class="isle glass">
     <button type="button" data-act="go" data-page="home" data-ic="home"><span>Обзор</span></button>
     <button type="button" data-act="go" data-page="ops" data-ic="list"><span>Операции</span></button>
-    <button type="button" class="add" data-act="addTx" data-ic="plus" aria-label="Новая операция"><span>Добавить</span></button>
     <button type="button" data-act="go" data-page="reports" data-ic="chart"><span>Отчёты</span></button>
     <button type="button" data-act="go" data-page="more" data-ic="more"><span>Ещё</span></button>
   </nav>
   <div id="body"><div id="alert"></div><main id="main" tabindex="-1"></main></div>
+  <div id="float"><div id="dock" class="isle glass" hidden></div><button type="button" id="fab" class="fab" data-ic="plus" hidden><span></span></button></div>
 </div>
 <input type="file" id="file" hidden>
 <div id="busy" role="status" hidden><p>Читаем файл…</p></div>
@@ -34,10 +34,13 @@
 <script src="js/import.js"></script>
 <script src="js/store.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/charts.js"></script>
 <script src="js/overview.js"></script>
 <script src="js/ops.js"></script>
 <script src="js/entry.js"></script>
 <script src="js/reports.js"></script>
+<script src="js/cards.js"></script>
 <script src="js/refs.js"></script>
 <script src="js/transfer.js"></script>
 <script src="js/auto.js"></script>

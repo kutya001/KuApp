@@ -5,21 +5,19 @@ const kmText = n => n.toLocaleString('ru-RU') + '\u00a0км';
 const autoAlarms = () => { const A = Store.data.auto, off = new Set(A.cars.filter(c => c.off).map(c => c.id)); return A.ev.filter(x => !off.has(x.c) && ['late', 'soon'].includes(FinCore.due(A, x).st)); };
 Pages.auto = {
   title: 'Авто', tab: 'more', up: 'more',
-  head: () => `<button type="button" class="icon-btn boxed" data-act="addKm" aria-label="Записать пробег">${ic('plus')}</button>`,
+  add: () => Store.data.auto.cars.length ? [{ act: 'addKm', n: 'Пробег', ic: 'car' }, { act: 'addEv', n: 'Напоминание', ic: 'bell', c: lastCar() }, { act: 'addCar', n: 'Машина', ic: 'plus' }] : [{ act: 'addKm', n: 'Пробег' }],
   draw(main) {
     const A = Store.data.auto, car = id => A.cars.find(c => c.id === id), km = kmText;
     const cars = [...new Set([...A.cars.map(c => c.id), ...A.log.map(x => x.c), ...A.ev.map(x => x.c)])].sort((a, b) => (car(a)?.off || 0) - (car(b)?.off || 0));
-    const ST = { ok: () => 'сделано', late: l => l ? `пора: проехали на ${km(-l)} больше` : 'пора', soon: l => `скоро: осталось ${km(l)}`, wait: l => l === null ? 'пробег не записан' : `осталось ${km(l)}` };
     main.innerHTML = `<div class="narrow">${cars.map(id => {
       const c = car(id), log = A.log.filter(x => x.c === id), last = log.at(-1), first = log[0], end = new Map(); for (const x of log) end.set(x.d.slice(0, 7), x.km);
       const ms = [...end.keys()], run = ms.map((m, i) => ({ m, km: i ? end.get(m) - end.get(ms[i - 1]) : end.get(m) - first.km })).slice(-12).reverse(), max = Math.max(1, ...run.map(r => r.km));
       const ev = A.ev.filter(x => x.c === id).sort((a, b) => (a.ok || 0) - (b.ok || 0) || a.km - b.km), title = esc(c?.n || 'Без машины');
-      return `<section class="card"><div class="card-head"><h3>${title}</h3>${c ? `<button type="button" class="link" data-act="editCar" data-id="${esc(id)}">Изменить</button>` : ''}</div>${c?.off || c?.buy ? `<p class="hint">${[c.off && 'не используется', c.buy && 'куплена ' + dateRu(c.buy)].filter(Boolean).join(' · ')}</p>` : ''}
-        ${last ? `<p class="big mid">${km(last.km)}</p><p class="hint">на ${dateRu(last.d)}, с ${dateRu(first.d)} пройдено ${km(last.km - first.km)}</p>` : '<p class="empty">Пробег ещё не записан</p>'}
-        <h4>Напоминания по пробегу</h4><div class="rows">${ev.map(x => { const r = FinCore.due(A, x), hot = !c?.off && (r.st === 'late' || r.st === 'soon'); return `<button type="button" class="row ref ${x.ok ? 'off' : ''}" data-act="editEv" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small class="${hot ? 'bad' : ''}">${ST[r.st](r.left)}</small>${x.x ? `<small>${esc(x.x)}</small>` : ''}</span><span class="sum">${km(x.km)}</span></button>`; }).join('')}<button type="button" class="link" data-act="addEv" data-c="${esc(id)}">Добавить напоминание</button></div>
-        ${last ? `<h4>За месяц</h4>${run.map(r => `<div class="meter"><span class="line"><span>${monthName(r.m)}</span><span class="sum">${km(r.km)}</span></span>${bar(r.km / max)}</div>`).join('')}
-        <details><summary>Записи (${log.length})</summary><div class="rows">${log.slice().reverse().map(x => `<button type="button" class="row" data-act="editKm" data-id="${esc(x.id)}"><span>${dateRu(x.d)}${x.n ? `<small>${esc(x.n)}</small>` : ''}</span><span class="sum">${km(x.km)}</span></button>`).join('')}</div></details>` : ''}</section>`; }).join('') || '<section class="card"><p class="empty">Запишите пробег — появится история по месяцам</p></section>'}
-      <div class="btns"><button type="button" class="btn" data-act="addKm">${ic('plus')}Записать пробег</button><button type="button" class="btn" data-act="addCar">${ic('car')}Новая машина</button></div></div>`;
+      return `<section class="card ${c?.off ? 'dim' : ''}"><div class="card-head"><h3>${title}</h3>${c ? `<button type="button" class="icon-btn" data-act="editCar" data-id="${esc(id)}" aria-label="Изменить: ${title}">${ic('edit')}</button>` : ''}</div>
+        ${last ? `<p class="big">${km(last.km)}</p><p class="hint">${dateRu(last.d)}. С ${dateRu(first.d)} пройдено ${km(last.km - first.km)}</p>` : '<p class="empty">Пробег ещё не записан</p>'}${c?.off || c?.buy ? `<p class="hint">${[c.buy && 'Куплена ' + dateRu(c.buy), c.off && 'больше не используется'].filter(Boolean).join(', ')}</p>` : ''}
+        ${ev.length ? `<h4>Напоминания</h4><div class="rows">${ev.map(x => { const r = FinCore.due(A, x), hot = !c?.off && (r.st === 'late' || r.st === 'soon'); return `<button type="button" class="row ref ${x.ok ? 'off' : ''}" data-act="openEv" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small class="${hot ? 'bad' : ''}">${evWord(r)}</small></span><span class="sum">${km(x.km)}</span></button>`; }).join('')}</div>` : ''}
+        ${last ? `<details class="more" ${c?.off ? '' : 'open'}><summary>Пройдено за месяц</summary>${run.map(r => `<div class="meter"><span class="line"><span>${monthName(r.m)}</span><span class="sum">${km(r.km)}</span></span>${bar(r.km / max, 'net')}</div>`).join('')}</details>
+        <details class="more"><summary>Все записи пробега: ${log.length}</summary><div class="rows">${log.slice().reverse().map(x => `<button type="button" class="row" data-act="editKm" data-id="${esc(x.id)}"><span>${dateRu(x.d)}${x.n ? `<small>${esc(x.n)}</small>` : ''}</span><span class="sum">${km(x.km)}</span></button>`).join('')}</div></details>` : ''}</section>`; }).join('') || '<section class="card"><p class="empty">Запишите пробег кнопкой «+» — появится история по месяцам</p></section>'}</div>`;
   }
 };
 /** Машины для выбора: сначала те, на которых ездят; скрытая — только если уже выбрана. */
@@ -51,7 +49,7 @@ function evSheet(x, c) {
     <div class="pair"><label>На пробеге, км<input id="e-km" inputmode="numeric" autocomplete="off" value="${x ? x.km : ''}"></label><label>Напомнить за, км<input id="e-b" inputmode="numeric" autocomplete="off" value="${x ? x.b : 500}"></label></div>
     ${Store.data.auto.cars.length ? `<label>Машина<select id="e-c">${carOpts(c)}</select></label>` : ''}<label>Примечание<input id="e-x" maxlength="300" autocomplete="off" value="${esc(x?.x || '')}"></label>
     ${x ? `<label class="check"><input type="checkbox" id="e-ok" ${x.ok ? 'checked' : ''}>Сделано</label>` : ''}${x?.ts ? `<p class="hint">Записано ${FinCore.stampRu(x.ts)}</p>` : ''}<button hidden></button></form>`,
-    foot: (x ? '<button type="button" class="btn danger" id="e-del">Удалить</button>' : '') + '<button type="button" class="btn main" id="e-ok2">Сохранить</button>' });
+    foot: '<button type="button" class="btn main" id="e-ok2">Сохранить</button>' });
   const int = q => { const v = s.$(q).value.replace(/\s/g, ''); return /^\d{1,7}$/.test(v) ? +v : null; };
   const save = () => {
     const n = s.$('#e-n').value.trim(), km = int('#e-km'), b = s.$('#e-b').value.trim() ? int('#e-b') : 0;
@@ -61,9 +59,12 @@ function evSheet(x, c) {
     if (Store.change(D => { if (x) D.auto.ev = D.auto.ev.map(o => o.id === x.id ? y : o); else D.auto.ev.push(y); })) { s.close(); refresh(); toast('Сохранено'); }
   };
   s.$('#e-ok2').onclick = save; s.$('form').onsubmit = e => { e.preventDefault(); save(); };
-  if (x) s.$('#e-del').onclick = () => { if (!Store.change(D => { D.auto.ev = D.auto.ev.filter(o => o.id !== x.id); if (/^V/.test(x.id)) D.ref.dead.push(x.id); })) return;
-    s.close(); refresh(); toast('Напоминание удалено', 'Отменить', () => { if (Store.change(D => { D.auto.ev.push(x); D.ref.dead = D.ref.dead.filter(id => id !== x.id); })) refresh(); }); };
 }
+Acts.delEv = d => {
+  const x = Store.data.auto.ev.find(e => e.id === d.id); if (!x || !Store.change(D => { D.auto.ev = D.auto.ev.filter(o => o.id !== x.id); if (/^V/.test(x.id)) D.ref.dead.push(x.id); })) return;
+  refresh(); toast('Напоминание удалено', 'Отменить', () => { if (Store.change(D => { D.auto.ev.push(x); D.ref.dead = D.ref.dead.filter(id => id !== x.id); })) refresh(); });
+};
+Acts.evDone = d => { const x = Store.data.auto.ev.find(e => e.id === d.id), y = { ...x }; if (x.ok) delete y.ok; else y.ok = 1; if (Store.change(D => { D.auto.ev = D.auto.ev.map(o => o.id === x.id ? y : o); })) { sheets.at(-1)?.close(); refresh(); toast(y.ok ? 'Сделано: ' + x.n : 'Напоминание снова ждёт'); } };
 
 /* ── Машины ── */
 Acts.addCar = () => carSheet(null);

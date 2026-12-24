@@ -13,6 +13,7 @@ const ICONS = {
   down: 'M6 9l6 6 6-6', swap: 'M4 8h14l-4-4M20 16H6l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', erase: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4', check: 'M5 13l5 5L19 7', wallet: 'M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01',
   tag: 'M4 12V4h8l8 8-8 8zM8 8h.01', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', income: 'M12 4v12M7 11l5 5 5-5M5 20h14', file: 'M6 3h8l5 5v13H6zM14 3v5h5', save: 'M12 4v11M7 11l5 5 5-5M4 19h16',
   cart: 'M3 4h3l2 11h10l2-8H7M9.5 19.5h.01M16.5 19.5h.01', eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10.5 21h3',
+  repeat: 'M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', cloud: 'M7 18a4.5 4.5 0 0 1-.6-8.9 6 6 0 0 1 11.5 1.2A3.9 3.9 0 0 1 17.5 18z', calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', layers: 'M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5', line: 'M4 18l5-6 4 3 7-9M4 21h16', up: 'M12 20V5M6 11l6-6 6 6',
   car: 'M4 16v-4l2-5h12l2 5v4zM4 16v3M20 16v3M7.5 13h.01M16.5 13h.01', undo: 'M9 8H4V3M4 8a9 9 0 1 1-1 6', goal: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -85,25 +86,25 @@ function openPicker({ title, groups, sel, none, onPick, onNew }) {
 }
 
 /* ── Экраны ── */
-const Pages = {};                                    // имя → { title, tab, draw(main), head }
+const Pages = {};                                    // имя → { title, tab, up, draw(main), add() — что добавляет «+», dock() — выбор периода внизу }
 let page = 'home', pageArg = null;
 function go(name, arg) {
-  page = name; pageArg = arg ?? null; render(); $('main').scrollTop = 0;
+  while (sheets.length) sheets.at(-1).close();
+  page = name; pageArg = arg || null; render(); $('main').scrollTop = 0;
 }
 Acts.go = d => go(d.page, d.arg);
 function render() {
   const start = Store.empty && !['data', 'home'].includes(page) ? 'home' : page, p = Pages[start];
   $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';
   $('head-back').hidden = !p.up; $('head-back').dataset.page = p.up || '';
-  $('head-extra').innerHTML = p.head ? p.head() : '';
   for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === (p.tab || start));
   document.body.classList.toggle('fresh', Store.empty);
   const bad = Object.keys(Store.bad);
   $('alert').innerHTML = bad.length && start !== 'data' ? `<button type="button" data-act="go" data-page="data" class="warn-bar">Часть записей не читается (${bad.length}). Они сохранены и не изменяются — посмотреть</button>` : '';
-  p.draw($('main'));
+  p.draw($('main')); drawFab();
 }
 /** Перерисовать, не сбивая прокрутку. */
-function refresh() { const y = $('main').scrollTop; render(); $('main').scrollTop = y; }
+function refresh() { const y = $('main').scrollTop; render(); $('main').scrollTop = y; for (const s of [...sheets]) s.draw?.(); }
 
 const seg = (act, list, val, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([v, n]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${v === val}">${n}</button>`).join('')}</div>`;
 const stepper = (act, text, canNext = true) => `<div class="stepper"><button type="button" class="icon-btn" data-act="${act}" data-v="-1" aria-label="Раньше">${ic('back')}</button><b aria-live="polite">${esc(text)}</b><button type="button" class="icon-btn" data-act="${act}" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>${ic('next')}</button></div>`;
@@ -117,5 +118,34 @@ function txRow(x, withDate) {
   const w = x.t === 'm' ? `${walletName(x.w)} → ${walletName(x.w2)}` : x.w ? walletName(x.w) : x.t === 'e' || x.t === 'i' ? 'Без кошелька' : '';
   const kind = x.t === 'e' ? (x.i ? nameOf('kinds', x.k) : '') : x.t === 'm' ? '' : FinCore.TYPES[x.t] + (x.m !== x.d.slice(0, 7) ? ' за ' + monthName(x.m).toLowerCase() : '');
   const sub = [withDate && dateRu(x.d), kind, w, nameOf('parties', x.p)].filter(Boolean).join(' · ');
-  return `<button type="button" class="tx" data-act="editTx" data-id="${esc(x.id)}"><span class="tx-main"><b>${esc(itemName(x))}</b><small>${esc(sub)}</small>${x.n ? `<small class="note">${esc(x.n)}</small>` : ''}</span>${amount(x)}</button>`;
+  return `<button type="button" class="tx" data-act="openTx" data-id="${esc(x.id)}"><span class="tx-main"><b>${esc(itemName(x))}</b><small>${esc(sub)}</small>${x.n ? `<small class="note">${esc(x.n)}</small>` : ''}</span>${amount(x)}</button>`;
+}
+
+/* ── «Добавить»: справа внизу, под большим пальцем. На каждом экране добавляет своё; где вариантов несколько — раскрывает список ── */
+const QUICK = [{ act: 'addTx', t: 'e', n: 'Расход', ic: 'up' }, { act: 'addTx', t: 'i', n: 'Доход', ic: 'income' }, { act: 'addTx', t: 'm', n: 'Перевод', ic: 'swap' }, { act: 'addBuy', n: 'Закупка', ic: 'cart' }, { act: 'addKm', n: 'Пробег', ic: 'car' }];
+const pageNow = () => Pages[Store.empty && !['data', 'home'].includes(page) ? 'home' : page];
+const fabList = () => { const p = pageNow(); return Store.empty ? [] : p.add ? p.add() : [{ act: 'addTx', n: 'Операция' }]; };
+function drawFab() {
+  const list = fabList(), dock = Store.empty ? '' : pageNow().dock?.() || '', f = $('fab');
+  f.hidden = !list.length; f.setAttribute('aria-label', list.length > 1 ? 'Добавить' : 'Добавить: ' + (list[0]?.n || '').toLowerCase()); f.lastElementChild.textContent = list.length === 1 ? list[0].n : 'Добавить';
+  if (list.length > 1) f.setAttribute('aria-haspopup', 'menu'); else f.removeAttribute('aria-haspopup');
+  $('dock').innerHTML = dock; $('dock').hidden = !dock; document.body.classList.toggle('has-dock', !!dock);
+}
+function fabMenu(list, pressed) {
+  const el = document.createElement('div'); el.className = 'fab-bg';
+  el.innerHTML = `<div class="fab-list" role="menu" aria-label="Добавить">${list.map(x => `<button type="button" role="menuitem" data-act="${x.act}" ${['t', 'l', 'k', 'c'].filter(k => x[k]).map(k => `data-${k}="${esc(x[k])}"`).join(' ')}><span>${esc(x.n)}</span>${ic(x.ic || 'plus')}</button>`).reverse().join('')}</div><button type="button" class="fab open" aria-label="Закрыть">${ic('plus')}</button>`;
+  const s = { el, close() { const i = sheets.indexOf(s); if (i < 0) return; sheets.splice(i, 1); el.remove(); inert(); $('fab').focus({ preventScroll: true }); }, ask() { s.close(); } };
+  // открыто долгим нажатием: палец ещё на экране, и его отпускание — не выбор. Ждём нового касания или клавиши
+  if (pressed) { let armed = false; for (const e of ['pointerdown', 'keydown']) el.addEventListener(e, () => armed = true, true); el.addEventListener('click', e => { if (!armed) e.stopPropagation(); }, true); el.oncontextmenu = e => e.preventDefault(); }
+  el.addEventListener('click', () => s.close());                         // действие выполнит общий обработчик: событие уже в пути
+  el.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); const b = [...el.querySelectorAll('[role=menuitem]')]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); } };
+  $('toast').classList.remove('show'); sheets.push(s); document.body.appendChild(el); inert(); el.querySelector('.fab-list').lastElementChild.focus({ preventScroll: true });
+}
+/** Долгое нажатие — всё, что вообще можно добавить, с любого экрана. */
+function setupFab() {
+  const f = $('fab'); let t = 0, held = false;
+  f.onclick = () => { if (held && sheets.length) return; const l = fabList(); if (l.length > 1) fabMenu(l); else if (l.length) Acts[l[0].act](l[0], f); };
+  f.onpointerdown = () => { held = false; clearTimeout(t); t = setTimeout(() => { held = true; navigator.vibrate?.(12); fabMenu(QUICK, true); }, 450); };
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel']) f.addEventListener(e, () => clearTimeout(t));
+  f.oncontextmenu = e => e.preventDefault();
 }

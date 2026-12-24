@@ -1,0 +1,61 @@
+'use strict';
+/* Графики без библиотек. Касание, мышь и стрелки клавиатуры ведут строку под графиком; те же числа всегда есть в таблице рядом. */
+const Chart = (() => {
+  const nice = (lo, hi) => {
+    const span = Math.max(100, hi - lo), pow = 10 ** Math.floor(Math.log10(span)), step = [.2, .25, .5, 1, 2, 2.5].map(k => k * pow).find(s => span / s <= 4) || pow * 5;
+    return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step };
+  };
+  function frame(box, vals) {
+    const W = Math.max(260, box.clientWidth), H = W > 700 ? 260 : 200, L = 58, B = 22, T = 8, s = nice(Math.min(0, ...vals), Math.max(1, ...vals));
+    const y = a => T + (H - T - B) * (1 - (a - s.lo) / (s.hi - s.lo)); let grid = '';
+    for (let a = s.lo; a <= s.hi + 1; a += s.step) grid += `<line class="grid${Math.abs(a) < 1 && s.lo < 0 ? ' zero' : ''}" x1="${L}" x2="${W}" y1="${y(a)}" y2="${y(a)}"/><text x="${L - 6}" y="${y(a) + 4}" text-anchor="end">${FinCore.fmtAxis(a)}</text>`;
+    return { W, H, L, T, B, y, grid };
+  }
+  const svg = (f, label, body, more = '') => `<svg viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" role="group" aria-label="${esc(label)}" ${more}>${body}</svg>`;
+
+  /** Столбцы. rows: [{ key, name, tick, v: [суммы] }], cls — класс каждого ряда; read(row) — строка под графиком, open(key) — Enter или второе касание. */
+  function bars(box, rows, { cls, label, read, open, on }) {
+    const f = frame(box, rows.flatMap(r => r.v)), bw = (f.W - f.L) / rows.length, k = cls.length, w = Math.max(3, Math.min(24, Math.floor((bw - 4) / k) - 2));
+    const col = (x, a, c) => {
+      const h = Math.abs(f.y(0) - f.y(a)); if (h < .5) return '';
+      const r = Math.min(4, h, w / 2), d = a > 0 ? -1 : 1;                                         // возвраты больше трат — столбец вниз
+      return `<path class="${c}" d="M${x} ${f.y(0)}v${d * (h - r)}q0 ${d * r} ${r} ${d * r}h${w - 2 * r}q${r} 0 ${r} ${-d * r}v${-d * (h - r)}z"/>`;
+    };
+    box.innerHTML = svg(f, label, f.grid + rows.map((r, i) => { const x = f.L + i * bw, c = x + bw / 2, from = c - (k * (w + 2) - 2) / 2;
+      return `<g class="band" role="button" tabindex="0" data-key="${esc(r.key)}" aria-label="${esc(read(r).replace(/<[^>]+>/g, ''))}"><rect class="hit" x="${x}" y="0" width="${bw}" height="${f.H}" rx="8"/>${r.v.map((a, n) => col(from + n * (w + 2), a, cls[n])).join('')}<text x="${c}" y="${f.H - 6}" text-anchor="middle">${esc(bw < 30 ? r.tick[0] : r.tick)}</text></g>`; }).join(''));
+    const out = box.nextElementSibling, find = e => e.target.closest('.band');
+    const show = g => { if (!g || g.classList.contains('on')) return; box.querySelectorAll('.band').forEach(b => b.classList.toggle('on', b === g)); out.innerHTML = read(rows.find(r => r.key === g.dataset.key)); };
+    box.onpointerover = e => show(find(e)); box.onfocusin = e => show(find(e)); box.onclick = e => show(find(e));
+    box.onkeydown = e => { const g = find(e); if (!g) return;
+      if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(g.dataset.key); }
+      else if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); const n = e.key === 'ArrowLeft' ? g.previousElementSibling : g.nextElementSibling; if (n?.classList.contains('band')) n.focus(); } };
+    show([...box.querySelectorAll('.band')].find(b => b.dataset.key === on));
+  }
+
+  /** Линии. lines: [{ cls, v: [сумма | null] }] — главная последней; area — залить под ней; tick(i) — подпись под осью или ''. */
+  function line(box, { lines, area, label, tick, read, on }) {
+    const n = Math.max(...lines.map(l => l.v.length)), f = frame(box, lines.flatMap(l => l.v.filter(a => a !== null))), main = lines.at(-1);
+    const x = i => f.L + 6 + i * (f.W - f.L - 14) / Math.max(1, n - 1), last = l => { let i = l.v.length - 1; while (i > 0 && l.v[i] === null) i--; return i; };
+    const path = l => l.v.slice(0, last(l) + 1).map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${f.y(a).toFixed(1)}`).join('');
+    let ticks = ''; for (let i = 0; i < n; i++) { const t = tick(i); if (t) ticks += `<text x="${Math.min(x(i), f.W - 14)}" y="${f.H - 6}" text-anchor="middle">${esc(t)}</text>`; }
+    box.innerHTML = svg(f, label, f.grid + ticks + (area ? `<path class="wash ${main.cls}" d="${path(main)}L${x(last(main)).toFixed(1)} ${f.y(0)}L${x(0)} ${f.y(0)}z"/>` : '') + lines.map(l => `<path class="ln ${l.cls}" d="${path(l)}"/>`).join('')
+      + `<line class="cross" y1="${f.T}" y2="${f.H - f.B}"/>` + lines.map(l => `<circle class="dot ${l.cls}" r="5"/>`).join(''), 'tabindex="0" class="scrub"');
+    const el = box.firstChild, out = box.nextElementSibling, cross = el.querySelector('.cross'), dots = [...el.querySelectorAll('.dot')]; let at = -1;
+    const show = i => {
+      i = Math.max(0, Math.min(n - 1, i)); if (i === at) return; at = i; cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i));
+      dots.forEach((d, k) => { const a = lines[k].v[i]; d.style.display = a === null || a === undefined ? 'none' : ''; if (a !== null && a !== undefined) { d.setAttribute('cx', x(i)); d.setAttribute('cy', f.y(a)); } });
+      out.innerHTML = read(i);
+    };
+    const move = e => { const r = el.getBoundingClientRect(); show(Math.round(((e.clientX - r.left) * f.W / r.width - f.L - 6) / ((f.W - f.L - 14) / Math.max(1, n - 1)))); };
+    el.onpointermove = move; el.onpointerdown = move;
+    el.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -6, PageDown: 6, Home: -n, End: n }[e.key]; if (d) { e.preventDefault(); show(at + d); } };
+    show(on ?? last(main));
+  }
+  /** Маленькая линия без осей: ход величины рядом с её числом. */
+  function spark(v, cls = '') {
+    if (v.length < 2) return '';
+    const lo = Math.min(...v), hi = Math.max(...v), y = a => (36 - (hi === lo ? 16 : (a - lo) / (hi - lo) * 32)).toFixed(1), d = v.map((a, i) => `${i ? 'L' : 'M'}${(i * 200 / (v.length - 1)).toFixed(1)} ${y(a)}`).join('');
+    return `<svg class="spark ${cls}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="wash" d="${d}L200 40L0 40z"/><path class="ln" d="${d}"/></svg>`;
+  }
+  return { bars, line, spark };
+})();

@@ -674,8 +674,8 @@ def make_xlsx(sheets):
     return out.getvalue()
 
 
-async def t_finance(b):
-    """«Мой учёт»: перенос таблицы, сверка остатков, повтор без дублей, новая запись, чужой аккаунт не видит записей."""
+def finance_file():
+    """Выдуманная таблица «Мой учёт» со всеми листами."""
     book = {
         'Кошельки': [['ID', 'Кошелёк', 'Активный', 'По умолчании'], ['w1', 'Карта', 'true', 'true'], ['w2', 'Наличные', 'true', 'false']],
         'Виды расходов': [['ID', 'Виды расходов', 'Is Active'], ['k1', 'Питание', 'true']],
@@ -693,7 +693,12 @@ async def t_finance(b):
         'Просмотры Резюме': [['Дата записи', 'Время (клиент)', 'Страна', 'Город', 'IP-адрес', 'Источник (Ref)'], ['2026-01-02 10:00:00', 0.5, 'Страна', 'Город', '192.0.2.1', 'https://example.com/a'], ['2026-01-02 10:00:00', 0.5, 'Страна', 'Город', '192.0.2.1', 'https://example.com/a']],
         'Касса': [['Дата', 'Кошелёк', 'СНН', 'Выплата', 'Расход', 'Перевод с', 'Перевод на', 'СНК'], [46002, 'w1', 0, 5000, 250.5, 500, 0, 4249.5], [46002, 'w2', 0, 0, 100, 0, 500, 400]],
     }
-    file = {'name': 'uchet.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'buffer': make_xlsx(book)}
+    return {'name': 'uchet.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'buffer': make_xlsx(book)}
+
+
+async def t_finance(b):
+    """«Мой учёт»: перенос таблицы, сверка остатков, повтор без дублей, новая запись, чужой аккаунт не видит записей."""
+    file = finance_file()
     c = await context(b); pg = await home(c); await register(pg, 'Хозяин'); f = await launch(pg, 'finance')
     async def load():
         async with pg.expect_file_chooser() as fc: await f.evaluate("Acts.pickFile()")
@@ -710,7 +715,7 @@ async def t_finance(b):
     check(await f.evaluate("Store.data.buys.filter(x=>x.s==='o').length") == 1, 'Учёт: «Куплено» одним касанием и отмена')
     await f.evaluate("Acts.addBuy()"); await f.locator('#b-p').click(); await f.locator('.opt', has_text='Морковь').click(); await f.locator('#b-q').fill('2,5'); await f.locator('#b-a').fill('30'); await f.locator('#b-ok').click()
     check(await f.evaluate("Store.data.buys.some(x=>x.q===2.5&&x.a===3000&&x.p==='1')"), 'Учёт: новая закупка')
-    await f.evaluate("go('auto')"); await f.locator('[data-act=addEv]').click(); await f.locator('#e-n').fill('Тормоза'); await f.locator('#e-km').fill('120000'); await f.locator('#e-ok2').click(); check(await f.evaluate("Store.data.auto.ev.length") == 2, 'Учёт: новое напоминание')
+    await f.evaluate("go('auto')"); await f.locator('#fab').click(); await f.locator('[role=menuitem]', has_text='Напоминание').click(); await f.locator('#e-n').fill('Тормоза'); await f.locator('#e-km').fill('120000'); await f.locator('#e-ok2').click(); check(await f.evaluate("Store.data.auto.ev.length") == 2, 'Учёт: новое напоминание')
     await f.evaluate("go('views')"); await f.locator('[data-act=openView]').first.click(); check('192.0.2.1' in await f.locator('.sheet').inner_text(), 'Учёт: карточка просмотра'); await f.locator('.sheet header button').click()
     same = await f.evaluate("(()=>{const a=JSON.stringify(Store.data);Store.load();return a===JSON.stringify(Store.data)})()"); check(same, 'Учёт: записано и прочитано без потерь')
     await f.evaluate("openEntry()"); await pg.wait_for_timeout(300);
@@ -732,6 +737,54 @@ async def t_finance(b):
 
 
 SIZES4 = [s for s in SCREENS.values() if os.environ.get('SCREEN') in (None, str(s[0]))]
+
+
+async def finance_load(pg, f):
+    async with pg.expect_file_chooser() as fc: await f.evaluate("Acts.pickFile()")
+    await (await fc.value).set_files(finance_file()); await f.locator('#imp-ok', has_text='Перенести').click(); await f.wait_for_function('Store.data.tx.length === 4')
+    await f.evaluate("$('toast').className = ''")
+
+
+async def t_finui(b):
+    """«Мой учёт»: «+» справа под пальцем, отчёты, карточки, облако. SCREEN=390 — один экран."""
+    for (w, h) in SIZES4:
+        c = await context(b, (w, h)); await c.add_init_script("localStorage.setItem('kuapp_theme', localStorage.getItem('kuapp_theme') || 'light')"); pg = await home(c); f = await launch(pg, 'finance'); await finance_load(pg, f); tag = f'Учёт {w}×{h}'
+        # «+» на каждом экране: в правом нижнем углу, не в меню и не под ним; на экранах «только посмотреть» его нет
+        bad = await f.evaluate("""(() => { const out = [], P = [['home'], ['ops'], ['reports'], ['rep', 'sum'], ['more'], ['buys'], ['auto'], ...Object.keys(LIST_INFO).filter(l => !['items', 'prods'].includes(l)).map(l => ['list', l])];
+          for (const [p, a] of P) { go(p, a); const e = $('fab'), r = e.getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            if (e.hidden || e.closest('nav') || !e.contains(hit) || r.width < 56 || r.height < 56 || innerWidth - r.right > 26 || r.right > innerWidth || innerHeight - r.bottom > 110 || r.bottom > innerHeight || r.bottom > n.top && r.top < n.bottom && r.right > n.left && r.left < n.right) out.push(p + ' ' + (a || '')); }
+          for (const p of ['views', 'data']) { go(p); if (!$('fab').hidden) out.push(p); } return out; })()"""); check(not bad, tag + ': «+» справа внизу во всех разделах', bad)
+        bad = await f.evaluate("""(() => { const out = [], wide = () => [...document.querySelectorAll('main *, .sheet *, #float *')].filter(e => e.offsetParent && !e.closest('.scroll, .slide, svg')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length;
+          for (const id of Object.keys(REPORTS)) for (const s of ['month', 'year', 'all']) { Rep.scope = s; Rep.m = '2025-12'; go('rep', id); if ($('rep').innerText.trim().length < 20 || /NaN|undefined|Infinity/.test($('rep').innerHTML) || wide()) out.push(id + ' ' + s); } return out; })()"""); check(not bad, tag + ': все отчёты открываются и помещаются', bad)
+        r = await f.evaluate("(() => { Rep.scope = 'month'; Rep.m = '2025-12'; go('rep', 'sum'); return $('rep').innerText.replace(/\\s+/g, ' '); })()"); check('350,50' in r and '5 000' in r, tag + ': сводка считает верно', r[:200])
+        await f.evaluate("Rep.scope = 'month'; Rep.m = '2025-12'; go('rep', 'days')"); await f.locator('[data-act=repDay][data-d="2025-12-11"]').click(); check('Обеды' in await f.locator('#rep').inner_text(), tag + ': день в календаре показывает свои операции')
+        await f.locator('[data-act=repPick]').click(); await f.locator('#per').wait_for(); await f.locator('.sheet header button').click(); check(await f.evaluate('sheets.length') == 0, tag + ': выбор периода открывается и закрывается')
+        # карточки: посмотреть, повторить, удалить и вернуть
+        await f.evaluate("go('ops')"); await f.locator('[data-act=openTx]', has_text='Обеды').first.click(); t = await f.locator('.sheet').inner_text(); check('Карта' in t and 'Питание' in t or 'Наличные' in t, tag + ': карточка операции', t[:160])
+        await pg.wait_for_timeout(350); box = await f.evaluate("(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), k = document.querySelector('.sheet footer .main').getBoundingClientRect(); return [s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth, k.right > s.left + s.width * .8, k.height]; })()"); check(box[0] and box[1] and box[2] >= 44, tag + ': карточка на экране, главная кнопка справа', box)
+        await f.locator('[data-act=copyTx]').click(); await f.locator('#en-ok').click(); await f.wait_for_function('Store.data.tx.length === 5'); check(await f.evaluate("Store.data.tx.at(-1).d === FinCore.today() && !sheets.length"), tag + ': «Повторить» — та же операция сегодня')
+        await f.evaluate("Acts.openTx({ id: Store.data.tx.at(-1).id })"); await f.locator('[data-act=delTx]').click(); n = await f.evaluate('[Store.data.tx.length, sheets.length]'); await f.locator('#toast button').click(); check(n == [4, 0] and await f.evaluate('Store.data.tx.length') == 5, tag + ': удаление из карточки и отмена', n)
+        bad = await f.evaluate("""(() => { const out = [], R = Store.data.ref; for (const l of ['wallets', 'kinds', 'items', 'srcs', 'parties', 'prods']) for (const x of R[l]) { Acts.openRef({ l, id: x.id }); if (sheets.length !== 1 || !document.querySelector('.sheet').innerText.includes(x.n) || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(l + x.id); while (sheets.length) sheets.at(-1).close(); }
+          for (const [a, l] of [['openBuy', Store.data.buys], ['openEv', Store.data.auto.ev]]) for (const x of l) { Acts[a]({ id: x.id }); if (sheets.length !== 1 || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(a); while (sheets.length) sheets.at(-1).close(); } return out; })()"""); check(not bad, tag + ': карточки кошельков, статей, продуктов, закупок и напоминаний', bad)
+        await f.evaluate("go('home')"); b1 = await f.locator('#fab').bounding_box(); x, y = b1['x'] + 20, b1['y'] + 20
+        if w < 1000:                                                  # пальцем: меню остаётся открытым и после того, как палец убрали
+            cdp = await c.new_cdp_session(pg); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); await f.locator('.fab-list').wait_for(); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        else: await pg.mouse.move(x, y); await pg.mouse.down(); await f.locator('.fab-list').wait_for(); await pg.mouse.up()
+        await pg.wait_for_timeout(200); check(await f.locator('[role=menuitem]').count() == 5, tag + ': долгое нажатие — всё сразу')
+        await pg.keyboard.press('Escape'); check(await f.evaluate('sheets.length') == 0, tag + ': меню закрывается'); check(not pg.errs, tag + ': без ошибок', pg.errs)
+        if w == 390:
+            # загрузил без входа — приложение говорит об этом; вошёл — всё ушло в облако; новая запись уходит сразу, без закрытия
+            check('только на этом устройстве' in await f.locator('main').inner_text(), tag + ': без входа — предупреждение про облако')
+            await f.locator('[data-act=cloud]').click(); await pg.locator('#login[open]').wait_for(); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200); await register(pg, 'Учётный')
+            me = await pg.evaluate('KuCloud.user.playerId'); cloud = lambda: sql(f"select key||':'||rev from player_saves where player_id='{me}' and key like 'finance%' order by 1"); got = cloud(); check(len(got) >= 6, tag + ': после входа записи в облаке', got)
+            f = await launch(pg, 'finance'); await f.wait_for_function('Store.data.tx.length === 5'); check('только на этом устройстве' not in await f.locator('main').inner_text(), tag + ': после входа предупреждения нет')
+            await f.evaluate("Acts.copyTx({ id: Store.data.tx.at(-1).id })"); await f.locator('#en-ok').click(); await f.wait_for_function('Store.data.tx.length === 6')
+            for _ in range(60):
+                if cloud() != got: break
+                await pg.wait_for_timeout(100)
+            await f.evaluate("go('data')"); await f.wait_for_function("document.body.innerText.includes('Сохранено в облаке')"); check(cloud() != got and await f.evaluate('Store.data.tx.length') == 6, tag + ': новая запись ушла в облако, не закрывая приложение')
+        await c.close()
+
 
 
 async def until(pg, ev, cond, ms=8000):
@@ -1050,7 +1103,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

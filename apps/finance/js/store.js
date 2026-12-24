@@ -29,6 +29,7 @@ const Store = (() => {
       throw new Error(e && /quota/i.test(e.name + e.message) ? 'Не хватает места в памяти браузера: запись не сохранена, прежние данные целы. Освободите место (например, сохранения игр) и повторите' : 'Браузер не дал сохранить запись, прежние данные целы');
     }
     raw = { ...next }; for (const k of Object.keys(raw)) if (raw[k] === undefined) delete raw[k];
+    Cloud.saved();
   }
   /** Сохранить всё, что изменилось в data (или заменить данные целиком). */
   function save(next) {

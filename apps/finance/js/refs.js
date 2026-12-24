@@ -1,19 +1,20 @@
 'use strict';
 /* «Ещё» и справочники: добавить, переименовать, скрыть; у кошелька — сальдо, у вида расхода — лимит. */
 const LIST_INFO = {
-  wallets: { n: 'Кошельки', one: 'кошелёк', add: 'Новый кошелёк', ic: 'wallet' }, kinds: { n: 'Виды и статьи расходов', one: 'вид расхода', add: 'Новый вид расхода', ic: 'tag' },
-  items: { n: 'Статьи расходов', one: 'статью расхода', add: 'Новая статья расхода' }, srcs: { n: 'Статьи доходов', one: 'статью дохода', add: 'Новая статья дохода', ic: 'income' },
-  parties: { n: 'Контрагенты', one: 'контрагента', add: 'Новый контрагент', ic: 'people' }, pkinds: { n: 'Виды контрагентов', one: 'вид контрагента', add: 'Новый вид контрагента', ic: 'list' },
-  pcats: { n: 'Продукты и категории', one: 'категорию', add: 'Новая категория' }, prods: { n: 'Продукты', one: 'продукт', add: 'Новый продукт' }
+  wallets: { n: 'Кошельки', one2: 'Кошелёк', one: 'кошелёк', add: 'Новый кошелёк', ic: 'wallet' }, kinds: { n: 'Виды и статьи расходов', one2: 'Вид расхода', one: 'вид расхода', add: 'Новый вид расхода', ic: 'tag' },
+  items: { n: 'Статьи расходов', one2: 'Статья', one: 'статью расхода', add: 'Новая статья расхода' }, srcs: { n: 'Статьи доходов', one2: 'Статья дохода', one: 'статью дохода', add: 'Новая статья дохода', ic: 'income' },
+  parties: { n: 'Контрагенты', one2: 'Контрагент', one: 'контрагента', add: 'Новый контрагент', ic: 'people' }, pkinds: { n: 'Виды контрагентов', one2: 'Вид контрагента', one: 'вид контрагента', add: 'Новый вид контрагента', ic: 'list' },
+  pcats: { n: 'Продукты и категории', one2: 'Категория', one: 'категорию', add: 'Новая категория' }, prods: { n: 'Продукты', one2: 'Продукт', one: 'продукт', add: 'Новый продукт' }
 };
 Pages.more = {
   title: 'Ещё',
   draw(main) {
     const row = (page, arg, icon, n, sub) => `<button type="button" class="row nav-row" data-act="go" data-page="${page}" data-arg="${arg}">${ic(icon)}<span><b>${n}</b><small>${sub}</small></span>${ic('next')}</button>`;
-    const c = l => Store.data.ref[l].filter(x => !x.off).length, open = Store.data.buys.filter(x => x.s === 'o').length, alarms = autoAlarms().length;
-    main.innerHTML = `<div class="narrow"><section class="card"><h3>Справочники</h3><div class="rows">${['wallets', 'kinds', 'srcs', 'parties', 'pkinds'].map(l => row('list', l, LIST_INFO[l].ic, LIST_INFO[l].n, l === 'kinds' ? `${c('kinds')} ${plural(c('kinds'), 'вид', 'вида', 'видов')}, ${c('items')} ${plural(c('items'), 'статья', 'статьи', 'статей')}` : `${c(l)} в списке`)).join('')}</div></section>
-    <section class="card"><h3>Учёт</h3><div class="rows">${row('buys', '', 'cart', 'Закупки', open ? `${open} ${plural(open, 'открытая', 'открытые', 'открытых')}` : 'Список покупок и продукты')}${row('auto', '', 'car', 'Авто', alarms ? `Пора по пробегу: ${alarms}` : 'Пробег и напоминания')}${Store.data.views.rows.length ? row('views', '', 'eye', 'Просмотры резюме', Store.data.views.rows.length.toLocaleString('ru-RU') + ' в журнале') : ''}${row('data', '', 'save', 'Данные', 'Импорт, выгрузка, резервная копия')}</div>
-    <label class="fld"><span class="lbl">Валюта в подписях</span><select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label></section></div>`;
+    const tile = (page, icon, n, sub, hot) => `<button type="button" class="card tile" data-act="go" data-page="${page}">${ic(icon)}<b>${n}</b><small class="${hot ? 'bad' : ''}">${sub}</small></button>`;
+    const c = l => Store.data.ref[l].filter(x => !x.off).length, open = Store.data.buys.filter(x => x.s === 'o').length, alarms = autoAlarms().length, seen = Store.data.views.rows.length;
+    main.innerHTML = `<div class="narrow"><div class="tiles">${tile('buys', 'cart', 'Закупки', open ? `Купить: ${open}` : 'Список покупок')}${tile('auto', 'car', 'Авто', alarms ? `Пора по пробегу: ${alarms}` : 'Пробег, напоминания', alarms)}${seen ? tile('views', 'eye', 'Просмотры резюме', seen.toLocaleString('ru-RU') + ' в журнале') : ''}${tile('data', 'save', 'Данные', 'Импорт, копия, облако')}</div>
+    <section class="card"><h3>Справочники</h3><div class="rows">${['wallets', 'kinds', 'srcs', 'parties', 'pkinds'].map(l => row('list', l, LIST_INFO[l].ic, LIST_INFO[l].n, l === 'kinds' ? `${c('kinds')} ${plural(c('kinds'), 'вид', 'вида', 'видов')}, ${c('items')} ${plural(c('items'), 'статья', 'статьи', 'статей')}` : `${c(l)} в списке`)).join('')}</div></section>
+    <section class="card"><label class="row"><span>Валюта в подписях</span><select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label></section></div>`;
     $('cur').onchange = e => { if (Store.change(D => { D.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
   }
 };
@@ -30,18 +31,18 @@ function usage() {
 const CHILD = { kinds: 'items', pcats: 'prods' };
 Pages.list = {
   get title() { return LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', get up() { return pageArg === 'pcats' ? 'buys' : 'more'; },
-  head: () => `<button type="button" class="icon-btn boxed" data-act="addRef" data-l="${pageArg}" aria-label="${LIST_INFO[pageArg].add}">${ic('plus')}</button>`,
+  add: () => (CHILD[pageArg] ? [CHILD[pageArg], pageArg] : [pageArg]).map(l => ({ act: 'addRef', l, n: LIST_INFO[l].one2, ic: LIST_INFO[l].ic || 'plus' })),
   draw(main) {
     const l = pageArg, U = usage(), D = Store.data, sort = a => [...a].sort((x, y) => (x.off || 0) - (y.off || 0) || x.n.localeCompare(y.n, 'ru')), bal = l === 'wallets' ? FinCore.balances(D) : null;
     const row = (list, x) => { const n = U.get(list + x.id) || 0, sub = [x.off && 'скрыт', x.def && 'по умолчанию', x.b && `лимит ${fmtShort(x.b)} в месяц`, list === 'srcs' && FinCore.TYPES[x.t], list === 'parties' && nameOf('pkinds', x.k), list === 'pkinds' || list === 'pcats' ? `${n} в списке` : list === 'prods' ? (n ? `закупок: ${n}` : '') : opsWord(n)].filter(Boolean).join(' · ');
-      return `<button type="button" class="row ref ${x.off ? 'off' : ''}" data-act="editRef" data-l="${list}" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(sub)}</small></span>${bal ? `<span class="sum ${bal.get(x.id) < 0 ? 'bad' : ''}">${fmt(bal.get(x.id) || 0)}</span>` : ''}</button>`; };
+      return `<button type="button" class="row ref ${x.off ? 'off' : ''}" data-act="${['pkinds', 'pcats'].includes(list) ? 'editRef' : 'openRef'}" data-l="${list}" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(sub)}</small></span>${bal ? `<span class="sum ${bal.get(x.id) < 0 ? 'bad' : ''}">${fmt(bal.get(x.id) || 0)}</span>` : ''}</button>`; };
     let h;
     const kid = CHILD[l];
     if (kid) {
       const loose = D.ref[kid].filter(x => !refs()[l].has(x.k));
       h = sort(D.ref[l]).map(k => `<section class="card">${row(l, k)}<div class="sub rows">${sort(D.ref[kid].filter(x => x.k === k.id)).map(x => row(kid, x)).join('')}<button type="button" class="link" data-act="addRef" data-l="${kid}" data-k="${esc(k.id)}">${kid === 'items' ? 'Добавить статью' : 'Добавить продукт'}</button></div></section>`).join('') + (loose.length ? `<section class="card"><h3>${l === 'kinds' ? 'Без вида' : 'Без категории'}</h3><div class="rows">${loose.map(x => row(kid, x)).join('')}</div></section>` : '');
     } else h = D.ref[l].length ? `<section class="card"><div class="rows">${sort(D.ref[l]).map(x => row(l, x)).join('')}</div></section>` : '';
-    main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}<button type="button" class="btn" data-act="addRef" data-l="${l}">${ic('plus')}${LIST_INFO[l].add}</button></div>`;
+    main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}</div>`;
   }
 };
 Acts.addRef = d => editRef(d.l, null, { n: '', k: d.k || '' });

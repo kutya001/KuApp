@@ -16,9 +16,10 @@ Pages.home = {
     const top = FinCore.byKind(list, m).flatMap(k => k.items.map(i => ({ ...i, k: k.id }))).sort((a, b) => b.a - a.a).slice(0, 5);
     const spent = new Map(FinCore.byKind(list, m).map(k => [k.id, k.a])), lim = D.ref.kinds.filter(k => k.b > 0);
     const alarms = autoAlarms();
-    main.innerHTML = `<div class="cols"><div>${alarms.length ? `<button type="button" class="card row nav-row" data-act="go" data-page="auto">${ic('bell')}<span><b>${esc(alarms[0].n)}</b><small>${alarms.length > 1 ? `и ещё ${alarms.length - 1} по пробегу` : 'пора по пробегу'}</small></span>${ic('next')}</button>` : ''}
-      <section class="card hero"><p class="lbl">Всего в кошельках</p><p class="big">${fmt(total)} <small>${esc(cur())}</small></p>
-        <div class="rows">${wallets.map(([id, a]) => `<button type="button" class="row" data-act="openOps" data-w="${esc(id || '-')}"><span>${esc(walletName(id))}</span><span class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</span></button>`).join('')}</div></section>
+    const trend = FinCore.balanceLine(D, cm).slice(-13), was = trend.at(-2)?.a;
+    main.innerHTML = `<div class="cols"><div>${Cloud.island()}${alarms.length ? `<button type="button" class="card row nav-row" data-act="go" data-page="auto">${ic('bell')}<span><b>${esc(alarms[0].n)}</b><small>${alarms.length > 1 ? `и ещё ${alarms.length - 1} по пробегу` : 'пора по пробегу'}</small></span>${ic('next')}</button>` : ''}
+      <button type="button" class="hero" data-act="go" data-page="rep" data-arg="line"><span class="lbl">Всего в кошельках</span><span class="big">${fmt(total)} <small>${esc(cur())}</small></span>${was !== undefined ? `<small>${total >= was ? '+' : ''}${fmtShort(round(total - was))} с начала месяца</small>` : ''}${Chart.spark(trend.map(r => r.a), 'net')}</button>
+      <div class="pairs wallets">${wallets.map(([id, a]) => `<button type="button" class="card" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><small>${esc(walletName(id))}</small><b class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</b></button>`).join('')}</div>
       <section class="card"><div class="card-head">${stepper('homeMonth', monthName(m), m < cm)}</div>
         <dl class="trio${mt.inc >= 1e8 || mt.exp >= 1e8 ? ' long' : ''}"><div><dt>Доходы</dt><dd>${fmtShort(mt.inc)}</dd></div><div><dt>Расходы</dt><dd>${fmtShort(mt.exp)}</dd></div><div><dt>Итог</dt><dd class="${net < 0 ? 'bad' : net ? 'good' : ''}">${net > 0 ? '+' : ''}${fmtShort(net)}</dd></div></dl>
         ${diff !== null ? `<p class="hint">Расходы ${diff ? (diff > 0 ? 'больше' : 'меньше') + ` на ${Math.abs(diff)}%` : 'такие же'}, чем ${m === cm ? 'к этому дню прошлого месяца' : 'месяцем раньше'} (${fmtShort(prev)})</p>` : ''}</section>
@@ -28,6 +29,8 @@ Pages.home = {
       <section class="card"><h3>Крупнейшие статьи</h3>${top.length ? top.map(t => `<button type="button" class="meter" data-act="openOps" data-k="${esc(t.k)}" data-i="${esc(t.id)}" data-m="${m}"><span class="line"><span>${esc(nameOf('items', t.id) || nameOf('kinds', t.k) || 'Без статьи')}</span><span class="sum">${fmtShort(t.a)}</span></span>${bar(t.a / top[0].a)}</button>`).join('') : '<p class="empty">В этом месяце расходов нет</p>'}</section>
       <section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все</button></div>
         <div class="rows">${D.tx.slice(-6).reverse().map(x => txRow(x, true)).join('') || '<p class="empty">Пока пусто — нажмите «+»</p>'}</div></section></div></div>`;
+    // свет за островами: слева приход, справа расход — чем больше сумма в этом месяце, тем он сильнее
+    const all = mt.inc + mt.exp; document.body.style.setProperty('--inc-a', all ? (.08 + .2 * mt.inc / all).toFixed(3) : .18); document.body.style.setProperty('--exp-a', all ? (.08 + .2 * mt.exp / all).toFixed(3) : .18);
   }
 };
 Acts.homeMonth = d => { Home.month = FinCore.addMonths(Home.month || FinCore.today().slice(0, 7), +d.v); refresh(); };

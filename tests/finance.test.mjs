@@ -55,3 +55,27 @@ test('Мой учёт: удалённое не возвращается, сво�
   D.buys.push({ id: 'Lmy', s: 'o', d: '2026-02-01', p: '1', q: 1, a: 100, n: '' });
   const p = I.plan(book(), D, 'merge'); assert.deepEqual(p.next.buys.map(x => x.id), ['Bb', 'Lmy']); assert.equal(p.next.auto.ev.length, 0); assert.equal(p.next.auto.log.length, 1); assert.equal(p.removed, 3);
 });
+
+/* ── Отчёты ── */
+const T = (id, t, d, a, o = {}) => ({ id, t, d, a, w: 'A', w2: '', k: '', i: '', p: '', n: '', m: '', ...o });
+const rep = () => { const D = C.emptyData(); D.ref.wallets = [{ id: 'A', n: 'А', open: 1000 }, { id: 'B', n: 'Б' }];
+  D.tx = [T('1', 'i', '2025-12-30', 50000, { p: 'P' }), T('2', 'e', '2025-12-31', 20000), T('3', 'e', '2026-02-01', 3000, { k: 'k', p: 'Q' }), T('4', 'm', '2026-02-02', 10000, { w2: 'B' }), T('5', 'e', '2026-02-03', 7000, { w: 'B', k: 'k' }), T('6', 'a', '2026-02-03', 99999), T('7', 'e', '2026-02-20', 100)]; return D; };
+test('Отчёты: оборот кошельков сходится с остатками', () => {
+  const D = rep(), f = C.turnover(D, '2026-02'), a = f.find(r => r.id === 'A'), b = f.find(r => r.id === 'B');
+  assert.deepEqual(a, { id: 'A', open: 31000, inc: 0, exp: 3100, out: 10000, into: 0, close: 17900 }); assert.deepEqual([b.open, b.into, b.exp, b.close], [0, 10000, 7000, 3000]);
+  for (const p of ['', '2026', '2026-02']) for (const r of C.turnover(D, p)) assert.equal(r.close, C.balances(D).get(r.id), p + r.id);
+});
+test('Отчёты: остатки по месяцам идут без пропусков', () => {
+  const D = rep(); assert.deepEqual(C.balanceLine(D, '2026-03'), [{ m: '2025-12', a: 31000 }, { m: '2026-01', a: 31000 }, { m: '2026-02', a: 20900 }, { m: '2026-03', a: 20900 }]);
+  assert.deepEqual(C.balanceLine(D, '2026-02', 'B').map(r => r.a), [0, 0, 3000]); assert.deepEqual(C.balanceLine(C.emptyData(), '2026-01'), []);
+});
+test('Отчёты: дни, нарастающий итог, сводка', () => {
+  const { tx } = rep(), d = C.days(tx, '2026-02'); assert.equal(d.length, 28); assert.deepEqual(d[2], { d: '2026-02-03', exp: 7000, inc: 0, c: 1 });
+  const r = C.running(tx, '2026-02', '2026-02-04'); assert.deepEqual(r.slice(0, 5), [3000, 3000, 10000, 10000, null]); assert.equal(C.running(tx, '2026', '2026-03-05')[1], 10100); assert.equal(C.running(tx, '2026', '2026-03-05')[3], null);
+  const s = C.summary(tx, '2026-02', '2026-02-10'); assert.deepEqual([s.exp, s.c, s.days, s.idle, s.big.id], [10100, 5, 10, 8, '5']); assert.equal(C.summary(tx, '2025', '2026-02-10').days, 2); assert.equal(C.summary(tx, '2026', '2026-02-10').days, 41);
+  assert.equal(C.summary([], '', '2026-02-10').days, 0);
+});
+test('Отчёты: контрагенты, крупные траты, ряд по месяцам', () => {
+  const { tx } = rep(); assert.deepEqual(C.byParty(tx, '2026-02', 'e'), [{ id: '', a: 7100, c: 2 }, { id: 'Q', a: 3000, c: 1 }]); assert.deepEqual(C.largest(tx, '', 'e', 2).map(x => x.id), ['2', '5']);
+  assert.deepEqual(C.series(tx, '2026-02', 3, x => x.t === 'e' && x.k === 'k'), [{ m: '2025-12', a: 0 }, { m: '2026-01', a: 0 }, { m: '2026-02', a: 10000 }]);
+});

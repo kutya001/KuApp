@@ -27,7 +27,11 @@ window.PlatformAPI = {
   },
   system: {
     logSession: (appId, sec) => logEvent(appId, 'session', String(sec)),
-    log: (appId, type, details) => logEvent(appId, type, details)
+    log: (appId, type, details) => logEvent(appId, type, details),
+    /** Сохранены ли записи приложения в облаке: { state: off | guest | busy | ok | offline | wait | error, text }. Об изменении сообщает событие окна ku-cloud. */
+    cloud: () => !KuCloud.configured ? { state: 'off', text: '' } : !KuCloud.user ? { state: 'guest', text: '' } : { state: Saves.state, text: Saves.status },
+    /** Приложение записало данные — отправить в облако сразу, не дожидаясь закрытия. */
+    saved: () => Saves.soon()
   },
   ui: {
     showToast: (msg, type) => toast(msg, type),

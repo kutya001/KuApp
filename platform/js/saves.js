@@ -25,8 +25,12 @@ const Saves = (() => {
     for (let i = 0; i < v.length; i++) { const c = v.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
     return v.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
   }
-  let running = null, status = '';
-  const setStatus = t => { status = t; const el = $('sync-status'); if (el) el.textContent = t; };
+  let running = null, status = '', state = '';
+  /** state: busy | ok | offline | wait (ждёт выбора игрока) | error. Открытому приложению приходит событие ku-cloud. */
+  const setStatus = (t, s) => {
+    status = t; state = s; const el = $('sync-status'); if (el) el.textContent = t;
+    try { const w = $('app-iframe').contentWindow; w.dispatchEvent(new w.Event('ku-cloud')); } catch {}
+  };
   const ready = () => KuCloud.configured && !!KuCloud.user;
 
   /** Ключи, изменившиеся здесь после последней синхронизации. */
@@ -68,7 +72,7 @@ const Saves = (() => {
       text: `На этом устройстве и в облаке разный прогресс${names.length ? ': ' + names.slice(0, 6).join(', ') + (names.length > 6 ? ` и ещё ${names.length - 6}` : '') : ''}. Выбранный вариант заменит другой.`,
       ok: 'Из облака', alt: 'С этого устройства', cancel: 'Решить позже'
     });
-    if (res === false) { setStatus('Ждёт вашего выбора: прогресс здесь и в облаке разный'); return 'later'; }
+    if (res === false) { setStatus('Ждёт вашего выбора: прогресс здесь и в облаке разный', 'wait'); return 'later'; }
     if (res === true) for (const c of list) take(st, c.key, c.cloud, c.rev);
     else await send(st, list.map(c => ({ key: c.key, value: store.get(c.key), base: c.rev })));
     save(st);
@@ -96,9 +100,9 @@ const Saves = (() => {
 
   async function run(pull) {
     if (!ready()) return;
-    if (!ownPrivate(KuCloud.user.playerId)) { setStatus('Синхронизация ждёт: закройте приложение и повторите'); return; }
+    if (!ownPrivate(KuCloud.user.playerId)) { setStatus('Синхронизация ждёт: закройте приложение и повторите', 'wait'); return; }
     const st = load();
-    setStatus('Синхронизация…');
+    setStatus('Синхронизация…', 'busy');
     try {
       let conflicts = [];
       if (pull && !appOpen()) {
@@ -115,19 +119,22 @@ const Saves = (() => {
       }
       const skip = new Set(conflicts.map(c => c.key));
       conflicts = conflicts.concat(await send(st, changed(st).filter(i => !skip.has(i.key))));
-      if (conflicts.length && appOpen()) { setStatus('Прогресс уточним после выхода из игры'); return; }
+      if (conflicts.length && appOpen()) { setStatus('Прогресс уточним после выхода из игры', 'wait'); return; }
       if (await resolve(st, conflicts) === 'later') return;
       st.at = Date.now(); save(st);
-      setStatus('Сохранено в облаке, ' + formatTs(st.at));
+      setStatus('Сохранено в облаке, ' + formatTs(st.at), 'ok');
       if (pull && page === 'apps' && !appOpen()) renderCatalog();
-    } catch (e) { setStatus(e.code === 'OFFLINE' ? 'Нет связи — отправим позже' : 'Не удалось: ' + e.message); }
+    } catch (e) { e.code === 'OFFLINE' ? setStatus('Нет связи — отправим позже', 'offline') : setStatus('Не удалось: ' + e.message, 'error'); }
   }
   /** Запуски не накладываются: пока идёт один, следующий ждёт его. */
   function queue(pull) { return (running = (running || Promise.resolve()).then(() => run(pull))); }
+  /** Приложение записало важное (например, «Мой учёт»): отправить, не дожидаясь закрытия. Частые записи уходят вместе. */
+  let soonT = 0;
+  const soon = () => { if (!ready()) return; clearTimeout(soonT); soonT = setTimeout(() => queue(false), 1500); };
   document.addEventListener('visibilitychange', () => {
     if (!ready()) return;
     if (document.hidden) queue(false); else if (Date.now() - load().at > 60000) queue(true);
   });
   window.addEventListener('online', () => { if (ready()) queue(true); });
-  return { sync: () => queue(true), push: () => queue(false), get status() { return status || (load().at ? 'Сохранено в облаке, ' + formatTs(load().at) : 'Ещё не синхронизировано'); } };
+  return { sync: () => queue(true), push: () => queue(false), soon, get state() { return state || (load().at ? 'ok' : 'busy'); }, get status() { return status || (load().at ? 'Сохранено в облаке, ' + formatTs(load().at) : 'Ещё не синхронизировано'); } };
 })();

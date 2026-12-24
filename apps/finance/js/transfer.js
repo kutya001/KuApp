@@ -78,14 +78,18 @@ Acts.wipe = async () => {
   if (!await KuArcade.confirm(`${opsWord(Store.data.tx.length)} и всё остальное в «Моём учёте» (справочники, закупки, авто, просмотры) будет удалено. Это можно отменить в этом же разделе.`, { title: 'Удалить все записи?', ok: 'Удалить', danger: true })) return;
   try { await replaceAll(FinCore.emptyData(), 'удаление'); go('data'); toast('Записи удалены', 'Отменить', undoImport); } catch (e) { KuArcade.alert(e.message, { title: 'Не удалено' }); }
 };
+/** Сколько чего хранится — теми же словами, что в окне переноса: удобно сверить с таблицей. */
+const kept = () => { const D = Store.data, t = s => D.tx.filter(x => s.includes(x.t)).length, T = FinImport.TITLE;
+  return [[T.exp, t('e')], [T.inc, t('iah')], [T.mov, t('m')], [T.buys, D.buys.length], ['Продукты и категории', D.ref.prods.length + D.ref.pcats.length], [T.odo, D.auto.log.length], [T.ev, D.auto.ev.length], [T.views, D.views.rows.length]].filter(r => r[1]); };
 Pages.data = {
-  title: 'Данные', tab: 'more', up: 'more',
+  title: 'Данные', tab: 'more', up: 'more', add: () => [],
   draw(main) {
     const D = Store.data, n = D.tx.length, bad = Object.entries(Store.bad), size = Object.values(Store.raw).reduce((s, v) => s + v.length, 0);
     main.innerHTML = `<div class="narrow">${bad.map(([k, why]) => k ? `<section class="card warn"><h3>Запись не читается: ${esc(k)}</h3><p>${esc(why)}. Она сохранена как есть, приложение её не меняет${k.startsWith(FinCore.PFX) ? ` — операции за ${esc(k.slice(11, 15))} год сейчас не видны` : ''}.</p><div class="btns"><button type="button" class="btn" data-act="saveBad" data-k="${esc(k)}">Сохранить файлом</button><button type="button" class="btn danger" data-act="dropBad" data-k="${esc(k)}">Убрать запись</button></div></section>` : `<section class="card warn"><p>${esc(why)}</p></section>`).join('')}
       <section class="card"><h3>Импорт</h3><p>Файл .xlsx из Google Таблицы «Мой учёт» или листы, сохранённые как .csv (можно несколько сразу).</p><div class="btns"><button type="button" class="btn main" data-act="pickFile">${ic('file')}Выбрать файл</button><button type="button" class="btn" data-act="undoImport" id="undo-btn" hidden>${ic('undo')}<span></span></button></div></section>
       <section class="card"><h3>Выгрузка</h3><p>${n ? `${opsWord(n)}, с ${dateRu(D.tx[0].d)} по ${dateRu(D.tx[n - 1].d)}.` : 'Операций пока нет.'} В таблице .csv — операции, в резервной копии — все записи.</p><div class="btns"><button type="button" class="btn" data-act="saveCsv" ${n ? '' : 'disabled'}>${ic('save')}Таблица .csv</button><button type="button" class="btn" data-act="saveJson" ${Store.empty ? 'disabled' : ''}>${ic('save')}Резервная копия</button><button type="button" class="btn" data-act="restoreFile">${ic('undo')}Восстановить из копии</button></div></section>
-      <section class="card"><h3>Где хранятся записи</h3><p>На этом устройстве (${Math.max(1, Math.round(size / 1024))} КБ). Если вы вошли в KuApp, платформа сохраняет их и в вашем аккаунте, чтобы они были на других устройствах.</p>${Store.empty ? '' : `<button type="button" class="btn danger" data-act="wipe" ${bad.length ? 'disabled' : ''}>${ic('trash')}Удалить все записи</button>`}</section></div>`;
+      ${Store.empty ? '' : `<section class="card"><h3>Что записано</h3>${Cloud.line()}<table class="plain"><tbody>${kept().map(([t, c]) => `<tr><th scope="row">${t}</th><td>${c.toLocaleString('ru-RU')}</td></tr>`).join('')}</tbody></table><p class="hint">Занимает ${Math.max(1, Math.round(size / 1024))} КБ на этом устройстве</p></section>`}
+      <section class="card" ${Store.empty ? 'hidden' : ''}><h3>Начать заново</h3><p>Удалит всё в «Моём учёте» на этом устройстве и в облаке. Это можно отменить.</p>${Store.empty ? '' : `<button type="button" class="btn danger" data-act="wipe" ${bad.length ? 'disabled' : ''}>${ic('trash')}Удалить все записи</button>`}</section></div>`;
     Store.undo.get().then(m => { const b = $('undo-btn'); if (b && m) { b.hidden = false; b.lastChild.textContent = 'Отменить ' + m.label; } });
   }
 };
