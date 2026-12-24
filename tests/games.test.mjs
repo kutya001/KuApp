@@ -154,7 +154,7 @@ test('2048: слияния по правилам оригинала', () => {
 
 /* ── Ферма ── */
 {
-  const M = new Function(cut(html('farm'), '/* ═══ ЯДРО: правила', '/* ═══ КОНЕЦ ЯДРА') + '; return { newState, farm, loadState, CROPS, ITEMS, RECIPES, KINDS, PENS, QUESTS, MIN, N, xpAt };')();
+  const M = new Function(cut(html('farm'), '/* ═══ ЯДРО: правила', '/* ═══ КОНЕЦ ЯДРА') + '; return { newState, farm, loadState, CROPS, ITEMS, RECIPES, KINDS, PENS, QUESTS, NPCS, MIN, N, xpAt };')();
   const { CROPS, ITEMS, RECIPES, KINDS, PENS, MIN, N } = M, copy = o => JSON.parse(JSON.stringify(o));
   const start = seed => { const S = M.newState(seed); return { S, F: M.farm(S) }; }, rich = (S, l = 30) => { S.coins = 1e6; S.xp = M.xpAt[l]; S.barn = 20; };
   const put = (F, k) => { for (let i = 0; i < N * N; i++) if (F.fits(k, i % N, i / N | 0)) { const r = F.build(k, i % N, i / N | 0); assert.ok(r.ok, k + ': ' + r.why); return r.o; } assert.fail('нет места: ' + k); };
@@ -185,6 +185,14 @@ test('2048: слияния по правилам оригинала', () => {
     const norm = s => { s = copy(s); for (const o of s.objs) { o.m = o.m || 0; o.w = o.w || 0; } return s; }, a = norm(S), b = norm(M.loadState(copy(S))); assert.deepEqual(b, a);
     for (const bad of [null, 5, [], {}, { v: 1 }, { v: 1, objs: [], land: [] }, { v: 2, objs: [], land: [] }]) { const s = M.loadState(bad); if (s) assert.ok(s.objs.some(o => o.k === 'board')); }
     const j = copy(S); Object.assign(j, { coins: 'много', xp: -5, barn: 999, inv: { wheat: -3, egg: 'x', gold: 7 }, orders: [null, { need: { gold: 1 } }], led: 'нет', st: null }); j.objs.push({ k: 'dragon', x: 1, z: 1 }, { k: 'bed', x: 7, z: 7 }, { k: 'bed', x: -4, z: 2.5 }, null); const s = M.loadState(j); assert.equal(s.coins, 0); assert.equal(s.xp, 0); assert.deepEqual(s.inv, {}); assert.equal(s.objs.length, S.objs.length); M.farm(s).advance(MIN);
+  });
+  test('Ферма: соседи меняются честно, дружат и помогают раз в день', () => {
+    for (let l = 1; l <= 30; l += 3) { const { S, F } = start(40 + l); rich(S, l); S.land.fill(1); for (const k in KINDS) if (KINDS[k].lvl <= l && !KINDS[k].fixed && KINDS[k].g !== 'decor') { const o = put(F, k); if (KINDS[k].pen) F.buyAnimal(o); } const can = F.can();
+      for (let i = 0; i < 6; i++) { for (const id in M.NPCS) { const of = F.npc(id).of; assert.equal(of.length, 3); assert.equal(new Set(of.map(o => o.w)).size, Math.min(3, can.length), id + ': товары разные'); for (const o of of) { assert.ok(can.includes(o.w), id + ' просит ' + o.w); const v = o.n * ITEMS[o.w].p, g = o.g ? o.m * ITEMS[o.g].p : o.c; assert.ok(g > v * .7 && g < v * 2.1 + 3, `${id}: ${v} за ${g}`); assert.notEqual(o.g, o.w); } } F.advance(12 * MIN); } }
+    const { S, F } = start(9); rich(S, 12); S.clock = 0; const q = F.npc('apa'), o = q.of[0]; assert.ok(!F.trade('apa', 0).ok, 'без товара'); S.inv = { [o.w]: o.n, wool: 1 }; const t = S.st.trades; assert.ok(F.trade('apa', 0).ok); assert.ok(!F.trade('apa', 0).ok, 'второй раз нельзя'); assert.equal(S.st.trades, t + 1);
+    assert.ok(!F.perk('smith').ok, 'незнакомый кузнец не помогает'); S.inv.wool = 2; assert.ok(F.gift('apa', 'wool').like); assert.ok(!F.gift('apa', 'wool').ok); assert.ok(F.talk('apa').first && !F.talk('apa').first); assert.ok(F.hearts('apa') >= 1); const b = S.objs.find(o => o.k === 'bed' && !o.c); F.plant(b, 'wheat'); assert.ok(F.perk('apa').ok && b.w); assert.ok(!F.perk('apa').ok);
+    assert.ok(F.here('merch')); F.advance(13 * MIN); assert.ok(!F.here('merch') && !F.trade('merch', 0).ok, 'караван ушёл'); S.plan = [{ t: 'build', x: 3, z: 4, k: 'coop', r: 1 }]; assert.deepEqual(copy(M.loadState(copy(S)).npc), copy(S.npc)); assert.deepEqual(M.loadState(copy(S)).plan, S.plan);
+    const old = copy(S); delete old.npc; delete old.plan; delete old.song; delete old.st.trades; const n = M.loadState(old); assert.deepEqual([n.npc, n.plan, n.song, n.st.trades], [{}, [], 0, 0]); assert.ok(M.farm(n).npc('akyn').of.length);
   });
   test('Ферма: игрок-бот развивается: 3 часа игры подряд', () => {
     const { S, F } = start(7); const zone = () => S.objs;

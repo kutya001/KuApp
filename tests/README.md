@@ -6,7 +6,7 @@
 node --test                              # логика игр, целостность проекта, база и права
 python tests/browser_test.py             # всё в браузере
 python tests/browser_test.py farm        # одна группа: platform dictionary market online worlds builder themes news
-                                         #   kucraft cache utils blockblast mathcross billiard farm farmplay farm3d launch offline saves finance finui
+                                         #   kucraft cache utils blockblast mathcross billiard farm farmplay farmqueue farm3d launch offline saves finance finui
                                          #   arcade full puzzles shell classic touch pong art runners
 PORT=8801 python tests/browser_test.py farm   # другой порт — чтобы запускать группы одновременно
 node tests/supabase-stack.mjs            # сайт с временной базой: http://127.0.0.1:8787

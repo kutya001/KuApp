@@ -15,10 +15,10 @@ function walkFree(x, z) {
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const X = Math.floor(x) + i, Z = Math.floor(z) + j; for (const t of TREES.get(X + ',' + Z) || []) if ((t.c < 0 || (!S.land[t.c] && !F.at(X, Z))) && Math.hypot(t.x - x, t.z - z) < .34) return false; } for (const h of HOUSES) if (Math.hypot(h.x - x, h.z - z) < h.r) return false; return true;
 }
 function setWalk(on) {
-  on = !!on && cam.mode === '3d'; if (on === cam.walk) return; wk.keys.clear(); wk.act = false; wk.jx = wk.jy = wk.vx = wk.vz = wk.h = wk.vy = 0; wk.last = ''; farmer.air = farmer.run = false; farmer.h = 0;
+  on = !!on && cam.mode === '3d'; if (on === cam.walk) return; Plan.hold(); wk.keys.clear(); wk.act = false; wk.jx = wk.jy = wk.vx = wk.vz = wk.h = wk.vy = 0; wk.last = ''; farmer.air = farmer.run = false; farmer.h = 0;
   if (on) { wk.back = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; farmer.path = []; cam.walk = true; wk.D = wk.dist; farmer.ry = Math.atan2(Math.cos(cam.yaw), -Math.sin(cam.yaw)); if (!walkFree(farmer.x, farmer.z)) unstick(); if (panel) close(); }
   else { cam.walk = false; unlockMouse(); if (tool && tool.t === 'grab') setTool(null); if (wk.back) Object.assign(cam, wk.back); if (!inMap(farmer.x, farmer.z)) { farmer.x = Math.max(.5, Math.min(N - .5, farmer.x)); farmer.z = Math.max(.5, Math.min(N - .5, farmer.z)); if (!walkFree(farmer.x, farmer.z)) unstick(); } farmer.y = 0; farmer.path = []; clampCam(); }
-  document.body.classList.toggle('walk', on); for (const [id, h] of [['btn-rot', on || cam.mode === '2d'], ['btn-eye', !on], ['btn-walk', cam.mode !== '3d'], ['joy', !on], ['btn-act', true], ['aim', !on], ['hot', !on]]) $(id).hidden = h; $('btn-walk').classList.toggle('active', on); $('btn-walk').setAttribute('aria-pressed', on); actKey = ''; toolbar(); veil();
+  document.body.classList.toggle('walk', on); for (const [id, h] of [['btn-rot', on || cam.mode === '2d'], ['btn-eye', !on], ['btn-walk', cam.mode !== '3d'], ['joy', !on], ['btn-act', true], ['aim', !on], ['hot', !on && !wide()]]) $(id).hidden = h; $('btn-walk').classList.toggle('active', on); $('btn-walk').setAttribute('aria-pressed', on); actKey = ''; toolbar(); veil();
 }
 /** На место фермера поставили дом — отойти на ближайшую свободную клетку. */
 function unstick() { let best = null, bd = 1e9; for (let i = 0; i < N * N; i++) { const x = i % N + .5, z = (i / N | 0) + .5, d = Math.hypot(x - farmer.x, z - farmer.z); if (d < bd && walkFree(x, z)) { bd = d; best = [x, z]; } } if (best) [farmer.x, farmer.z] = best; }
@@ -27,7 +27,7 @@ function walkInput() {
 }
 /** Шаг по 1/60 с: на медленном телефоне фермер не проскакивает сквозь стены. */
 function walkStep(dt) {
-  if (!cam.walk || !playing) { if (wk.locked) unlockMouse(); return; } const stop = !!document.querySelector('.ku-overlay.open') || !!panel, i = stop ? { f: 0, r: 0 } : walkInput(), go = Math.hypot(i.f, i.r) > .08; if (go) farmer.path = []; let moved = 0; wk.acc = Math.min(.1, wk.acc + dt); mouseTurn(stop);
+  if (!cam.walk || !playing) { if (wk.locked) unlockMouse(); return; } const stop = !!document.querySelector('.ku-overlay.open') || !!panel, i = stop ? { f: 0, r: 0 } : walkInput(), go = Math.hypot(i.f, i.r) > .08; if (go) { farmer.path = []; Plan.hold(); } let moved = 0; wk.acc = Math.min(.1, wk.acc + dt); mouseTurn(stop);
   while (wk.acc >= 1 / 60) {
     const h = 1 / 60; wk.acc -= h; if (wk.h > 0 || wk.vy > 0) { wk.vy -= 9.5 * h; wk.h = Math.max(0, wk.h + wk.vy * h); if (!wk.h) { wk.vy = 0; step(); } } const v = i.run ? 4.7 : 2.7, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), tx = (-s * i.f + c * i.r) * v, tz = (-c * i.f - s * i.r) * v, q = Math.min(1, h * 11); wk.vx += (tx - wk.vx) * q; wk.vz += (tz - wk.vz) * q;
     const face = farmer.act && farmer.face !== undefined, want = face ? farmer.face : go ? Math.atan2(-wk.vz, wk.vx) : farmer.path.length ? null : Math.atan2(c, -s); if (want !== null) { let a = want - farmer.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); farmer.ry += a * Math.min(1, h * (face || go ? 12 : 5)); }
@@ -75,7 +75,7 @@ const bedTool = () => !!tool && ['seed', 'water', 'fert'].includes(tool.t), tgtO
 function findTarget() {
   if (ghost) return null; const a = aimAt(), put = tool && tool.t === 'build', grab = tool && tool.t === 'grab', near = a.d !== undefined && a.d <= REACH, bed = bedTool();
   if (put && near && !a.o && inMap(a.x, a.z) && S.land[chunkOf(a.x, a.z)]) return { x: a.x, z: a.z, s: 1, put: 1, id: 'p' + a.x + ',' + a.z };
-  if (near && !put) { const pet = !tool && petted(); if (pet) return pet; if (a.o && (a.o.k !== 'path' || grab)) return tgtOf(a.o); if (!a.o && !tool && inMap(a.x, a.z) && F.landNear(chunkOf(a.x, a.z))) return tgtLand(chunkOf(a.x, a.z)); if (wk.mouse || put) return null; } else if (near) return null;
+  { const pet = !put && !tool && petted(); if (pet) return pet; } if (near && !put) { if (a.o && (a.o.k !== 'path' || grab)) return tgtOf(a.o); if (!a.o && !tool && inMap(a.x, a.z) && F.landNear(chunkOf(a.x, a.z))) return tgtLand(chunkOf(a.x, a.z)); if (wk.mouse || put) return null; } else if (near) return null;
   // взгляд выше рук (или палец вместо мыши) — берём то, что прямо перед фермером
   const first = walkFirst(), dx = first || wk.mouse ? -Math.sin(cam.yaw) : Math.cos(farmer.ry), dz = first || wk.mouse ? -Math.cos(cam.yaw) : -Math.sin(farmer.ry); let land = null;
   for (let t = bed || put ? .12 : .3; t < 1.45; t += .12) {
@@ -84,7 +84,7 @@ function findTarget() {
   }
   if (!tool && !land) { const d = Math.hypot(dog.x - farmer.x, dog.z - farmer.z); if (d < 1.2 && ((dog.x - farmer.x) * dx + (dog.z - farmer.z) * dz) / (d || 1) > .6) return { dog: 1, x: dog.x, z: dog.z, s: 0, id: 'dog' }; } return land;
 }
-function petted() { const v = [dog.x - eye[0], .3 - eye[1], dog.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t < wk.D * .8 || Math.hypot(dog.x - farmer.x, dog.z - farmer.z) > 2) return null; return Math.hypot(v[0] - camF[0] * t, v[1] - camF[1] * t, v[2] - camF[2] * t) < .26 ? { dog: 1, x: dog.x, z: dog.z, s: 0, id: 'dog' } : null; }
+function petted() { for (const a of agents) if (a.k === 'npc' && Math.hypot(a.x - farmer.x, a.z - farmer.z) < 2.6) { const v = [a.x - eye[0], .7 - eye[1], a.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t > wk.D * .8 && Math.hypot(v[0] - camF[0] * t, (v[1] - camF[1] * t) * .5, v[2] - camF[2] * t) < .42) return { npc: a.npc, x: a.x, z: a.z, s: 0, id: 'n' + a.npc }; } const v = [dog.x - eye[0], .3 - eye[1], dog.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t < wk.D * .8 || Math.hypot(dog.x - farmer.x, dog.z - farmer.z) > 2) return null; return Math.hypot(v[0] - camF[0] * t, v[1] - camF[1] * t, v[2] - camF[2] * t) < .26 ? { dog: 1, x: dog.x, z: dog.z, s: 0, id: 'dog' } : null; }
 /** Большая постройка-призрак стоит под прицелом: не ближе вытянутой руки и не дальше нескольких шагов. */
 function follow() {
   if (!ghost) return; const s = KINDS[ghost.k].s, a = aimAt(), lo = s / 2 + .75, hi = s / 2 + 4.5, dx = -Math.sin(cam.yaw), dz = -Math.cos(cam.yaw); let gx = a.gx - farmer.x, gz = a.gz - farmer.z, l = Math.hypot(gx, gz); if (a.sky || l > hi || gx * dx + gz * dz < 0) { const k = a.sky || l > hi ? hi : lo; gx = dx * k; gz = dz * k; } else if (l < lo) { gx *= lo / (l || 1); gz *= lo / (l || 1); }
@@ -92,13 +92,13 @@ function follow() {
 }
 /** [значок, действие] для кнопки и подсказки; hand — «руками», без учёта инструмента. */
 function actInfo(t, hand) {
-  if (!t) return null; if (t.dog) return ['🐶', 'Погладить']; if (t.land !== undefined) return ['🪧', 'Участок']; if (t.put) return ['🔨', 'Поставить']; const o = t.o, D = KINDS[o.k], T = !hand && tool ? tool.t : '';
+  if (!t) return null; if (t.npc) return ['💬', 'Поговорить']; if (t.dog) return ['🐶', 'Погладить']; if (t.land !== undefined) return ['🪧', 'Участок']; if (t.put) return ['🔨', 'Поставить']; const o = t.o, D = KINDS[o.k], T = !hand && tool ? tool.t : '';
   if (T === 'grab') return ['✥', 'Взять']; if (T && T !== 'build' && o.k === 'bed') { if (F.ready(o)) return ['🧺', 'Собрать']; if (T === 'seed') return o.c ? null : ['🌱', 'Посадить']; if (T === 'water') return o.c && !o.w ? ['💧', 'Полить'] : null; if (T === 'fert') return o.c && !o.m ? ['🌿', 'Удобрить'] : null; }
-  if (F.ready(o)) return ['🧺', 'Собрать']; if (o.k === 'bed') return o.c ? ['🔍', 'Осмотреть'] : ['🌱', 'Посадить']; if (D.pen && o.n && !o.f && S.inv.feed) return ['🌾', 'Покормить']; if (o.k === 'stall') return ['⚖️', 'Рынок']; if (o.k === 'board') return ['📋', 'Заказы']; if (o.k === 'barn') return ['📦', 'Амбар']; if (o.k === 'house') return ['🏠', 'Дом']; return ['✋', D.n];
+  if (F.ready(o)) return ['🧺', 'Собрать']; if (o.k === 'bed') return o.c ? ['🔍', 'Осмотреть'] : ['🌱', 'Посадить']; if (D.pen && o.n && !o.f && S.inv.feed) return ['🌾', 'Покормить']; if (o.k === 'stall') return ['⚖️', 'Базар']; if (o.k === 'board') return ['📋', 'Заказы']; if (o.k === 'barn') return ['📦', 'Амбар']; if (o.k === 'house') return ['⛺', 'Боз үй']; return ['✋', D.n];
 }
 /** Что это и в каком состоянии — строка под прицелом. */
 function about(t) {
-  if (t.dog) return 'Пёс'; if (t.put) { const D = KINDS[tool.k]; return `${D.n} · ${fmt(F.price(tool.k))} мон.`; } if (t.land !== undefined) { const q = F.landNext(); return q ? `Участок 6×6 · ${F.lvl() < q.lvl ? 'с уровня ' + q.lvl : fmt(q.cost) + ' мон.'}` : 'Участок'; } const o = t.o, D = KINDS[o.k];
+  if (t.npc) return NPCS[t.npc].n; if (t.dog) return 'Пёс'; if (t.put) { const D = KINDS[tool.k]; return `${D.n} · ${fmt(F.price(tool.k))} мон.`; } if (t.land !== undefined) { const q = F.landNext(); return q ? `Участок 6×6 · ${F.lvl() < q.lvl ? 'с уровня ' + q.lvl : fmt(q.cost) + ' мон.'}` : 'Участок'; } const o = t.o, D = KINDS[o.k];
   if (o.k === 'bed') return o.c ? `${CROPS[o.c].n} · ${F.ready(o) ? 'созрело ×' + F.yieldOf(o) : dur(o.e - S.clock) + (o.w ? ' · полито' : '') + (o.m ? ' · удобрено' : '')}` : tool && tool.t === 'seed' ? `${CROPS[tool.c].n} · ${CROPS[tool.c].cost} мон.` : 'Пустая грядка';
   if (D.tree) return `${D.n} · ${F.ready(o) ? 'готово ×' + F.yieldOf(o) : dur(o.e - S.clock)}`; if (D.pen) return `${D.n} · ${!o.n ? 'пусто: посели животных' : F.ready(o) ? 'готово: ' + o.f : o.f ? dur(o.e - S.clock) : S.inv.feed ? 'ждут корм' : 'нет корма: смели на мельнице'}`;
   if (D.fac) { const r = o.q.filter(q => S.clock >= q.e).length; return `${D.n} · ${r ? 'готово: ' + r : o.q.length ? dur(o.q[0].e - S.clock) : 'стоит без дела'}`; } if (o.k === 'board') { const n = S.orders.filter(q => q.need && F.has(q.need)).length; return n ? 'Доска · можно отдать: ' + n : 'Доска заказов'; } if (o.k === 'barn') return `Амбар · ${F.used()}/${F.cap()}`; return D.n;
@@ -117,7 +117,7 @@ function doAct(hold, hand) {
 /** Сделать дело с тем, что под прицелом (или под пальцем). */
 function perform(t, hold, hand) {
   if (panel || !actInfo(t, hand)) return; const o = t.o, bed = o && o.k === 'bed', many = t.put || (bed && ((bedTool() && !hand) || F.ready(o))); if (hold && (t.id === wk.last || !many)) return; wk.last = t.id;
-  if (t.dog) { snd('pop'); gesture('use', dog.x, dog.z); fx.push({ x: dog.x, z: dog.z, y: .6, it: null, txt: '❤', col: '#ff7d95', t: 0 }); return; } if (t.land !== undefined) { snd('click'); open({ t: 'land', c: t.land }); return; }
+  if (t.npc) { snd('click'); gesture('use', t.x, t.z); meet(t.npc); return; } if (t.dog) { snd('pop'); gesture('use', dog.x, dog.z); fx.push({ x: dog.x, z: dog.z, y: .6, it: null, txt: '❤', col: '#ff7d95', t: 0 }); return; } if (t.land !== undefined) { snd('click'); open({ t: 'land', c: t.land }); return; }
   if (!hand && tool && tool.t === 'grab') { snd('click'); setTool({ t: 'move', k: o.k, o }); wk.grab = true; return; }
   if (many) { const T = tool; if (hand && !t.put) tool = null; stroke = new Set(); stroke.said = wk.said; strokeCell(t.x, t.z); wk.said = stroke.said; stroke = null; if (hand && !t.put) tool = T; return; }
   if (F.ready(o)) { const r = take(o); if (r.ok) changed(); else { toast(r.why, 'bad'); snd('err'); if (r.why === 'Амбар полон') open({ t: 'barn' }); } return; }
@@ -156,7 +156,7 @@ function walkWheel(dy) {
   const t = performance.now(); if (!dy || panel || t - wk.wheel < 70) return; wk.wheel = t; const s = dy > 0 ? 1 : -1; if (ghost) { turnGhost(s); return; } const L = [null, ...seedsOpen().map(c => ({ t: 'seed', c })), { t: 'water' }, { t: 'fert' }, { t: 'grab' }], i = L.findIndex(q => !q ? !tool : tool && q.t === tool.t && q.c === tool.c); snd('click'); setTool(L[(Math.max(0, i) + s + L.length) % L.length]); wk.last = '';
 }
 let hotKey = ''; function hotbar() {
-  if (!cam.walk) { $('seeds').hidden = true; hotKey = ''; return; } const now = hotNow(), L = seedsOpen(), c = tool && tool.t === 'seed' ? tool.c : L.includes(cfg.seed) ? cfg.seed : 'wheat', k = [now, c, L.length, S.inv.compost || 0].join(), row = now === 'seed'; $('seeds').hidden = !row; if (k === hotKey) return; hotKey = k;
+  if (!cam.walk && !wide()) { $('seeds').hidden = true; hotKey = ''; return; } const now = hotNow(), L = seedsOpen(), c = tool && tool.t === 'seed' ? tool.c : L.includes(cfg.seed) ? cfg.seed : 'wheat', k = [now, c, L.length, S.inv.compost || 0].join(), row = now === 'seed'; $('seeds').hidden = !row; if (k === hotKey) return; hotKey = k;
   $('hot').innerHTML = BAR.map(([id, i, n], j) => `<button data-hot="${id}" class="${id === now ? 'on' : ''}" aria-pressed="${id === now}" aria-label="${n}" title="${n} (${j + 1})"><i>${j + 1}</i>${id === 'seed' ? ico(c) : `<span class="ic">${i}</span>`}<small>${n}</small>${id === 'fert' && S.inv.compost ? `<em>${S.inv.compost}</em>` : ''}</button>`).join('');
   if (row) { $('seeds').innerHTML = L.map(q => `<button data-seed="${q}" class="${q === c ? 'on' : ''}" aria-pressed="${q === c}" aria-label="${CROPS[q].n}">${ico(q)}<small>${CROPS[q].cost} мон.</small></button>`).join(''); const b = $('seeds').querySelector('.on'); if (b) $('seeds').scrollLeft = b.offsetLeft - ($('seeds').clientWidth - b.offsetWidth) / 2; }
 }

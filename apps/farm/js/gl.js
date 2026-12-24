@@ -4,7 +4,7 @@
  *  · одинаковые вершины модели хранятся один раз (pack) — видеокарта считает их втрое меньше;
  *  · мир порезан на куски с границами: рисуется только то, что попало в кадр, от ближнего к дальнему;
  *  · дальние деревья и животные — упрощённые (Mesh.q);
- *  · фактура предмета — одно чтение картинки шума, номер материала разбирается в вершинном шейдере;
+ *  · фактура предмета — одно чтение картинки шума, номер материала разбирается в вершинном шейдере; узоры (материал 12) лежат в той же картинке;
  *  · тень — сравнение глубины самой видеокартой: вместо тринадцати чтений — четыре;
  *  · не успеваем к кадру — GOV снижает чёткость и густоту травы ступенями, а не рывком. */
 const LIGHT = (() => { const l = Math.hypot(.55, 1, .42); return [.55 / l, 1 / l, .42 / l]; })(), STAT = { tris: 0, calls: 0 };
@@ -35,18 +35,22 @@ function glSize() { const k = cfg.low ? Math.min(1, DPR) : DPR * GRADE[GOV.lv].k
 /* ── Шейдеры. Пишутся на GLSL ES 1.00, для WebGL 2 переводятся в 3.00 (up300). Фрагменты короткие: у каждой поверхности свой ── */
 const MTP = [ // материал (MAT): шаг фактуры u, v; темнее всего, размах; рельеф, блик, его острота, мягкость света
   [1.3, 1.3, .94, .12, 0, 0, 30, 0], [3.1, .35, .72, .5, 0, .04, 20, 0], [1.3, 1.3, .9, .2, .1, .05, 14, 0], [.9, .9, .7, .52, .5, .07, 24, 0], [2.1, 2.1, .66, .66, .7, .05, 12, .55], [3.3, 3.3, .6, .75, .8, 0, 30, 0],
-  [5, .9, .66, .6, 0, .04, 14, .35], [1, 1, 1, 0, 0, 1, 80, 0], [.6, .6, .93, .13, 0, 0, 30, 0], [1.3, 1.3, .93, .14, 0, .85, 40, 0], [2.6, 2.6, .84, .28, .12, .03, 10, .28], [1.7, 1.7, .9, .18, .12, 0, 30, .1]];
+  [5, .9, .66, .6, 0, .04, 14, .35], [1, 1, 1, 0, 0, 1, 80, 0], [.6, .6, .93, .13, 0, 0, 30, 0], [1.3, 1.3, .93, .14, 0, .85, 40, 0], [2.6, 2.6, .84, .28, .12, .03, 10, .28], [1.7, 1.7, .9, .18, .12, 0, 30, .1], [0, 0, 1, 0, 0, .03, 14, .12]];
 const VS = `attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP,uM,uL;uniform float uT;uniform vec3 uF;varying vec3 vN,vS;varying vec4 vC,vW;
 #ifdef OBJ
-uniform vec4 uMa[16],uMb[16];varying vec3 vL,vO;varying vec4 vA,vB;
+uniform vec4 uMa[16],uMb[16];uniform vec3 uPa[24],uPb[24];varying vec3 vL,vO;varying vec4 vA,vB;
 #endif
-void main(){vec4 p=uM*vec4(aP,1.);float gu=sin(uT*.9+p.x*.31+p.z*.17)*.5+.5;float s=aN.w*(.1+.12*gu);p.x+=sin(uT*1.7+p.x*1.1+p.z*.7)*s+s*.5*gu;p.z+=cos(uT*1.3+p.z*1.2)*s*.5;
+void main(){vec4 p=uM*vec4(aP,1.);float gu=sin(uT*.9+p.x*.31+p.z*.17)*.5+.5;float sw=aN.w;
+#ifdef OBJ
+int m=int(floor(aC.a*15.+.5));if(m==12)sw=0.;
+#endif
+float s=sw*(.1+.12*gu);p.x+=sin(uT*1.7+p.x*1.1+p.z*.7)*s+s*.5*gu;p.z+=cos(uT*1.3+p.z*1.2)*s*.5;
 #ifndef GROUND
-vec2 q=p.xz-uF.xy;float k=max(aN.w,0.)*smoothstep(uF.z,0.,length(q));p.xz+=normalize(q+.001)*k*.3;p.y-=k*.12;
+vec2 q=p.xz-uF.xy;float k=max(sw,0.)*smoothstep(uF.z,0.,length(q));p.xz+=normalize(q+.001)*k*.3;p.y-=k*.12;
 #endif
 vN=mat3(uM)*aN.xyz;vC=aC;vW=vec4(p.xyz,smoothstep(.75,1.7,sin(p.x*.13+uT*.045)+sin(p.z*.11-uT*.03+sin(p.x*.07)*1.4)+sin((p.x+p.z)*.19+uT*.02)*.5));
 #ifdef OBJ
-vL=aP;vO=aN.xyz;int m=int(floor(aC.a*15.+.5));vA=uMa[m];vB=uMb[m];
+vL=aP;vO=aN.xyz;vA=uMa[m];vB=uMb[m];if(m==12){float t=floor(aC.b*255.+.5),r=floor(t/4.);int k=int(floor(aN.w*127.+.5));vL=vec3((vec2(t-r*4.,r)+aC.rg*.976+.012)*.25,0.);vC.rgb=uPa[k];vA=vec4(uPb[k],t>11.5?1.:0.);}
 #endif
 #ifdef GRASS
 vC.rgb*=.92+.2*gu*max(aN.w,0.)*2.;
@@ -98,6 +102,7 @@ if(uNr>0.){float q=distance(vW.xyz,uEye)/uNr;if(q<1.&&fract(sin(dot(floor(gl_Fra
 #endif
 vec3 n=normalize(vN),V=normalize(uEye-vW.xyz),c=vC.rgb;float mt=floor(vC.a*15.+.5),gl=0.,sp=vB.y,pw=vB.z,wrap=vB.w,refl=0.;
 if(mt>14.5){gl=1.;sp=.7;pw=60.;refl=.3;}
+else if(mt>11.5&&mt<12.5){float o=texture2D(uNo,vL.xy).a,e=clamp(distance(vW.xyz,uEye)*.016,.05,.42);c=mix(c,vA.rgb,vA.w>.5?o:smoothstep(.5-e,.5+e,o));if(abs(vO.y)<.75)c*=mix(.74,1.,smoothstep(-.02,.35,vW.y));}
 #ifndef LOW
 else{vec3 a=abs(vO);bool top=a.y>a.x&&a.y>a.z;vec2 u=top?vL.xz:a.x>a.z?vL.zy:vL.xy,w=u;if(mt>.5&&mt<1.5&&a.y>.5)w=w.yx;if(mt>6.5&&mt<7.5)w=vW.xz*.6+uT*vec2(.02,.03);
 vec4 t=texture2D(uNo,w*vA.xy);float g=mt>.5&&mt<1.5||mt>5.5&&mt<6.5||mt>9.5&&mt<10.5?t.g:t.r;c*=vA.z+vA.w*g;n=normalize(n+(t.rgb-.5)*vB.x);
@@ -119,7 +124,7 @@ vec4 d=texture2D(uNo,p*1.7);
 vec3 g=mix(vec3(.25,.4,.15),vec3(.43,.55,.22),a.r*.7+b.b*.4);g=mix(g,vec3(.55,.53,.24),smoothstep(.56,.86,a.b)*.5);g=mix(g,mix(vec3(.34,.54,.19),vec3(.48,.64,.27),a.r*.6+b.b*.4),oc.g*.85);g*=.78+.44*(d.r*.6+b.r*.4);
 vec2 q=floor(p);g*=1.+(mod(q.x+q.y,2.)-.5)*.06*oc.g;float k=smoothstep(.38,.62,vC.a+(b.r-.5)*.45+(d.g-.5)*.2);vec3 c=mix(g,vC.rgb*(.72+.56*(d.r*.6+b.b*.4)),k);n=normalize(n+vec3(b.r-.5,0.,b.g-.5)*.35);float ds=distance(vW.xyz,uEye);
 #ifndef LOW
-{vec2 w=p*2.7,i=floor(w),f=fract(w)-.5;float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),m=smoothstep(.5,.66,a.g*.6+a.b*.5)*(1.-oc.g*.55);if(h<.6*m){vec2 o=(vec2(fract(h*173.3),fract(h*917.7))-.5)*.7;float r=length(f-o);vec3 fc=h<.17?vec3(1.,.97,.9):h<.32?vec3(1.,.82,.25):h<.45?vec3(.95,.45,.62):vec3(.66,.56,.95);c=mix(c,fc,smoothstep(.13,.085,r)*(1.-k)*(1.-oc.r)*smoothstep(34.,12.,ds));}}
+{vec2 w=p*2.7,i=floor(w),f=fract(w)-.5;float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),m=smoothstep(.5,.66,a.g*.6+a.b*.5)*(1.-oc.g*.55);if(h<.6*m){vec2 o=(vec2(fract(h*173.3),fract(h*917.7))-.5)*.7;float r=length(f-o);vec3 fc=h<.17?vec3(1.,.97,.9):h<.32?vec3(1.,.82,.25):h<.5?vec3(.92,.17,.1):vec3(.62,.54,.95);c=mix(c,fc,smoothstep(.13,.085,r)*(1.-k)*(1.-oc.r)*smoothstep(34.,12.,ds));}}
 #endif
 float sh=shade()*(1.-.34*oc.r);c*=1.-.2*oc.r;
 if(uNe>.5){vec2 w=abs(fract(p)-.5),W=abs(fract(p/6.)-.5);float z=smoothstep(60.,8.,ds);em=(vec3(0.,.55,.8)*smoothstep(.465,.497,max(w.x,w.y))*.55*oc.g+vec3(1.,.15,.75)*smoothstep(.49,.499,max(W.x,W.y))*.7)*z;}
@@ -162,7 +167,7 @@ let mains = {};
 function mainProgs() {
   const k = low() ? 'l' : GRADE[GOV.lv].taps > 1 ? 's' : 'h'; if (mains[k]) return mains[k]; const d = k === 'l' ? '#define LOW\n' : k === 's' ? '#define SOFT\n' : '', mk = (n, a = '') => prog(VS, FHEAD + FS[n], d + a);
   const r = { obj: mk('obj', '#define OBJ\n'), near: mk('obj', '#define OBJ\n#define NEAR\n'), ground: mk('ground', '#define GROUND\n'), river: mk('river', '#define GROUND\n'), grass: mk('grass', '#define GRASS\n') };
-  const A = new Float32Array(64), B = new Float32Array(64); MTP.forEach((v, i) => { A.set(v.slice(0, 4), i * 4); B.set(v.slice(4), i * 4); }); for (const q of [r.obj, r.near]) { gl.useProgram(q.p); gl.uniform4fv(q.u.uMa, A); gl.uniform4fv(q.u.uMb, B); }
+  const A = new Float32Array(64), B = new Float32Array(64), pal = k => { const r = new Float32Array(72); PALV.forEach((v, i) => r.set([v[k] >> 16, v[k] >> 8 & 255, v[k] & 255].map(q => q / 255), i * 3)); return r; }; MTP.forEach((v, i) => { A.set(v.slice(0, 4), i * 4); B.set(v.slice(4), i * 4); }); for (const q of [r.obj, r.near]) { gl.useProgram(q.p); gl.uniform4fv(q.u.uMa, A); gl.uniform4fv(q.u.uMb, B); gl.uniform3fv(q.u.uPa, pal(0)); gl.uniform3fv(q.u.uPb, pal(1)); }
   for (const n in r) { gl.useProgram(r[n].p); const u = r[n].u; gl.uniform1i(u.uSh, 0); gl.uniform1i(u.uDs, 1); gl.uniform1i(u.uNo, 2); gl.uniform1i(u.uOc, 3); gl.uniform3f(u.uTint, 1, 1, 1); } return mains[k] = r;
 }
 
@@ -215,10 +220,10 @@ const seesAt = (pl, x, y, z, R) => { for (const p of pl) if (p[0] * x + p[1] * y
 /** Удаление куска от глаза: до ближайшей точки его коробки. */
 const nearTo = b => Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5]));
 
-function noiseTex() {                                     // 256×256, повторяется: R — мелкий шум, G — прожилки, B — крупные пятна
-  const n = 256, d = new Uint8Array(n * n * 4), lay = (px, py, s) => { const t = new Float32Array(px * py); for (let i = 0; i < t.length; i++) t[i] = hash(i, s); return (x, y) => { const X = x / n * px, Y = y / n * py, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), I = (i + 1) % px, J = (j + 1) % py; return (t[j * px + i] * (1 - u) + t[j * px + I] * u) * (1 - v) + (t[J * px + i] * (1 - u) + t[J * px + I] * u) * v; }; };
+function noiseTex() {                                     // 256×256, повторяется: R — мелкий шум, G — прожилки, B — крупные пятна, A — узоры (ornData)
+  const n = 256, O = ornData(), d = new Uint8Array(n * n * 4), lay = (px, py, s) => { const t = new Float32Array(px * py); for (let i = 0; i < t.length; i++) t[i] = hash(i, s); return (x, y) => { const X = x / n * px, Y = y / n * py, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), I = (i + 1) % px, J = (j + 1) % py; return (t[j * px + i] * (1 - u) + t[j * px + I] * u) * (1 - v) + (t[J * px + i] * (1 - u) + t[J * px + I] * u) * v; }; };
   const sum = (l, w) => (x, y) => { let s = 0; for (let i = 0; i < l.length; i++) s += l[i](x, y) * w[i]; return s; }, R = sum([lay(16, 16, 1), lay(37, 37, 2), lay(83, 83, 3), lay(181, 181, 4)], [.3, .27, .23, .2]), G = sum([lay(64, 6, 5), lay(128, 13, 6), lay(181, 90, 7)], [.45, .35, .2]), B = sum([lay(5, 5, 8), lay(11, 11, 9), lay(23, 23, 10), lay(61, 61, 11)], [.5, .27, .15, .08]), k = v => Math.max(0, Math.min(255, ((v - .5) * 1.7 + .5) * 255));
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; d[i] = k(R(x, y)); d[i + 1] = k(G(x, y)); d[i + 2] = k(B(x, y)); d[i + 3] = 255; } return d;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; d[i] = k(R(x, y)); d[i + 1] = k(G(x, y)); d[i + 2] = k(B(x, y)); d[i + 3] = O[y * n + x]; } return d;
 }
 /** Карта теней: в WebGL 2 — настоящая глубина со сравнением и сглаживанием, в WebGL 1 — глубина, упакованная в цвет. */
 function shadowMap(s) {
@@ -248,18 +253,18 @@ function initGL() {
 const dirty = new Set(); let landDirty = true;
 function touch(o) { if (o) { const c = chunkOf(o.x, o.z); dirty.add(c); if (o.k === 'fence') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(o.x + a, o.z + b)) dirty.add(chunkOf(o.x + a, o.z + b)); } else { landDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); } }
 const wildAt = (o, q, y = 0) => ({ p: packOf(o.k, { id: o.id }, o.k + o.id, 0, q), x: o.x, y, z: o.z, r: o.r, s: o.s });
-/** Участок 6×6: постройки и грядки. Лес на некупленном — в двух видах, подробном и простом. */
+/** Участок 6×6: постройки, грядки, лес на некупленном — в двух видах, подробном и простом (вдали). */
 function buildChunk(c) {
-  const a = [], g = F.grid(), own = S.land[c], old = chunks[c] || {}; for (const o of S.objs) if (chunkOf(o.x, o.z) === c) { const s = KINDS[o.k].s / 2, x = o.x + s, z = o.z + s, id = o.id % 4 + 1; if (o.k === 'bed') { a.push({ p: packOf('bed', { w: o.w, m: o.m, id }, `bed:${o.w || 0}${o.m || 0}${id}`), x, z }); if (o.c) { const st = F.stage(o); a.push({ p: packOf('crop', { c: o.c, st, id }, `crop:${o.c}${st}${id}`), x, z }); } } else { const v = vis(o); a.push({ p: packOf(v.k, v.q, v.key, o.r || 0), x, z }); } }
+  const a = [], b = [], g = F.grid(), own = S.land[c], old = chunks[c] || {}; for (const o of S.objs) if (chunkOf(o.x, o.z) === c) { const s = KINDS[o.k].s / 2, x = o.x + s, z = o.z + s, id = o.id % 4 + 1; const put = (...e) => { a.push({ p: packOf(...e), x, z }); b.push({ p: packOf(...e, .55), x, z }); }; if (o.k === 'bed') { put('bed', { w: o.w, m: o.m, id }, `bed:${o.w || 0}${o.m || 0}${id}`, 0); if (o.c) { const st = F.stage(o); put('crop', { c: o.c, st, id }, `crop:${o.c}${st}${id}`, 0); } } else { const v = vis(o); put(v.k, v.q, v.key, o.r || 0); } }
   const w = (own ? TUFTS : WILD).filter(w => { const x = Math.floor(w.x), z = Math.floor(w.z); return (w.c === undefined ? chunkOf(x, z) : w.c) === c && !g[z * N + x]; });
-  chunks[c] = { hi: join([...a, ...w.map(o => wildAt(o, 1))], old.hi), lo: own ? null : join([...a, ...w.map(o => wildAt(o, .5))], old.lo) }; if (own && old.lo) drop(old.lo);
+  chunks[c] = { hi: join([...a, ...w.map(o => wildAt(o, 1))], old.hi), lo: join([...b, ...w.map(o => wildAt(o, .5))], old.lo) };
   const X = c % CN * CH, Z = (c / CN | 0) * CH, cells = []; for (let z = Z; z < Z + CH; z++) for (let x = X; x < X + CH; x++) if (!g[z * N + x]) cells.push(x, z); const key = own + ':' + cells.join(); if (grass[c] && grass[c].key === key) return; grass[c] = blades(cells, own ? 44 : 34, own ? 0 : 1, grass[c]); grass[c].key = key;
 }
 /** Окрестности — кусками 13×13, лес в двух видах, трава отдельно. */
 function buildOuter() {
   const T = 13, cut = new Map(), at = (x, z) => { const k = Math.floor((x + 40) / T) + ',' + Math.floor((z + 40) / T); return cut.get(k) || cut.set(k, { hi: [], lo: [] }).get(k); };
   for (const o of OUTER) { const s = at(o.x, o.z), y = landY(o.x, o.z); s.hi.push(wildAt(o, 1, y)); s.lo.push(wildAt(o, .5, y)); }
-  for (const o of PROPS) { const s = at(o.x, o.z), y = o.y === undefined ? landY(o.x, o.z) : o.y, e = q => ({ p: packOf(o.k, o.q, o.k + JSON.stringify(o.q || 0), 0, q), x: o.x, y, z: o.z, r: o.r, s: o.s }); s.hi.push(e(1)); s.lo.push(e(.6)); }
+  for (const o of PROPS) { if (o.who) continue; const s = at(o.x, o.z), y = o.y === undefined ? landY(o.x, o.z) : o.y, e = q => ({ p: packOf(o.k, o.q, o.k + JSON.stringify(o.q || 0), 0, q), x: o.x, y, z: o.z, r: o.r, s: o.s }); s.hi.push(e(1)); s.lo.push(e(.6)); }
   outer = [...cut.values()].map(s => ({ hi: join(s.hi), lo: join(s.lo) }));
   const G = new Map(); for (let z = -10; z < 40; z++) for (let x = -14; x < 46; x++) if (!inMap(x, z)) { const f = fieldAt(x + .5, z + .5), k = Math.floor((x + 40) / 10) + ',' + Math.floor((z + 40) / 10) + (f ? '*' : ''); (G.get(k) || G.set(k, { f, c: [] }).get(k)).c.push(x, z); } meadow = [...G.values()].map(q => blades(q.c, q.f ? 46 : 22, q.f ? 3 : 2));
 }
@@ -274,9 +279,11 @@ function blades(cells, per, kind, old) {
   }
   const ix = i < 65536 ? new Uint16Array(i) : new Uint32Array(i); for (let j = 0; j < i; j++) ix[j] = j; const r = send(buf.slice(0, i * 20), ix, [x0 - .2, -.5, z0 - .2, x1 + .2, y1, z1 + .2], old); r.corn = corn; return r;
 }
-const THIN = { arch: 1, garl: 1, sign: 1, lamp: 1 };
+const THIN = { arch: 1, garl: 1, sign: 1, lamp: 1, mama: 1, balbal: 1, tug: 1, tuur: 1, saba: 1, swing: 1, tunduk: 1 };
 /** Что стоит на клетках — для пятен тени под постройками и цвета газона. */
-function occupancy() { const d = new Uint8Array(32 * 32 * 4), g = F.grid(); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ((z + 4) * 32 + x + 4) * 4, o = g[z * N + x] && F.at(x, z), D = o && KINDS[o.k]; d[i] = !o ? 0 : o.k === 'path' ? 0 : D.pen ? 70 : o.k === 'bed' || !TALL[o.k] && !D.tree ? 110 : THIN[o.k] ? 60 : 255; d[i + 1] = S.land[chunkOf(x, z)] ? 255 : 0; } gl.bindTexture(gl.TEXTURE_2D, OT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+function occupancy() { const d = new Uint8Array(32 * 32 * 4), g = F.grid(); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ((z + 4) * 32 + x + 4) * 4, o = g[z * N + x] && F.at(x, z), D = o && KINDS[o.k]; d[i] = !o ? 0 : o.k === 'path' ? 0 : D.pen ? 70 : o.k === 'bed' || !TALL[o.k] && !D.tree ? 110 : THIN[o.k] ? 60 : 255; d[i + 1] = S.land[chunkOf(x, z)] ? 255 : 0; } 
+  for (const o of PROPS) if (o.w > .28 && o.x > -3.5 && o.x < 27.5 && o.z > -3.5 && o.z < 27.5) { const R = Math.max(.3, o.w * .8); for (let z = Math.floor(o.z - R); z <= o.z + R; z++) for (let x = Math.floor(o.x - R); x <= o.x + R; x++) if (!inMap(x, z) && x >= -4 && z >= -4 && x < 28 && z < 28) { const i = ((z + 4) * 32 + x + 4) * 4; d[i] = Math.max(d[i], o.w > .7 ? 255 : 110); } }  // контактная тень у стоянок
+  gl.bindTexture(gl.TEXTURE_2D, OT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
 /** Перестроить тронутые участки: ближний — сразу, остальные — по чуть-чуть, чтобы кадр не вставал. */
 function rebuild() {
   for (let i = 0; i < 16; i++) if (!chunks[i]) dirty.add(i); if (landDirty) { landDirty = false; occDirty = true; } if (!dirty.size) { if (occDirty) { occDirty = false; occupancy(); } return; }
@@ -295,9 +302,9 @@ function manFrame(s, fr, act, ph, t, air) {                // s — «w» шаг
   if (!r) { if (dyn.size > 700) for (const [k, v] of dyn) if (k.startsWith('man:')) { drop(v); dyn.delete(k); } dyn.set(key, r = upMesh(build('man', { f: go ? (fr - 1) / n || .001 : 0, run: s === 'r', tool: t, c, air, act, a: act ? (ph + .5) / 8 : 0, br: go ? 0 : Math.sin(fr / 10 * TAU) }))); } return r;
 }
 function manMesh(a) { const A = a.act, air = a.air ? 1 : 0, go = a.move && !air, n = A ? 8 : 16; return manFrame(go ? a.run ? 'r' : 'w' : 's', go ? 1 + Math.floor(a.f * n) % n : !A && !air && !reduced ? Math.floor(tNow * 5) % 10 : 0, A && A.k, A ? Math.min(7, Math.floor(A.t / A.d * 8)) : 0, holding(), air); }
-const FRAMES = { dog: 16, duck: 6, cat: 8 }, framesOf = k => FRAMES[k] || 10;
+const FRAMES = { dog: 16, duck: 6, cat: 8, npc: 8 }, framesOf = k => FRAMES[k] || 10;
 /** Животное: идёт, щиплет траву (a.eat) или стоит. */
-const agentMesh = (a, q) => { if (a.k === 'man') return manMesh(a); const n = framesOf(a.k); if (a.eat && !a.move) return dynMesh(a.k, a.v + 2, reduced ? 0 : Math.floor(tNow * 2.5 + (a.ph || 0)) & 3, 4, q); return dynMesh(a.k, a.v, a.move ? Math.floor(a.f * n) % n : 0, n, q); };
+const agentMesh = (a, q) => { if (a.k === 'man') return manMesh(a); const n = framesOf(a.k); if (a.k === 'npc') return dynMesh('npc', a.v, reduced ? 0 : Math.floor(tNow * (a.v > 3 ? 7 : 3.2) + a.v * 3) % n, n, q); if (a.eat && !a.move) return dynMesh(a.k, a.v + 2, reduced ? 0 : Math.floor(tNow * 2.5 + (a.ph || 0)) & 3, 4, q); return dynMesh(a.k, a.v, a.move ? Math.floor(a.f * n) % n : 0, n, q); };
 const warmQ = []; let warmFor = '';
 function warm() {
   const t = holding(), key = (cam.walk ? 1 : 0) + t + (t === 'bag' ? cfg.seed : '') + agents.length; if (key !== warmFor) { warmFor = key; warmQ.length = 0; for (const s of ['s', 'w', ...(cam.walk ? ['r'] : [])]) for (let i = 0; i < (s === 's' ? 10 : 16); i++) warmQ.push(() => manFrame(s, s === 's' ? i : i + 1, undefined, 0, t, 0)); const had = new Set(); for (const a of agents) if (a.k !== 'man') for (const q of [1, .5]) for (let i = 0; i < framesOf(a.k); i++) { const id = a.k + a.v + i + q; if (!had.has(id)) { had.add(id); warmQ.push(() => dynMesh(a.k, a.v, i, framesOf(a.k), q)); if (a.eat !== undefined && i < 4) warmQ.push(() => dynMesh(a.k, a.v + 2, i, 4, q)); } } }

@@ -7,13 +7,13 @@ html[data-art=original] :is(#game,#screen-menu){
   --panel-border:rgba(255,232,190,.28);
   --plank:repeating-linear-gradient(180deg,rgba(255,220,160,.09) 0 1px,transparent 1px 7px,rgba(30,14,2,.13) 7px 8px,transparent 8px 13px),linear-gradient(180deg,#80522c,#5f3a1d);
 }
-html[data-art=original] :is(#panel,.ku-overlay){
+html[data-art=original] :is(#panel,#plan,.ku-overlay){
   --hi-rgb:92,56,22;--lo-rgb:250,238,212;--sh-rgb:90,56,20;--mu-rgb:120,90,58;--a1-rgb:94,138,34;--y-rgb:196,128,8;--g-rgb:88,140,36;--r-rgb:190,54,34;
   --bg1:#f6e6c4;--bg2:#fbf0d8;--bg3:#efdcb4;--surface:#fdf4e0;--surface-2:#f3e3c0;--surface-3:#e6d0a2;
   --text:#3b2411;--text-soft:#50341b;--muted:#755634;--accent:#4f7a1c;--accent2:#a8551c;--on-accent:#fffbe9;--accent-soft:#3f6413;--gold:#8f5c00;--gold-soft:#7d4f00;--good:#476f17;--good-soft:#3c6011;--bad:#a52f1b;--bad-soft:#982a17;
   --panel:#fbf0d8;--panel-border:rgba(92,56,22,.26);--glass:linear-gradient(180deg,#fffaeb,#f1dfb8);--paper:linear-gradient(180deg,#fcf2dc,#f3e2be);
 }
-html[data-art=original]:is([data-theme=dark],[data-theme=neon]) :is(#panel,.ku-overlay){
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) :is(#panel,#plan,.ku-overlay){
   --hi-rgb:255,226,178;--lo-rgb:44,28,16;--sh-rgb:0,0,0;--mu-rgb:206,176,136;--a1-rgb:150,200,80;--y-rgb:255,205,70;--g-rgb:140,200,90;--r-rgb:240,110,84;
   --bg1:#38241a;--bg2:#44301f;--bg3:#4d3724;--surface:#44301f;--surface-2:#523b27;--surface-3:#634932;
   --text:#fbeed4;--text-soft:#ecd9b6;--muted:#ceb088;--accent:#a7d64f;--accent2:#f0a05c;--on-accent:#1f2c08;--accent-soft:#dff0b8;--gold:#ffd257;--gold-soft:#ffe08a;--good:#b4e067;--good-soft:#cdee96;--bad:#ff9a80;--bad-soft:#ffb3a0;
@@ -44,3 +44,9 @@ html[data-art=original] .ku-btn.blue{background:linear-gradient(180deg,#4f94c4,#
 html[data-art=original] body.ku{background:#8ec9e8} html[data-art=original] #screen-menu{background:linear-gradient(180deg,rgba(60,110,150,.12),transparent 40%,rgba(30,46,10,.42))}
 html[data-art=original] #screen-menu .ku-logo .ch{color:#fff3d2;-webkit-text-fill-color:#fff3d2;background:none;text-shadow:0 2px 0 #7a4a22,0 4px 0 #5a3416,0 5px 0 #43240d,0 9px 14px rgba(30,14,2,.55)}
 html[data-art=original] #screen-menu :is(.ku-tagline,.ku-menu-hint){color:#fffaf0;opacity:1;text-shadow:0 1px 3px rgba(30,30,10,.9),0 0 10px rgba(30,30,10,.6)}
+
+/* очередь — свиток на той же бумаге, что и окна; кайма — узор «кочкор мүйүз» */
+html[data-art=original] #plan{background:var(--paper);color:var(--text);border:3px solid #6b4323;box-shadow:0 6px 22px rgba(40,20,4,.35)} html[data-art=original] body:not(.wide) #plan{border-bottom:0}
+html[data-art=original] :is(#panel,#plan)::before{content:"";flex:none;height:12px;background:#a3302a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='12' fill='none' stroke='%23f6e3b8' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M18 11V6M18 6C18 2 12 1 11 4c-.6 2 2 3 3 1.6M18 6c0-4 6-5 7-2 .6 2-2 3-3 1.6M0 11l4-5 4 5M36 11l-4-5-4 5'/%3E%3C/svg%3E") repeat-x center/36px 12px;border-bottom:2px solid #6b4323}
+html[data-art=original] #panel::before{border-radius:17px 17px 0 0} html[data-art=original] .wide :is(#panel,#plan)::before{border-radius:11px 11px 0 0} html[data-art=original] .wide #panel{border-bottom:3px solid #6b4323;box-shadow:0 8px 30px rgba(40,20,4,.45)}
+@media (orientation:landscape) and (max-height:560px){html[data-art=original] #panel::before{border-radius:17px 0 0 0}}

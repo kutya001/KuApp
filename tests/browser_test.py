@@ -1103,6 +1103,41 @@ async def t_farm(b):
         check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
 
 
+async def farm_idle(f, ms=30000):
+    """Подождать, пока фермер доделает очередь."""
+    try: await f.wait_for_function('Plan.idle', timeout=ms)
+    except Exception: check(False, 'Ферма: очередь дел закончилась', await f.evaluate('[Plan.jobs.map(j => j.n), farmer.x, farmer.z, Plan.paused]'))
+
+
+async def t_farm_queue(b):
+    """Очередь дел: фермер подходит и только тогда действует; список правится; соседи и мена; компьютерная компоновка."""
+    for size in ((1440, 900), (390, 844)):
+        c = await context(b, size); pg = await home(c); await pg.evaluate("localStorage.farm_settings = JSON.stringify({ low: true, view: '2d' })"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); await f.click('#btn-play'); await pg.wait_for_timeout(900); ev = f.evaluate; pc = size[0] > 999; n = f'Очередь {size[0]}: '
+        await ev("applyView('2d')"); await pg.wait_for_timeout(300); box = await pg.locator('iframe').first.bounding_box() if await pg.locator('iframe').count() else {'x': 0, 'y': 0}
+        async def click(x, z, y=0):
+            p = await ev(f'project({x}, {y}, {z})'); await pg.mouse.click(box['x'] + p[0], box['y'] + p[1])
+        groups = lambda: ev("Plan.groups().map(g => g[0].t + g.length).join()")
+        await click(11.5, 8.5, .3); check(await ev('!panel && Plan.jobs[0].t') == 'open', n + 'базар не открывается, пока фермер не дошёл'); await f.wait_for_function("panel && panel.t === 'market'", timeout=15000)
+        check(await ev("(o => gapTo({ x: o.x, z: o.z, s: 2 }, farmer.x, farmer.z))(S.objs.find(o => o.k === 'stall'))") < 1.2, n + 'фермер стоит у базара'); await ev('close()')
+        await ev("cam.x = 12; cam.z = 13; clampCam()"); await pg.wait_for_timeout(200); await click(13.5, 14.5); await farm_idle(f); check(await ev('Math.hypot(farmer.x - 13.5, farmer.z - 14.5)') < .2, n + 'фермер идёт, куда нажали')
+        w = await ev('S.inv.wheat'); await ev("takeAll()"); k = await ev('Plan.jobs.length'); check(k == 4 and await ev('S.inv.wheat') == w, n + '«Собрать всё» — в очередь, а не сразу', k)
+        await farm_idle(f); check(await ev('S.inv.wheat') == w + 8, n + 'весь урожай собран фермером')
+        await ev("window.add_ = t => S.objs.filter(o => o.k === 'bed').forEach(o => { setTool(t); Plan.cell(o.x, o.z); }); add_({ t: 'seed', c: 'wheat' }); Plan.paintList(); $('plan-stop').click(); add_({ t: 'water' }); setTool(null); close()"); await pg.wait_for_timeout(1500)
+        if not pc: check(await f.locator('#btn-plan').is_visible(), n + 'есть кнопка очереди'); await f.click('#btn-plan'); await pg.wait_for_timeout(300)
+        g = await groups(); check(g.endswith('water6') and g.startswith('sow'), n + 'одинаковые дела собраны в строки', g); await f.click('[data-q="dn:0"]'); g2 = await groups(); check(g2.startswith('water6'), n + 'стрелка меняет порядок', g2)
+        a = await f.locator('.q-h').nth(0).bounding_box(); z = await f.locator('.q-h').nth(1).bounding_box(); await pg.mouse.move(a['x'] + 8, a['y'] + 15); await pg.mouse.down(); await pg.mouse.move(z['x'] + 8, z['y'] + z['height'] - 3, steps=5); await pg.mouse.up(); check(await groups() == g, n + 'строка перетаскивается', await groups())
+        await f.click('[data-q="ex:1"]'); await f.locator('[data-q^="one:"]').first.click(); check((await groups()).endswith('water5'), n + 'убрать одно дело из строки', await groups()); await ev("$('plan-clear').blur()")
+        await ev('save()'); k = await ev('Plan.jobs.length'); await pg.go_back(); await pg.wait_for_timeout(500); f = await launch(pg, 'farm'); ev = f.evaluate; await pg.wait_for_timeout(500); check(await ev('Plan.jobs.length') == k, n + 'очередь сохранилась', (k, await ev('Plan.jobs.length')))
+        await f.click('#btn-play'); await farm_idle(f); r = await ev("S.objs.filter(o => o.k === 'bed').map(o => (o.c ? 1 : 0) + (o.w ? 1 : 0)).join('')"); check(sorted(r) == list('122222'), n + 'после входа всё посажено и полито', r)
+        # мена с соседом и купцом
+        await ev("S.xp = xpAt[8]; S.coins = 500; S.barn = 9; for (const k of Object.keys(ITEMS)) S.inv[k] = 12; changed(); lvlQ.length = 0; document.querySelectorAll('.ku-overlay.open').forEach(e => e.classList.remove('open')); close(); cam.x = 12; cam.z = 21; clampCam()"); await pg.wait_for_timeout(400)
+        await click(13.6, 24.9, .5); await f.wait_for_function("panel && panel.t === 'npc'", timeout=20000); check(await ev("Math.hypot(farmer.x - NPCS.aksakal.x, farmer.z - NPCS.aksakal.z)") < 1.6, n + 'фермер подошёл к аксакалу'); h = await ev('S.npc.aksakal.h')
+        await f.locator('[data-a^="swap:"]:not([disabled])').first.click(); check(await ev('S.st.trades') == 1 and await ev('S.npc.aksakal.h') == h + 2, n + 'мена прошла, дружба выросла'); await f.locator('[data-a^="gift:"]').first.click(); await f.click('[data-a^="perk:"]'); check(await ev("S.npc.aksakal.p") >= 0, n + 'подарок и просьба')
+        if pc:
+            r = await ev('''(() => { const e = ['plan', 'quest', 'dock', 'hot', 'panel', 'btn-menu', 'btn-all'].map($).filter(e => !e.hidden && e.getBoundingClientRect().width).map(e => [e.id, e.getBoundingClientRect()]), b = []; for (const [i, a] of e) for (const [j, c] of e) if (i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) b.push(i + '×' + j); return b; })()'''); check(not r, n + 'очередь, окно и панели не закрывают друг друга', r)
+        check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
+
+
 async def t_farm_play(b):
     async def pt(f, x, z): return await f.evaluate(f"project({x}, 0, {z})")
     c = await context(b); pg = await home(c); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); await f.click('#btn-play'); await pg.wait_for_timeout(400)
@@ -1115,10 +1150,10 @@ async def t_farm_play(b):
     for i, view in enumerate(('3d', 'iso', '2d')):                    # собрать и посадить одним движением в каждом виде
         await f.evaluate(f"applyView('{view}'); Object.assign(cam, {{ x: 10.5, z: 12.5 }}); setTool(null); close()"); await pg.wait_for_timeout(300)
         if i: await f.evaluate("S.objs.filter(o => o.k === 'bed' && o.z === 12).forEach(o => { o.c = 'wheat'; o.s = 0; o.e = S.clock; }); changed()"); await pg.wait_for_timeout(200)
-        await f.evaluate("S.inv.wheat = 4"); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await pg.wait_for_timeout(200)
+        await f.evaluate("S.inv.wheat = 4"); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await farm_idle(f)
         check(await f.evaluate("S.inv.wheat") == 10, f'Ферма {view}: три грядки собраны одним движением', await f.evaluate("S.inv.wheat"))
         p = await pt(f, 10.5, 12.5); await pg.touchscreen.tap(*p); await pg.wait_for_timeout(500); check('посадить' in (await f.inner_text('#p-title')).lower(), f'Ферма {view}: нажатие на пустую грядку открывает семена')
-        await f.click('[data-a="seed:wheat"]'); await pg.wait_for_timeout(200); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await pg.wait_for_timeout(200)
+        await f.click('[data-a="seed:wheat"]'); await pg.wait_for_timeout(200); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await farm_idle(f)
         check(await f.evaluate("S.objs.filter(o => o.z === 12 && o.c === 'wheat').length") == 3, f'Ферма {view}: три грядки засеяны'); await f.click('#tool-x')
         x = await f.evaluate('[cam.x, cam.z]'); await swipe((200, 640), (120, 560)); y = await f.evaluate('[cam.x, cam.z]'); check(x != y, f'Ферма {view}: палец двигает ферму')
     # прогулка: джойстик, сбор на ходу, взгляд, стены, река, стройка, клавиши
@@ -1138,17 +1173,17 @@ async def t_farm_play(b):
     # стройка: магазин → место → готово; перенос
     await f.evaluate("applyView('iso'); S.xp = xpAt[12]; S.coins = 50000; lvlQ.length = 0; changed()"); await pg.wait_for_timeout(300)
     await f.evaluate("document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open'))")
-    await f.click('#dock-shop'); await f.click('[data-a="tab:animal"]'); await f.click('[data-a="buy:coop"]'); await pg.wait_for_timeout(200)
-    check(await f.evaluate('!!ghost && ghost.ok'), 'Ферма: для курятника найдено место'); await f.click('#tool-ok'); await pg.wait_for_timeout(400)
-    check(await f.evaluate("F.count('coop')") == 1 and await f.inner_text('#p-title') == 'Курятник', 'Ферма: курятник построен'); await f.click('[data-a^="animal:"]'); await f.click('[data-a^="feed:"]'); await pg.wait_for_timeout(300)
+    await f.click('#dock-shop'); await f.click('[data-a="tab:animal"]', timeout=20000); await f.click('[data-a="buy:coop"]'); await pg.wait_for_timeout(200)
+    check(await f.evaluate('!!ghost && ghost.ok'), 'Ферма: для курятника найдено место'); await f.click('#tool-ok'); await farm_idle(f); await pg.wait_for_timeout(400)
+    check(await f.evaluate("F.count('coop')") == 1 and await f.inner_text('#p-title') == 'Курятник', 'Ферма: курятник построен'); await f.click('[data-a^="animal:"]'); await f.click('[data-a^="feed:"]'); await pg.wait_for_timeout(300); await farm_idle(f)
     check(await f.evaluate("(o => o.n === 1 && o.f === 1)(S.objs.find(o => o.k === 'coop'))") and await f.evaluate("agents.filter(a => a.k === 'hen').length") == 1, 'Ферма: курица гуляет и накормлена')
-    await f.evaluate("S.clock += 3 * MIN"); await pg.wait_for_timeout(500); await f.click('[data-a^="take:"]'); check(await f.evaluate("S.inv.egg") == 1, 'Ферма: яйцо собрано')
+    await f.evaluate("S.clock += 3 * MIN"); await pg.wait_for_timeout(500); await f.click('[data-a^="take:"]'); await farm_idle(f); check(await f.evaluate("S.inv.egg") == 1, 'Ферма: яйцо собрано')
     r = await f.evaluate("(() => { const o = S.objs.find(o => o.k === 'coop'); A.move(o.id); ghost.x = 7; ghost.z = 7; checkGhost(); const bad = ghost.ok; spotGhost(); checkGhost(); const ok = ghost.ok; placeGhost(); return [bad, ok, tool]; })()"); check(r == [False, True, None], 'Ферма: на дом поставить нельзя, рядом можно', r)
     # продажа и заказ
     await f.evaluate("S.inv.wheat = 30; S.orders[0] = { who: 1, need: { wheat: 5 }, coins: 40, xp: 4 }; open({ t: 'orders' })"); m = await f.evaluate('S.coins'); await f.click('[data-a="fill:0"]'); check(await f.evaluate('S.coins') >= m + 40 and await f.evaluate('S.inv.wheat') == 25, 'Ферма: заказ выполнен')
-    await f.click('[data-p="market"]'); await f.click('[data-a="pick:wheat"]'); await f.click('#deal'); check(await f.evaluate('S.inv.wheat || 0') == 0, 'Ферма: партия продана')
+    await f.click('[data-p="market"]'); await f.click('[data-a="pick:wheat"]', timeout=20000); await f.click('#deal'); check(await f.evaluate('S.inv.wheat || 0') == 0, 'Ферма: партия продана')
     # все модели строятся, уровень, день / ночь / дождь — без ошибок в трёх видах
-    await f.evaluate("S.land.fill(1); touch(); S.xp = xpAt[20]; S.coins = 1e7; for (const k in KINDS) if (!KINDS[k].fixed) for (let i = 0; i < 576; i++) if (F.build(k, i % 24, i / 24 | 0).ok) break; changed()")
+    await f.evaluate("S.land.fill(1); touch(); S.xp = xpAt[30]; S.coins = 1e7; for (const k in KINDS) if (!KINDS[k].fixed) for (let i = 0; i < 576; i++) if (F.build(k, i % 24, i / 24 | 0).ok) break; changed()")
     await f.evaluate("document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open')); close()")
     check(await f.evaluate("Object.keys(KINDS).every(k => F.count(k))"), 'Ферма: построить можно всё')
     for view in ('3d', 'iso', '2d'):
@@ -1183,7 +1218,7 @@ async def t_offline(b, stop):
 
 GROUPS = {'platform': t_platform, 'saves': t_saves, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
-          'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
+          'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'launch': t_launch}
 
 
 async def main():
