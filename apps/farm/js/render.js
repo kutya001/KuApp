@@ -1,22 +1,23 @@
 'use strict';
 /* ═══ РИСОВАНИЕ: 3D и 2.5D — WebGL 1, 2D — холст с «запечёнными» картинками тех же моделей ═══ */
-const cam = { mode: '3d', x: 12, z: 12, yaw: .5, pitch: .78, dist: 21, quarter: 0, zoom: 1 };
+const cam = { mode: '3d', x: 12, z: 12, yaw: .5, pitch: .78, dist: 21, quarter: 0, zoom: 1, walk: false };      // walk — прогулка (walk.js)
 const cvG = $('gl'), cv2 = $('c2'), cvO = $('over'), c2 = cv2.getContext('2d'), co = cvO.getContext('2d');
 let W = 1, H = 1, DPR = 1, padB = 0, padR = 0, gl = null, tNow = 0;
 const VIEW = new Float32Array(16), PROJ = new Float32Array(16), VP = new Float32Array(16), LVP = new Float32Array(16);
 let camR = [1, 0, 0], camU = [0, 1, 0], camF = [0, 0, -1], eye = [0, 0, 0], ortho = 10;
 const mul = (o, a, b) => { for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
-const FOV = .72;
+const FOV = .72; let fov = FOV, noGrass = false;
 const T2 = () => Math.max(20, Math.min(W, H * .9) / 11.5) * cam.zoom;       // размер клетки в 2D, px
 function lookAt(o, e, r, u, f) { o.set([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -(r[0] * e[0] + r[1] * e[1] + r[2] * e[2]), -(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]), f[0] * e[0] + f[1] * e[1] + f[2] * e[2], 1]); }
 function basis(yaw, pitch) { const cp = Math.cos(pitch), sp = Math.sin(pitch), s = Math.sin(yaw), c = Math.cos(yaw); return { f: [-s * cp, -sp, -c * cp], r: [c, 0, -s], u: [-s * sp, cp, -c * sp] }; }
 function setCamera() {
   if (cam.mode === '2d') return; const iso = cam.mode === 'iso', b = iso ? basis(Math.PI / 4 + cam.quarter * Math.PI / 2, .6) : basis(cam.yaw, cam.pitch); camF = b.f; camR = b.r; camU = b.u;
-  const D = iso ? 70 : cam.dist, as = W / H; eye = [cam.x - camF[0] * D, .4 - camF[1] * D, cam.z - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); PROJ.fill(0);
+  if (!iso && cam.walk) { walkCamera(); return; } fov = FOV; const D = iso ? 70 : cam.dist, as = W / H; eye = [cam.x - camF[0] * D, .4 - camF[1] * D, cam.z - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); PROJ.fill(0);
   if (iso) { ortho = 15 / cam.zoom * (as < 1 ? 1 / Math.max(.6, as) * .62 : .62); PROJ[0] = 1 / (ortho * as); PROJ[5] = 1 / ortho; PROJ[10] = -2 / 160; PROJ[14] = -1; PROJ[15] = 1; }
-  else { const n = .5, f = 260, q = 1 / Math.tan(FOV / 2); PROJ[0] = q / as; PROJ[5] = q; PROJ[10] = (f + n) / (n - f); PROJ[11] = -1; PROJ[14] = 2 * f * n / (n - f); }
+  else persp(FOV, .5);
   mul(VP, PROJ, VIEW);
 }
+function persp(v, n) { const f = 420, q = 1 / Math.tan(v / 2); fov = v; PROJ.fill(0); PROJ[0] = q / (W / H); PROJ[5] = q; PROJ[10] = (f + n) / (n - f); PROJ[11] = -1; PROJ[14] = 2 * f * n / (n - f); }
 /** Точка мира → пиксель экрана (CSS). null — за камерой. */
 function project(x, y, z) {
   if (cam.mode === '2d') { const T = T2(); return [W / 2 + (x - cam.x) * T, H / 2 + (z - cam.z) * T - y * T * .8]; }
@@ -24,7 +25,7 @@ function project(x, y, z) {
 }
 function ray(px, py) {
   if (cam.mode === '2d') { const T = T2(); return { o: [(px - W / 2) / T + cam.x, 10, (py - H / 2) / T + cam.z + 8], d: [0, -1, -.8] }; }
-  const a = px / W * 2 - 1, b = 1 - py / H * 2, iso = cam.mode === 'iso', as = W / H, k = iso ? ortho : Math.tan(FOV / 2), v = i => camR[i] * a * k * as + camU[i] * b * k;
+  const a = px / W * 2 - 1, b = 1 - py / H * 2, iso = cam.mode === 'iso', as = W / H, k = iso ? ortho : Math.tan(fov / 2), v = i => camR[i] * a * k * as + camU[i] * b * k;
   return iso ? { o: [0, 1, 2].map(i => eye[i] + v(i)), d: camF } : { o: eye, d: [0, 1, 2].map(i => camF[i] + v(i)) };
 }
 function groundAt(px, py) { const r = ray(px, py); if (r.d[1] > -.02) return null; const t = -r.o[1] / r.d[1]; return [r.o[0] + r.d[0] * t, r.o[2] + r.d[2] * t]; }
@@ -59,7 +60,7 @@ const vis = o => {
 const meshes = new Map(); const meshOf = v => { let m = meshes.get(v.key); if (!m) { if (meshes.size > 700) meshes.clear(); meshes.set(v.key, m = build(v.k, v.q)); } return m; };
 // лес на некупленных участках: одинаков во всех видах
 const WILD = (() => { const a = []; for (let i = 0; i < N * N; i++) { const x = i % N, z = i / N | 0, h = hash(i, 3); if (h < .3) a.push({ x: x + .5, z: z + .5, c: chunkOf(x, z), k: h < .2 ? 'forest' : 'tuft', id: 1 + (hash(i, 8) * 24 | 0), s: .85 + hash(i, 4) * .4, r: hash(i, 6) * 6.28 }); } return a; })();
-const OUTER = (() => { const a = []; for (let i = 0; i < 900; i++) { const x = -20 + hash(i, 21) * 64, z = -20 + hash(i, 22) * 62, d = Math.abs(x - RIVER(z)); if ((x > -1 && x < 25 && z > -1 && z < 25) || d < 3 || (z > 24.6 && z < 27.5)) continue; const t = hash(i, 23), near = z > 24; a.push({ x, z, k: t < (near ? .16 : .5) ? 'forest' : 'tuft', id: 1 + (hash(i, 24) * 24 | 0), s: .9 + hash(i, 25) * .5, r: hash(i, 26) * 6.28 }); } return a; })();
+const OUTER = (() => { const a = []; for (let i = 0; i < 900; i++) { const x = -20 + hash(i, 21) * 64, z = -20 + hash(i, 22) * 62, d = Math.abs(x - RIVER(z)); if ((x > -1 && x < 25 && z > -1 && z < 25) || d < 3 || (z > 24.6 && z < 27.5) || (x > 33 && x < 44 && z > 1 && z < 25)) continue; const t = hash(i, 23), near = z > 24; a.push({ x, z, k: t < (near ? .16 : .5) ? 'forest' : 'tuft', id: 1 + (hash(i, 24) * 24 | 0), s: .9 + hash(i, 25) * .5, r: hash(i, 26) * 6.28 }); } return a; })();
 const TUFTS = (() => { const a = []; for (let i = 0; i < 260; i++) { const x = hash(i, 41) * N, z = hash(i, 42) * N; a.push({ x, z, k: 'tuft', id: 1 + (hash(i, 43) * 24 | 0), s: .8, r: 0 }); } return a; })();
 
 // ── свет по времени суток: ночь 0…1, закат 0…1
@@ -72,72 +73,205 @@ const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 function lights() { let sun = [.86, .8, .66], amb = [.46, .51, .6], sky = [.55, .8, .97], hor = [.84, .94, .98]; sun = lerp3(sun, [1.1, .62, .34], dusk * .8); hor = lerp3(hor, [1, .74, .5], dusk * .8); sky = lerp3(sky, [.62, .6, .8], dusk * .6); sun = lerp3(sun, [.4, .44, .5], gloom * .75); sky = lerp3(sky, [.55, .62, .7], gloom * .8); hor = lerp3(hor, [.68, .75, .8], gloom * .8); sun = lerp3(sun, [.12, .17, .34], night); amb = lerp3(amb, [.23, .28, .5], night); sky = lerp3(sky, [.05, .08, .22], night); hor = lerp3(hor, [.14, .2, .4], night); return { sun, amb, sky, hor }; }
 
 /* ── WebGL ── */
-let P = null, PD = null, PS = null, chunks = [], ground = null, far = null, outer = null, river = null, disc = null, clouds = null, quad = null, sm = null, shadowDirty = true, dyn = new Map(), glDead = false;
-const LIGHT = (() => { const l = Math.hypot(.55, 1, .42); return [.55 / l, 1 / l, .42 / l]; })();
-const VS = `attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP,uM,uL;uniform float uT;varying vec3 vN,vC,vW;varying float vG;varying vec4 vS;
-void main(){vec4 p=uM*vec4(aP,1.);float s=aN.w*.16;p.x+=sin(uT*1.7+p.x*1.1+p.z*.7)*s;p.z+=cos(uT*1.3+p.z*1.2)*s*.5;vW=p.xyz;vN=mat3(uM)*aN.xyz;vC=aC.rgb;vG=aC.a;vS=uL*vec4(p.xyz+normalize(vN)*.05,1.);gl_Position=uVP*p;}`;
-const FS = `precision highp float;varying vec3 vN,vC,vW;varying float vG;varying vec4 vS;uniform sampler2D uSh;uniform vec3 uD,uSun,uAmb,uFog,uEye,uTint;uniform vec4 uP;uniform float uT,uWater,uSm;
-float dep(vec2 u){return dot(texture2D(uSh,u),vec4(1.,1./255.,1./65025.,1./16581375.));}
-void main(){vec3 n=normalize(vN);vec3 c=vC;float sh=1.;
-if(uWater>.5){float w=sin(vW.x*3.+uT*1.1+sin(vW.z*2.))*sin(vW.z*2.6-uT*1.6);c=mix(vec3(.2,.58,.84),vec3(.42,.8,.94),.5+.5*sin(vW.z*.9-uT*.8+vW.x));c+=smoothstep(.82,1.,w)*.35;n=vec3(0.,1.,0.);}
-if(uP.x>.5){vec3 s=vS.xyz/vS.w*.5+.5;if(s.x>.01&&s.x<.99&&s.y>.01&&s.y<.99&&s.z<1.){sh=0.;for(int i=0;i<3;i++)for(int j=0;j<3;j++)sh+=step(s.z-.0022,dep(s.xy+vec2(float(i)-1.,float(j)-1.)*uSm*.8));sh/=9.;}}
-float d=max(dot(n,uD),0.);vec3 l=uAmb*(.72+.28*n.y)+uSun*(d*.85*sh);vec3 o=c*l;o=mix(o,vec3(1.,.86,.5)*1.1,vG*uP.y);o=mix(o,uTint,uP.z);
-float f=clamp((distance(vW,uEye)-uP.w)/90.,0.,1.);gl_FragColor=vec4(mix(o,uFog,f*f*step(1.,uP.w)),1.);}`;
+let P = null, PD = null, PS = null, PP = null, NT = null, OT = null, chunks = [], grass = [], ground = null, far = null, outer = null, grassOut = null, river = null, disc = null, quad = null, sm = null, sd = null, dots = null, shadowDirty = true, occDirty = true, dyn = new Map(), glDead = false;
+const LIGHT = (() => { const l = Math.hypot(.55, 1, .42); return [.55 / l, 1 / l, .42 / l]; })(), STAT = { tris: 0 };
+/* Вершины: качание на ветру, трава расступается вокруг фермера (uF). vL, vO — своё место и нормаль детали: по ним ложится фактура. */
+const VS = `attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP,uM,uL;uniform float uT;uniform vec3 uF;varying vec3 vN,vC,vW,vS,vL,vO;varying float vG;
+void main(){vec4 p=uM*vec4(aP,1.);float s=aN.w*.16;p.x+=sin(uT*1.7+p.x*1.1+p.z*.7)*s;p.z+=cos(uT*1.3+p.z*1.2)*s*.5;vec2 q=p.xz-uF.xy;float k=max(aN.w,0.)*smoothstep(uF.z,0.,length(q));p.xz+=normalize(q+.001)*k*.3;p.y-=k*.12;
+vW=p.xyz;vN=mat3(uM)*aN.xyz;vL=aP;vO=aN.xyz;vC=aC.rgb;vG=aC.a;vS=(uL*vec4(p.xyz+normalize(vN)*.05,1.)).xyz;gl_Position=uVP*p;}`;
+/* uKind: 0 — предметы, 1 — земля (vG — доля песка и дороги), 2 — река (vG — глубина). Фактуры считаются из одной картинки шума uNo. */
+const FS = `precision highp float;varying vec3 vN,vC,vW,vS,vL,vO;varying float vG;uniform sampler2D uSh,uDs,uNo,uOc;uniform vec3 uD,uSun,uAmb,uFog,uSky,uEye,uTint;uniform vec4 uP,uLm[6];uniform float uT,uSm,uKind,uDy,uLn,uNr;
+float dep(sampler2D t,vec2 u){return dot(texture2D(t,u),vec4(1.,1./255.,1./65025.,1./16581375.));}
+float shade(){vec3 s=vS*.5+.5;vec2 e=min(s.xy,1.-s.xy);float m=min(e.x,e.y);if(m<.004||s.z>1.)return 1.;float a=0.;
+#ifdef LOW
+for(int i=0;i<2;i++)for(int j=0;j<2;j++)a+=step(s.z-.0016,dep(uSh,s.xy+(vec2(float(i),float(j))-.5)*uSm));a/=4.;
+#else
+for(int i=0;i<3;i++)for(int j=0;j<3;j++)a+=step(s.z-.0016,dep(uSh,s.xy+(vec2(float(i),float(j))-1.)*uSm*.85));a/=9.;
+#endif
+if(uDy>.5){float b=0.;for(int i=0;i<2;i++)for(int j=0;j<2;j++)b+=step(s.z-.0022,dep(uDs,s.xy+(vec2(float(i),float(j))-.5)*uDy*.001));a=min(a,b/4.);}
+return mix(1.,a,smoothstep(.004,.05,m));}
+vec3 skyAt(vec3 r){return mix(uFog,uSky,smoothstep(0.,.5,r.y));}
+void main(){if(uNr>0.){float q=distance(vW,uEye)/uNr;if(q<1.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.99,78.23)))*43758.5)>q*q*q)discard;}vec3 n=normalize(vN),V=normalize(uEye-vW),c=vC;float sh=uP.x>.5?shade():1.,gl=0.,sp=0.,pw=30.,wrap=0.,refl=0.;
+if(uKind>1.5){vec4 a=texture2D(uNo,vW.xz*.11+vec2(.013,-.05)*uT),b=texture2D(uNo,vW.xz*.23+vec2(-.02,-.035)*uT);n=normalize(vec3((a.r+b.g-1.)*.5,1.,(a.g+b.r-1.)*.5));c=mix(vec3(.36,.66,.66),vec3(.08,.36,.52),smoothstep(0.,.9,vG));c=mix(c,vec3(.93,.98,1.),smoothstep(.2,.0,vG+(b.b-.5)*.35)*.75);sp=1.1;pw=90.;refl=.55;}
+else if(uKind>.5){vec4 a=texture2D(uNo,vW.xz*.043),b=texture2D(uNo,vW.xz*.31),d=texture2D(uNo,vW.xz*1.7);vec4 oc=texture2D(uOc,(vW.xz+4.)/32.);
+vec3 g=mix(vec3(.27,.41,.17),vec3(.41,.54,.24),a.r*.7+b.b*.4);g=mix(g,mix(vec3(.36,.54,.21),vec3(.47,.63,.28),a.r*.6+b.b*.4),oc.g);g*=.8+.4*(d.r*.6+b.r*.4);
+vec2 q=floor(vW.xz);g*=1.+(mod(q.x+q.y,2.)-.5)*.07*oc.g;float k=smoothstep(.38,.62,vG+(b.r-.5)*.45+(d.g-.5)*.2);c=mix(g,vC*(.72+.56*(d.r*.5+b.g*.5)),k);n=normalize(n+vec3(b.r-.5,0.,b.g-.5)*.35);sh*=1.-.34*oc.r;c*=1.-.2*oc.r;}
+else{float mt=floor(vG*15.+.5);if(mt>14.5){gl=1.;sp=.7;pw=60.;refl=.28;}
+#ifndef LOW
+else{vec3 a=abs(vO);bool side=a.y<.75;vec2 u=a.y>a.x&&a.y>a.z?vL.xz:a.x>a.z?vL.zy:vL.xy;vec4 t=texture2D(uNo,u*1.3);
+if(mt<.5)c*=.94+.12*t.r;
+else if(mt<1.5){vec2 w=a.y>.5?u.yx:u;float g=texture2D(uNo,vec2(w.x*3.1,w.y*.35)).g;c*=.74+.46*g;}
+else if(mt<2.5){vec2 w=a.z>a.x?vL.xy:vL.zy;w.y/=.085;float r=floor(w.y);w.x=w.x/.13+mod(r,2.)*.5;vec2 f=vec2(fract(w.x),fract(w.y));float h=texture2D(uNo,vec2(floor(w.x)*.137,r*.211)).r;c*=(.8+.4*h)*mix(.62,1.,smoothstep(0.,.32,f.y))*mix(.8,1.,smoothstep(0.,.1,f.x)*smoothstep(1.,.9,f.x));}
+else if(mt<3.5){c*=.72+.5*texture2D(uNo,u*.9).r;c*=.94+.12*t.b;n=normalize(n+(t.rgb-.5)*.35);sp=.06;}
+else if(mt<4.5){c*=.68+.62*t.r;c.r*=.92+.2*t.b;wrap=.5;n=normalize(n+(t.rgb-.5)*.6);}
+else if(mt<5.5){vec4 e=texture2D(uNo,u*3.3);c*=.6+.75*e.r;n=normalize(n+(e.rgb-.5)*.7);}
+else if(mt<6.5){c*=.66+.6*texture2D(uNo,vec2(u.x*5.,u.y*.9)).g;wrap=.3;}
+else if(mt<7.5){vec4 e=texture2D(uNo,vW.xz*.6+uT*vec2(.02,.03)),f=texture2D(uNo,vW.xz*.9-uT*vec2(.03,.015));n=normalize(vec3((e.r+f.g-1.)*.5,1.,(e.g+f.r-1.)*.5));sp=1.;pw=80.;refl=.4;}
+else if(mt<8.5){if(a.y<.6){float y=vL.y/.115,f=fract(y);c*=mix(.72,1.,smoothstep(0.,.14,f))*(.95+.1*texture2D(uNo,vec2(u.x*.6,floor(y)*.17)).r)*(.96+.08*t.g);}}
+else if(mt<9.5){sp=.8;pw=40.;refl=.18;c*=.93+.14*t.r;}
+else if(mt<10.5){c*=.86+.24*texture2D(uNo,u*2.6).g;wrap=.25;}
+else c*=.93+.13*t.r;
+if(side)c*=mix(.7,1.,smoothstep(-.02,.4,vW.y));if(mt<3.5||mt>4.5)if(dot(n,V)<0.)n=-n;}
+#endif
+}
+#ifndef LOW
+sh*=mix(1.,.74,smoothstep(.5,.72,texture2D(uNo,vW.xz*.011+uT*vec2(.0016,.0009)).b)*uP.x);
+#endif
+float d=dot(n,uD);d=mix(max(d,0.),d*.5+.5,wrap);vec3 l=uAmb*mix(vec3(.66,.62,.54),vec3(1.06,1.07,1.1),n.y*.5+.5)+uSun*(d*.92*sh);
+if(uLn>.5)for(int i=0;i<6;i++){vec3 q=uLm[i].xyz-vW;float r=dot(q,q);l+=vec3(1.,.7,.36)*uLm[i].w*(max(dot(n,q)/sqrt(r+.01),0.)*.8+.2)/(1.+r*1.1);}
+vec3 o=c*l;vec3 H=normalize(V+uD);o+=uSun*sp*sh*pow(max(dot(n,H),0.),pw);if(refl>0.){float f=refl*(.25+.75*pow(1.-max(dot(n,V),0.),3.));o=mix(o,skyAt(reflect(-V,n)),f);}
+o=mix(o,vec3(1.,.8,.42)*1.12,gl*uP.y);float y=dot(o,vec3(.3,.59,.11));o=mix(vec3(y),o,1.02);o=o/(1.+max(o-.72,0.)*.55);o=mix(o,uTint,uP.z);
+if(uP.w>0.){float f=1.-exp(-max(distance(vW,uEye)-uP.w,0.)*.0046);o=mix(o,uFog+uSun*.3*pow(max(dot(-V,uD),0.),10.),f);}gl_FragColor=vec4(o,1.);}`;
 const VSD = 'attribute vec3 aP;uniform mat4 uL,uM;varying float z;void main(){gl_Position=uL*uM*vec4(aP,1.);z=gl_Position.z*.5+.5;}', FSD = 'precision highp float;varying float z;void main(){vec4 e=fract(vec4(1.,255.,65025.,16581375.)*min(z,.9999));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}';
-const VSS = 'attribute vec3 aP;varying float y;void main(){y=aP.y;gl_Position=vec4(aP.xy,.9999,1.);}', FSS = 'precision mediump float;varying float y;uniform vec3 a,b;uniform vec2 h;void main(){gl_FragColor=vec4(mix(b,a,clamp((y-h.x)*h.y,0.,1.)),1.);}';
-function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } ['aP', 'aN', 'aC'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; }
-// вершина 20 байт: место 3×f32, нормаль + качание 4×i8, цвет + свечение 4×u8. list — [{ m, x, z, r, s }]
+// небо: градиент, солнце или луна, облака из шума, звёзды
+const VSS = 'attribute vec3 aP;varying vec2 p;void main(){p=aP.xy;gl_Position=vec4(aP.xy,.9999,1.);}', FSS = `precision highp float;varying vec2 p;uniform vec3 uR,uU,uF,uD,uSun,a,b;uniform vec4 uQ;uniform sampler2D uNo;
+void main(){vec3 d=normalize(uF+p.x*uR+p.y*uU);float h=max(d.y,0.),m=max(dot(d,uD),0.),nt=uQ.x;vec3 c=mix(b,a,smoothstep(0.,.5,h));vec3 s=normalize(uSun+.001);
+c+=s*(pow(m,6.)*.12+pow(m,90.)*.35)*(1.-uQ.y*.8)*(1.-nt*.6);float disc=smoothstep(.9988,.9993,m);
+if(nt>.05){vec3 q=d*70.,g=floor(q);float r=fract(sin(dot(g,vec3(12.98,78.23,37.72)))*43758.5);float l=length(fract(q)-.5);c+=step(.975,r)*smoothstep(.32,.05,l)*(.6+.4*sin(uQ.z*2.+r*90.))*nt*smoothstep(.02,.25,h)*(1.-uQ.y);}
+c=mix(c,mix(vec3(1.,.96,.82),vec3(.93,.95,1.),nt)*1.05,disc*(1.-uQ.y*.9));
+if(h>.01){vec2 u=d.xz/(h+.22);vec4 x=texture2D(uNo,u*.055+uQ.z*.0011),y=texture2D(uNo,u*.17-uQ.z*.0007);float k=x.b*.7+y.r*.42+uQ.y*.3,e=smoothstep(.6,.86,k)*smoothstep(.01,.16,h);vec3 w=mix(vec3(1.02),vec3(.7,.74,.8),smoothstep(.75,1.05,k)*.7+uQ.y*.25)*mix(vec3(.55)+s*.5,vec3(.17,.2,.32),nt);c=mix(c,w,e*(.9-nt*.35));}
+gl_FragColor=vec4(c,1.);}`;
+// точки: дым, капли, светлячки, пыль. aN — цвет (умножен на прозрачность), aC.x — размер
+const VSP = 'attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP;uniform float uPx;varying vec4 c;void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aC.x*uPx/gl_Position.w,1.,240.);c=aN;}', FSP = 'precision mediump float;varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=c*smoothstep(1.,.15,d);}';
+function prog(v, f) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } ['aP', 'aN', 'aC'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); } return { p, u }; }
+let mains = {}; const mainProg = () => { const k = cfg.low ? 'low' : 'hi'; return mains[k] || (mains[k] = prog(VS, (cfg.low ? '#define LOW\n' : '') + FS)); };
+// вершина 20 байт: место 3×f32, нормаль + качание 4×i8, цвет + материал 4×u8 (15 — светится ночью). list — [{ m, x, z, r, s }]
 function upload(list, old) {
   let n = 0; for (const e of list) n += e.m.p.length / 3; const buf = new ArrayBuffer(n * 20), f = new Float32Array(buf), b = new Int8Array(buf), u = new Uint8Array(buf); let i = 0;
-  for (const e of list) { const m = e.m, C = Math.cos(e.r || 0), Sn = Math.sin(e.r || 0), k = e.s || 1, L = m.p.length / 3; for (let j = 0; j < L; j++, i++) { const a = j * 3, x = m.p[a] * k, z = m.p[a + 2] * k, nx = m.n[a], nz = m.n[a + 2]; f[i * 5] = e.x + x * C + z * Sn; f[i * 5 + 1] = (e.y || 0) + m.p[a + 1] * k; f[i * 5 + 2] = e.z - x * Sn + z * C; const o = i * 20 + 12; b[o] = (nx * C + nz * Sn) * 127; b[o + 1] = m.n[a + 1] * 127; b[o + 2] = (-nx * Sn + nz * C) * 127; b[o + 3] = Math.min(127, m.w[j] * 508); u[o + 4] = m.c[a]; u[o + 5] = m.c[a + 1]; u[o + 6] = m.c[a + 2]; u[o + 7] = m.g[j] ? 255 : 0; } }
-  const r = old || { b: gl.createBuffer() }; gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); r.n = n; return r;
+  for (const e of list) { const m = e.m, C = Math.cos(e.r || 0), Sn = Math.sin(e.r || 0), k = e.s || 1, L = m.p.length / 3; for (let j = 0; j < L; j++, i++) { const a = j * 3, x = m.p[a] * k, z = m.p[a + 2] * k, nx = m.n[a], nz = m.n[a + 2]; f[i * 5] = e.x + x * C + z * Sn; f[i * 5 + 1] = (e.y || 0) + m.p[a + 1] * k; f[i * 5 + 2] = e.z - x * Sn + z * C; const o = i * 20 + 12; b[o] = (nx * C + nz * Sn) * 127; b[o + 1] = m.n[a + 1] * 127; b[o + 2] = (-nx * Sn + nz * C) * 127; b[o + 3] = Math.min(127, m.w[j] * 508); u[o + 4] = m.c[a]; u[o + 5] = m.c[a + 1]; u[o + 6] = m.c[a + 2]; u[o + 7] = m.g[j] ? 255 : m.raw ? m.t[j] : m.t[j] * 17; } }
+  return send(buf, n, old);
 }
+function send(buf, n, old) { const r = old || { b: gl.createBuffer() }; gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); r.n = n; return r; }
 const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), MM = new Float32Array(16);
-function draw(r, p, M) { if (!r || !r.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 20, 12); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16); if (p.u.uM) gl.uniformMatrix4fv(p.u.uM, false, M || IDENT); gl.drawArrays(gl.TRIANGLES, 0, r.n); }
+function draw(r, p, M) { if (!r || !r.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 20, 12); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16); if (p.u.uM) gl.uniformMatrix4fv(p.u.uM, false, M || IDENT); gl.drawArrays(gl.TRIANGLES, 0, r.n); STAT.tris += r.n / 3; }
 const matY = (x, y, z, a, s = 1) => { const C = Math.cos(a) * s, Q = Math.sin(a) * s; MM.set([C, 0, -Q, 0, 0, s, 0, 0, Q, 0, C, 0, x, y, z, 1]); return MM; }, matZ = (x, y, z, a) => { const C = Math.cos(a), Q = Math.sin(a); MM.set([C, Q, 0, 0, -Q, C, 0, 0, 0, 0, 1, 0, x, y, z, 1]); return MM; };
+
+/* ── Местность: русло, дорога, холмы — рисуются только в 3D и 2.5D ── */
+const smooth = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+function landY(x, z) { const r = Math.abs(x - RIVER(z)), d = Math.max(0, Math.hypot(x - 12, z - 12) - 33); return d * .1 * noise(x * .07 + 9, z * .07 + 4) * smooth(3, 12, r) - .42 * (1 - smooth(1.15, 2.45, r)); }
+/** Доля дороги или песка: 0 — трава. */
+function dirtAt(x, z) { const r = Math.abs(x - RIVER(z)); return Math.max(1 - smooth(2, 2.9, r), (1 - smooth(.55, 1.05, Math.abs(z - 26 - Math.sin(x * .3) * .15))), x > 36 && z < 26.5 && z > 2 ? 1 - smooth(.4, .85, Math.abs(x - 38 - Math.sin(z * .4) * .3)) : 0); }
+const BRIDGE = { x: RIVER(26), z: 26 }, deckY = (x, z) => { const d = Math.abs(x - BRIDGE.x); return Math.abs(z - BRIDGE.z) < .95 && d < 3.1 ? Math.max(0, .1 + .12 * (1 - (d / 3) ** 2)) : 0; };
+// соседи за рекой
+const VILLAGE = [['house', { lv: 2 }, 35, 9, -.9], ['house', { lv: 1 }, 41.5, 12.5, 2.2], ['house', { lv: 3 }, 41.2, 19.5, -1.7], ['barn', { lv: 2 }, 35, 18, 1.3], ['mill', {}, 42, 6, -.6], ['yurt', {}, 34.6, 4, 0], ['hay', {}, 36.2, 13.8, 0], ['hay', {}, 35.2, 14.3, 1], ['well', {}, 40, 16, 0], ['lamp', {}, 36.6, 24.6, 0], ['lamp', {}, 39.4, 10, 0]];
+function noiseTex() {                                     // 256×256, повторяется: R — мелкий шум, G — прожилки, B — крупные пятна
+  const n = 256, d = new Uint8Array(n * n * 4), lay = (px, py, s) => { const t = new Float32Array(px * py); for (let i = 0; i < t.length; i++) t[i] = hash(i, s); return (x, y) => { const X = x / n * px, Y = y / n * py, i = X | 0, j = Y | 0, a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), I = (i + 1) % px, J = (j + 1) % py; return (t[j * px + i] * (1 - u) + t[j * px + I] * u) * (1 - v) + (t[J * px + i] * (1 - u) + t[J * px + I] * u) * v; }; };
+  const sum = (l, w) => (x, y) => { let s = 0; for (let i = 0; i < l.length; i++) s += l[i](x, y) * w[i]; return s; }, R = sum([lay(16, 16, 1), lay(37, 37, 2), lay(83, 83, 3), lay(181, 181, 4)], [.3, .27, .23, .2]), G = sum([lay(64, 6, 5), lay(128, 13, 6), lay(181, 90, 7)], [.45, .35, .2]), B = sum([lay(5, 5, 8), lay(11, 11, 9), lay(23, 23, 10), lay(61, 61, 11)], [.5, .27, .15, .08]), k = v => Math.max(0, Math.min(255, ((v - .5) * 1.7 + .5) * 255));
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; d[i] = k(R(x, y)); d[i + 1] = k(G(x, y)); d[i + 2] = k(B(x, y)); d[i + 3] = 255; } return d;
+}
+function shadowMap(s) {
+  const m = { s, t: gl.createTexture(), f: gl.createFramebuffer(), d: gl.createRenderbuffer() }; gl.bindTexture(gl.TEXTURE_2D, m.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, s, s, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, m.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, s, s); gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, m.d); m.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null); return m;
+}
 function initGL() {
   if (gl || glDead) return !!gl;
   try {
     gl = cvG.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('нет WebGL');
-    if (!cvG.__b) { cvG.__b = 1; cvG.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; }); cvG.addEventListener('webglcontextrestored', () => { chunks = []; ground = null; dyn.clear(); initGL(); }); }
-    P = prog(VS, FS); PD = prog(VSD, FSD); PS = prog(VSS, FSS); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); gl.enable(gl.DEPTH_TEST);
-    sm = { s: Math.min(cfg.low ? 1024 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), t: gl.createTexture(), f: gl.createFramebuffer(), d: gl.createRenderbuffer() }; gl.bindTexture(gl.TEXTURE_2D, sm.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sm.s, sm.s, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, sm.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, sm.s, sm.s); gl.bindFramebuffer(gl.FRAMEBUFFER, sm.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sm.t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, sm.d); sm.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const f = LIGHT.map(v => -v), r0 = [f[2] * -1, 0, f[0]], l = Math.hypot(...r0), r = r0.map(v => -v / l), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], e = [12 + LIGHT[0] * 40, LIGHT[1] * 40, 12 + LIGHT[2] * 40], V = new Float32Array(16), O = new Float32Array(16); lookAt(V, e, r, u, f); O[0] = 1 / 19; O[5] = 1 / 18; O[10] = -2 / 80; O[14] = -1; O[15] = 1; mul(LVP, O, V);
+    if (!cvG.__b) { cvG.__b = 1; cvG.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; }); cvG.addEventListener('webglcontextrestored', () => { chunks = []; grass = []; ground = grassOut = null; mains = {}; dyn.clear(); shadowDirty = occDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); initGL(); }); }
+    mainProg(); PD = prog(VSD, FSD); PS = prog(VSS, FSS); PP = prog(VSP, FSP); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); gl.enable(gl.DEPTH_TEST);
+    const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); sm = shadowMap(Math.min(cfg.low ? 1024 : 2048, mx)); sd = shadowMap(Math.min(1024, mx));
+    NT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, NT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTex()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    OT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, OT); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     const one = g => upload([{ m: g, x: 0, z: 0 }]), g = new Mesh(); g.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0); quad = one(g);
     const d = new Mesh(); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU; d.v(0, .09, 0, 0, 1, 0, 0xffffff); d.v(Math.cos(a), .09, Math.sin(a), 0, 1, 0, 0); d.v(Math.cos(b), .09, Math.sin(b), 0, 1, 0, 0); } disc = one(d);
-    const m = new Mesh(); for (let i = 0; i < 46; i++) { const a = i / 46 * TAU, R = 92 + hash(i, 31) * 34, h = 16 + hash(i, 32) * 30, x = 12 + Math.cos(a) * R, z = 12 + Math.sin(a) * R, w = 15 + h * .55; m.cyl(x, -3, z, w, w * .42, h * .6, mix(0x7e93b8, 0x8fa9bf, hash(i, 33)), 7); m.cyl(x, -3 + h * .6, z, w * .42, 0, h * .42, 0xf4f8ff, 7); } for (let i = 0; i < 40; i++) { const a = i / 40 * TAU + .1, R = 66 + hash(i, 35) * 16; m.sph(12 + Math.cos(a) * R, -4, 12 + Math.sin(a) * R, 13, 6 + hash(i, 36) * 5, 13, mix(0x6fae4c, 0x5c9c50, hash(i, 37)), 9, 6); } far = one(m);
-    const c = new Mesh(); for (let i = 0; i < 9; i++) { const x = hash(i, 51) * 150 - 65, z = hash(i, 52) * 150 - 65, y = 27 + hash(i, 53) * 9; for (let j = 0; j < 5; j++) c.sph(x + j * 3 - 6, y + (j % 2), z + hash(i, j) * 3, 3.2, 1.8 - Math.abs(j - 2) * .3, 2.6, 0xffffff, 8, 5); } clouds = one(c);
-    const w = new Mesh(); for (let i = -60; i < 84; i += 2) { const a = RIVER(i), b = RIVER(i + 2); w.quad([a - 1.75, .02, i], [a + 1.75, .02, i], [b + 1.75, .02, i + 2], [b - 1.75, .02, i + 2], 0x4db8e8, [0, 1, 0]); } river = one(w);
-    outer = upload(OUTER.map(o => ({ m: meshOf({ k: o.k, q: { id: o.id }, key: o.k + o.id }), x: o.x, z: o.z, r: o.r, s: o.s }))); return true;
+    far = buildFar(); river = buildRiver(); ground = buildGround(); dots = { b: gl.createBuffer() };
+    outer = upload([...OUTER.map(o => ({ m: meshOf({ k: o.k, q: { id: o.id }, key: o.k + o.id }), x: o.x, y: landY(o.x, o.z), z: o.z, r: o.r, s: o.s })), ...VILLAGE.map(([k, q, x, z, r]) => ({ m: build(k, q), x, z, r })), { m: build('bridge'), x: BRIDGE.x, z: BRIDGE.z }, ...[...Array(46)].map((_, i) => { const z = -14 + hash(i, 71) * 52, s = hash(i, 72) < .5 ? -1 : 1; return Math.abs(z - 26) < 2 ? null : { m: build('reed', { id: i + 1 }), x: RIVER(z) + s * (1.9 + hash(i, 73) * .5), z, y: -.2, s: .9 + hash(i, 74) * .4, r: i }; }).filter(Boolean)]); return true;
   } catch (e) { console.warn('3D недоступен:', e.message); gl = null; glDead = true; return false; }
 }
-function buildGround() {
-  const g = new Mesh(), h = (x, z) => { const d = Math.max(0, Math.hypot(x - 12, z - 12) - 30); return Math.abs(x - RIVER(z)) < 3 ? 0 : d * .035 * noise(x * .12, z * .12) * 2; }; for (let z = -52; z < 76;) { const inner = z >= -8 && z < 32, sz = inner ? 1 : 4; for (let x = -52; x < 76;) { const sx = inner && x >= -8 && x < 36 ? 1 : 4; const c = groundCol(x + sx / 2, z + sz / 2); g.quad([x, h(x, z), z], [x + sx, h(x + sx, z), z], [x + sx, h(x + sx, z + sz), z + sz], [x, h(x, z + sz), z + sz], c, [0, 1, 0]); x += sx; } z += sz; } ground = upload([{ m: g, x: 0, z: 0 }], ground);
+function grid3(xs, zs, H, C, T, mt) {                      // сетка с плавными нормалями: H — высота, C — цвет, T — четвёртый байт
+  const m = new Mesh(), at = (x, z) => { const y = H(x, z), e = .3, a = H(x - e, z) - H(x + e, z), b = H(x, z - e) - H(x, z + e), l = Math.hypot(a, 2 * e, b); return { p: [x, y, z], n: [a / l, 2 * e / l, b / l], c: C(x, z), t: T(x, z) }; }; let up = xs.map(x => at(x, zs[0])); m.raw = !mt;
+  for (let j = 1; j < zs.length; j++) { const dn = xs.map(x => at(x, zs[j])); for (let i = 1; i < xs.length; i++) for (const q of [up[i - 1], dn[i - 1], dn[i], up[i - 1], dn[i], up[i]]) { m.v(...q.p, ...q.n, q.c, 0); m.t[m.t.length - 1] = q.t; } up = dn; } return m;
+}
+const steps = (...a) => { const r = [a[0]]; for (let i = 1; i < a.length; i += 2) while (r[r.length - 1] < a[i] - 1e-6) r.push(Math.min(a[i], r[r.length - 1] + a[i + 1])); return r; };
+function buildGround() { return upload([{ m: grid3(steps(-64, -12, 4, -4, 2, 23, 1, 32, .5, 46, 2, 88, 6), steps(-64, -12, 4, 22, 2, 30, .5, 40, 2, 88, 4), landY, (x, z) => mix(Math.abs(x - RIVER(z)) < 3 && Math.abs(z - 26) > 1 ? 0xdcc897 : 0xc4a477, 0x9d7d55, noise(x * .6, z * .6) * .5), (x, z) => dirtAt(x, z) * 255), x: 0, z: 0 }]); }
+function buildRiver() { const m = new Mesh(); m.raw = 1; const pt = (i, k) => { const x = RIVER(i) + k * 2.05; return [x, -.15, i, 0, 1, 0, 0xffffff, 0]; }, dp = [0, 200, 255, 200, 0], ks = [-1, -.55, 0, .55, 1]; for (let i = -64; i < 88; i++) for (let j = 0; j < 4; j++) for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) { m.v(...pt(a, ks[b])); m.t[m.t.length - 1] = dp[b]; } return upload([{ m, x: 0, z: 0 }]); }
+/** Горы кольцом: зелёные предгорья, скалы, снег; по склонам — ельник. */
+function buildFar() {
+  const m = new Mesh(), A = 180, R = [60, 68, 77, 87, 98, 110, 123, 137, 152, 168, 186, 205], H = (a, r) => { const t = (r - 60) / 145, x = Math.cos(a) * 3.2, z = Math.sin(a) * 3.2, q = 1 - Math.abs(noise(x * 1.7 + 20, z * 1.7 + 20) * 2 - 1), w = 1 - Math.abs(noise(x * 5 + r * .03 + 40, z * 5 + r * .02 + 40) * 2 - 1); return -2.5 + t * (6 + q * q * 40 * t + w * 13 * t) + noise(x * 9 + r * .09, z * 9) * 5 * t; };
+  const V = [], at = (i, j) => { i %= A; const k = j * A + i; if (V[k]) return V[k]; const a = i / A * TAU, r = R[j], C = Math.cos(a), Q = Math.sin(a), y = H(a, r), dr = (H(a, r + 5) - H(a, r - 5)) / 10, da = (H(a + .03, r) - H(a - .03, r)) / (.06 * r), n = [-dr * C + da * Q, 1, -dr * Q - da * C], l = Math.hypot(...n), h = hash(k, 77), s = y + h * 5 + (n[1] / l - .8) * 14; return V[k] = { p: [12 + C * r, y, 12 + Q * r], n: n.map(v => v / l), c: s > 27 ? 0xf3f7fd : s > 17 ? mix(0x8b8f9c, 0x767c8c, h) : s > 9 ? mix(0x6d8a5a, 0x84876e, h) : mix(0x5d8f4a, 0x4a7a46, h) }; }; m.mt = 3;
+  for (let i = 0; i < A; i++) for (let j = 0; j < R.length - 1; j++) for (const q of [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1)]) m.v(...q.p, ...q.n, q.c);
+  m.mt = 0; const L = [{ m, x: 0, z: 0 }], T = [0, 1, 2].map(i => { const t = new Mesh(); t.mt = 4; for (let j = 0; j < 3; j++) t.cyl(0, .4 + j * 1.1, 0, 1.25 - j * .33, 0, 1.9, dark(mix(0x2f6b4a, 0x3f7f52, i / 2), 1 + j * .1), 6); return t; });
+  for (let i = 0; i < 620; i++) { const a = hash(i, 81) * TAU, r = 42 + hash(i, 82) * 62, x = 12 + Math.cos(a) * r, z = 12 + Math.sin(a) * r; if (Math.abs(x - RIVER(z)) < 5 || noise(x * .08, z * .08) < .42) continue; const y = r > 62 ? H(a, r) - .3 : landY(x, z); L.push({ m: T[i % 3], x, y, z, s: .7 + hash(i, 83) * .7 }); } return upload(L);
 }
 const dirty = new Set(); let landDirty = true;
 function touch(o) { if (o) { const c = chunkOf(o.x, o.z); dirty.add(c); if (o.k === 'fence') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(o.x + a, o.z + b)) dirty.add(chunkOf(o.x + a, o.z + b)); } else { landDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); } }
 function buildChunk(c) {
   const a = []; for (const o of S.objs) if (chunkOf(o.x, o.z) === c) { const D = KINDS[o.k]; a.push({ m: meshOf(vis(o)), x: o.x + D.s / 2, z: o.z + D.s / 2 }); } const g = F.grid();
   for (const w of S.land[c] ? TUFTS : WILD) { const x = Math.floor(w.x), z = Math.floor(w.z); if ((w.c === undefined ? chunkOf(x, z) : w.c) === c && !g[z * N + x]) a.push({ m: meshOf({ k: w.k, q: { id: w.id }, key: w.k + w.id }), x: w.x, z: w.z, r: w.r, s: w.s }); } chunks[c] = upload(a, chunks[c]);
+  const X = c % CN * CH, Z = (c / CN | 0) * CH, cells = []; for (let z = Z; z < Z + CH; z++) for (let x = X; x < X + CH; x++) if (!g[z * N + x]) cells.push(x, z); grass[c] = blades(cells, S.land[c] ? 26 : 16, !S.land[c], grass[c]);
 }
-function dynMesh(k, v, fr) { const key = k + v + fr; let r = dyn.get(key); if (!r) dyn.set(key, r = upload([{ m: build(k, { v, f: fr / 8 }), x: 0, z: 0 }])); return r; }
+/** Травинки: по одному треугольнику, цвет у корня — как у земли. */
+function blades(cells, per, wild, old) {
+  const n = cells.length / 2 * per, buf = new ArrayBuffer(n * 60), f = new Float32Array(buf), b = new Int8Array(buf), u = new Uint8Array(buf); let i = 0;
+  for (let c = 0; c < cells.length; c += 2) for (let k = 0; k < per; k++) { const id = cells[c] * 977 + cells[c + 1] * 131 + k * 7919, x = cells[c] + hash(id, 91), z = cells[c + 1] + hash(id, 92), a = hash(id, 93) * TAU, h = (wild ? .13 : .075) + hash(id, 94) * (wild ? .17 : .085), w = .016 + hash(id, 95) * .012, y = wild === 2 ? landY(x, z) : 0, l = hash(id, 96), C = Math.cos(a), Q = Math.sin(a); if (wild === 2 && dirtAt(x, z) > .3) continue;
+    for (const [e, t] of [[-w, 0], [w, 0], [h * .35, 1]]) { f[i * 5] = x + (t ? -Q * e : C * e); f[i * 5 + 1] = y + t * h; f[i * 5 + 2] = z + (t ? C * e : Q * e); const o = i * 20 + 12; b[o] = C * 20; b[o + 1] = 120; b[o + 2] = Q * 20; b[o + 3] = t * (wild ? 70 : 45); const s = (t ? 1.12 : .72) * (.85 + l * .3); u[o + 4] = Math.min(255, (wild ? 98 : 116) * s + l * 22 * t); u[o + 5] = Math.min(255, (wild ? 128 : 154) * s); u[o + 6] = 66 * s; i++; } }
+  return send(buf.slice(0, i * 20), i, old);
+}
+function occupancy() { const d = new Uint8Array(32 * 32 * 4), g = F.grid(); for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const i = ((z + 4) * 32 + x + 4) * 4, o = g[z * N + x] && F.at(x, z), D = o && KINDS[o.k]; d[i] = !o ? 0 : o.k === 'path' ? 0 : D.pen ? 70 : o.k === 'bed' || !TALL[o.k] && !D.tree ? 110 : 255; d[i + 1] = S.land[chunkOf(x, z)] ? 255 : 0; } gl.bindTexture(gl.TEXTURE_2D, OT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+function dynMesh(k, v, fr, n = 8) { const key = k + v + ':' + fr; let r = dyn.get(key); if (!r) dyn.set(key, r = upload([{ m: build(k, { v, f: fr / n }), x: 0, z: 0 }])); return r; }
+/** Рамка вокруг того, с чем работает кнопка действия. */
+function frameMesh(s) { let r = dyn.get('frame' + s); if (!r) { const m = new Mesh(), h = s / 2 - .03; for (const q of [-1, 1]) { m.box(0, 0, q * h, s, .035, .05, 0xffffff); m.box(q * h, 0, 0, .05, .035, s - .1, 0xffffff); } dyn.set('frame' + s, r = upload([{ m, x: 0, z: 0 }])); } return r; }
+const agentMesh = a => { const n = a.k === 'man' || a.k === 'dog' ? 16 : 10; return dynMesh(a.k, a.v, a.move ? Math.floor(a.f * n) % n : 0, n); };
+
+/* ── Солнце и тени: карта теней идёт за взглядом и перерисовывается, только когда что-то сдвинулось ── */
+let sunD = LIGHT, sunK = 1; const shAt = { x: 1e9, z: 0, r: 0, d: [0, 0, 0] };
+function sunMove() {
+  if (!cfg.night) { sunD = LIGHT; sunK = 1; return; } const h = (S.clock / MIN) % 24, k = (h - 4.6) / 15.6, day = k > 0 && k < 1, a = k * Math.PI, v = day ? [Math.cos(a) * .95, .3 + Math.sin(a) * .85, .5] : [-.45, 1, .35], l = Math.hypot(...v); sunD = v.map(q => q / l); sunK = day ? smooth(4.6, 5.8, h) * (1 - smooth(19, 20.2, h)) : h > 12 ? smooth(20.3, 21.4, h) : 1 - smooth(3.6, 4.5, h);
+}
+function aimShadow() {
+  const w = cam.walk, r = w ? 13 : cam.mode === 'iso' ? 21 : Math.max(12, Math.min(26, 9 + cam.dist * .6)), g = r / 8, x = Math.round((w ? farmer.x - Math.sin(cam.yaw) * 5 : cam.x) / g) * g, z = Math.round((w ? farmer.z - Math.cos(cam.yaw) * 5 : cam.z) / g) * g, D = sunD, s = shAt; if (x === s.x && z === s.z && Math.abs(r - s.r) < 1.5 && D[0] * s.d[0] + D[1] * s.d[1] + D[2] * s.d[2] > .99985) return; Object.assign(s, { x, z, r, d: D }); shadowDirty = true;
+  const f = D.map(v => -v), r0 = [f[2] * -1, 0, f[0]], l = Math.hypot(...r0), R = r0.map(v => -v / l), u = [R[1] * f[2] - R[2] * f[1], R[2] * f[0] - R[0] * f[2], R[0] * f[1] - R[1] * f[0]], V = new Float32Array(16), O = new Float32Array(16); lookAt(V, [x + D[0] * 45, D[1] * 45, z + D[2] * 45], R, u, f); O[0] = O[5] = 1 / r; O[10] = -2 / 100; O[14] = -1; O[15] = 1; mul(LVP, O, V);
+}
+/* ── Частицы: положение считается от времени, хранить нечего; вспышки (сбор, шаги) — в sparks ── */
+const DOT = new Float32Array(900 * 9), sparks = []; let dotN = 0;
+function dot3(x, y, z, s, r, g, b, a, add) { if (dotN >= 900) return; const i = dotN++ * 9; DOT[i] = x; DOT[i + 1] = y; DOT[i + 2] = z; DOT[i + 3] = r * a; DOT[i + 4] = g * a; DOT[i + 5] = b * a; DOT[i + 6] = add ? 0 : a; DOT[i + 7] = s; }
+function spark(x, y, z, n, c, v = 1.4) { if (cam.mode === '2d' || reduced) return; for (let i = 0; i < n && sparks.length < 160; i++) { const a = Math.random() * TAU, q = v * (.3 + Math.random() * .7); sparks.push({ x, y, z, u: Math.cos(a) * q, v: 1 + Math.random() * v, w: Math.sin(a) * q, t: 0, l: .5 + Math.random() * .5, c }); } }
+function particles(L, dt) {
+  dotN = 0; const lit = .35 + .65 * Math.min(1, L.sun[0] + .25), smoke = (x, y, z, id, n, s = 1) => { for (let i = 0; i < n; i++) { const k = (tNow * .16 + i / n + id * .37) % 1, w = .55 + k * .6; dot3(x + k * k * 1.3 + Math.sin(tNow * .7 + i * 2 + id) * .1 * k, y + k * 2.1, z + k * .35, (.16 + k * .75) * s, w * lit, w * lit, (w + .02) * lit, .3 * (1 - k) * Math.min(1, k * 8)); } }, act = o => o.q && o.q.some(q => q.e > S.clock);
+  for (const o of S.objs) {
+    if (o.k === 'house') smoke(o.x + 2.25, S.house > 2 ? 3.1 : 2.6, o.z + 1, 1, 7, .8); else if (o.k === 'bakery' && act(o)) smoke(o.x + 1.45, 1.95, o.z + .65, o.id, 7); else if (o.k === 'kitchen' && act(o)) { smoke(o.x + .45, 1.75, o.z + .55, o.id, 6); smoke(o.x + 1.62, .3, o.z + 1.7, o.id + 3, 4, .5); } else if (KINDS[o.k].fac && o.k !== 'mill' && act(o)) smoke(o.x + 1, 1.7, o.z + .7, o.id, 4, .7);
+    else if (o.k === 'sprink') for (let i = 0; i < 42; i++) { const k = (tNow * .9 + i / 42 * 5) % 1, a = Math.floor(tNow * .9 + i / 42 * 5) * 1.3 + i * TAU / 42 + tNow * .8, r = .15 + k * 1.75; dot3(o.x + .5 + Math.cos(a) * r, .56 + k * 1.5 - k * k * 2.05, o.z + .5 + Math.sin(a) * r, .045, .8 * lit, .93 * lit, lit, .7); }
+    else if (o.k === 'fount') for (let i = 0; i < 46; i++) { const k = (tNow * 1.1 + hash(i, 5)) % 1, a = i * 2.4, r = k * (.35 + .4 * hash(i, 6)); dot3(o.x + 1 + Math.cos(a) * r, 1.3 + k * 1.5 - k * k * 2.6, o.z + 1 + Math.sin(a) * r, .06, .8 * lit, .94 * lit, lit, .65); }
+    else if (o.k === 'hive' && night < .5) for (let i = 0; i < 6; i++) { const a = tNow * (1.3 + i * .31) + i * 2 + o.id, r = .35 + .3 * Math.sin(tNow * .6 + i); dot3(o.x + .5 + Math.cos(a) * r, .55 + Math.sin(a * 1.7) * .25, o.z + .5 + Math.sin(a) * r, .04, 1 * lit, .72 * lit, .1, 1); }
+    if (o.k === 'lamp' && night > .05) dot3(o.x + .5, 1.34, o.z + .5, 1.5, 1, .74, .36, .55 * night, 1);
+  }
+  const fx = cam.walk ? farmer.x : cam.x, fz = cam.walk ? farmer.z : cam.z, wrap = (v, c, r) => ((v - c + r) % (2 * r) + 2 * r) % (2 * r) + c - r;
+  if (!reduced && !gloom) { if (night > .4) for (let i = 0; i < 70; i++) { const x = wrap(hash(i, 1) * 40 + Math.sin(tNow * .3 + i) * 1.2, fx, 12), z = wrap(hash(i, 2) * 40 + Math.cos(tNow * .23 + i * 2) * 1.2, fz, 12), b = Math.max(0, Math.sin(tNow * 1.3 + i * 1.7)); dot3(x, .35 + hash(i, 3) * .9 + Math.sin(tNow * .8 + i) * .2, z, .1, .75, 1, .3, b * (night - .4) * 1.6, 1); } else if (night < .1) for (let i = 0; i < 60; i++) { const x = wrap(hash(i, 1) * 40 + tNow * .25, fx, 9), z = wrap(hash(i, 2) * 40 + tNow * .1, fz, 9); dot3(x, .4 + hash(i, 3) * 2 + Math.sin(tNow * .5 + i) * .25, z, .035, 1, .97, .8, .5 * lit); } }
+  if (wx === 'rain' && !reduced) for (let i = 0; i < 120; i++) { const c = tNow * 1.6 + hash(i, 4), k = c % 1, q = c | 0; dot3(wrap(hash(i, q) * 40, fx, 9), .03 + k * .1, wrap(hash(i, q + 99) * 40, fz, 9), .05 + k * .1, .8 * lit, .88 * lit, lit, .5 * (1 - k)); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t += dt; if (s.t > s.l) { sparks.splice(i, 1); continue; } s.v -= 6 * dt; s.x += s.u * dt; s.y = Math.max(.03, s.y + s.v * dt); s.z += s.w * dt; const c = s.c; dot3(s.x, s.y, s.z, .07, (c >> 16) / 255 * lit, (c >> 8 & 255) / 255 * lit, (c & 255) / 255 * lit, 1 - s.t / s.l); }
+  if (!dotN) return; gl.useProgram(PP.p); gl.uniformMatrix4fv(PP.u.uVP, false, VP); gl.uniform1f(PP.u.uPx, PROJ[5] * cvG.height * .5); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dots.b); gl.bufferData(gl.ARRAY_BUFFER, DOT.subarray(0, dotN * 9), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 36, 28); gl.drawArrays(gl.POINTS, 0, dotN); gl.disable(gl.BLEND); gl.depthMask(true);
+}
+/** Бабочки у цветов и стая птиц. */
+function flyers(p) {
+  if (reduced || night > .35 || gloom > .4) return; const fl = S.objs.filter(o => o.k === 'flowers' || o.k === 'bush' || o.k === 'hive').slice(0, 6), n = fl.length + 3; for (let i = 0; i < n; i++) { const o = fl[i], x = o ? o.x + .5 : 8 + i * 3, z = o ? o.z + .5 : 9 + i * 2, a = tNow * (.5 + i * .07) + i * 2; draw(dynMesh('fly', i & 3, Math.floor(tNow * 26 + i) & 7), p, matY(x + Math.cos(a) * .7 + Math.sin(a * 2.3) * .2, .55 + Math.sin(a * 3.1) * .18, z + Math.sin(a) * .7, -a - Math.PI / 2, .8)); }
+  for (let i = 0; i < 7; i++) { const a = -tNow * .1 - i * .06, r = 24 + (i & 1) * 1.6 + i * .3; draw(dynMesh('bird', 0, Math.floor(tNow * 9 + i * 1.7) & 7), p, matY(12 + Math.cos(a) * r, 13 + Math.sin(tNow * .3 + i) * .6, 12 + Math.sin(a) * r, -a + Math.PI / 2)); }
+}
+let lastGL = 0;
 function renderGL() {
-  if (!gl || gl.isContextLost()) return; const w = Math.round(W * DPR), h = Math.round(H * DPR); if (cvG.width !== w || cvG.height !== h) { cvG.width = w; cvG.height = h; }
-  if (landDirty || !ground) { buildGround(); landDirty = false; } for (let i = 0; i < 16; i++) if (!chunks[i]) dirty.add(i); if (dirty.size) { for (const c of dirty) buildChunk(c); dirty.clear(); shadowDirty = true; }
-  const sh = sm.ok && cfg.shadow; if (sh && shadowDirty) { shadowDirty = false; gl.bindFramebuffer(gl.FRAMEBUFFER, sm.f); gl.viewport(0, 0, sm.s, sm.s); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(PD.p); gl.uniformMatrix4fv(PD.u.uL, false, LVP); for (const c of chunks) draw(c, PD); draw(outer, PD); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
-  const L = lights(), d3 = cam.mode === '3d'; gl.viewport(0, 0, w, h); const bg = d3 ? L.hor : [.44 * (L.amb[0] + L.sun[0] * .7), .66 * (L.amb[1] + L.sun[1] * .7), .3 * (L.amb[2] + L.sun[2] * .7)]; gl.clearColor(...bg, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  if (d3) { gl.useProgram(PS.p); gl.uniform3fv(PS.u.a, L.sky); gl.uniform3fv(PS.u.b, L.hor); const q = project(eye[0] + camF[0] * 200, 0, eye[2] + camF[2] * 200); gl.uniform2f(PS.u.h, q ? 1 - q[1] / H * 2 : 0, 1.3); gl.depthMask(false); draw(quad, PS); gl.depthMask(true); }
-  gl.useProgram(P.p); const u = P.u; gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, tNow); gl.uniform3fv(u.uD, LIGHT); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uEye, eye); gl.uniform3f(u.uTint, 1, 1, 1); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uSm, 1 / sm.s); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sm.t); gl.uniform1i(u.uSh, 0);
-  const set = (s, tint = 0) => gl.uniform4f(u.uP, s ? 1 : 0, Math.max(night, gloom * .3), tint, d3 ? cam.dist + 22 : 0); set(sh); draw(ground, P); draw(outer, P); for (const c of chunks) draw(c, P); gl.uniform1f(u.uWater, 1); draw(river, P); gl.uniform1f(u.uWater, 0);
-  set(false); if (d3) { gl.uniform4f(u.uP, 0, 0, 0, 40); draw(far, P); const x = (tNow * .4) % 60 - 30; gl.uniform4f(u.uP, 0, 0, night * .0, 60); draw(clouds, P, matY(x, 0, 0, 0)); }
-  set(sh); for (const a of agents) draw(dynMesh(a.k, a.v, a.move ? Math.floor(a.f * 8) & 7 : 0), P, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); for (const o of S.objs) if (o.k === 'mill') draw(dynMesh('blades', 0, 0), P, matZ(o.x + 1, 1.32, o.z + 1.58, tNow * (o.q.some(q => q.e > S.clock) ? 1.5 : .3)));
+  if (!gl || gl.isContextLost()) return; const w = Math.round(W * DPR), h = Math.round(H * DPR); if (cvG.width !== w || cvG.height !== h) { cvG.width = w; cvG.height = h; } STAT.tris = 0; const dt = Math.min(.1, Math.max(0, tNow - lastGL)); lastGL = tNow; P = mainProg();
+  if (landDirty) { landDirty = false; occDirty = true; } for (let i = 0; i < 16; i++) if (!chunks[i]) dirty.add(i); if (dirty.size) { for (const c of dirty) buildChunk(c); dirty.clear(); shadowDirty = occDirty = true; } if (occDirty) { occDirty = false; occupancy(); }
+  const wantGrass = cfg.grass && !cfg.low && !noGrass; if (wantGrass && !grassOut) { const a = []; for (let z = -9; z < 33; z++) for (let x = -9; x < 26; x++) if (!inMap(x, z)) a.push(x, z); grassOut = blades(a, 12, 2); }
+  sunMove(); const sh = sm.ok && cfg.shadow, d3 = cam.mode === '3d', walk = d3 && cam.walk, L = lights(), hideMan = walk && walkFirst(); L.sun = L.sun.map(v => v * sunK);
+  if (sh) { aimShadow(); const pass = (m, f) => { gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.s, m.s); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(PD.p); gl.uniformMatrix4fv(PD.u.uL, false, LVP); f(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
+    if (shadowDirty) { shadowDirty = false; pass(sm, () => { for (const c of chunks) draw(c, PD); draw(outer, PD); }); } if (!cfg.low && sd.ok) pass(sd, () => { movers(PD); }); }
+  gl.viewport(0, 0, w, h); const bg = d3 ? L.hor : [.36 * (L.amb[0] + L.sun[0] * .7), .56 * (L.amb[1] + L.sun[1] * .7), .22 * (L.amb[2] + L.sun[2] * .7)]; gl.clearColor(...bg, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(P.p); const u = P.u; [sm.t, sd.t, NT, OT].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uSh, 0); gl.uniform1i(u.uDs, 1); gl.uniform1i(u.uNo, 2); gl.uniform1i(u.uOc, 3);
+  gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, tNow); gl.uniform3fv(u.uD, sunD); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uEye, eye); gl.uniform3f(u.uTint, 1, 1, 1); gl.uniform1f(u.uSm, 1 / sm.s); gl.uniform1f(u.uDy, sh && !cfg.low && sd.ok ? 1 : 0); gl.uniform3f(u.uF, farmer.x, farmer.z, .5);
+  const lm = night > .04 ? S.objs.filter(o => o.k === 'lamp' || o.k === 'house' || o.k === 'stall').map(o => { const s = KINDS[o.k].s / 2, l = o.k === 'lamp'; return [o.x + s, l ? 1.25 : 1, o.z + s + (l ? 0 : s * 1.05), (l ? 1.5 : .8) * night]; }).sort((a, b) => Math.hypot(a[0] - cam.x, a[2] - cam.z) - Math.hypot(b[0] - cam.x, b[2] - cam.z)).slice(0, 6) : []; gl.uniform1f(u.uLn, lm.length ? 1 : 0); gl.uniform1f(u.uNr, walk ? hideMan ? .35 : Math.min(1.9, wk.dist * .62) : 0); while (lm.length < 6) lm.push([0, -99, 0, 0]); gl.uniform4fv(u.uLm, new Float32Array(lm.flat()));
+  const fog = d3 ? walk ? 16 : cam.dist + 22 : 0, kind = k => gl.uniform1f(u.uKind, k), set = (s, tint = 0) => gl.uniform4f(u.uP, s ? 1 : 0, Math.max(night, gloom * .3), tint, fog);
+  const seen = [...chunks.keys()].map(i => { const x = i % CN * CH + 3 - eye[0], z = (i / CN | 0) * CH + 3 - eye[2], y = 1 - eye[1], d = x * camF[0] + y * camF[1] + z * camF[2], t = Math.tan(fov / 2), R = 5.2; return !d3 || (d > -R && Math.abs(x * camR[0] + z * camR[2]) < d * t * W / H + R * Math.hypot(1, t * W / H) && Math.abs(x * camU[0] + y * camU[1] + z * camU[2]) < d * t + R * Math.hypot(1, t)); });
+  set(sh); kind(0); chunks.forEach((c, i) => { if (seen[i]) draw(c, P); }); movers(P, hideMan); draw(outer, P); if (wantGrass) { grass.forEach((c, i) => { if (seen[i]) draw(c, P); }); draw(grassOut, P); } kind(1); draw(ground, P); kind(2); draw(river, P); kind(0); if (d3) { set(false); draw(far, P); } flyers(P);
   if (ghost) { const D = KINDS[ghost.k], ok = ghost.ok; gl.uniform3fv(u.uTint, ok ? [.4, 1, .55] : [1, .3, .3]); set(false, ok ? .3 : .55); const v = vis(Object.assign({ id: 1, l: 1, q: [], n: 0, e: 0, f: 0 }, ghost.o || {}, { k: ghost.k, x: ghost.x, z: ghost.z })); let r = dyn.get('g' + v.key); if (!r) dyn.set('g' + v.key, r = upload([{ m: meshOf(v), x: 0, z: 0 }])); draw(r, P, matY(ghost.x + D.s / 2, .06, ghost.z + D.s / 2, 0)); }
-  // пятна: тени под животными, свет фонарей ночью
-  gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform4f(u.uP, 0, 0, 0, 0); gl.uniform3f(u.uSun, 0, 0, 0); const spot = (x, z, r, c, y = 0) => { gl.uniform3f(u.uAmb, ...c); draw(disc, P, matY(x, y - .05 * r, z, 0, r)); };
-  gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); for (const a of agents) spot(a.x, a.z, a.R || .3, [.24, .24, .2]); gl.blendEquation(gl.FUNC_ADD); if (night > .05) for (const o of S.objs) { const s = KINDS[o.k].s / 2, k = night * .5; if (o.k === 'lamp') spot(o.x + .5, o.z + .5, 2.6, [k, k * .8, k * .45]); else if (o.k === 'house' || KINDS[o.k].fac) spot(o.x + s, o.z + s + s * .9, 1.5, [k * .7, k * .5, k * .25]); }
-  gl.disable(gl.BLEND); gl.depthMask(true);
+  const tg = walk && walkTarget(); if (tg && tg.s) { gl.uniform3f(u.uTint, 1, .86, .25); set(false, .75 + Math.sin(tNow * 5) * .2); draw(frameMesh(tg.s), P, matY(tg.x + tg.s / 2, .1, tg.z + tg.s / 2, 0)); }
+  if (d3) { gl.useProgram(PS.p); const q = PS.u, t = Math.tan(fov / 2), as = W / H; gl.uniform1i(q.uNo, 2); gl.uniform3fv(q.uR, camR.map(v => v * t * as)); gl.uniform3fv(q.uU, camU.map(v => v * t)); gl.uniform3fv(q.uF, camF); gl.uniform3fv(q.uD, sunD); gl.uniform3fv(q.uSun, L.sun); gl.uniform3fv(q.a, L.sky); gl.uniform3fv(q.b, L.hor); gl.uniform4f(q.uQ, night, gloom, tNow, 0); gl.depthMask(false); draw(quad, PS); gl.depthMask(true); }
+  // пятна: тень-подушка под животными, свет фонарей и окон ночью
+  gl.useProgram(P.p); gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform4f(u.uP, 0, 0, 0, 0); gl.uniform1f(u.uLn, 0); gl.uniform3f(u.uSun, 0, 0, 0); const spot = (x, z, r, c, y = 0) => { gl.uniform3f(u.uAmb, ...c); draw(disc, P, matY(x, y - .05 * r, z, 0, r)); }, k0 = sh && !cfg.low ? .1 : .24;
+  gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); for (const a of agents) if (!(hideMan && a === farmer)) spot(a.x, a.z, a.R || .3, [k0, k0, k0 * .85], a.y || 0); gl.blendEquation(gl.FUNC_ADD); if (night > .05) for (const o of S.objs) { const s = KINDS[o.k].s / 2, k = night * .34; if (o.k === 'lamp') spot(o.x + .5, o.z + .5, 2.6, [k, k * .75, k * .4]); else if (o.k === 'house' || KINDS[o.k].fac) spot(o.x + s, o.z + s + s * .9, 1.5, [k * .7, k * .5, k * .25]); }
+  gl.disable(gl.BLEND); gl.depthMask(true); particles(L, dt);
 }
+/** Всё, что движется: животные, люди, крылья мельниц. */
+function movers(p, hide) { for (const a of agents) if (!(hide && a === farmer)) draw(agentMesh(a), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); for (const o of S.objs) if (o.k === 'mill') draw(dynMesh('blades', 0, 0), p, matZ(o.x + 1, 1.32, o.z + 1.58, tNow * (o.q.some(q => q.e > S.clock) ? 1.5 : .3))); }
 
 /* ── Рисованный 2D ── */
 const PX = 96, sprites = new Map(); let ground2 = null;

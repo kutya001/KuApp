@@ -36,8 +36,12 @@
       <button class="ku-btn icon" id="btn-menu" aria-label="Меню" title="Меню"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
       <div class="fm-views" role="group" aria-label="Вид"><button data-view="3d">3D</button><button data-view="iso">2.5D</button><button data-view="2d">2D</button></div>
       <button class="ku-btn icon" id="btn-rot" aria-label="Повернуть вид" title="Повернуть (Q / E)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+      <button class="ku-btn icon" id="btn-walk" aria-pressed="false" aria-label="Прогулка: ходить по ферме" title="Прогулка (F)" hidden><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.8"/><path d="M12.5 8.5 10 14l3.5 2.5L15 21M10 14l-3 6M12.5 8.5 8 10.5 7 14M12.5 8.5l2.5 3 3 1"/></svg></button>
+      <button class="ku-btn icon" id="btn-eye" aria-label="Глазами фермера или со стороны" title="Глазами фермера (V)" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
     </div>
     <button class="ku-btn sm" id="btn-all" hidden>🧺 Собрать всё · <span id="all-n"></span></button>
+    <div class="fm-joy" id="joy" aria-hidden="true" hidden><i></i></div>
+    <button class="fm-act" id="btn-act" hidden><span id="act-i"></span><b id="act-t"></b></button>
     <section class="fm-panel" id="panel" aria-labelledby="p-title"><header><h2 id="p-title"></h2><button class="ku-btn icon ghost" id="p-x" aria-label="Закрыть">✕</button></header><div id="p-body"></div></section>
     <nav class="fm-dock" id="dock">
       <button data-p="shop" id="dock-shop"><span>🛒</span>Магазин</button><button data-p="orders" id="dock-orders"><span>📋</span>Заказы<em hidden></em></button><button data-p="market"><span>⚖️</span>Рынок</button><button data-p="barn"><span>📦</span>Амбар</button><button data-p="quests" id="dock-quests"><span>⭐</span>Задания<em hidden></em></button>
@@ -52,7 +56,8 @@
   <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="set-snd"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Смена дня и ночи</span><input type="checkbox" id="set-night"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Тени (3D и 2.5D)</span><input type="checkbox" id="set-shadow"><span class="ku-switch"></span></label>
-  <label class="ku-switch-row"><span>Экономный режим: чётче не будет, зато плавнее</span><input type="checkbox" id="set-low"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Густая трава</span><input type="checkbox" id="set-grass"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Экономный режим: проще картинка, зато плавнее</span><input type="checkbox" id="set-low"><span class="ku-switch"></span></label>
   <button class="ku-btn danger wide" id="btn-reset" style="margin-top:14px">Начать ферму заново</button></div></div></div>
 <div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Правила"><header><h2>📖 Правила</h2><button class="ku-btn icon ghost" data-close aria-label="Закрыть">✕</button></header><div class="ku-body">
   <h3>Хозяйство</h3><ul class="ku-rules">
@@ -67,10 +72,12 @@
     <li>За уровни открываются культуры, постройки и земля. Ничего не вянет и не умирает: спешить не нужно.</li></ul>
   <h3>Управление</h3><ul class="ku-rules">
     <li>Палец — двигать ферму, два пальца — масштаб и поворот (3D). Кнопки 3D / 2.5D / 2D меняют вид на ходу.</li>
-    <li>Компьютер: колесо — масштаб, правая кнопка — поворот, WASD или стрелки — движение, Q / E — поворот, 1–3 — вид, Esc — закрыть.</li></ul></div></div></div>
+    <li><b>Прогулка</b> (кнопка с человечком в 3D): джойстик — идти, до края — бежать, палец по экрану — смотреть. Круглая кнопка справа делает то, что перед фермером; держи её и иди вдоль грядок. Глаз — вид от первого лица.</li>
+    <li>Компьютер: колесо — масштаб, правая кнопка — поворот, WASD или стрелки — движение, Q / E — поворот, 1–3 — вид, Esc — закрыть. F — прогулка: WASD — идти, Shift — бежать, E — действие, V — глазами фермера.</li></ul></div></div></div>
 <script src="js/engine.js"></script>
 <script src="js/models.js"></script>
 <script src="js/render.js"></script>
+<script src="js/walk.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

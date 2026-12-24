@@ -551,18 +551,25 @@ async def t_billiard(b):
 
 async def t_farm(b):
     fit = """() => { const bad = []; for (const e of document.querySelectorAll('button, .fm-chip, .fm-quest')) { const r = e.getBoundingClientRect(), v = getComputedStyle(e).visibility; if (r.width && v !== 'hidden' && !e.closest('#p-body,.ku-overlay') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1 || (r.left < 62 && r.top < 60))) bad.push(e.id || e.textContent.trim().slice(0, 20)); } const p = $('p-body'); if (panel && p.scrollWidth > p.clientWidth + 1) bad.push('панель шире'); return bad; }"""
-    async def pt(f, x, z): return await f.evaluate(f"project({x}, 0, {z})")
     for size in ((390, 844), (360, 640), (844, 390), (568, 320), (1280, 800)):
-        c = await context(b, size); pg = await home(c); f = await launch(pg, 'farm'); await pg.wait_for_timeout(700); n = f'Ферма {size[0]}×{size[1]}: '
+        c = await context(b, size); pg = await home(c); await pg.evaluate("localStorage.farm_settings = JSON.stringify({ low: true })"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(700); n = f'Ферма {size[0]}×{size[1]}: '
         check(not await f.evaluate(fit), n + 'меню помещается', await f.evaluate(fit)); await f.click('#btn-play'); await pg.wait_for_timeout(400)
         for view in ('3d', 'iso', '2d'):
             await f.click(f'.fm-side [data-view="{view}"]'); await pg.wait_for_timeout(300); check(await f.evaluate('cam.mode') == view, n + 'вид ' + view)
             r = await f.evaluate("[[8.5, 13.5], [12, 12], [15, 10]].every(([x, z]) => { const p = project(x, 0, z), g = groundAt(...p); return Math.hypot(g[0] - x, g[1] - z) < .02; })"); check(r, n + view + ': касание попадает в свою клетку')
         check(not await f.evaluate(fit), n + 'экран игры помещается', await f.evaluate(fit))
+        # прогулка: кнопки и джойстик на экране и не закрывают друг друга
+        await f.click('.fm-side [data-view="3d"]'); await f.click('#btn-walk'); await f.evaluate("Object.assign(farmer, { x: 10.5, z: 13.4, ry: Math.PI / 2 }); wk.pitch = .3; cam.yaw = 0"); await pg.wait_for_timeout(500)
+        check(await f.evaluate('cam.walk && !$("joy").hidden && !$("btn-act").hidden'), n + 'прогулка началась, есть кнопка действия'); bad = await f.evaluate(fit); check(not bad, n + 'прогулка помещается', bad)
+        r = await f.evaluate('''(() => { const e = ['joy', 'btn-act', 'dock', 'btn-walk', 'btn-eye', 'btn-menu', 'btn-all', 'quest'].map($).filter(e => e && !e.hidden && e.getBoundingClientRect().width).map(e => [e.id, e.getBoundingClientRect()]), b = []; for (const [i, a] of e) for (const [j, c] of e) if (i < j && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) b.push(i + '×' + j); return b; })()'''); check(not r, n + 'кнопки прогулки не перекрываются', r)
+        await f.click('#btn-walk'); check(await f.evaluate('!cam.walk && $("joy").hidden && !$("btn-rot").hidden'), n + 'прогулка закончилась')
         for p in ("{t:'shop'}", "{t:'orders'}", "{t:'market'}", "{t:'barn'}", "{t:'quests'}", "{t:'house'}", "{t:'obj',id:S.objs.find(o => o.k === 'bed' && !o.c).id}"):
             await f.evaluate(f'open({p})'); await pg.wait_for_timeout(260); bad = await f.evaluate(fit); check(not bad, n + 'панель ' + p, bad)
         check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
 
+
+async def t_farm_play(b):
+    async def pt(f, x, z): return await f.evaluate(f"project({x}, 0, {z})")
     c = await context(b); pg = await home(c); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); await f.click('#btn-play'); await pg.wait_for_timeout(400)
     touch = await c.new_cdp_session(pg)
     async def swipe(a, z):
@@ -579,6 +586,20 @@ async def t_farm(b):
         await f.click('[data-a="seed:wheat"]'); await pg.wait_for_timeout(200); await swipe(await pt(f, 9.5, 12.5), await pt(f, 11.5, 12.5)); await pg.wait_for_timeout(200)
         check(await f.evaluate("S.objs.filter(o => o.z === 12 && o.c === 'wheat').length") == 3, f'Ферма {view}: три грядки засеяны'); await f.click('#tool-x')
         x = await f.evaluate('[cam.x, cam.z]'); await swipe((200, 640), (120, 560)); y = await f.evaluate('[cam.x, cam.z]'); check(x != y, f'Ферма {view}: палец двигает ферму')
+    # прогулка: джойстик, сбор на ходу, взгляд, стены, река, стройка, клавиши
+    await f.evaluate("applyView('3d'); S.objs.filter(o => o.k === 'bed').forEach(o => { o.c = null; }); S.objs.filter(o => o.k === 'bed' && o.z === 12).forEach(o => { o.c = 'wheat'; o.s = 0; o.e = S.clock; }); S.inv.wheat = 4; changed()"); await f.click('#btn-walk')
+    await f.evaluate("Object.assign(farmer, { x: 8.6, z: 12.5, ry: 0 }); cam.yaw = -Math.PI / 2"); await pg.wait_for_timeout(300)
+    j = await f.locator('#joy').bounding_box(); jx, jy = j['x'] + j['width'] / 2, j['y'] + j['height'] / 2; g = await f.locator('#btn-act').bounding_box(); check(await f.inner_text('#act-t') == 'Собрать', 'Прогулка: кнопка предлагает собрать')
+    pts = lambda *p: [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(p)]; at = (g['x'] + g['width'] / 2, g['y'] + g['height'] / 2)
+    await touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts((jx, jy))}); await touch.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts((jx, jy - 30))}); await touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts((jx, jy - 30), at)})
+    for _ in range(40):
+        await pg.wait_for_timeout(150)
+        if await f.evaluate('farmer.x') > 11: break
+    await touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(400); x = await f.evaluate('farmer.x'); check(x > 11, 'Прогулка: джойстик ведёт фермера', x); check(await f.evaluate('S.inv.wheat') == 10, 'Прогулка: держишь кнопку — собираешь на ходу', await f.evaluate('S.inv.wheat')); check(await f.evaluate('!wk.jx && !wk.jy && !wk.act'), 'Прогулка: отпустил — стоит')
+    y = await f.evaluate('[cam.yaw, wk.pitch]'); await swipe((200, 300), (280, 340)); check(await f.evaluate('[cam.yaw, wk.pitch]') != y, 'Прогулка: палец поворачивает взгляд'); await f.click('#btn-eye'); await pg.wait_for_timeout(200); check(await f.evaluate('walkFirst() && Math.abs(eye[0] - farmer.x) < .01'), 'Прогулка: вид глазами фермера'); await f.click('#btn-eye')
+    r = await f.evaluate('''(() => { const go = (x, z, yaw, n = 400) => { Object.assign(farmer, { x, z }); cam.yaw = yaw; wk.vx = wk.vz = 0; wk.keys.add('KeyW'); wk.keys.add('ShiftLeft'); for (let i = 0; i < n; i++) walkStep(1 / 30); wk.keys.clear(); wk.vx = wk.vz = 0; return [farmer.x, farmer.z]; }; const h = S.objs.find(o => o.k === 'house'), s = KINDS.house.s, a = go(h.x + s / 2, h.z + s + 1, 0, 60), b = go(23.5, 22.3, -Math.PI / 2), c = go(24, 26, -Math.PI / 2, 130); return [a[1] >= h.z + s, b[0] < RIVER(b[1]) - 2, c[0] > RIVER(26) + 2, Math.hypot(go(24, 26, -Math.PI / 2, 900)[0] - 17, farmer.z - 12) <= WALK_R]; })()'''); check(r == [True] * 4, 'Прогулка: стена, река, мост и край долины', r)
+    await f.evaluate("Object.assign(farmer, { x: 12, z: 16.6 }); cam.yaw = Math.PI; wk.pitch = .3; S.coins = 5000; S.xp = xpAt[12]; S.land.fill(1); touch(); setTool({ t: 'build', k: 'coop' })"); await pg.wait_for_timeout(300); a = await f.evaluate('[ghost.x, ghost.z]'); await f.evaluate('farmer.z += 2'); await pg.wait_for_timeout(300); check(await f.evaluate('[ghost.x, ghost.z]') != a, 'Прогулка: постройка идёт перед фермером'); await f.evaluate("setTool(null); lvlQ.length = 0; document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open'))")
+    await f.evaluate("farmer.x = 12.5; farmer.z = 14.5; cam.yaw = 0; document.activeElement.blur()"); x = await f.evaluate('farmer.z'); await f.locator('body').press('KeyF'); check(not await f.evaluate('cam.walk'), 'Прогулка: F выключает'); await f.locator('body').press('KeyF'); await pg.keyboard.down('KeyS'); await pg.wait_for_timeout(700); await pg.keyboard.up('KeyS'); check(await f.evaluate('farmer.z') > x, 'Прогулка: WASD', await f.evaluate('farmer.z')); await f.evaluate("applyView('2d')"); check(await f.evaluate('!cam.walk && $("btn-walk").hidden && farmer.z < 24'), 'Прогулка: в 2D выключается')
     # стройка: магазин → место → готово; перенос
     await f.evaluate("applyView('iso'); S.xp = xpAt[12]; S.coins = 50000; lvlQ.length = 0; changed()"); await pg.wait_for_timeout(300)
     await f.evaluate("document.querySelectorAll('.ku-overlay.open').forEach(o => o.classList.remove('open'))")
@@ -627,7 +648,7 @@ async def t_offline(b, stop):
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'mathcross': t_mathcross, 'billiard': t_billiard,
-          'farm': t_farm, 'launch': t_launch}
+          'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 
 async def main():
