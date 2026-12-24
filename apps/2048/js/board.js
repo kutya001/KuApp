@@ -126,12 +126,12 @@ function nudge(dir) {
 // Победный салют из центра поля (DOM-искры, без канваса)
 function burst() {
   if (settings.anim === 'off') return;
-  const COLORS = ['#00e5ff', '#ffd60a', '#ff4dd2', '#51f58b', '#c77dff', '#ff9f43'];
+  const neon = isNeon(), COLORS = neon ? ['#00e5ff', '#ffd60a', '#ff4dd2', '#51f58b', '#c77dff', '#ff9f43'] : ['#edc22e', '#f59563', '#f65e3b', '#edcf72', '#f2b179', '#8f7a66'];
   const box = document.createElement('div');
   box.style.cssText = 'position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5';
   for (let i = 0; i < 28; i++) {
     const s = document.createElement('i'), a = (i / 28) * Math.PI * 2 + Math.random() * 0.3, r = geo.side * (0.25 + Math.random() * 0.3);
-    s.style.cssText = `position:absolute;width:7px;height:7px;border-radius:2px;background:${COLORS[i % COLORS.length]};box-shadow:0 0 8px ${COLORS[i % COLORS.length]}`;
+    s.style.cssText = `position:absolute;width:7px;height:7px;border-radius:2px;background:${COLORS[i % COLORS.length]};box-shadow:${neon ? '0 0 8px ' + COLORS[i % COLORS.length] : 'none'}`;
     s.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.4) rotate(${Math.random() * 360}deg)`, opacity: 0 }],
       { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
     box.appendChild(s);

@@ -131,12 +131,12 @@
       <li><b>Тап по плитке</b> в одном ряду или столбце с пустой клеткой сдвигает к ней сразу все плитки между ними — как пальцем на настоящих пятнашках.</li>
       <li><b>Свайп по полю</b> сдвигает в сторону свайпа плитку, соседнюю с пустой клеткой. <b>Стрелки / WASD</b> — то же с клавиатуры.</li>
       <li>Ходы считаются <b>по плиткам</b>: сдвиг трёх плиток одним тапом — <span class="ex">3</span> хода.</li>
-      <li>Плитка на своём месте загорается цветом своего ряда (на картинке с номерами — зелёный номер).</li>
+      <li>Плитка на своём месте отмечена: деревянная темнеет до медовой, неоновая загорается цветом ряда (на картинке с номерами — зелёный номер).</li>
     </ul>
     <h3>Поля и режимы</h3>
     <ul class="ku-rules">
       <li><b>3×3</b> (8 плиток) — разминка, <b>4×4</b> — классические пятнашки, <b>5×5</b> и <b>6×6</b> — для терпеливых.</li>
-      <li><b>🔢 Числа</b> — классика. <b>🖼 Картинка</b> — неоновый рисунок, нарезанный на плитки; номера-подсказки в углу включаются кнопкой <b>#</b>, а <b>👁 Образец</b> (удерживайте) показывает целый рисунок.</li>
+      <li><b>🔢 Числа</b> — классика. <b>🖼 Картинка</b> — рисунок, нарезанный на плитки; номера-подсказки в углу включаются кнопкой <b>#</b>, а <b>👁 Образец</b> (удерживайте) показывает целый рисунок.</li>
       <li><b>📅 Пятнашки дня</b> — одна раскладка 4×4 в день, одинаковая у всех. Засчитывается первая сборка дня, серия 🔥 растёт, если собирать каждый день.</li>
     </ul>
     <h3>Помощь</h3>
@@ -197,6 +197,7 @@
     <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
     <h3>Вид</h3>
+    <div data-ku-art></div>
     <div class="ku-field"><div class="ku-label">Анимации</div>
       <div class="ku-seg" id="set-anim"><button data-v="smooth">Плавные</button><button data-v="fast">Быстрые</button><button data-v="off">Выкл</button></div></div>
     <label class="ku-switch-row">Номера на картинке<input type="checkbox" data-opt="nums"><span class="ku-switch"></span></label>
@@ -210,6 +211,7 @@
 
 <div class="ku-toast" id="toast"></div>
 <script src="js/engine.js"></script>
+<script src="js/art-paint.js"></script>
 <script src="js/art.js"></script>
 <script src="js/store.js"></script>
 <script src="js/feedback.js"></script>

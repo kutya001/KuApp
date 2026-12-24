@@ -203,3 +203,55 @@ html.ku-embedded #clock{top:12px}
 .set-label{font-size:13px;margin:12px 0 6px;color:var(--text)}
 .set-note{font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.45}
 .ku-modal .ku-seg{width:100%}
+
+/* ═══ ОРИГИНАЛЬНАЯ ГРАФИКА: дворовая площадка и спортзал днём ═══ */
+html[data-art=original] .ku-logo{--c:#e0601a}
+html[data-art=original] .ku-logo .ch{color:#e0601a;text-shadow:0 2px 0 #8a3208;animation:none}
+html[data-art=original][data-theme] :is(.ku-logo)::before{content:'';display:block;width:74px;height:74px;margin:0 auto 6px;border-radius:50%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23f7a35c'/%3E%3Cstop offset='.55' stop-color='%23ea7b2c'/%3E%3Cstop offset='1' stop-color='%23a8430f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%2325130a' stroke-width='3.4'%3E%3Ccircle cx='50' cy='50' r='47'/%3E%3Cpath d='M4 42Q50 62 96 42M58 3Q38 50 58 97M22 13Q48 44 20 87M86 19Q64 50 88 78'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+html[data-art=original] #screen-menu .ku-btn.primary{background:linear-gradient(180deg,#ee7a2a,#d9580f);color:#fff}
+html[data-art=original] #screen-menu .ku-btn.green{background:linear-gradient(180deg,#43946c,#2f7a55);color:#fff}
+html[data-art=original] #screen-menu .ku-btn.gold{background:linear-gradient(180deg,#f7cd57,#e9ac25);color:#3a2300}
+html[data-art=original] #screen-menu .ku-btn.accent2{background:linear-gradient(180deg,#3d78bd,#2a5c9c);color:#fff}
+/* показатели — как табло: тёмный щиток, лампочные цифры */
+html[data-art=original] #screen-game .ku-stat{background:#18222c;border:2px solid #aab6bf;border-radius:7px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #screen-game .ku-stat span{color:#d4dde4}
+html[data-art=original] #screen-game .ku-stat b{color:#ffb63c}
+html[data-art=original] #screen-game .ku-stat.c2 b{color:#ff7a5c}
+html[data-art=original] #screen-game .ku-stat.good b{color:#8fe36c}
+html[data-art=original] #hud-stars i{color:#4c5a66}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] .ku-top-title .s{color:var(--muted)}
+/* поле: свои светлые цвета подписей — тема на них не влияет */
+html[data-art=original] #board{background:#f4f1ea;border:1px solid #b9b2a2;box-shadow:0 6px 18px rgba(var(--sh-rgb),.35);
+  --text:#1c2a3a;--text-soft:#34475a;--muted:#54677a;--accent:#1f5fa8;--accent2:#c2410c;--gold:#9a5a00;--good:#1b7a3c;--panel:#eef2f5;--panel-border:#c5ced6}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #board .ku-chip{background:rgba(255,255,255,.94);border-color:#b7c2cb;color:#1f5fa8}
+html[data-art=original] #board .ku-chip.gold{color:#8a5000}
+html[data-art=original] #board #chip-wind.tail{color:#1b7a3c}
+html[data-art=original] #combo{background:rgba(255,255,255,.95);border-color:#e08a3c;color:#c2410c;box-shadow:none;animation:none}
+html[data-art=original] #combo i{background:#e0601a}
+html[data-art=original] #intro{background:rgba(255,255,255,.96);border-color:#c5ced6;box-shadow:0 6px 20px rgba(20,40,60,.3)}
+html[data-art=original] #intro h3{background:none;color:#c2410c}
+html[data-art=original] #clock{padding:5px 12px 4px;border-radius:7px;background:#161d24;border:2px solid #8d99a3;color:#ffb63c;text-shadow:none;font-size:24px}
+html[data-art=original] #clock.hot{color:#ff5a48}
+html[data-art=original] #intro.with-clock{top:64px}
+html[data-art=original] .fl{text-shadow:0 0 2px #10243a,0 0 2px #10243a,0 0 3px #10243a,0 1px 4px rgba(16,36,58,.9)}
+html[data-art=original] .pw{background:rgba(var(--hi-rgb),.12)}
+html[data-art=original] .pw i{background-image:linear-gradient(90deg,#3f9a4e,#f0c030 60%,#d8392a);box-shadow:none}
+html[data-art=original] .pw u{background:var(--text)}
+html[data-art=original] .rack.cur{box-shadow:none}
+html[data-art=original] .rack .bl span.m{box-shadow:none}
+/* выбор денежной стойки — площадка сверху: паркет и белая разметка */
+html[data-art=original] .court{border-radius:10px;background:repeating-linear-gradient(90deg,rgba(130,74,24,.14) 0 1px,transparent 1px 15px),linear-gradient(180deg,#ecc88f,#dcae6c)}
+html[data-art=original] .court svg :is(path,line,rect){stroke:#fff}
+html[data-art=original] .court svg circle{stroke:#d8301c}
+html[data-art=original] .court button{background:#fffaf0;color:#3a2716;border-color:#a9763c}
+html[data-art=original] .court button small{color:#6a4e34}
+html[data-art=original] .court button.on{background:linear-gradient(135deg,#ffd54a,#f0a21e);color:#2b1700;box-shadow:0 0 0 3px #8a5000}
+html[data-art=original] :is(.ku-card h2,.ku-card h2.win,.ku-card h2.lose){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)}
+html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-big-score,.ku-new-best,.stars-big i.on,.lvl .st){text-shadow:none}
+html[data-art=original] .ku-new-best{color:var(--gold)}
+html[data-art=original] .lvl.next{box-shadow:none;animation:none}

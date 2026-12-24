@@ -80,7 +80,7 @@ body.anim-off .tile .tile-in{animation:none!important}
 @keyframes tPop{0%{transform:scale(.78)}55%{transform:scale(1.14)}100%{transform:none}}
 @keyframes tSuper{50%{box-shadow:0 0 36px color-mix(in srgb,var(--gold) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}}
 
-/* Палитра «Неон» (по умолчанию): низкие — приглушённое стекло, дальше — цвета набора со свечением */
+/* Палитра «Неон» (вид графики «Неон»): низкие — приглушённое стекло, дальше — цвета набора со свечением */
 .v2{--tb:color-mix(in srgb,var(--cyan) 11%,rgba(var(--hi-rgb),.03));--bd:color-mix(in srgb,var(--cyan) 30%,transparent);--tx:#bff6ff}
 .v4{--tb:color-mix(in srgb,var(--purple) 15%,rgba(var(--hi-rgb),.03));--bd:color-mix(in srgb,var(--purple) 40%,transparent);--tx:#ead9ff}
 .v8{--tb:linear-gradient(160deg,#82a8ff,var(--blue));--tx:#060a24;--tc:var(--blue);--gl:6px}
@@ -97,7 +97,7 @@ body.anim-off .tile .tile-in{animation:none!important}
 .vsuper{--tb:linear-gradient(135deg,#fffbe0,var(--gold) 35%,var(--orange) 70%,var(--accent2));--tx:#241500;--tc:var(--gold);--gl:28px}
 .tile.vsuper:not(.merged) .tile-in{animation:tSuper 1.8s ease-in-out infinite}
 
-/* Палитра «Классика» — цвета оригинальной 2048 (меняет только плитки) */
+/* Палитра «Классика» — цвета оригинальной 2048 (вид графики «Оригинальная») */
 body[data-tiles=classic] .tile,body[data-tiles=classic] .dchip{--bd:transparent;--gl:0px}
 body[data-tiles=classic] .v2{--tb:#eee4da;--tx:#776e65}
 body[data-tiles=classic] .v4{--tb:#ede0c8;--tx:#776e65}
@@ -172,3 +172,58 @@ html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) :is
 html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) .v2{--tb:color-mix(in srgb,var(--cyan) 24%,var(--surface))}
 html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) .v4{--tb:color-mix(in srgb,var(--purple) 26%,var(--surface))}
 html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) :is(.v8,.v16,.v32,.v64,.v128,.v256,.v512){--tb:var(--tc);--tx:#fff}
+
+/* ═══ ОРИГИНАЛЬНАЯ ГРАФИКА: бежевая доска 2048 ═══
+ * Палитра — на всём экране: страница кремовая (в тёмных темах — тёмно-коричневая), доска и пустые клетки бежевые. */
+html[data-art=original] body.ku{--bd-board:#bbada0;--bd-cell:#cdc1b4;--bd-btn:#8f7a66;--bd-lbl:#f3eae0}
+html[data-art=original]:is([data-theme=light],[data-theme=warm]) body.ku{--bg1:#faf8ef;--bg2:#faf8ef;--bg3:#f5f0e2;--surface:#fffdf7;--surface-2:#f3ecdf;--surface-3:#e8ddcb;
+  --text:#5f564d;--text-soft:#6b6157;--muted:#786d62;--accent:#8a6240;--accent2:#b8521f;--a1-rgb:138,98,64;--a2-rgb:184,82,31;--on-accent:#fff;--gold:#8a6200;
+  --hi-rgb:119,110,101;--panel:#fffdf7;--panel-border:#dfd3c3;--glass:linear-gradient(180deg,#fffdf8,#f6efe2);--glass-panel:linear-gradient(180deg,#fffdf8,#f8f2e7)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) body.ku{--bg1:#2a2520;--bg2:#2a2520;--bg3:#211d19;--surface:#383029;--surface-2:#443a32;--surface-3:#52473d;
+  --text:#f3ece2;--text-soft:#dfd4c6;--muted:#b9ab9b;--accent:#edc22e;--accent2:#f59563;--a1-rgb:237,194,46;--a2-rgb:245,149,99;--on-accent:#2a2114;--gold:#edc850;
+  --hi-rgb:255,240,220;--panel:rgba(255,240,220,.06);--panel-border:rgba(255,240,220,.15);--glass:linear-gradient(180deg,#453b33,#3a312a);--glass-panel:linear-gradient(180deg,#3d342c,#332b25);
+  --bd-board:#7d7065;--bd-cell:#908376}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none}
+/* название — четыре плитки */
+html[data-art=original] .ku-logo{letter-spacing:0;font:700 40px/1 var(--font-body);display:flex;justify-content:center}
+html[data-art=original] .ku-logo .w{display:flex;gap:7px;padding:9px;border-radius:9px;background:var(--bd-board)}
+html[data-art=original] .ku-logo .ch{font-size:34px;width:62px;height:62px;display:flex;align-items:center;justify-content:center;border-radius:5px;text-shadow:none;animation:none;color:#776e65;background:#eee4da}
+html[data-art=original] .ku-logo .ch:nth-child(2){color:#f9f6f2;background:#f2b179}
+html[data-art=original] .ku-logo .ch:nth-child(3){color:#f9f6f2;background:#f65e3b}
+html[data-art=original] .ku-logo .ch:nth-child(4){color:#f9f6f2;background:#edc22e}
+html[data-art=original] .ku-btn{border-radius:7px}
+html[data-art=original] .ku-btn:is(.primary,.accent2){background:var(--bd-btn);color:#fff;box-shadow:0 3px 0 rgba(80,60,40,.35)}
+html[data-art=original] .ku-btn.big.primary{background:#d9622f}
+html[data-art=original] #screen-game .ku-btn.icon{background:var(--bd-btn);color:#fff;border:0;box-shadow:none}
+html[data-art=original] .ku-seg{border-radius:9px}
+html[data-art=original] .ku-seg button{border-radius:6px}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] .ku-seg button.has-save::after{background:#f65e3b;box-shadow:none}
+/* доска */
+html[data-art=original] #board{background:var(--bd-board);border:1px solid transparent;border-radius:9px;box-shadow:none}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #grid{background:none;border-radius:6px}
+html[data-art=original] .cell{background:var(--bd-cell);border:0;border-radius:calc(var(--rad,10px) * .5)}
+html[data-art=original] .tile-in{font-family:var(--font-body);font-weight:700;border-radius:calc(var(--rad,10px) * .5);border:0;letter-spacing:-.03em;
+  box-shadow:0 0 var(--gl,0px) color-mix(in srgb,var(--tc,transparent) 55%,transparent)}
+html[data-art=original] .d1 .tile-in{font-size:calc(var(--cs) * .54)}
+html[data-art=original] .d2 .tile-in{font-size:calc(var(--cs) * .52)}
+html[data-art=original] .d3 .tile-in{font-size:calc(var(--cs) * .44)}
+html[data-art=original] .d4 .tile-in{font-size:calc(var(--cs) * .34)}
+html[data-art=original] .plus{color:var(--text);font-family:var(--font-body);font-weight:700;font-size:18px;text-shadow:none}
+/* показатели — бежевые плашки */
+html[data-art=original] #hud .ku-stat{background:var(--bd-btn);border:0;border-radius:7px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #hud .ku-stat span{color:var(--bd-lbl);font-weight:600}
+html[data-art=original] #hud .ku-stat b{font-family:var(--font-body);font-weight:700;color:#fff}
+html[data-art=original] #hud #hud-third.low{color:#ffd9c9}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] .ku-top-title .s{color:var(--muted)}
+html[data-art=original] :is(#goal-bar,.ach-prog i,.dbar i){background:#edc22e;box-shadow:none}
+html[data-art=original] #goal.low #goal-bar{background:#f65e3b;box-shadow:none}
+html[data-art=original] #goal.done #goal-bar{background:#7da453;box-shadow:none}
+html[data-art=original] #undo-badge:not(.zero){background:#c2410c;color:#fff;box-shadow:none}
+html[data-art=original] :is(.dchip,.h-tile){font-family:var(--font-body);font-weight:700;border-radius:5px}
+html[data-art=original] .ku-card{border-radius:12px;box-shadow:0 14px 44px rgba(var(--sh-rgb),.45)}
+html[data-art=original] :is(.ku-card h2,.ku-card h2.win,.ku-card h2.lose){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--gold)}
+html[data-art=original] :is(.ku-big-score,.ku-new-best){text-shadow:none;color:var(--gold)}

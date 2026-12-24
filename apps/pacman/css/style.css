@@ -1,3 +1,5 @@
+/* Пиксельный шрифт для оригинальной графики — нарисован для этой игры (кириллица, цифры), встроен в css */
+@font-face{font-family:KuPixel;font-display:block;src:url(data:font/woff2;base64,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) format('woff2')}
 html,body{height:100%;overflow:hidden}
 #screen-game,#screen-game *{touch-action:none;-webkit-user-select:none;user-select:none}
 #screen-game{-webkit-touch-callout:none}
@@ -42,6 +44,9 @@ body.pad-off #pad{display:none!important}
   #pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:5px}
   #pad button{width:50px;height:50px}
 }
+
+/* тосты в игре — на месте названия: не закрывают ни крестовину, ни счёт */
+body.ku-calm .ku-toast.top{top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,calc(100vw - 148px))}
 
 /* ═══ ОКНА ═══ */
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
@@ -89,4 +94,42 @@ body.pad-off #pad{display:none!important}
 /* узкий телефон боком: место слева под показатели, чтобы поле их не касалось */
 @media (orientation:landscape) and (max-height:560px) and (max-width:760px){
   #stage{padding-left:84px}
+}
+
+/* ═══ ОРИГИНАЛЬНАЯ ГРАФИКА: аркадный автомат 80-х ═══ */
+html[data-art=original]{--px:KuPixel,'Russo One',monospace}
+/* меню: чёрное табло с пиксельным названием и погоней, ниже — обычные кнопки темы */
+html[data-art=original] #screen-menu :is(.ku-logo,.ku-tagline,#hero){width:min(340px,88vw);background:#000}
+html[data-art=original] .ku-logo{font-family:var(--px);font-size:36px;letter-spacing:0;padding:20px 0 4px;border-radius:12px 12px 0 0}
+html[data-art=original] .ku-logo .ch{color:#ffe000;text-shadow:none;animation:none}
+html[data-art=original] .ku-tagline{margin:0;padding:6px 8px 4px;font:11px/1.5 var(--px);letter-spacing:0;color:#e8e8f8}
+html[data-art=original] #hero{margin:0;height:58px;padding:0 14px 10px;border-radius:0 0 12px 12px}
+html[data-art=original] #screen-menu .ku-btn.primary{background:#ffe000;color:#101010}
+html[data-art=original] #screen-menu .ku-btn.accent2{background:#2222d8;color:#fff}
+html[data-art=original] #screen-menu .ku-btn.big{border-radius:8px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+/* игра: чёрный экран во весь размер, свои цвета — тема на него не влияет */
+html[data-art=original] #screen-game{background:#000;--text:#e8e8f8;--muted:#b8b8d8;--accent:#e8e8f8;--accent2:#e8e8f8;--gold:#ffe000;--panel-border:#2a2af0;color:var(--text)}
+html[data-art=original] #screen-game #board{background:#000;border:0;box-shadow:none;border-radius:0}
+html[data-art=original] #screen-game #board::after{display:none}
+html[data-art=original] #board canvas{border-radius:0}
+html[data-art=original] #screen-game .ku-stat{background:none;border:0;padding:4px 8px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #screen-game .ku-stat span{font:10px/1.4 var(--px);letter-spacing:0;color:#ff3838}
+html[data-art=original] #screen-game .ku-stat b{font:16px/1.3 var(--px)}
+html[data-art=original] #screen-game .ku-stat b.pop{animation:none}
+html[data-art=original] .ku-top-title .t{font-family:var(--px);letter-spacing:0;background:none;color:#ffe000}
+html[data-art=original] .ku-top-title .s{font:10px/1.5 var(--px)}
+html[data-art=original] #screen-game :is(#pad button,.ku-btn.icon){background:#000;color:#ffe000;border:2px solid #2a2af0;border-radius:8px;box-shadow:none}
+html[data-art=original] #screen-game #pad button:is(:active,.pressed){background:#2a2af0;border-color:#8080ff}
+html[data-art=original] #screen-game #pad .mid{color:#e8e8f8}
+html[data-art=original] :is(.ku-card h2,.ku-card h2.win,.ku-card h2.lose){font-family:var(--px);font-size:20px;letter-spacing:0;background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] .ku-big-score{font-family:var(--px);text-shadow:none}
+html[data-art=original] .ku-new-best{text-shadow:none;color:var(--gold)}
+html[data-art=original] #rules-fruits canvas,html[data-art=original] #rules-ghosts canvas{background:#000;border-radius:5px;outline:2px solid #000}
+html[data-art=original] #rules-ghosts b{color:var(--text)!important}
+@media (max-width:400px){html[data-art=original] #screen-game .ku-stat b{font-size:14px}}
+/* широкий экран: по бокам — расписные стенки автомата */
+@media (min-width:1000px) and (min-height:561px){
+  html[data-art=original] #screen-game{background:
+    linear-gradient(90deg,#f0c800 0 5vw,#101010 5vw 5.3vw,#d82020 5.3vw 6.6vw,#101010 6.6vw 6.9vw,#2222c8 6.9vw 8.2vw,#3a3a46 8.2vw 8.6vw,#000 8.6vw 91.4vw,#3a3a46 91.4vw 91.8vw,#2222c8 91.8vw 93.1vw,#101010 93.1vw 93.4vw,#d82020 93.4vw 94.7vw,#101010 94.7vw 95vw,#f0c800 95vw)}
 }

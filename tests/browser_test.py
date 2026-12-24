@@ -555,6 +555,40 @@ async def t_classic(b):
     check(not pg.errs, 'Классика: без ошибок', pg.errs); await c.close()
 
 
+async def swipe(pg, x0, y0, x1, y1, steps=8):
+    """Настоящее движение пальца: касание, ведение, отпускание."""
+    cdp = await pg.context.new_cdp_session(pg)
+    pt = lambda k: [{'x': x0 + (x1 - x0) * k, 'y': y0 + (y1 - y0) * k}]
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(0)})
+    for i in range(1, steps + 1): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(i / steps)}); await pg.wait_for_timeout(16)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await cdp.detach()
+
+
+async def t_touch(b):
+    """Пальцем: свайпы 2048 (со старыми настройками), бросок в Баскетболе, крестовина Pac-Man; карты и фишки касанием."""
+    c = await context(b); pg = await home(c); await pg.evaluate("localStorage.setItem('theme2048','neon');localStorage.setItem('bestScore2048','1234')")
+    async def play(app):
+        if await pg.evaluate('appOpen()'): await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+        f = await launch(pg, app); await pg.locator('#app-splash').wait_for(state='hidden'); await pg.wait_for_timeout(200); return f
+    f = await play('2048'); await f.evaluate("startGame(4,'classic')"); await pg.wait_for_timeout(300)
+    check(await f.evaluate("document.body.dataset.tiles") == 'classic', '2048: старые настройки — оригинальные плитки'); sums = []
+    for d in ((250, 500, 100, 500), (200, 400, 200, 560), (100, 500, 250, 500), (200, 560, 200, 400)): await swipe(pg, *d); await pg.wait_for_timeout(250); sums.append(await f.evaluate("JSON.stringify(G.cells)"))
+    check(len(set(sums)) >= 3, '2048: свайпы двигают плитки'); f = await play('basketball')
+    await f.evaluate("startCampaign(0)"); await f.wait_for_function("state === 'play' && canShoot()"); balls = await f.evaluate("JSON.stringify([G.balls, G.shots, state])")
+    await swipe(pg, 200, 420, 110, 540); await pg.wait_for_timeout(400); check(await f.evaluate("!canShoot() || JSON.stringify([G.balls, G.shots, state]) !== %r" % balls), 'Баскетбол: бросок пальцем')
+    f = await play('pacman'); await f.evaluate("startGame('classic')"); await f.wait_for_function("game && game.phase === 'play'", timeout=9000)
+    toast = await f.evaluate("(()=>{const e=document.querySelector('.ku-toast,#toast');const p=document.querySelector('[data-d=down]').getBoundingClientRect();if(!e)return true;const r=e.getBoundingClientRect();return r.bottom<=p.top||r.top>=p.bottom||!r.height})()"); check(toast, 'Pac-Man: сообщения не закрывают крестовину')
+    await f.locator('[data-d=right]').tap(); await pg.wait_for_timeout(350); a = await f.evaluate("game.pac.x"); await pg.wait_for_timeout(250); check(await f.evaluate("game.pac.x") != a or not await f.evaluate("game.pac.moving"), 'Pac-Man: крестовина ведёт героя')
+    f = await play('memory'); await f.evaluate("void launch('classic')"); await f.wait_for_selector('.card[data-i]'); await pg.wait_for_timeout(1800)
+    await f.locator('.card[data-i="0"]').tap(); await pg.wait_for_timeout(500); check(await f.locator('.card[data-i="0"]').evaluate("e => e.classList.contains('open')"), 'Найди пару: карта открывается')
+    f = await play('fifteen'); await f.evaluate("startGame(4,'num')"); await pg.wait_for_timeout(900); was = await f.evaluate("JSON.stringify([...G.cells])"); box = await f.evaluate("(()=>{const e=[...G.cells].indexOf(0),n=4,r=e/n|0,c=e%n,j=c?e-1:e+1;return j})()")
+    await f.evaluate("window.__v = G.cells[%d]" % box); tile = await f.evaluate("(()=>{const e=[...document.querySelectorAll('#board *')].find(e=>e.textContent.trim()===String(window.__v)&&e.offsetWidth>30);const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    await pg.touchscreen.tap(*tile); await pg.wait_for_timeout(350); now = await f.evaluate("JSON.stringify([...G.cells])"); check(now != was, 'Пятнашки: касание двигает фишку'); was = now
+    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(200)
+    check(await f.evaluate("JSON.stringify([...G.cells])") == was, 'Пятнашки: смена графики не трогает партию')
+    check(not pg.errs, 'Касания: без ошибок', pg.errs); await c.close()
+
+
 def make_xlsx(sheets):
     """Маленькая книга .xlsx: {лист: [строки]} — числа и текст, как их отдаёт Google Таблица."""
     import io, zipfile
@@ -929,7 +963,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

@@ -1,6 +1,7 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════════
- * Картинки для режима «Картинка»: неоновые сюжеты рисуются кодом на canvas (без внешних файлов).
+ * Картинки для режима «Картинка»: сюжеты рисуются кодом на canvas (без внешних файлов).
+ * Здесь — неоновые; дневные, для оригинальной графики, — в art-paint.js.
  * Рисунок задаётся сюжетом и зерном — сохранённая партия восстанавливает ту же картинку.
  * Каждый сюжет несимметричен и меняет цвет и по горизонтали, и по вертикали, чтобы кусочки
  * различались между собой.
@@ -328,16 +329,17 @@ const Art = (() => {
 
   // Нарисовать сюжет id с зерном seed на холсте размера px×px (кэш — последние несколько картинок)
   const cache = new Map();
+  const isNeon = () => !!window.KuTheme && KuTheme.art() === 'neon';
   function render(id, seed, px) {
     px = Math.max(16, Math.round(px));
-    const key = id + ':' + seed + ':' + px;
+    const neon = isNeon(), key = (neon ? 'n:' : 'o:') + id + ':' + seed + ':' + px;
     if (cache.has(key)) return cache.get(key);
     const art = byId(id) || LIST[0], c = layer(px), ctx = c.getContext('2d');
     // рисуем в «эталонном» размере 600, масштабируя — пропорции сюжета не зависят от размера экрана
     const S = 600;
     GS = px / S;
     ctx.save(); ctx.scale(GS, GS);
-    try { art.draw(ctx, S, F15.rng(seed)); } catch (e) { ctx.fillStyle = '#1a0b45'; ctx.fillRect(0, 0, S, S); }
+    try { (neon ? art.draw : ArtPaint[art.id])(ctx, S, F15.rng(seed)); } catch (e) { ctx.fillStyle = '#1a0b45'; ctx.fillRect(0, 0, S, S); }
     ctx.restore();
     // большой рисунок (для поля) в памяти держим один — прежний (другой размер или сюжет) выбрасываем
     if (px > 300) for (const [k, c2] of cache) if (c2.width > 300) cache.delete(k);
@@ -345,5 +347,5 @@ const Art = (() => {
     if (cache.size > 12) cache.delete(cache.keys().next().value);
     return c;
   }
-  return { LIST, byId, render };
+  return { LIST, byId, render, isNeon };
 })();

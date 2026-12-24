@@ -43,6 +43,8 @@ function layout() {
   if (G && G.world) R.fit(R.roiFor(G.world, G.mode === 'three'), true);
   return true;
 }
+// выбор графики: перерисовать сразу, в том числе под паузой
+window.addEventListener('ku-art', () => { R.setArt(); if (G && $('screen-game').classList.contains('active')) render(); });
 let resizeQ = false;
 window.addEventListener('resize', () => {
   if (resizeQ) return;

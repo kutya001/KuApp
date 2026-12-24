@@ -6,21 +6,24 @@ function buildArtPicker() {
   const rb = document.createElement('button');
   rb.className = 'art-btn rand'; rb.dataset.art = 'random'; rb.textContent = '🎲'; rb.title = 'Случайная'; rb.setAttribute('role', 'radio');
   box.appendChild(rb);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   for (const a of Art.LIST) {
     const b = document.createElement('button');
     b.className = 'art-btn'; b.dataset.art = a.id; b.title = a.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', a.name);
-    const c = document.createElement('canvas'), px = Math.round(44 * dpr);
-    c.width = c.height = px;
-    c.getContext('2d').drawImage(Art.render(a.id, 20261023, px), 0, 0);
-    b.appendChild(c); box.appendChild(b);
+    b.appendChild(document.createElement('canvas')); box.appendChild(b);
   }
+  paintPicker();
   box.addEventListener('click', e => {
     const b = e.target.closest('.art-btn');
     if (!b) return;
     sfx.click(); settings.art = b.dataset.art; saveSettings(); refreshMenu();
   });
 }
+function paintPicker() {
+  const px = Math.round(44 * Math.min(2, window.devicePixelRatio || 1));
+  $$('#art-pick .art-btn canvas').forEach(c => { c.width = c.height = px; c.getContext('2d').drawImage(Art.render(c.parentNode.dataset.art, 20261023, px), 0, 0); });
+}
+// сменили графику — перерисовать картинки в меню и на плитках
+window.addEventListener('ku-art', () => { paintPicker(); if (G.active) Vis.drawArt(); });
 const NOTE = {
   num: '<b>Классика:</b> расставьте числа по порядку. Тап по плитке в ряду с пустой клеткой сдвигает сразу несколько.',
   pic: '<b>Соберите рисунок</b> — номера-подсказки включаются кнопкой <b>#</b>, удерживайте <b>👁</b>, чтобы увидеть образец.'

@@ -141,7 +141,7 @@ function unlock(id) {
   store.set(KEYS.ach, achDone);
   if (session) session.newAch.push(a);
   sfx.ach();
-  KuArcade.toast('🏅 ' + a.name, 'gold', 2400);
+  KuArcade.toast('🏅 ' + a.name, 'gold top', 2400)   /* сверху: внизу крестовина */;
 }
 
 /* ── Экраны и окна ── */
@@ -282,7 +282,7 @@ function handleEvents() {
         break;
       case 'extraLife':
         sfx.life(); vib([30, 40, 30]);
-        KuArcade.toast('❤️ Дополнительная жизнь!', 'good', 2000);
+        KuArcade.toast('❤️ Дополнительная жизнь!', 'good top', 2000);
         unlock('extra');
         break;
       case 'death': vib(160); break;
@@ -290,7 +290,7 @@ function handleEvents() {
       case 'clear': sfx.clear(); levelCleared(e); break;
       case 'level':
         if (e.first) sfx.start();             // мелодия — только в начале партии, как в аркаде
-        else if (g.mode === 'mazes' && PM.mazeFor('mazes', e.level - 1).id !== e.maze) KuArcade.toast('🌀 Лабиринт «' + g.maze.name + '»', '', 1800);
+        else if (g.mode === 'mazes' && PM.mazeFor('mazes', e.level - 1).id !== e.maze) KuArcade.toast('🌀 Лабиринт «' + g.maze.name + '»', 'top', 1800);
         if (e.level >= 5) unlock('level5');
         if (e.level >= 10) unlock('level10');
         if (e.level >= 17) unlock('level17');
@@ -301,7 +301,7 @@ function handleEvents() {
   if (g.score >= 30000) unlock('score30');
   if (!session.bestToast && session.prevBest > 0 && g.score > session.prevBest) {
     session.bestToast = true;
-    KuArcade.toast('🏆 Новый рекорд!', 'gold', 1800);
+    KuArcade.toast('🏆 Новый рекорд!', 'gold top', 1800);
   }
 }
 
@@ -382,6 +382,9 @@ function layout() {
 let layoutT = 0;
 window.addEventListener('resize', () => { clearTimeout(layoutT); layoutT = setTimeout(() => { layout(); hero.w = 0; }, 60); layout(); });
 
+// выбор графики: перерисовать всё сразу, даже под окном
+window.addEventListener('ku-art', () => { R.setArt(); hero.w = 0; rulesFilled = false; $('rules-fruits').textContent = $('rules-ghosts').textContent = ''; dirty = true; });
+
 /* ── Заставка в меню ── */
 function drawHero(t) {
   if (!hero.w) {
@@ -392,10 +395,17 @@ function drawHero(t) {
   const g = hero.ctx, w = hero.w, h = hero.h, y = h / 2, u = Math.min(26, h * 0.5);   // со свечением — ровно в высоту полосы
   g.setTransform(hero.dpr, 0, 0, hero.dpr, 0, 0);
   g.clearRect(0, 0, w, h);
+  const px8 = Pixel.on();
   let x = u * 0.95;
-  for (let i = 0; i < 4; i++) { R.drawGhost(g, x, y + 1, u, R.GHOST_COLORS[i], PM.RIGHT, 'normal', t / 16, 10 * hero.dpr); x += u * 1.25; }
+  for (let i = 0; i < 4; i++) { R.drawGhost(g, x, y + 1, u * (px8 ? 0.84 : 1), R.GHOST_COLORS[i], PM.RIGHT, 'normal', t / 16, 10 * hero.dpr); x += u * 1.25; }
   x += u * 0.4;
-  R.drawPac(g, x, y, u * 0.55, 0, 0.06 + 0.6 * Math.abs(Math.sin(t / 110)), 12 * hero.dpr);
+  R.drawPac(g, x, y, u * (px8 ? 0.5 : 0.55), 0, 0.06 + 0.6 * Math.abs(Math.sin(t / 110)), 12 * hero.dpr);
+  if (px8) {
+    g.fillStyle = Pixel.C.dot;
+    for (let px = x + u * 1.2; px < w - u * 0.9; px += u * 0.8) g.fillRect(px - 2, y - 2, 4, 4);
+    if (Math.floor(t / 170) % 2 === 0) g.drawImage(Pixel.power(), w - u * 0.5 - 8, y - 8, 16, 16);
+    return;
+  }
   g.fillStyle = R.DOT_COLOR;
   for (let px = x + u * 1.2; px < w - u * 0.9; px += u * 0.8) { g.beginPath(); g.arc(px, y, 2.6, 0, Math.PI * 2); g.fill(); }
   g.save(); g.fillStyle = R.POWER_COLOR; g.shadowColor = R.POWER_COLOR; g.shadowBlur = 10 * hero.dpr;
@@ -565,7 +575,7 @@ document.addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') {
     settings.sound = !settings.sound; saveSettings();
-    KuArcade.toast(settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен', '', 1200);
+    KuArcade.toast(settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен', 'top', 1200);
     return;
   }
   // открыто окно: Esc закрывает его

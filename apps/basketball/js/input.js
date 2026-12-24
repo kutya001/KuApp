@@ -146,5 +146,5 @@ function render(alpha) {
     for (let j = from; j < LV.THREE_CFG.perRack; j++) rack.push(LV.isMoney(G.rack, j, G.moneyRack));
   }
   const hold = G.ready && !G.finished && !(G.mode === 'three' && G.moving > 0) ? { money: G.mode === 'three' && LV.isMoney(G.rack, G.rackBall, G.moneyRack) } : null;
-  R.draw({ world: w, alpha, sub: ((G.steps & 3) + alpha) / 4, balls, hold, pose: hold ? 'hold' : G.poseT < 1 ? 'shoot' : 'wait', poseK: G.poseT, aim: aimSt, lastAng: G.lastAng, rack });
+  R.draw({ world: w, alpha, sub: ((G.steps & 3) + alpha) / 4, balls, hold, pose: hold ? 'hold' : G.poseT < 1 ? 'shoot' : 'wait', poseK: G.poseT, aim: aimSt, lastAng: G.lastAng, rack, hall: G.mode === 'timed' || G.mode === 'three' });
 }

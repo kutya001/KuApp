@@ -2,7 +2,8 @@
 /* ═══ Отрисовка: лабиринт (неоновые стены), точки, герои, фрукты, нижняя полоса (жизни и фрукты) ═══
  * Рисуем в единицах «клетка» (setTransform с масштабом px на клетку); надписи — готовые картинки.
  * Логика идёт шагами 1/60 с, а показ — каждый кадр: tick() запоминает прошлое и новое место героев,
- * draw() рисует их между ними. Всё со свечением кэшируется — в кадре только drawImage и простые контуры. */
+ * draw() рисует их между ними.
+ * Два вида графики: «Оригинальная» — экран автомата (pixel.js), «Неон» — всё ниже. Всё со свечением кэшируется — в кадре только drawImage и простые контуры. */
 const R = (() => {
   const COLS = PM.COLS, ROWS = PM.ROWS, STRIP = 2, VIEW_H = ROWS + STRIP;   // снизу 2 ряда: жизни и фрукты
   const PAC_COLOR = '#ffd60a';
@@ -12,6 +13,10 @@ const R = (() => {
   const DOT_COLOR = '#ffc9a3', POWER_COLOR = '#ffb36b', DOOR_COLOR = '#ff4dd2';
   const FONT = '"Russo One", Rubik, sans-serif';
   const PAC_R = 0.6, GHOST_W = 1.18;
+  let px8 = Pixel.on();                                // оригинальная графика — «точками» экрана автомата
+  // картинка 16×16 точек с центром (x, y) в квадрате стороной s
+  const pix = (g, c, x, y, s) => g.drawImage(c, x - s / 2, y - s / 2, s, s);
+  function setArt() { px8 = Pixel.on(); layerKey = ''; dotsRef = null; sprites.clear(); parts = []; rings = []; }
 
   let cv = null, ctx = null;
   const S = { px: 20, dpr: 1, cssW: 0, cssH: 0 };       // px — пикселей холста на клетку
@@ -28,11 +33,16 @@ const R = (() => {
   // размер холста под доступную область (в CSS-пикселях); возвращает фактический размер
   function resize(availW, availH) {
     const s = Math.max(6, Math.min(availW / COLS, availH / VIEW_H, 26));
-    const w = Math.floor(COLS * s), h = Math.floor(VIEW_H * s);
+    let w = Math.floor(COLS * s), h = Math.floor(VIEW_H * s);
     S.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (px8) {                                          // «точка» — целое число пикселей, если поле почти не уменьшится
+      const d = COLS * 8, k = Math.floor(w * S.dpr / d) * d / S.dpr;
+      if (k >= w * 0.94) { h = Math.floor(h * k / w); w = k; }
+    }
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     cv.width = Math.round(w * S.dpr); cv.height = Math.round(h * S.dpr);
     S.px = cv.width / COLS; S.cssW = w; S.cssH = h;
+    Pixel.scale(S.px);
     layerKey = ''; dotsRef = null; sprites.clear();
     return { w, h };
   }
@@ -47,6 +57,7 @@ const R = (() => {
     // (иначе Chrome оставляет полоску-артефакт на краю)
     for (const [layer, white] of [[layerA, false], [layerB, true]]) {
       layer.width = Math.round((COLS + 2) * S.px); layer.height = Math.round((ROWS + 2) * S.px);
+      if (px8) { Pixel.maze(layer, maze, S.px, white); continue; }
       const m = layer.getContext('2d');
       const isW = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && maze.grid[r][c] === PM.T_WALL;
       const OUTER = 0.64, LINE = 0.11;
@@ -161,6 +172,7 @@ const R = (() => {
   }
   function drawPac(g, x, y, r, ang, mouth, glow) {
     if (r <= 0) return;
+    if (px8) { pix(g, Pixel.pac(ang, mouth), x, y, r * 2.9); return; }
     g.save();
     g.translate(x, y); g.scale(r, r);
     if (glow) g.drawImage(halo(PAC_COLOR), -1.9, -1.9, 3.8, 3.8);
@@ -172,6 +184,11 @@ const R = (() => {
 
   // привидение шириной w с центром (x, y); look: normal | fright | flash | eyes; dir — куда смотрят глаза
   function drawGhost(g, x, y, w, color, dir, look, t, glow) {
+    if (px8) {
+      const h = Math.abs(dir.x) > Math.abs(dir.y);      // взгляд — строго по сторонам
+      pix(g, Pixel.ghost(color, h ? Math.sign(dir.x) : 0, h ? 0 : Math.sign(dir.y), look, Math.floor(t / 8)), x, y, w * 1.42);
+      return;
+    }
     g.save();
     g.translate(x, y); g.scale(w, w);
     if (look !== 'eyes') {
@@ -214,6 +231,10 @@ const R = (() => {
 
   /* ── Бонусные фрукты: рисунки в квадрате размером s с центром (x, y) ── */
   function drawFruit(g, k, x, y, s, glow) {
+    if (px8) { pix(g, Pixel.pixelate('f' + k, 14, o => fruitShape(o, k, 0.5, 0.5, 1, 0)), x, y, s * 1.12); return; }
+    fruitShape(g, k, x, y, s, glow);
+  }
+  function fruitShape(g, k, x, y, s, glow) {
     g.save();
     g.translate(x, y); g.scale(s, s);
     const gl = (c, n) => { if (glow) { g.shadowColor = c; g.shadowBlur = glow * (n || 1); } };
@@ -320,7 +341,8 @@ const R = (() => {
   }
   // надпись; z — увеличение (появление), x и y — центр в клетках
   function text(str, x, y, size, color, glow, plate, z) {
-    const font = `400 ${Math.round(size * S.px)}px ${FONT}`;
+    if (px8) { glow = 0; plate = null; }
+    const font = `400 ${Math.round(size * S.px)}px ${px8 ? Pixel.FONT : FONT}`;
     ctx.font = font;
     const key = 't' + [str, size, color, plate || ''].join('|');
     const tw = sprites.has(key) ? 0 : ctx.measureText(str).width;
@@ -410,7 +432,7 @@ const R = (() => {
     for (const e of g.events) {
       if (e.type === 'dot' || e.type === 'energizer') wipeDot(g, e.c, e.r);
       if (e.type === 'level') { parts = []; rings = []; }
-      if (calm()) continue;
+      if (px8 || calm()) continue;                       // на автомате искр нет
       if (e.type === 'dot') burst(e.c + 0.5, e.r + 0.5, DOT_COLOR, 2, 2.2, 0.1);
       else if (e.type === 'energizer') { rings.push({ x: e.c + 0.5, y: e.r + 0.5, r: 6, life: 1, color: POWER_COLOR }); burst(e.c + 0.5, e.r + 0.5, POWER_COLOR, 12, 6, 0.17); }
       else if (e.type === 'ghost' && g.eaten) { rings.push({ x: g.eaten.x, y: g.eaten.y, r: 2.6, life: 1, color: '#00e5ff' }); burst(g.eaten.x, g.eaten.y, GHOST_COLORS[g.eaten.idx], 16, 6.5, 0.2); }
@@ -446,15 +468,16 @@ const R = (() => {
     const t = g.tick - 1 + shown;
     ctx.setTransform(S.px, 0, 0, S.px, 0, 0);
     ctx.clearRect(0, 0, COLS, VIEW_H);
-    ctx.fillStyle = 'rgba(4,6,22,.6)';
-    ctx.fillRect(0, 0, COLS, ROWS);
+    ctx.fillStyle = px8 ? '#000' : 'rgba(4,6,22,.6)';
+    ctx.fillRect(0, 0, COLS, px8 ? VIEW_H : ROWS);
     // начало уровня: лабиринт проступает из темноты
-    const appear = g.phase === 'ready' && g.readyTicks === PM.READY_LEVEL ? Math.min(1, (g.phaseT + shown) / 24) : 1;
+    const appear = g.phase === 'ready' && g.readyTicks === PM.READY_LEVEL && !px8 ? Math.min(1, (g.phaseT + shown) / 24) : 1;
     ctx.globalAlpha = appear;
     ctx.drawImage(layerA, -1, -1, layerA.width / S.px, layerA.height / S.px);
     // уровень пройден: стены плавно вспыхивают белым
     if (g.phase === 'clear' && g.phaseT >= PM.CLEAR_FREEZE) {
       ctx.globalAlpha = Math.pow(Math.sin(Math.PI / 2 * (g.phaseT - 1 + shown - PM.CLEAR_FREEZE) / PM.CLEAR_FLASH), 2);
+      if (px8) { const white = calm() || ctx.globalAlpha > 0.5; ctx.globalAlpha = 1; if (white) ctx.clearRect(0, 0, COLS, ROWS), ctx.fillRect(0, 0, COLS, ROWS); else ctx.globalAlpha = 0; }
       ctx.drawImage(layerB, -1, -1, layerB.width / S.px, layerB.height / S.px);
       ctx.globalAlpha = 1;
     }
@@ -465,7 +488,7 @@ const R = (() => {
     const F = PM.POS.fruit;
     if (g.fruit) {
       if (g.fruit !== fruitRef) { fruitRef = g.fruit; fruitT0 = t; }
-      const calmNow = calm(), left = g.fruit.t;
+      const calmNow = px8 || calm(), left = g.fruit.t;
       if (left < 100 && !calmNow) ctx.globalAlpha = 0.6 + 0.4 * Math.cos(left * 0.31);
       fruitAt(g.fruit.k, F.x, F.y + (calmNow ? 0 : Math.sin(t * 0.09) * 0.08), 1.35, 10, calmNow ? 1 : Math.max(0.05, outBack((t - fruitT0) / 16)));
       ctx.globalAlpha = 1;
@@ -479,17 +502,19 @@ const R = (() => {
     const dyingAnim = g.phase === 'dying' && g.phaseT >= PM.DIE_FREEZE;
     // привидения проступают в начале попытки и тают, когда Pac-Man пойман или уровень пройден
     let ghostA = hideAll ? 0 : 1;
-    if (g.phase === 'ready' && !hideAll) ghostA = Math.min(1, (g.phaseT + shown - (g.readyTicks === PM.READY_LEVEL ? PM.INTRO_HIDE : 0)) / 14);
+    if (px8) { if (dyingAnim || (g.phase === 'clear' && g.phaseT >= PM.CLEAR_FREEZE)) ghostA = 0; }   // без растворения
+    else if (g.phase === 'ready' && !hideAll) ghostA = Math.min(1, (g.phaseT + shown - (g.readyTicks === PM.READY_LEVEL ? PM.INTRO_HIDE : 0)) / 14);
     else if (dyingAnim) ghostA = 1 - (g.phaseT + shown - PM.DIE_FREEZE) / 14;
     else if (g.phase === 'clear' && g.phaseT >= PM.CLEAR_FREEZE) ghostA = 1 - (g.phaseT + shown - PM.CLEAR_FREEZE) / 14;
     if (ghostA > 0) {
       // глаза — под телами; съеденное только что — вместо него очки
+      const colors = px8 ? Pixel.GHOSTS : GHOST_COLORS;
       for (const pass of [true, false]) for (const gh of g.ghosts) {
         const look = PM.ghostLook(g, gh);
         if ((look === 'eyes') !== pass || (g.phase === 'freeze' && gh === g.eaten)) continue;
         const q = recs.get(gh), x0 = q ? lerp(q.x0, q.x1) : gh.x, y0 = q ? lerp(q.y0, q.y1) : gh.y;
         ctx.globalAlpha = ghostA;
-        wrapDraw(x0, x => drawGhost(ctx, x, y0, GHOST_W, GHOST_COLORS[gh.idx], q ? { x: q.ex, y: q.ey } : gh.dir, look, t + gh.idx * 9, true));
+        wrapDraw(x0, x => drawGhost(ctx, x, y0, px8 ? 1.28 : GHOST_W, colors[gh.idx], q ? { x: q.ex, y: q.ey } : gh.dir, look, t + gh.idx * 9, true));
       }
       ctx.globalAlpha = 1;
     }
@@ -501,9 +526,9 @@ const R = (() => {
         const k = (g.phaseT - 1 + shown - PM.DIE_FREEZE) / PM.DIE_ANIM;
         if (k < 1) {
           const up = Math.min(1, Math.max(0, k * 6)), da = Math.atan2(Math.sin(-Math.PI / 2 - ang), Math.cos(-Math.PI / 2 - ang));
-          drawPac(ctx, at.x, at.y, PAC_R, ang + da * up, Math.min(Math.PI, 0.15 + Math.max(0, k) * Math.PI), k < 0.7);
+          drawPac(ctx, at.x, at.y, px8 ? 0.7 : PAC_R, ang + da * up, Math.min(Math.PI, 0.15 + Math.max(0, k) * Math.PI), k < 0.7);
         } else if (k < 1.25) {   // искорки
-          ctx.save(); ctx.strokeStyle = PAC_COLOR; ctx.lineWidth = 0.08; ctx.lineCap = 'round';
+          ctx.save(); ctx.strokeStyle = PAC_COLOR; ctx.lineWidth = px8 ? 0.125 : 0.08; ctx.lineCap = px8 ? 'butt' : 'round';
           const rr = 0.25 + (k - 1) * 2;
           ctx.beginPath();
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); ctx.lineTo(p.x + Math.cos(a) * (rr + 0.25), p.y + Math.sin(a) * (rr + 0.25)); }
@@ -513,7 +538,7 @@ const R = (() => {
         const anim = q ? lerp(q.m0, q.m1) : p.anim;
         const mouth = g.phase === 'ready' || g.phase === 'clear' ? 0.06 : 0.06 + 0.6 * Math.abs(Math.sin(anim * 0.42));
         ctx.globalAlpha = g.phase === 'ready' ? Math.max(0, ghostA) : 1;
-        wrapDraw(at.x, x => drawPac(ctx, x, at.y, PAC_R, ang, mouth, true));
+        wrapDraw(at.x, x => drawPac(ctx, x, at.y, px8 ? 0.7 : PAC_R, ang, mouth, true));
         ctx.globalAlpha = 1;
       }
     }
@@ -523,6 +548,16 @@ const R = (() => {
     ctx.restore();
 
     // надписи
+    if (px8) {
+      const K = Pixel.C;
+      if (g.phase === 'ready') {
+        if (g.intro) text('УРОВЕНЬ ' + g.level, 14, 11.5, 0.875, K.cyan);
+        text('ГОТОВЬСЯ!', 14, 17.5, 0.875, K.pac);
+      } else if (g.phase === 'clear' && g.phaseT >= PM.CLEAR_FREEZE) text('УРОВЕНЬ ПРОЙДЕН!', 14, 17.5, 0.68, K.pac);
+      else if (g.phase === 'over') text('ИГРА ОКОНЧЕНА', 14, 17.5, 0.78, K.red);
+      drawStrip(g);
+      return;
+    }
     if (g.phase === 'ready') {
       if (g.intro) text('УРОВЕНЬ ' + g.level, 14, 11.5, 0.95, '#00e5ff', 12);
       text('ГОТОВЬСЯ!', 14, 17.5, 0.95, '#ffd60a', 12);
@@ -538,6 +573,7 @@ const R = (() => {
   // очки: выскакивают, чуть поднимаются и тают; age и left — тиков прошло и осталось
   function popText(str, x, y, size, color, age, left) {
     const still = calm();
+    if (px8) { text(str, Math.min(COLS - 1.6, Math.max(1.6, x)), y, 0.875, size > 1 ? Pixel.C.cyan : '#ffb8ff', 0); return; }
     ctx.save();
     ctx.globalAlpha = Math.min(1, left / 10);
     const half = str.length * size * 0.36;
@@ -564,6 +600,7 @@ const R = (() => {
       if (!v) continue;
       dotsShown++;
       if (v === 2) { powers.push([c, r]); continue; }
+      if (px8) { d.fillStyle = Pixel.C.dot; d.fillRect(c + 0.375, r + 0.375, 0.25, 0.25); continue; }
       d.fillStyle = DOT_COLOR; d.globalAlpha = 0.16;
       d.beginPath(); d.arc(c + 0.5, r + 0.5, 0.25, 0, Math.PI * 2); d.fill();
       d.globalAlpha = 1;
@@ -575,6 +612,11 @@ const R = (() => {
   function drawDots(g, t, appear) {
     if (dotsRef !== g.dots || dotsShown !== g.dotsLeft) buildDots(g);
     ctx.drawImage(layerD, 0, 0, layerD.width / S.px, layerD.height / S.px);
+    if (px8) {                                           // на автомате энерджайзеры мигают: есть — нет
+      if (g.phase === 'play' && !calm() && Math.floor(t / 10) % 2) return;
+      for (const [c, r] of powers) if (g.dots[r][c] === 2) pix(ctx, Pixel.power(), c + 0.5, r + 0.5, 1);
+      return;
+    }
     // энерджайзеры: в игре пульсируют, в паузах между фазами горят ровно
     const wave = g.phase === 'play' ? 0.5 + 0.5 * Math.cos(t * Math.PI / 12) : 1;
     ctx.globalAlpha = appear * (0.5 + 0.5 * wave);
@@ -598,5 +640,5 @@ const R = (() => {
     for (let lv = first, i = 0; lv <= g.level; lv++, i++) fruitAt(PM.fruitOf(lv), 26.3 - i * 1.7, y, 1.2, 4);
   }
 
-  return { init, resize, tick, draw, freshFonts: () => sprites.clear(), drawPac, drawGhost, drawFruit, GHOST_COLORS, PAC_COLOR, DOT_COLOR, POWER_COLOR, VIEW_H, S };
+  return { init, setArt, resize, tick, draw, freshFonts: () => sprites.clear(), drawPac, drawGhost, drawFruit, GHOST_COLORS, PAC_COLOR, DOT_COLOR, POWER_COLOR, VIEW_H, S };
 })();

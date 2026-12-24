@@ -111,9 +111,11 @@ $('#btn-history').addEventListener('click', () => { sfx.click(); renderHistory()
 $('#btn-rules').addEventListener('click', () => { sfx.click(); openOv('ov-rules'); });
 
 /* ── Настройки ── */
+const isNeon = () => !!window.KuTheme && KuTheme.art() === 'neon';
+window.addEventListener('ku-art', () => applyView());
 function applyView() {
   const b = document.body;
-  b.dataset.tiles = settings.tiles;
+  b.dataset.tiles = isNeon() ? 'neon' : 'classic';   // плитки — вместе с полем, по выбору графики (settings.tiles — от прежних версий)
   b.classList.toggle('anim-off', settings.anim === 'off');
   b.style.setProperty('--pop-ms', (settings.anim === 'fast' ? 130 : 190) + 'ms');
   b.style.setProperty('--app-ms', (settings.anim === 'fast' ? 120 : 170) + 'ms');
@@ -121,7 +123,6 @@ function applyView() {
 function openSettings(fromGame) {
   $$('#ov-settings input[data-opt]').forEach(el => { el.checked = !!settings[el.dataset.opt]; });
   $$('#set-anim button').forEach(b => b.classList.toggle('active', b.dataset.v === settings.anim));
-  $$('#set-tiles button').forEach(b => b.classList.toggle('active', b.dataset.v === settings.tiles));
   $('#set-data').hidden = !!fromGame;          // сброс прогресса — только из меню
   openOv('ov-settings');
 }
@@ -131,7 +132,6 @@ $$('#ov-settings input[data-opt]').forEach(el => el.addEventListener('change', (
   if (el.dataset.opt === 'vibration' && el.checked) vib(20);
 }));
 $$('#set-anim button').forEach(b => b.addEventListener('click', () => { sfx.click(); settings.anim = b.dataset.v; saveSettings(); applyView(); openSettings(screen === 'game'); }));
-$$('#set-tiles button').forEach(b => b.addEventListener('click', () => { sfx.click(); settings.tiles = b.dataset.v; saveSettings(); applyView(); openSettings(screen === 'game'); }));
 $('#btn-settings').addEventListener('click', () => { sfx.click(); openSettings(false); });
 $('#btn-reset').addEventListener('click', async () => {
   sfx.click();
