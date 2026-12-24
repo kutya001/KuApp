@@ -86,9 +86,10 @@ html:is([data-theme=light],[data-theme=warm]) .ku-board{background:var(--surface
 html[data-theme=dark] .ku-board{background:var(--surface);box-shadow:var(--shadow-panel)}
 html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) .ku-board::after{opacity:.35}
 
-/* Игровой мир на холсте остаётся ночным во всех темах: спрайты и свечение нарисованы под тёмный фон.
+/* Неоновая графика (html[data-art=neon]): игровой мир на холсте ночной во всех темах — спрайты и свечение под тёмный фон.
+ * В оригинальной графике поле красит сама игра; тёмное поле помечается классом ku-night.
  * Подписи поверх холста (подсказки, «Приготовьтесь») берут тёмный набор токенов. */
-html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) :is(.ku-board:not(.ku-day):has(>canvas),.ku-night){
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) :is(html[data-art=neon] .ku-board:not(.ku-day):has(>canvas),.ku-night){
   background:#0a0e28;color:#eef2ff;
   --hi-rgb:255,255,255;--lo-rgb:5,8,24;--sh-rgb:0,0,0;--mu-rgb:143,154,194;
   --a1-rgb:0,229,255;--a2-rgb:255,77,210;--y-rgb:255,214,10;--g-rgb:81,245,139;--r-rgb:255,93,125;

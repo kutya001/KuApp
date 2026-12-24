@@ -13,7 +13,8 @@
           "color": "#7ed957",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "landscape"
         },
         {
           "id": "tetris",
@@ -21,7 +22,8 @@
           "icon": "🟦",
           "desc": "Марафон, спринт, ультра, копатель, дзен и Block Blast — по современным правилам.",
           "file": "tetris/index.html",
-          "color": "#00e5ff"
+          "color": "#00e5ff",
+          "orient": "portrait"
         },
         {
           "id": "snake",
@@ -37,7 +39,8 @@
           "icon": "🧱",
           "desc": "32 уровня, 4 босса, капсулы как в классике, аркада и бесконечный режим.",
           "file": "breakout/index.html",
-          "color": "#ff9f43"
+          "color": "#ff9f43",
+          "orient": "portrait"
         },
         {
           "id": "bounce",
@@ -45,7 +48,8 @@
           "icon": "🔴",
           "desc": "Ремейк Bounce с Nokia: 11 уровней, кольца, вода и насос, джеки, супер-прыжок.",
           "file": "bounce/index.html",
-          "color": "#ff5d7d"
+          "color": "#ff5d7d",
+          "orient": "landscape"
         },
         {
           "id": "pacman",
@@ -53,7 +57,8 @@
           "icon": "🟡",
           "desc": "Правила аркады 1980: характеры привидений, фрукты, уровни; 3 своих лабиринта.",
           "file": "pacman/index.html",
-          "color": "#ffd60a"
+          "color": "#ffd60a",
+          "orient": "portrait"
         },
         {
           "id": "flappy",
@@ -64,7 +69,8 @@
           "color": "#5bd1ff",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "dino",
@@ -75,7 +81,8 @@
           "color": "#b6f25c",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "landscape"
         },
         {
           "id": "kucraft",
@@ -83,7 +90,8 @@
           "icon": "⛏️",
           "desc": "Творческий режим в 3D: строй из 95 блоков, миры до 1024×1024 с настройкой рельефа, животные.",
           "file": "kucraft/index.html",
-          "color": "#8bd450"
+          "color": "#8bd450",
+          "orient": "landscape"
         }
       ]
     },
@@ -120,15 +128,8 @@
           "tags": [
             "online",
             "duo"
-          ]
-        },
-        {
-          "id": "clicker",
-          "name": "Атлет",
-          "icon": "💪",
-          "desc": "Кликер: качай атлета, сезоны и медали, турниры, офлайн-доход.",
-          "file": "clicker/index.html",
-          "color": "#ffb020"
+          ],
+          "orient": "landscape"
         }
       ]
     },
@@ -145,7 +146,8 @@
           "color": "#5b8cff",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "mathcross",
@@ -156,7 +158,8 @@
           "color": "#ffd60a",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "2048",
@@ -164,7 +167,8 @@
           "icon": "🔢",
           "desc": "Поля 3×3–6×6, на время и без отмены, рекорды по полю.",
           "file": "2048/index.html",
-          "color": "#f6c453"
+          "color": "#f6c453",
+          "orient": "portrait"
         },
         {
           "id": "fifteen",
@@ -175,7 +179,8 @@
           "color": "#5b8cff",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "sudoku",
@@ -188,7 +193,8 @@
             "online",
             "duo",
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "minesweeper",
@@ -210,7 +216,8 @@
           "color": "#38e1c6",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "memory",
@@ -222,7 +229,8 @@
           "tags": [
             "duo",
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "snakepuzzle",
@@ -230,7 +238,8 @@
           "icon": "🍎",
           "desc": "Пошаговая головоломка: ешь яблоки, расти и доползи до портала. Гравитация, камни, шипы и пилы — 24 уровня.",
           "file": "snakepuzzle/index.html",
-          "color": "#ff6b81"
+          "color": "#ff6b81",
+          "orient": "landscape"
         }
       ]
     },
@@ -248,7 +257,8 @@
           "tags": [
             "online",
             "duo"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "reversi",
@@ -260,7 +270,8 @@
           "tags": [
             "online",
             "duo"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "wallrush",
@@ -272,7 +283,8 @@
           "tags": [
             "online",
             "duo"
-          ]
+          ],
+          "orient": "portrait"
         },
         {
           "id": "wordle",
@@ -283,7 +295,8 @@
           "color": "#6ddf7a",
           "tags": [
             "daily"
-          ]
+          ],
+          "orient": "portrait"
         }
       ]
     },
@@ -291,6 +304,14 @@
       "id": "tools",
       "label": "🧰 Приложения",
       "games": [
+        {
+          "id": "finance",
+          "name": "Мой учёт",
+          "icon": "💰",
+          "desc": "Доходы, расходы, кошельки и отчёты. Перенос из Google Таблицы.",
+          "file": "finance/index.html",
+          "color": "#2fb36a"
+        },
         {
           "id": "trainer",
           "name": "Тренер",

@@ -8,7 +8,7 @@
 const SAVE_KEYS = {
   '2048': ['g2048_', 'theme2048', 'targetValue2048', 'bestScore2048', 'gameState2048', 'tileIdCounter2048'],
   basketball: ['bball_'], billiard: ['billiard_'], blockblast: ['blockblast'], bounce: ['bounce_', 'bounce2_'], breakout: ['breakout_'],
-  clicker: ['clicker_'], dictionary: ['wl_progress', 'wl_config'], dino: ['dino_'], farm: ['farm_'], fifteen: ['fifteen_', '15best', '15stats'],
+ dictionary: ['wl_progress', 'wl_config'], dino: ['dino_'], farm: ['farm_'], finance: ['finance_'], fifteen: ['fifteen_', '15best', '15stats'],
   flappy: ['flappy_'], kucraft: ['kucraft_settings'], mathcross: ['mathcross'], memory: ['memory_'], minesweeper: ['m_'], pacman: ['pacman_'],
   pong: ['pong_'], reversi: ['reversi_', 'reversi2_'], snake: ['snake_'], snakepuzzle: ['snakepuzzle'],
   sudoku: ['sudoku_', 'sudoku2_settings', 'sudoku2_stats', 'sudoku2_camp', 'sudoku2_sent', 'sudoku2_save'], tetris: ['t_'], tictac: ['tictac_'],
@@ -38,7 +38,7 @@ const Saves = (() => {
       const v = store.get(k);
       if (v !== null && v.length <= MAX && (!st.keys[k] || st.keys[k].h !== hash(v))) out.push({ key: k, value: v, base: st.keys[k]?.rev || 0 });
     }
-    for (const k in st.keys) if (!seen.has(k) && st.keys[k].h !== '-') out.push({ key: k, value: null, base: st.keys[k].rev });
+    for (const k in st.keys) if (owner(k) !== null && !seen.has(k) && st.keys[k].h !== '-') out.push({ key: k, value: null, base: st.keys[k].rev });
     return out;
   }
   /** Отправить изменения. Возвращает ключи, которые в облаке уже другие. */

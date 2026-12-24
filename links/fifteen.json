@@ -1,0 +1,27 @@
+{
+ "id": "../?app=fifteen",
+ "name": "Пятнашки",
+ "short_name": "Пятнашки",
+ "description": "Поля 3×3–6×6, числа и картинки, пятнашки дня и подсказки.",
+ "lang": "ru",
+ "start_url": "../?app=fifteen",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "fifteen-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "fifteen-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

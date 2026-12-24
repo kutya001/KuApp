@@ -14,6 +14,8 @@
  *    KuArcade.celebrate() — праздничный салют. Запускается и сам: когда открывается окно .ku-overlay,
  *    в котором виден заголовок h2.win или строка .ku-new-best (победа, новый рекорд).
  *    Отключить для окна: атрибут data-ku-nofx. При «уменьшить движение» эффектов нет.
+ *  • <div data-ku-art></div> в настройках игры — переключатель «Графика: Оригинальная / Неон». Сейчас включена
+ *    KuTheme.art(), в стилях — html[data-art=original|neon], смена — событие window 'ku-art'.
  *  • Экран не гаснет, пока идёт игра (Screen Wake Lock): блокировка берётся при касании/нажатии
  *    и отпускается через 3 минуты без действий или при сворачивании.
  * ═════════════════════════════════════════════════════════════════════════ */
@@ -264,8 +266,25 @@
     }
   }, true);
 
+  /* Выбор графики в настройках игры: пустой элемент с атрибутом data-ku-art превращается в строку с переключателем. */
+  function artRows() {
+    document.querySelectorAll('[data-ku-art]').forEach(function (el) {
+      var cur = window.KuTheme ? KuTheme.art() : 'original';
+      el.classList.add('ku-set-row', 'ku-art-row');
+      el.innerHTML = '<span>Графика</span><div class="ku-seg" role="group" aria-label="Графика"></div>';
+      [['original', 'Оригинальная'], ['neon', 'Неон']].forEach(function (o) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = o[1]; b.className = o[0] === cur ? 'active' : '';
+        b.setAttribute('aria-pressed', o[0] === cur);
+        b.addEventListener('click', function (e) { e.stopPropagation(); KuTheme.setArt(o[0]); });
+        el.lastChild.appendChild(b);
+      });
+    });
+  }
+  window.addEventListener('ku-art', artRows);
+
   function boot() {
-    logos();
+    logos(); artRows();
     // после загрузки шрифта ширина букв меняется — пересчитываем размер заголовков
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
       document.querySelectorAll('.ku-logo[data-text]').forEach(fit);

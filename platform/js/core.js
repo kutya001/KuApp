@@ -1,7 +1,7 @@
 'use strict';
 /* Общее для модулей платформы: ключи хранилища, состояние, мелкие функции.
  * Модули — обычные скрипты с общей областью видимости; порядок подключения — в index.html. */
-const LS = { launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen' };
+const LS = { launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen', art: 'kuapp_art', turn: 'kuapp_turn' };
 /* Ключи самой платформы: «очистить данные игр» их не трогает */
 const PLATFORM_KEYS = new Set([...Object.values(LS), 'kuapp_user', 'kuapp_pid', 'kuapp_auth']);
 

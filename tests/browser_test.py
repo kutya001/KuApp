@@ -497,6 +497,27 @@ async def t_arcade(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
+async def t_shell(b):
+    """Светлая тема и оригинальная графика по умолчанию, выбор графики, ярлыки, подсказка поворота."""
+    c = await context(b); pg = await home(c)
+    check(await pg.evaluate("document.documentElement.dataset.theme==='light'&&KuTheme.art()==='original'"), 'По умолчанию: светлая тема и оригинальная графика')
+    check(await pg.locator('[data-id="clicker"]').count() == 0 and await pg.evaluate("appName('clicker')") == 'Атлет', 'Убранной игры нет в каталоге')
+    f = await launch(pg, 'tetris'); check(await f.evaluate("document.documentElement.dataset.art") == 'original', 'Игра открылась в оригинальной графике')
+    await f.evaluate("KuTheme.setArt('neon')"); check(await f.evaluate("KuTheme.art()") == 'neon' and await pg.evaluate("KuTheme.art()") == 'original', 'Выбор внутри игры не меняет общий')
+    await pg.locator('#btn-float-back').click(); await pg.evaluate("go('settings')"); await pg.locator('[data-act=art-original]').click()
+    check(await pg.evaluate("localStorage.kuapp_art_tetris===undefined&&localStorage.kuapp_art==='original'"), 'Общий выбор отменяет выбор в играх')
+    await pg.locator('[data-act=shortcuts]').click(); check(await pg.locator('[data-sc]').count() == await pg.evaluate('allGames().length'), 'Ярлыки: все приложения в списке')
+    async with c.expect_page() as pi: await pg.locator('[data-sc=kucraft]').click()
+    q = await pi.value; await q.wait_for_selector('#steps:not([hidden])'); cdp = await c.new_cdp_session(q); m = await cdp.send('Page.getAppManifest')
+    check(m['url'].endswith('/links/kucraft.json') and not m['errors'] and await q.title() == 'КуКрафт', 'Ярлык: описание своей игры без ошибок', m['errors'])
+    await q.click('#open'); await q.wait_for_function("typeof appOpen==='function'&&appOpen()"); check('/#kucraft' in q.url, 'Ярлык открывает игру', q.url)
+    check(await q.evaluate("Turn.need") == 'landscape', 'Поворот: КуКрафту нужен альбом'); await q.wait_for_selector('#turn-tip:not([hidden])')
+    await q.locator('#turn-tip [aria-label]').click(); await q.evaluate("closeApp()"); await q.wait_for_timeout(300); await q.evaluate("launchApp('kucraft')"); await q.wait_for_timeout(1300)
+    check(await q.locator('#turn-tip').is_hidden(), 'Поворот: закрытая подсказка не возвращается'); await q.evaluate("closeApp()"); await q.wait_for_timeout(300)
+    await q.evaluate("launchApp('sudoku')"); await q.wait_for_timeout(1300); check(await q.locator('#turn-tip').is_hidden(), 'Поворот: в нужном положении подсказки нет')
+    check(not pg.errs, 'Оболочка: без ошибок', pg.errs); await c.close()
+
+
 SIZES4 = [s for s in SCREENS.values() if os.environ.get('SCREEN') in (None, str(s[0]))]
 
 
@@ -816,7 +837,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

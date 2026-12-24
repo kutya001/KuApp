@@ -1,0 +1,27 @@
+{
+ "id": "../?app=pong",
+ "name": "Пинг-понг",
+ "short_name": "Пинг-понг",
+ "description": "Матч с ИИ по правилам подачи, турнир из 7 соперников, кампания и игра вдвоём.",
+ "lang": "ru",
+ "start_url": "../?app=pong",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "pong-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "pong-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

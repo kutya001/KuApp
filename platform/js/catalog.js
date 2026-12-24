@@ -5,7 +5,8 @@ let appMeta = {};            // id → запись каталога
 let filter = 'all', query = '';
 const TAGS = { online: 'По сети', duo: 'Вдвоём', daily: 'Игра дня' };
 const PALETTE = ['#00b8d4', '#e0a800', '#a05be0', '#2fb36a', '#5b8cff', '#f0506e', '#ff9f43'];
-const appName = id => appMeta[id]?.name || id;
+const RETIRED = { clicker: 'Атлет' };             // убранные игры: имя нужно только прошлой статистике
+const appName = id => appMeta[id]?.name || RETIRED[id] || id;
 const launches = () => store.json(LS.launches, {});
 const favs = () => { const a = store.json(LS.favs, []); return Array.isArray(a) ? a.filter(id => typeof id === 'string') : []; };
 const allGames = () => catalog.flatMap(c => c.games);
@@ -33,7 +34,7 @@ async function loadCatalog() {
 }
 function useCatalog(data) {
   if (!Array.isArray(data?.categories)) return;
-  catalog = data.categories.map(c => ({ ...c, games: (c.games || []).filter(g => g && g.file && g.name && !g.hidden)
+  catalog = data.categories.map(c => ({ ...c, games: (c.games || []).filter(g => g && g.file && g.name && !g.hidden && !RETIRED[g.id])
     .map(g => ({ ...g, id: g.id || g.file, file: modernPath(g.file) })) })).filter(c => c.games.length);
   appMeta = Object.fromEntries(allGames().map(g => [g.id, g]));
   if (page === 'apps') renderCatalog();
@@ -41,6 +42,8 @@ function useCatalog(data) {
 /** Приложения, которые появились в файле после правки каталога в базе. Скрыть приложение — "hidden": true. */
 function withNewApps(doc, file) {
   if (!Array.isArray(doc?.categories) || !Array.isArray(file?.categories)) return doc;
+  const orient = Object.fromEntries(file.categories.flatMap(c => c.games || []).map(g => [g.id, g.orient]));
+  for (const c of doc.categories) for (const g of c.games || []) g.orient ??= orient[g.id];
   const known = new Set(doc.categories.flatMap(c => (c.games || []).map(g => g.id)));
   for (const c of file.categories) for (const g of c.games || []) {
     if (known.has(g.id)) continue;
@@ -145,6 +148,8 @@ $('apps-body').addEventListener('click', e => {
   const t = e.target.closest('[data-id]');
   if (t) launchApp(t.dataset.id);
 });
+// долгое нажатие или правая кнопка на плитке — ярлык на рабочий стол
+$('apps-body').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); offerShortcut(t.dataset.id); } });
 $('apps-body').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tile')) { e.preventDefault(); launchApp(e.target.dataset.id); }
 });

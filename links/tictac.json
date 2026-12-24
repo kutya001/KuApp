@@ -1,0 +1,27 @@
+{
+ "id": "../?app=tictac",
+ "name": "Крестики-нолики",
+ "short_name": "Крестики-нолики",
+ "description": "3×3, 4×4, 5×5, гомоку и ультимативные: против ИИ, вдвоём, по сети.",
+ "lang": "ru",
+ "start_url": "../?app=tictac",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "tictac-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "tictac-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

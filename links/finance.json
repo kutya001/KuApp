@@ -1,0 +1,27 @@
+{
+ "id": "../?app=finance",
+ "name": "Мой учёт",
+ "short_name": "Мой учёт",
+ "description": "Доходы, расходы, кошельки и отчёты. Перенос из Google Таблицы.",
+ "lang": "ru",
+ "start_url": "../?app=finance",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "finance-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "finance-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

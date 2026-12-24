@@ -13,18 +13,58 @@ const appOpen = () => $('app-view').classList.contains('open');
  * Браузер разрешает его только в ответ на касание, поэтому просим при запуске, а если не вышло или телефон повернули, —
  * при следующем касании в игре. Вышел сам (жест «Назад») — в портрете не настаиваем, в альбоме места мало, вернёмся.
  * На iPhone такой возможности у сайтов нет: там помогает установка на экран «Домой». */
-const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace']);      // приложения с текстом и формами
+const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace', 'finance']);      // приложения с текстом и формами
 const FullScreen = {
   can: !!(document.documentElement.requestFullscreen && document.fullscreenEnabled),
   touch: matchMedia('(pointer:coarse)'), wide: matchMedia('(orientation:landscape)'), left: false,
   get enabled() { return this.can && this.touch.matches && store.get(LS.full) !== '0'; },
   get wanted() { return this.enabled && appOpen() && !!session && !NO_FULL.has(session.appId) && (!this.left || this.wide.matches); },
   enter() { if (this.wanted && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
-  exit() { this.left = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
+  exit() { this.left = false; Turn.stop(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
   watch(fr) { try { fr.contentDocument.addEventListener('pointerup', () => this.enter(), true); } catch {} }
 };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && appOpen()) FullScreen.left = true; });
 FullScreen.wide.addEventListener('change', () => { FullScreen.left = false; });
+
+/* Как лучше держать телефон: поле orient в apps/index.json (landscape | portrait). Если телефон повёрнут иначе, внизу
+ * игры появляется подсказка. «Повернуть» закрепляет положение (Android, только в полном экране) и запоминается для игры. */
+const Turn = {
+  timer: 0,
+  get need() { const o = session && appMeta[session.appId]?.orient; return o && FullScreen.touch.matches && (o === 'landscape') !== FullScreen.wide.matches ? o : ''; },
+  get can() { return FullScreen.enabled && !!screen.orientation?.lock; },
+  saved: () => store.json(LS.turn, {}),
+  remember(v) { const m = this.saved(); m[session.appId] = v; store.set(LS.turn, JSON.stringify(m)); },
+  async lock(o) {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock(o); return true;
+    } catch { return false; }
+  },
+  start() {
+    this.stop();
+    const o = this.need, mine = session; if (!o) return;
+    const was = this.saved()[mine.appId];
+    if (was === 'no') return;
+    if (was === 'lock' && this.can) { this.lock(o).then(ok => { if (session === mine) ok ? this.show('Экран повёрнут для этой игры', 'Вернуть', () => { this.remember('no'); this.stop(); }) : this.hint(o); }); return; }
+    this.timer = setTimeout(() => { if (session === mine && this.need) this.hint(o); }, 900);
+  },
+  hint(o) {
+    const text = o === 'landscape' ? 'Удобнее играть горизонтально' : 'Удобнее играть вертикально';
+    if (!this.can) { this.show(text + ' — поверните телефон'); return; }
+    this.show(text, 'Повернуть', async () => { const id = session?.appId; if (await this.lock(o)) { if (session?.appId === id) this.remember('lock'); this.hide(); } else this.show('Поверните телефон'); });
+  },
+  show(text, label, act) {
+    clearTimeout(this.timer);
+    const b = $('turn-tip'); b.hidden = false;
+    b.innerHTML = `${icon('turn')}<span>${esc(text)}</span>${label ? `<button type="button" class="btn sm primary">${esc(label)}</button>` : ''}<button type="button" class="icon-btn sm" aria-label="Больше не показывать для этой игры">${icon('close')}</button>`;
+    if (label) b.querySelector('.primary').addEventListener('click', act);
+    b.lastElementChild.addEventListener('click', () => { if (label !== 'Вернуть') this.remember('no'); this.hide(); });
+    this.timer = setTimeout(() => this.hide(), 7000);
+  },
+  hide() { clearTimeout(this.timer); $('turn-tip').hidden = true; },
+  stop() { this.hide(); try { screen.orientation?.unlock?.(); } catch {} }
+};
+FullScreen.wide.addEventListener('change', () => { if (!Turn.need) Turn.hide(); });
 
 function mountFrame(src) {
   const fr = document.createElement('iframe');
@@ -84,7 +124,7 @@ function launchApp(appId, intent) {
   $('update-bar').classList.remove('show');
   showSplash(g);
   $('app-view').classList.add('open');
-  FullScreen.left = false; FullScreen.enter();
+  FullScreen.left = false; FullScreen.enter(); Turn.start();
   const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, prev = closing.get(appId);
   if (prev) prev.then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска
   else mountFrame(src);

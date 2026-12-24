@@ -1,0 +1,27 @@
+{
+ "id": "../?app=billiard",
+ "name": "Русский Бильярд",
+ "short_name": "Русский Бильярд",
+ "description": "Свободная и московская пирамида: биток с руки, реалистичная физика, винт, 2D и 3D. С компьютером, вдвоём, по сети или тренировка.",
+ "lang": "ru",
+ "start_url": "../?app=billiard",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "billiard-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "billiard-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

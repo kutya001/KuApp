@@ -1,0 +1,27 @@
+{
+ "id": "../?app=reversi",
+ "name": "Реверси",
+ "short_name": "Реверси",
+ "description": "Отелло: 5 уровней ИИ, поля 6×6–10×10, вдвоём и по сети, разбор партий.",
+ "lang": "ru",
+ "start_url": "../?app=reversi",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "reversi-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "reversi-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

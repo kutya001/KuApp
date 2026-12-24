@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#070b24",
-  "theme_color": "#070b24",
+  "background_color": "#eef2f9",
+  "theme_color": "#eef2f9",
   "lang": "ru",
   "icons": [
     {
@@ -29,5 +29,52 @@
     "health",
     "fitness"
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "id": "./",
+  "shortcuts": [
+    {
+      "name": "КуКрафт",
+      "url": "./?app=kucraft",
+      "icons": [
+        {
+          "src": "links/kucraft-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ферма",
+      "url": "./?app=farm",
+      "icons": [
+        {
+          "src": "links/farm-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Мой учёт",
+      "url": "./?app=finance",
+      "icons": [
+        {
+          "src": "links/finance-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Онлайн",
+      "url": "./?go=online",
+      "icons": [
+        {
+          "src": "links/online-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

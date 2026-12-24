@@ -55,6 +55,16 @@ test('облачные сохранения: у каждого приложен�
   for (const secret of ['kuapp_auth', 'kuapp_secret', 'kuapp_user', 'kuapp_pid', 'cms_cfg', 'mcg_guest_scores']) assert.ok(!all.some(p => secret.startsWith(p)), secret);
 });
 
+test('ярлыки: у каждого приложения есть описание и картинки', () => {
+  for (const g of catalog) {
+    const m = JSON.parse(read(`links/${g.id}.json`));
+    assert.equal(m.name, g.name); assert.equal(m.start_url, '../?app=' + g.id);
+    for (const i of m.icons) assert.ok(has('links/' + i.src), i.src);
+    assert.ok([undefined, 'landscape', 'portrait'].includes(g.orient), g.id);
+  }
+  for (const s of JSON.parse(read('manifest.json')).shortcuts) assert.ok(has(s.icons[0].src), s.name);
+});
+
 test('Service Worker: файлы оболочки существуют', () => {
   const list = read('sw.js').match(/const SHELL_FILES = \[([\s\S]*?)\];/)[1];
   for (const m of list.matchAll(/'\.\/([^']+)'/g)) assert.ok(has(m[1]), m[1]);

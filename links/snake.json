@@ -1,0 +1,27 @@
+{
+ "id": "../?app=snake",
+ "name": "Змейка",
+ "short_name": "Змейка",
+ "description": "24 лабиринта, классика как на Nokia, на время и дуэль с ИИ.",
+ "lang": "ru",
+ "start_url": "../?app=snake",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "snake-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "snake-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

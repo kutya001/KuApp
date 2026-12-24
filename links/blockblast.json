@@ -1,0 +1,27 @@
+{
+ "id": "../?app=blockblast",
+ "name": "Block Blast",
+ "short_name": "Block Blast",
+ "description": "Ставь фигуры на поле 8×8, взрывай линии и держи комбо. Классика, 40 уровней приключения, игра дня.",
+ "lang": "ru",
+ "start_url": "../?app=blockblast",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "blockblast-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "blockblast-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

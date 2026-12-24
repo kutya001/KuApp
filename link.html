@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ярлык — KuApp</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef2f9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="shared/js/theme.js"></script>
+<script>
+/* Описание и картинку нужно подключить до загрузки страницы: по ним браузер предложит ярлык именно этой игры */
+var app = (new URLSearchParams(location.search).get('app') || '').replace(/[^\w-]/g, ''), installEvt = null;
+if (app) [['manifest', 'links/' + app + '.json'], ['icon', 'links/' + app + '-192.png'], ['apple-touch-icon', 'links/' + app + '-192.png']].forEach(function (l) {
+  var e = document.createElement('link'); e.rel = l[0]; e.href = l[1]; document.head.appendChild(e);
+});
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; if (window.show) show(); });
+</script>
+<link rel="stylesheet" href="shared/css/themes.css">
+<link rel="stylesheet" href="platform/css/base.css">
+<style>
+body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg1);overflow:auto}
+main{width:min(420px,100%);padding:28px 22px;border-radius:24px;background:var(--surface);border:1px solid var(--border);display:grid;gap:14px;justify-items:center;text-align:center}
+img{width:112px;height:112px;border-radius:26px}
+h1{font:400 24px/1.2 var(--display);margin:0}p{margin:0;color:var(--muted);line-height:1.5}
+ol{margin:0;padding:0 0 0 22px;text-align:left;line-height:1.7}.btn{width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img id="ico" alt=""><h1 id="name">Ярлык</h1>
+  <p id="text">Значок на рабочем столе сразу откроет это приложение.</p>
+  <button class="btn primary" id="add" hidden>Добавить на рабочий стол</button>
+  <ol id="steps" hidden></ol>
+  <a class="btn" id="open" href="./">Открыть сейчас</a>
+</main>
+<script>
+var $ = function (id) { return document.getElementById(id); }, ua = navigator.userAgent;
+var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+var STEPS = ios ? ['Нажмите «Поделиться» — квадрат со стрелкой вверх', 'Выберите «На экран Домой»', 'Нажмите «Добавить»']
+  : android ? ['Откройте меню браузера ⋮', 'Выберите «Добавить на главный экран» или «Установить приложение»', 'Подтвердите']
+  : ['Откройте меню браузера', 'Выберите «Установить» или «Создать ярлык»', 'Подтвердите'];
+$('steps').innerHTML = STEPS.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+function show() { $('add').hidden = !installEvt; $('steps').hidden = !!installEvt; }
+$('add').onclick = function () {
+  var e = installEvt; if (!e) return;
+  e.prompt(); e.userChoice.then(function (c) { installEvt = null; if (c.outcome !== 'accepted') show(); });
+};
+addEventListener('appinstalled', function () { $('add').hidden = true; $('steps').hidden = true; $('text').textContent = 'Готово: значок на рабочем столе. Иногда он появляется через несколько секунд.'; });
+fetch('links/' + app + '.json').then(function (r) { if (!app || !r.ok) throw 0; return r.json(); }).then(function (m) {
+  $('name').textContent = document.title = m.name; $('ico').src = 'links/' + app + '-192.png'; $('open').href = './?app=' + app;
+  setTimeout(show, 1200);                                   // браузер сообщает о возможности установки не сразу
+}).catch(function () { $('ico').hidden = true; $('name').textContent = 'Такого приложения нет'; $('text').textContent = 'Откройте каталог и выберите другое.'; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>

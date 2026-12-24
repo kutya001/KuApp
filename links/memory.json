@@ -1,0 +1,27 @@
+{
+ "id": "../?app=memory",
+ "name": "Найди пару",
+ "short_name": "Найди пару",
+ "description": "5 полей, 7 наборов карт: на время, лимит ходов, вдвоём, испытание дня.",
+ "lang": "ru",
+ "start_url": "../?app=memory",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "memory-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "memory-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

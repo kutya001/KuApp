@@ -8,6 +8,10 @@
 /* Полный экран: вырез камеры и скруглённые углы остаются за рамкой, сама игра в них не попадает */
 :fullscreen .app-view{border:solid var(--bg1);border-width:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 :fullscreen #btn-float-back{left:14px;top:14px}
+.turn-tip{position:absolute;z-index:4;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);
+  padding:8px 8px 8px 14px;border-radius:16px;background:var(--surface);color:var(--text);border:1px solid var(--border-hi);box-shadow:0 10px 30px rgba(var(--sh-rgb),.35);font-size:14px;animation:turnIn .25s ease}
+.turn-tip[hidden]{display:none}.turn-tip>svg{width:22px;height:22px;flex:none;color:var(--accent)}
+@keyframes turnIn{from{opacity:0;transform:translate(-50%,12px)}}
 .splash{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg1);transition:opacity .26s}
 .splash.hide{opacity:0;pointer-events:none}
 .splash-ico{width:112px;height:112px;border-radius:30px;display:grid;place-items:center;font-size:62px;line-height:1;background:linear-gradient(150deg,rgba(var(--c),.45),rgba(var(--c),.14));border:1px solid rgba(var(--c),.4)}

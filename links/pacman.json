@@ -1,0 +1,27 @@
+{
+ "id": "../?app=pacman",
+ "name": "Pac-Man",
+ "short_name": "Pac-Man",
+ "description": "Правила аркады 1980: характеры привидений, фрукты, уровни; 3 своих лабиринта.",
+ "lang": "ru",
+ "start_url": "../?app=pacman",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "pacman-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "pacman-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

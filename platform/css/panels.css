@@ -72,3 +72,5 @@ textarea.raw{width:100%;min-height:260px;border-radius:12px;padding:12px;border:
 .ver ul{margin:0 0 12px 52px;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.45;color:var(--text-2)}
 .ver li button{display:inline;padding:4px 2px;margin:-4px 0;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.news header{padding-left:18px}.news-list{padding:4px 18px 16px}.ver h4,.ver ul{margin-left:0}}
+
+.sc-list h4{margin:14px 0 8px}.sc-list .row{flex-wrap:wrap;overflow:visible}

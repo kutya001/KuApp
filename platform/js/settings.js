@@ -30,6 +30,9 @@ function settGeneral(c) {
       <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
       <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
     <div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на платформу и на все приложения.</p></div>
+    <div class="panel"><h3>Графика игр</h3><div class="seg" id="art-seg"><button data-act="art-original" class="${KuTheme.art() === 'original' ? 'on' : ''}">Оригинальная</button><button data-act="art-neon" class="${KuTheme.art() === 'neon' ? 'on' : ''}">Неон</button></div>
+      <p class="muted small">Оригинальная — у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>
+    <div class="panel"><h3>Ярлыки на рабочий стол</h3><p class="muted">Любая игра или приложение отдельным значком: одно нажатие — и она открыта.</p><div class="btns"><button class="btn sm" data-act="shortcuts">Выбрать</button></div></div>
     ${FullScreen.touch.matches ? `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
     : '<p class="muted">В этом браузере сайт не может занять весь экран. Установите KuApp: «Поделиться» → «На экран Домой» — адресной строки не будет.</p>'}</div>` : ''}
     ${u ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>
@@ -74,10 +77,10 @@ const dropCaches = async () => { if ('caches' in window) await Promise.all((awai
 
 async function clearGames() {
   const cloud = KuCloud.user ? ' Прогресс в облаке останется и вернётся при синхронизации.' : '';
-  if (!await ask({ title: 'Удалить сохранения игр?', text: `Рекорды, настройки и начатые партии всех игр на этом устройстве.${cloud}`, ok: 'Удалить', danger: true })) return;
+  if (!await ask({ title: 'Удалить сохранения игр?', text: `Рекорды, настройки и начатые партии всех игр на этом устройстве. Записи «Моего учёта» останутся.${cloud}`, ok: 'Удалить', danger: true })) return;
   const worlds = await kucraftWorldCount();
   if (worlds && await ask({ title: `Удалить и миры КуКрафта (${worlds})?`, text: 'Миры, которых нет в облаке, вернуть будет нельзя.', ok: 'Удалить миры', cancel: 'Оставить', danger: true }) && !await deleteKucraftWorlds()) toast('Миры удалить не удалось: закройте другие вкладки с игрой', 'err');
-  for (const k of store.keys()) if (!PLATFORM_KEYS.has(k) || k === LS.sync) store.del(k);       // без метки синхронизации облако вернёт прогресс
+  for (const k of store.keys()) if (!k.startsWith('finance_') && (!PLATFORM_KEYS.has(k) || k === LS.sync)) store.del(k);       // без метки синхронизации облако вернёт прогресс
   toast('Сохранения удалены', 'ok'); renderSettings();
 }
 async function resetAll() {
@@ -108,6 +111,7 @@ $('tab-settings').addEventListener('click', e => {
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
   else ({
     login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
+    'art-original': () => { KuTheme.setArt('original'); renderSettings(); }, 'art-neon': () => { KuTheme.setArt('neon'); renderSettings(); }, shortcuts: openShortcuts,
     'full-on': () => { store.set(LS.full, '1'); renderSettings(); }, 'full-off': () => { store.set(LS.full, '0'); renderSettings(); },
     'key-close': () => { editKey = null; renderSettings(); },
     'key-save': () => { toast(store.set(editKey, $('key-val').value) ? 'Сохранено' : 'Не хватило места', 'ok'); editKey = null; renderSettings(); },

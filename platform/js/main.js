@@ -68,10 +68,10 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
 /* ── Старт ── */
 (async function start() {
   ['mcg_config', 'mcg_user'].forEach(store.del);              // адрес и сессия старого сервера
-  const deep = decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake
-  if (location.hash || history.state) history.replaceState(null, '', location.pathname + location.search);
+  const q = new URLSearchParams(location.search), deep = q.get('app') || decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake, ярлык: …/?app=snake
+  if (location.hash || location.search || history.state) history.replaceState(null, '', location.pathname);
   renderUser();
-  go('apps');
+  go(q.get('go') === 'online' ? 'online' : 'apps');
   const profile = KuCloud.refresh();
   await loadCatalog();
   if (deep && appMeta[deep]) launchApp(deep);

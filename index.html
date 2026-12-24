@@ -6,7 +6,7 @@
 <title>KuApp</title>
 <meta name="description" content="KuApp — игры и приложения: аркады, головоломки, игры по сети, тренер и словарь.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#070b24">
+<meta name="theme-color" content="#eef2f9">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -103,6 +103,7 @@
 <div class="app-view" id="app-view">
   <button id="btn-float-back" title="Закрыть приложение" aria-label="Закрыть приложение" data-icon="back"></button>
   <div class="splash" id="app-splash" hidden aria-hidden="true"><div class="splash-ico" id="splash-ico"></div><div class="splash-name" id="splash-name"></div><i></i></div>
+  <div class="turn-tip" id="turn-tip" role="status" hidden></div>
   <iframe id="app-iframe" title="Приложение"></iframe>
 </div>
 
@@ -120,6 +121,7 @@
 <script src="platform/js/api.js"></script>
 <script src="platform/js/app-frame.js"></script>
 <script src="platform/js/catalog.js"></script>
+<script src="platform/js/shortcuts.js"></script>
 <script src="platform/js/online.js"></script>
 <script src="platform/js/stats.js"></script>
 <script src="platform/js/data.js"></script>
