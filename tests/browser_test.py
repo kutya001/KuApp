@@ -497,7 +497,7 @@ async def t_arcade(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
-SIZES4 = ((390, 844), (360, 640), (844, 390), (1280, 800))
+SIZES4 = [s for s in SCREENS.values() if os.environ.get('SCREEN') in (None, str(s[0]))]
 
 
 async def until(pg, ev, cond, ms=8000):
@@ -514,7 +514,7 @@ async def t_puzzles(b):
         c, pg, f, ev = await hooked(b, 'watersort', size); tag = f'Сортировка {size[0]}×{size[1]}: '
         await ev('startLevel(1)'); check(await until(pg, ev, "screen==='game'&&!G.busy&&G.P"), tag + 'уровень открылся')
         async def pour(m):
-            for i in m: await f.locator('.tube').nth(i).click(); await pg.wait_for_timeout(60)
+            for i in m: await f.locator('#tubes .tube-outer').nth(i).click(); await pg.wait_for_timeout(60)
         way = await ev('WSE.solve(G.P.tubes,G.P.cap,{}).path'); s0 = await ev('JSON.stringify(G.P.tubes)')
         await pour(way[0]); check(await ev('G.hist.length') == 1, tag + 'перелив касанием'); await ev('undo()'); await pg.wait_for_timeout(700)
         check(await ev('JSON.stringify(G.P.tubes)') == s0, tag + 'отмена')
