@@ -45,11 +45,15 @@ function updateLive() {
   let show = false;
   if (G.mode === 'survival' && G.combo >= 3) {
     show = true;
-    cb.innerHTML = `🔥 СЕРИЯ ${G.combo} · ×${Math.min(5, 1 + Math.floor(G.combo / 3))}` + (G.comboT > 0 ? `<i style="transform:scaleX(${(G.comboT / 4).toFixed(3)})"></i>` : '');
+    // разметку пересобираем, только когда изменилась серия; полоска времени — одним transform
+    const key = G.combo + (G.comboT > 0 ? '|' : '');
+    if (cb.dataset.k !== key) { cb.dataset.k = key; cb.innerHTML = `🔥 СЕРИЯ ${G.combo} · ×${Math.min(5, 1 + Math.floor(G.combo / 3))}` + (G.comboT > 0 ? '<i></i>' : ''); }
+    const bar = cb.querySelector('i');
+    if (bar) bar.style.transform = `scaleX(${(G.comboT / 4).toFixed(3)})`;
   } else if (G.mode !== 'survival' && G.mode !== 'campaign' && G.streak >= 3) {
     show = true;
-    const m = LV.TIMED.mult(G.streak);
-    cb.textContent = G.mode === 'timed' ? `🔥 СЕРИЯ ${G.streak} · ×${m}` : `🔥 СЕРИЯ ${G.streak}`;
+    cb.dataset.k = '';
+    set('combo', G.mode === 'timed' ? `🔥 СЕРИЯ ${G.streak} · ×${LV.TIMED.mult(G.streak)}` : `🔥 СЕРИЯ ${G.streak}`);
   }
   cb.hidden = !show || G.timed;
   if (show && G.timed) { cb.hidden = false; cb.style.top = '52px'; } else cb.style.top = '';
@@ -90,10 +94,12 @@ function floatAt(px, py, text, color, size) {
   const p = { x: px, y: py }, el = document.createElement('div');
   el.className = 'fl' + (size ? ' ' + size : '');
   el.textContent = text;
-  el.style.left = Math.max(60, Math.min(R.W - 60, p.x)) + 'px';
   el.style.top = Math.max(26, Math.min(R.H - 30, p.y)) + 'px';
   el.style.color = color;
   fx.appendChild(el);
+  // надпись целиком внутри поля: отступ от краёв — половина её настоящей ширины (с запасом на увеличение)
+  const half = Math.min(R.W / 2, el.offsetWidth * 0.57 + 6);
+  el.style.left = Math.max(half, Math.min(R.W - half, p.x)) + 'px';
   setTimeout(() => el.remove(), 1300);
 }
 

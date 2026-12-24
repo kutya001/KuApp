@@ -3,8 +3,12 @@
 function msg(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = 'sp-msg' + (kind ? ' ' + kind : ''); }
 function hud() {
   if (!lv) return;
-  $('h-apples').textContent = state.e.filter(Boolean).length + '/' + lv.apples.length;
-  $('h-len').textContent = state.s.length;
+  const set = (id, v) => {                                     // изменившееся число подпрыгивает
+    const el = $(id); if (el.textContent === String(v)) return;
+    el.textContent = v; el.classList.remove('sp-pop'); void el.offsetWidth; el.classList.add('sp-pop');
+  };
+  set('h-apples', state.e.filter(Boolean).length + '/' + lv.apples.length);
+  set('h-len', state.s.length);
   $('h-moves').textContent = path.length;
 }
 function shake(cls) { const b = $('board'); b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); setTimeout(() => b.classList.remove(cls), 400); }
@@ -47,7 +51,7 @@ function layout() {
 function startLevel(i, resume) {
   closeAll(); cancelHint();
   li = i; lv = parseLevel(i); state = cloneSt(lv.start); path = []; hist = []; phase = 'play';
-  anim = null; queue = []; buffered = null; bgCanvas = null;
+  anim = null; queue = []; buffered = null; bgCanvas = null; resetFx(); snapHead = true; openK = 0;
   if (resume) {
     const sv = loadJSON(KEY_SAVE);
     if (sv && sv.lvl === LEVELS[i].id && (sv.rev || 1) === rev(LEVELS[i]) && typeof sv.path === 'string') replay(sv.path.slice(0, 3000));
@@ -70,11 +74,18 @@ function replay(p) {
 }
 function writeSave() { saveJSON(KEY_SAVE, { v: 1, lvl: LEVELS[li].id, rev: rev(LEVELS[li]), path: path.join('') }); }
 const BLOCK_MSG = { wall: 'Там стена', body: 'Сквозь себя не проползти', stone: 'Камень упёрся — не сдвинуть', high: 'Не дотянуться: нужна опора или тело длиннее' };
-function tryMove(d) {
+let bumpAt = 0;
+// hold — ход от удержания кнопки или клавиши: такие ходы идут ровной цепочкой
+function tryMove(d, hold) {
   if (phase !== 'play' || screen !== 'game' || anyOverlay()) return;
-  if (anim || queue.length) { buffered = d; return; }
+  if (anim || queue.length) { buffered = { d, hold }; return; }
   const frames = [], r = step(lv, state, d, frames);
-  if (!r) { sfx('bump'); shake('ku-shake-x'); msg(BLOCK_MSG[blockWhy] || 'Туда нельзя'); return; }
+  if (!r) {
+    const now = performance.now();
+    if (hold && now - bumpAt < 400) return;                      // при удержании у стены не трещать каждый повтор
+    bumpAt = now; if (!CALM) bump = { d, t0: now };
+    sfx('bump'); msg(BLOCK_MSG[blockWhy] || 'Туда нельзя'); return;
+  }
   cancelHint();
   hist.push({ st: state, p: path.join('') }); if (hist.length > 1500) hist.shift();
   state = r; path.push(d);
@@ -85,6 +96,7 @@ function tryMove(d) {
   if (r.win) for (let j = 1; j <= r.s.length; j++) {         // змея заползает в портал
     const f = snap(r, 'enter'); f.s = r.s.map((g, i) => Object.assign({}, r.s[Math.max(0, i - j)])); f.hide = j; frames.push(f);
   }
+  if (hold && frames[0]) { frames[0].dur = HOLD_STEP; frames[0].flow = true; }
   queue.push(...frames);
   phase = r.dead ? 'dying' : r.win ? 'winning' : 'play';
   sfx(r.ate ? 'eat' : r.pushed ? 'push' : 'move');
@@ -99,14 +111,23 @@ function undo() {
   if (!lv || screen !== 'game' || phase === 'winning' || phase === 'won') return;
   finishAnim(); close('ov-dead');
   if (!hist.length) { msg('Отменять нечего'); return; }
-  const h = hist.pop(); state = h.st; path = h.p ? h.p.split('') : []; phase = 'play';
-  shown = snap(state, 'idle'); cancelHint(); writeSave(); hud(); msg(''); sfx('undo');
+  const h = hist.pop(), last = path[path.length - 1], one = path.length === h.p.length + 1;
+  const wasDead = state.dead;
+  state = h.st; path = h.p ? h.p.split('') : []; phase = 'play';
+  // отменённый ход проигрывается назад; возврат после «заново» и смерти — растворением
+  const fr = []; bulges = []; land = null;
+  if (one && !wasDead && step(lv, state, last, fr) && fr.length < 12) {
+    shown = snap(fr[fr.length - 1], 'idle');
+    for (let i = fr.length - 2; i >= -1; i--) { const f = i < 0 ? snap(state, 'back') : snap(fr[i], 'back'); f.dur = Math.max(16, 120 / fr.length); queue.push(f); }
+  } else { crossfade(); shown = snap(state, 'idle'); }
+  cancelHint(); writeSave(); hud(); msg(''); sfx('undo');
 }
 function restart() {
   if (!lv || screen !== 'game' || phase === 'winning' || phase === 'won') return;
   finishAnim(); close('ov-dead'); cancelHint();
   // после смерти в истории уже лежит позиция до рокового хода — её и вернёт отмена
   if (path.length && !state.dead) hist.push({ st: state, p: path.join('') });
+  crossfade();
   state = cloneSt(lv.start); path = []; phase = 'play'; shown = snap(state, 'idle');
   writeSave(); hud(); msg('Уровень заново · ↶ вернёт как было'); sfx('undo');
 }
@@ -115,14 +136,16 @@ function pause() {
   $('pause-info').textContent = 'Уровень ' + (li + 1) + ' «' + LEVELS[li].n + '» · ходов: ' + path.length;
   open('ov-pause');
 }
-function animDone() {
-  if (shown.kind === 'fall' && phase === 'play') sfx('land');
+function animDone(now) {
+  if (shown.kind === 'fall' && phase === 'play') { sfx('land'); landed(shown, now); }
   if (phase === 'dying') {
     phase = 'dead'; deathAt = performance.now(); sfx('die'); buzz([60, 40, 60]); shake('shake');
+    const p = state.deadAt; if (p) { emit(16, p.x, p.y, ['#ff5d7d', '#ffd0da', '#8b93ad'], { v: 4 }); ring(p.x, p.y, '#ff5d7d', 0.9); }
     setTimeout(() => { if (phase === 'dead' && screen === 'game') showDead(); }, 650);
   } else if (phase === 'winning') {
-    phase = 'won'; setTimeout(showWin, 250);
-  } else if (buffered) { const d = buffered; buffered = null; tryMove(d); }
+    phase = 'won'; emit(26, lv.portal.x, lv.portal.y, ['#e3b8ff', '#ffd60a', '#51f58b', '#00e5ff'], { v: 4.4, life: 800 }); ring(lv.portal.x, lv.portal.y, '#ffd60a', 1.3);
+    setTimeout(showWin, 450);
+  } else if (buffered) { const z = buffered; buffered = null; tryMove(z.d, z.hold); }
 }
 const DEATH = { spike: 'Змея наткнулась на шипы.', saw: 'Змея задела пилу.', fall: 'Змея сорвалась в пропасть.' };
 function showDead() { $('dead-why').textContent = (DEATH[state.dead] || '') + ' Отмените ход или начните уровень заново.'; open('ov-dead'); }

@@ -25,7 +25,9 @@ body.pad-off #pad{display:none!important}
   #stage{flex-direction:row;gap:22px}
   /* телефон боком: показатели колонкой слева, вся высота — полю */
   #screen-game{position:relative;padding-top:6px}
-  #screen-game .ku-top{margin-bottom:2px}
+  /* шапка не занимает высоту: название прячем, кнопка паузы — в правом верхнем углу */
+  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3}
+  #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
   #screen-game .ku-hud{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:70px;flex-direction:column;margin:0;z-index:2}
   #screen-game .ku-stat{padding:4px 10px;min-width:70px}
   #screen-game .ku-stat b{font-size:15px}
@@ -82,4 +84,9 @@ body.pad-off #pad{display:none!important}
   .ku-overlay .ku-over-stats{display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:14px;max-width:480px}
   .ku-overlay .ku-card .ku-btn{min-height:36px;padding-top:7px;padding-bottom:7px}
   #over .ku-card{max-width:540px}
+}
+
+/* узкий телефон боком: место слева под показатели, чтобы поле их не касалось */
+@media (orientation:landscape) and (max-height:560px) and (max-width:760px){
+  #stage{padding-left:84px}
 }

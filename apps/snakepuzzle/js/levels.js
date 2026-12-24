@@ -4,7 +4,7 @@ const WALL = 1, SPIKE = 2, SAW = 3, PORTAL = 4;
 const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
 const ORDER = ['U', 'R', 'D', 'L'];
 const DIR_NAME = { U: 'вверх', R: 'вправо', D: 'вниз', L: 'влево' };
-const DUR = { move: 105, fall: 58, enter: 70 };                 // длительность анимации кадра, мс
+const DUR = { move: 115, enter: 70 }, HOLD_STEP = 150;                 // длительность анимации кадра, мс
 const KEY_DATA = 'snakepuzzle', KEY_SET = 'snakepuzzle_settings', KEY_SAVE = 'snakepuzzle_save';
 
 /* ═══ Уровни ═══

@@ -119,7 +119,8 @@ function checkAch(silent) {
     // во время партии — не тостом (он закрывал бы шапку и заголовок окна итогов):
     // надпись на поле, а в окне итогов — значки под результатом
     G.newAch.push(...fresh);
-    if (state === 'play') fresh.forEach((a, i) => floatAt(R.W / 2, R.H * 0.3 + i * 30, `🏅 ${a.title}`, R.PAL.yellow, 'sm'));
+    // внизу поля — выше надпись закрывала бы очки за бросок у кольца
+    if (state === 'play') fresh.forEach((a, i) => floatAt(R.W / 2, R.H - 28 - (fresh.length - 1 - i) * 26, `🏅 ${a.title}`, R.PAL.yellow, 'sm'));
     renderNewAch();
     return;
   }

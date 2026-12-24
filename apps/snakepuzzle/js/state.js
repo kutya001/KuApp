@@ -4,6 +4,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 let screen = 'menu', li = 0, lv = null, state = null, path = [], hist = [], phase = 'menu';
 let shown = null, anim = null, queue = [], buffered = null;
 let CS = 32, DPR = 1, bgCanvas = null;
+const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);   // меньше движения: без частиц, тряски и пружин
 let hintDir = null, hintUntil = 0, solver = null, deathAt = 0;
 
 const skinOpen = s => s.need < 0 || data.done[LEVELS[s.need].id] != null;

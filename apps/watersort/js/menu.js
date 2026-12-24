@@ -56,10 +56,11 @@ function refreshMenu() {
   if (strk) parts.push(`Серия дней: 🔥${strk}`);
   $('menu-stats').textContent = parts.join(' • ');
 }
+const HERO_W = 34, HERO_H = 104;        // как --tw и --th у .ws-hero
 function buildHero() {
   const h = $('hero');
   h.innerHTML = '';
-  [[0, 6, 0, 4], [6, 4, 6], [4], [1, 1, 1, 1]].forEach(t => h.appendChild(tubeEl(t, 0, 4)));
+  [[0, 6, 0, 4], [6, 4, 6], [4], [1, 1, 1, 1]].forEach(t => { const el = tubeEl(); dressTube(el, t, 4, undefined, {}); h.appendChild(el); paintLiq(liqOf(el), visOf(t, 0), HERO_W, HERO_H, 4); });
 }
 
 /* ── Выбор уровня: главы по 25 ── */

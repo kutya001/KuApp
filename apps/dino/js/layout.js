@@ -17,6 +17,7 @@ function layout() {
   document.body.classList.toggle('portrait', portrait);
   document.body.classList.toggle('short', short);
   document.body.classList.toggle('zones-pad', pad);
+  $('#zones').classList.toggle('ku-night', !pad);          // лёжа подписи зон лежат на тёмном поле — светлый текст во всех темах
   // размеры — по раскладке (offset*), а не getBoundingClientRect: экран въезжает анимацией со сдвигом
   const stage = $('#stage');
   const pb = $('#pbar'), hint = $('#g-hint');
@@ -34,7 +35,7 @@ function layout() {
   const boardBottom = stage.offsetTop + pbH + f.h + frame;
   document.body.classList.toggle('zu-hide', pad && vh / 2 - boardBottom < 44);
   needDraw = true;
-  if (G) draw(1);
+  if (G) draw(phase === 'pause' || phase === 'countdown' ? lastAlpha : 1);
 }
 window.addEventListener('resize', () => { cancelAnimationFrame(layoutPending); layoutPending = requestAnimationFrame(layout); });
 
@@ -78,8 +79,9 @@ function floatText(wx, wy, text, color) {
 
 /* ═══ Цикл ═══ */
 let lastFrame = 0;
+let lastAlpha = 1;             // доля тика последнего кадра забега: на паузе и отсчёте картинка стоит ровно там же
 function draw(alpha) {
-  R.frame(G, { skin: settings.skin, alpha, t: now(), reduce: settings.reduce, boxes: G.mode === 'practice' && settings.pr.boxes, shake, hitFlash });
+  R.frame(G, { skin: settings.skin, alpha, t: now(), reduce: settings.reduce, boxes: G.mode === 'practice' && settings.pr.boxes, shake, hitFlash, flash: dieFlash, phase });
 }
 function loop(t) {
   requestAnimationFrame(loop);
@@ -88,11 +90,12 @@ function loop(t) {
   if (screen === 'game' && G) {
     let alpha = 1;
     if (phase === 'run') {
-      alpha = drv.advance(t).alpha;
+      alpha = lastAlpha = drv.advance(t).alpha;
       needDraw = true;
     } else if (phase === 'countdown') {
+      alpha = lastAlpha;
       const left = cdEnd - t;
-      if (left <= 0) { phase = 'run'; $('#center').innerHTML = ''; drv.resume(t); sfx.go(); }
+      if (left <= 0) { phase = 'run'; $('#center').innerHTML = ''; drv.resume(t - lastAlpha * E.TICK_MS); sfx.go(); }
       else {
         const n = String(Math.ceil(left / (COUNTDOWN / 3)));
         if ($('#center').dataset.n !== n) { $('#center').dataset.n = n; $('#center').innerHTML = `<div class="big">${n}</div>`; }
@@ -100,6 +103,7 @@ function loop(t) {
       needDraw = true;
     } else if (phase === 'ready') needDraw = true;     // динозавр моргает
     if (shake > 0) { shake = Math.max(0, shake - dt / 380); needDraw = true; }
+    if (dieFlash > 0) { dieFlash = Math.max(0, dieFlash - dt / 260); needDraw = true; }
     if (hitFlash > 0) { hitFlash = Math.max(0, hitFlash - dt / 300); needDraw = true; }
     R.stepParts(dt);
     if (needDraw || phase === 'dead') { draw(alpha); needDraw = false; }

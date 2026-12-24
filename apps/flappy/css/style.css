@@ -28,6 +28,9 @@ html,body{height:100%;overflow:hidden}
 #hud{margin:0 0 8px;flex-wrap:nowrap;max-width:100%}
 #hud .ku-stat{min-width:0;padding:5px 10px}
 #hud .ku-stat b{font-size:16px}
+/* название темы — её цветом; на светлом оформлении цвет темнее, чтобы читалось */
+#hud .fp-theme{color:var(--fp)}
+html[data-theme=light] #hud .fp-theme,html[data-theme=warm] #hud .fp-theme{color:color-mix(in srgb,var(--fp) 45%,#0b1020)}
 #hud .ku-pbar{height:4px;margin-top:3px;min-width:56px}
 #stage{flex:1;min-height:0;width:100%;display:flex;align-items:flex-start;justify-content:center}
 #board{flex:none;line-height:0}
@@ -37,6 +40,10 @@ html,body{height:100%;overflow:hidden}
   #play{flex-direction:row;justify-content:center;align-items:stretch;gap:12px}
   #hud{flex-direction:column;justify-content:center;margin:0}
   #hud .ku-stat{min-width:96px}
+  /* шапка не занимает высоту: название прячем, пауза — в правом верхнем углу, поле выше */
+  #screen-game{position:relative}
+  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3}
+  #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
   #stage{flex:0 0 auto;width:auto;align-items:center}
 }
 

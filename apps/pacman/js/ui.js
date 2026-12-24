@@ -331,7 +331,7 @@ function pauseGame() {
 function resumeGame() {
   hide('pause');
   paused = false;
-  clock.reset(); lastT = 0;
+  lastT = 0;            // накопленную долю тика не трогаем: герои продолжат ровно с того места, где стояли
 }
 function toMenu() {
   if (session && !session.done) finishGame(true);
@@ -348,16 +348,19 @@ function frame(t) {
   lastT = t;
   if (screen === 'game' && game) {
     let n = 0;
-    if (!paused && !anyOverlay()) {
+    const live = !paused && !anyOverlay();
+    if (live) {
       n = clock.advance(dt);
       for (let i = 0; i < n; i++) {
         PM.step(game);
+        R.tick(game);
         handleEvents();
         if (game.phase === 'over' && game.phaseT >= 100 && !session.done) { showGameOver(); break; }
       }
-    } else clock.reset();
-    // перерисовываем, только когда логика сделала шаг (на 120 Гц — через кадр) или изменился размер
-    if (n > 0 || dirty) { R.draw(game, t); dirty = false; }
+    }
+    // логика — 60 тиков/с, а герои показаны между тиками: движение ровное и на 90/120/144 Гц.
+    // Под окном (пауза, конец игры) поле стоит — рисуем, только если изменился размер
+    if (live || dirty) { R.draw(game, t, clock.part()); dirty = false; }
     updateHUD();
   } else if (screen === 'menu') drawHero(t);
 }
@@ -370,7 +373,7 @@ function layout() {
   const gap = parseFloat(cs.gap) || 12, FRAME = 14;
   const pad = $('pad'), padOn = window.getComputedStyle(pad).display !== 'none';
   const row = cs.flexDirection === 'row';
-  let w = stage.clientWidth - FRAME, h = stage.clientHeight - FRAME;
+  let w = stage.clientWidth - (parseFloat(cs.paddingLeft) || 0) - FRAME, h = stage.clientHeight - FRAME;
   if (padOn) { if (row) w -= pad.offsetWidth + gap; else h -= pad.offsetHeight + gap; }
   R.resize(w, h);
   dirty = true;
@@ -386,10 +389,10 @@ function drawHero(t) {
     hero.w = hero.cv.clientWidth || 300; hero.h = hero.cv.clientHeight || 46;
     hero.cv.width = Math.round(hero.w * hero.dpr); hero.cv.height = Math.round(hero.h * hero.dpr);
   }
-  const g = hero.ctx, w = hero.w, h = hero.h, y = h / 2, u = Math.min(26, h * 0.56);
+  const g = hero.ctx, w = hero.w, h = hero.h, y = h / 2, u = Math.min(26, h * 0.5);   // со свечением — ровно в высоту полосы
   g.setTransform(hero.dpr, 0, 0, hero.dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  let x = u * 0.7;
+  let x = u * 0.95;
   for (let i = 0; i < 4; i++) { R.drawGhost(g, x, y + 1, u, R.GHOST_COLORS[i], PM.RIGHT, 'normal', t / 16, 10 * hero.dpr); x += u * 1.25; }
   x += u * 0.4;
   R.drawPac(g, x, y, u * 0.55, 0, 0.06 + 0.6 * Math.abs(Math.sin(t / 110)), 12 * hero.dpr);
@@ -614,4 +617,4 @@ applySettings();
 saveStats();          // перенос прежнего формата рекордов сразу при первом запуске
 refreshMenu();
 requestAnimationFrame(frame);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { hero.w = 0; });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { hero.w = 0; R.freshFonts(); dirty = true; });

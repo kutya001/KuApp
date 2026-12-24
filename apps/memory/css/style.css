@@ -33,7 +33,7 @@ html,body{height:100%;overflow:hidden}
 .mem-hud .ku-stat{position:relative;overflow:hidden;min-width:70px}
 .mem-hud .ku-stat b{transition:color .2s}
 .ku-stat .mbar{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;transform-origin:left center;
-  transform:scaleX(var(--v,1));transition:transform .3s linear;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  transform:scaleX(var(--v,1));transition:transform .12s linear;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .ku-stat.bar .mbar{display:block}
 .ku-stat.low b{color:var(--bad);animation:kuPulse .8s ease-in-out infinite}
 .ku-stat.low .mbar{background:var(--bad)}
@@ -54,54 +54,77 @@ html,body{height:100%;overflow:hidden}
 }
 
 /* ═══ КАРТЫ ═══ */
-#grid{display:grid;gap:var(--gap,7px);grid-template-columns:repeat(var(--cols,4),var(--cw,70px));grid-auto-rows:var(--ch,70px)}
-.card{--mc:0,229,255;position:relative;width:var(--cw,70px);height:var(--ch,70px);padding:0;margin:0;border:0;border-radius:var(--r,12px);
+/* цвета второго игрока (тройка): в тёплой теме — сливовый, иначе охра сливается с жёлтым первого */
+:root{--p2r:var(--a2-rgb)}
+html[data-theme=warm]{--p2r:var(--p-rgb)}
+html[data-theme=warm] #st4.c2 b,html[data-theme=warm] .ku-top-title .s.p2{color:rgb(var(--p2r))}
+html[data-theme=warm] #st4.c2.on{border-color:rgb(var(--p2r));box-shadow:0 0 16px rgba(var(--p2r),.35)}
+#grid{display:grid;gap:var(--gap,7px);grid-template-columns:repeat(var(--cols,4),var(--cw,70px));grid-auto-rows:var(--ch,70px);
+  --base:var(--surface,var(--bg2))}
+.card{--mc:var(--a1-rgb);position:relative;width:var(--cw,70px);height:var(--ch,70px);padding:0;margin:0;border:0;border-radius:var(--r,12px);
   background:none;color:inherit;font:inherit;cursor:pointer;perspective:700px;touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-.card .in{position:absolute;inset:0;border-radius:inherit;transform-style:preserve-3d;transition:transform .34s cubic-bezier(.3,.7,.35,1.12)}
+/* нажатия ловит сама кнопка: вертящаяся или летящая карта не сдвигает место касания */
+.card .in{position:absolute;inset:0;border-radius:inherit;transform-style:preserve-3d;pointer-events:none;transition:transform .34s cubic-bezier(.3,.7,.35,1.12)}
 .card.open .in{transform:rotateY(180deg)}
+.card:not(.open):active .in{transform:scale(.94);transition-duration:.09s}
 .card .side{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
   backface-visibility:hidden;-webkit-backface-visibility:hidden}
-/* рубашка — как пустая клетка Тетриса, с неоновым ромбом */
-.card .back{background:rgba(var(--hi-rgb),.045);border:1px solid rgba(var(--hi-rgb),.08);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:border-color .2s,box-shadow .2s}
-.card .back::before{content:'';width:30%;height:30%;max-width:34px;max-height:34px;border-radius:24%;transform:rotate(45deg);
-  border:2px solid rgba(var(--a1-rgb),.32);box-shadow:0 0 10px rgba(var(--a1-rgb),.2)}
-/* лицо: открытая — бирюзовое свечение; найдена — зелёное (вдвоём — цвет игрока); промах — красное */
+/* рубашка: глянцевая, с узором, рамкой и ромбом; снизу виден торец карты */
+.card .back{border:1px solid rgba(var(--a1-rgb),.42);
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 46%),
+    repeating-linear-gradient(45deg,rgba(var(--hi-rgb),.055) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(-45deg,rgba(var(--hi-rgb),.055) 0 2px,transparent 2px 9px),
+    linear-gradient(155deg,rgba(var(--a1-rgb),.34),rgba(var(--p-rgb),.36)),var(--base);
+  box-shadow:0 3px 0 rgba(var(--p-rgb),.42),0 7px 12px rgba(var(--sh-rgb),.34),inset 0 1px 0 rgba(255,255,255,.3);transition:border-color .2s}
+.card .back::after{content:'';position:absolute;inset:7%;border-radius:calc(var(--r,12px) * .7);border:1px solid rgba(var(--a1-rgb),.34)}
+.card .back::before{content:'';width:calc(var(--fs,38px) * .52);height:calc(var(--fs,38px) * .52);border-radius:24%;transform:rotate(45deg);
+  background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),rgb(var(--a1-rgb));opacity:.82;
+  box-shadow:0 0 0 calc(var(--fs,38px) * .09) rgba(var(--a1-rgb),.2)}
+/* лицо: открытая — цвет акцента; найдена — зелёное (вдвоём — цвет игрока); промах — красное */
 .card .face{transform:rotateY(180deg);font-size:var(--fs,38px);line-height:1;
-  background:linear-gradient(160deg,rgba(var(--mc),.2),rgba(var(--hi-rgb),.035));border:1px solid rgba(var(--mc),.6);
-  box-shadow:0 0 12px rgba(var(--mc),.4),inset 0 1px 0 rgba(255,255,255,.25)}
-.card.matched{--mc:81,245,139;cursor:default}
-#grid.duo .card.matched{--mc:255,214,10}
-#grid.duo .card.matched.p2{--mc:255,77,210}
-.card.miss{--mc:255,93,125;animation:kuShakeX .4s ease .3s}
-.card.fading{--mc:255,93,125}
-.card.matched .face{background:linear-gradient(160deg,rgba(var(--mc),.26),rgba(var(--hi-rgb),.035));border-color:rgba(var(--mc),.75);
-  box-shadow:0 0 14px rgba(var(--mc),.45),inset 0 1px 0 rgba(255,255,255,.25)}
-.card.hit .in{animation:memHit .5s ease .22s}
-.card.hit .face{animation:memGlow .7s ease .22s}
+  background:radial-gradient(circle at 50% 42%,rgba(var(--hi-rgb),.13),transparent 68%),linear-gradient(165deg,rgba(var(--mc),.24),rgba(var(--mc),.08)),var(--base);
+  border:2px solid rgba(var(--mc),.75);
+  box-shadow:0 3px 0 rgba(var(--mc),.42),0 7px 12px rgba(var(--sh-rgb),.34),inset 0 1px 0 rgba(255,255,255,.3)}
+/* свечение совпадения — отдельным слоем: меняется только прозрачность, без перерисовки тени */
+.card .face::after{content:'';position:absolute;inset:-2px;border-radius:inherit;opacity:0;box-shadow:0 0 26px rgba(var(--mc),.95),inset 0 0 20px rgba(var(--mc),.55)}
+.card.matched{--mc:var(--g-rgb);cursor:default}
+#grid.duo .card.matched{--mc:var(--y-rgb)}
+#grid.duo .card.matched.p2{--mc:var(--p2r)}
+.card.miss{--mc:var(--r-rgb);animation:kuShakeX .4s ease .3s}
+.card.fading{--mc:var(--r-rgb)}
+.card.matched .face{background:linear-gradient(165deg,rgba(var(--mc),.34),rgba(var(--mc),.13)),var(--base)}
+.card.hit{z-index:2}
+.card.hit .in{animation:memHit .55s ease .2s}
+.card.hit .face::after{animation:memGlow .8s ease .2s}
 .card.reveal{cursor:default}
-.card.reveal .in{transition-delay:calc(var(--k,0) * 16ms)}
-.card.reveal .face{--mc:143,154,194;opacity:.6}
-.card.win .in{animation:memWin .6s ease both;animation-delay:calc(var(--k,0) * 26ms)}
-.card.win .face{animation:memGlow .6s ease both;animation-delay:calc(var(--k,0) * 26ms)}
-@keyframes memHit{0%,100%{transform:rotateY(180deg)}45%{transform:rotateY(180deg) scale(1.1)}}
-@keyframes memWin{0%,100%{transform:rotateY(180deg)}45%{transform:rotateY(180deg) scale(1.12)}}
-@keyframes memGlow{45%{box-shadow:0 0 28px rgba(var(--mc),.9),inset 0 1px 0 rgba(255,255,255,.35)}}
-.mem-float{position:fixed;z-index:20;pointer-events:none;font:400 16px/1 var(--font-display);color:var(--gold);white-space:nowrap;
+.card.reveal .in{transition-delay:var(--d,0ms)}
+.card.reveal .face{--mc:var(--mu-rgb);opacity:.62}
+.card.win .in{animation:memWin .6s ease both;animation-delay:var(--d,0ms)}
+.card.win .face::after{animation:memGlow .7s ease both;animation-delay:var(--d,0ms)}
+@keyframes memHit{0%,100%{transform:rotateY(180deg)}35%{transform:translateY(-7%) rotateY(180deg) scale(1.13)}70%{transform:translateY(1%) rotateY(180deg) scale(.98)}}
+@keyframes memWin{0%,100%{transform:rotateY(180deg)}45%{transform:translateY(-10%) rotateY(180deg) scale(1.1)}}
+@keyframes memGlow{35%{opacity:1}}
+.mem-sparks{--c:var(--g-rgb);position:fixed;z-index:19;width:0;height:0;pointer-events:none}
+.mem-sparks.p1{--c:var(--y-rgb)} .mem-sparks.p2{--c:var(--p2r)}
+.mem-sparks i{position:absolute;opacity:0;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fff 0 18%,rgb(var(--c)) 52%)}
+.mem-float{position:fixed;z-index:20;pointer-events:none;font:400 21px/1 var(--font-display);color:var(--gold);white-space:nowrap;
   text-shadow:0 0 12px rgba(var(--y-rgb),.65),0 2px 6px rgba(var(--sh-rgb),.6);transform:translate(-50%,-50%);animation:memFloat .95s ease-out forwards}
 @keyframes memFloat{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}20%{opacity:1;transform:translate(-50%,-70%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
 /* пауза и вопросы: все карты рубашкой вверх */
 #grid.veil .card .in{transform:none;transition-delay:0s}
 #grid.veil .card .face{visibility:hidden}
 @media (hover:hover){
-  .card:not(.open):hover .back{border-color:rgba(var(--a1-rgb),.45);box-shadow:0 0 12px rgba(var(--a1-rgb),.25)}
+  .card:not(.open):hover .back{border-color:rgb(var(--a1-rgb))}
 }
 .card:focus{outline:none}
 .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;z-index:1}
 @media (prefers-reduced-motion:reduce){
   .card .in{transition:none}
-  .card.miss,.card.hit .in,.card.hit .face,.card.win .in,.card.win .face{animation:none}
+  .card.miss,.card.hit .in,.card.hit .face::after,.card.win .in,.card.win .face::after{animation:none}
+  .card:not(.open):active .in{transform:none}
+  .card.reveal .in{transition-delay:0s}
   .mem-float{animation:kuFade .2s ease reverse forwards .7s}
 }
 

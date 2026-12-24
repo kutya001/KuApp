@@ -65,7 +65,9 @@ body.zones-show:not(.zones-pad) #zones{z-index:3}
 body.zones-show:not(.zones-pad) #zones .zu{align-items:flex-end;padding:0 22px 6px}
 body.zones-show:not(.zones-pad) #zones .zd{justify-content:flex-start;align-items:flex-end;padding:6px 22px 0;border-top-color:rgba(var(--hi-rgb),.35)}
 body.zones-show:not(.zones-pad) #zones .ico,body.zones-show:not(.zones-pad) #zones small{display:none}
-body.zones-show:not(.zones-pad) #zones b{font-size:12px;text-shadow:0 0 8px rgba(var(--sh-rgb),.9)}
+/* подписи лежат поверх тёмного поля в любой теме: набор цветов «ночной» (класс ku-night), под текстом — плашка */
+body:not(.zones-pad) #zones{background:none}
+body.zones-show:not(.zones-pad) #zones b{font-size:12px;padding:3px 8px;border-radius:9px;background:rgba(5,8,24,.55)}
 body.zones-show:not(.zones-pad) #zones .zd b::before{content:'⬇ '}
 
 /* Низкое окно (телефон лёжа): компактная шапка и показатели */

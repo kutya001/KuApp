@@ -26,6 +26,7 @@ function showScreen(name) {
   screen = name;
   $('screen-menu').classList.toggle('active', name === 'menu');
   $('screen-game').classList.toggle('active', name === 'game');
+  document.body.classList.toggle('ku-calm', name === 'game');      // фон не двигается за полем
   if (name === 'menu') updateMenu();
 }
 
@@ -110,6 +111,7 @@ function renderBoard(anim) {
     locked: !humanTurn() || paused, cross: S.v === 'g15', turn: S.G.turn
   };
   board.render(S.G, ex);
+  $('board-wrap').classList.toggle('c2', S.v !== 'g15' && !S.over && S.G.turn === O);  // свечение поля — цвета того, чей ход (большое поле не перекрашиваем)
   updateHUD(false);
   updateControls();
 }

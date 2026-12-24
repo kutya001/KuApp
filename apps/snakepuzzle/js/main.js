@@ -26,12 +26,13 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 
 // стрелки на экране: нажатие — ход, удержание — повтор
 let holdT = 0;
-const stopHold = () => { clearTimeout(holdT); holdT = 0; };
+// отпустили — ход, поставленный удержанием в очередь, уже не нужен
+const stopHold = () => { clearTimeout(holdT); holdT = 0; if (buffered && buffered.hold) buffered = null; };
 document.querySelectorAll('#pad [data-d]').forEach(btn => {
   btn.addEventListener('pointerdown', e => {
     e.preventDefault(); const d = btn.dataset.d;
     btn.classList.add('pressed'); stopHold(); tryMove(d);
-    const rep = () => { tryMove(d); holdT = setTimeout(rep, 150); };
+    const rep = () => { tryMove(d, true); holdT = setTimeout(rep, HOLD_STEP - 25); };
     holdT = setTimeout(rep, 320);
     try { btn.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -80,12 +81,13 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (screen !== 'game') return;
-  if (KEYMAP[c] && !e.ctrlKey) { e.preventDefault(); tryMove(KEYMAP[c]); }
+  if (KEYMAP[c] && !e.ctrlKey) { e.preventDefault(); tryMove(KEYMAP[c], e.repeat); }
   else if (c === 'KeyZ' || c === 'KeyU' || c === 'Backspace') { e.preventDefault(); undo(); }
   else if (c === 'KeyR' && !e.ctrlKey) { e.preventDefault(); restart(); }
   else if (c === 'KeyH') { e.preventDefault(); hint(); }
   else if (c === 'KeyP' || c === 'Escape') { e.preventDefault(); pause(); }
 });
+document.addEventListener('keyup', e => { if (KEYMAP[e.code]) stopHold(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopHold(); sw = null; } });
 
 /* Проверка всех уровней решателем: snakepuzzle/index.html?check */

@@ -8,12 +8,12 @@ const K = { cyan: '#00e5ff', yellow: '#ffd60a', purple: '#c77dff', green: '#51f5
   orange: '#ff9f43', pink: '#ff4dd2', text: '#eef2ff', muted: '#8f9ac2', ink: '#041018' };
 // 6 тем по 10 очков; цвета — палитра набора ku-arcade (как фигуры Тетриса)
 const THEMES = [
-  { name: 'Ночь', bg1: '#070b24', bg2: '#151038', pipe: K.green, cap: K.cyan, star: '#eef2ff' },
-  { name: 'Рассвет', bg1: '#140a2e', bg2: '#2b0e3d', pipe: K.pink, cap: K.purple },
-  { name: 'Океан', bg1: '#041430', bg2: '#0a2540', pipe: K.cyan, cap: K.blue },
-  { name: 'Пламя', bg1: '#1b0a1d', bg2: '#2d0d17', pipe: K.orange, cap: K.yellow },
-  { name: 'Кибер', bg1: '#0c0a2c', bg2: '#1b1040', pipe: K.purple, cap: K.blue },
-  { name: 'Неон', bg1: '#050a28', bg2: '#0f1238', pipe: K.blue, cap: K.pink }
+  { name: 'Ночь', far: 'hills', moon: '#dfe8ff', bg1: '#070b24', bg2: '#151038', pipe: K.green, cap: K.cyan, star: '#eef2ff' },
+  { name: 'Рассвет', far: 'peaks', moon: '#ffb38a', bg1: '#140a2e', bg2: '#2b0e3d', pipe: K.pink, cap: K.purple },
+  { name: 'Океан', far: 'hills', moon: '#9ff4ff', bg1: '#041430', bg2: '#0a2540', pipe: K.cyan, cap: K.blue },
+  { name: 'Пламя', far: 'peaks', moon: '#ff9f43', bg1: '#1b0a1d', bg2: '#2d0d17', pipe: K.orange, cap: K.yellow },
+  { name: 'Кибер', far: 'city', moon: '#c77dff', bg1: '#0c0a2c', bg2: '#1b1040', pipe: K.purple, cap: K.blue },
+  { name: 'Неон', far: 'city', moon: '#ff4dd2', bg1: '#050a28', bg2: '#0f1238', pipe: K.blue, cap: K.pink }
 ];
 THEMES.forEach(t => { t.star = t.star || t.pipe; });
 const MAX_AHEAD = 320;              // сколько мира видно перед птицей (не больше — меньше разницы между экранами)
@@ -39,10 +39,39 @@ function rrect(ctx, x, y, w, h, r) {
 /* ─── Птицы ─── */
 const BA = FE.BIRD_A, BB = FE.BIRD_B, TAU = Math.PI * 2;
 function ell(ctx, x, y, rx, ry, rot, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+// ореол и объём тела — готовые картинки: shadowBlur в каждом кадре дорог
+const birdPics = new Map();
+function haloPic(color) {
+  let c = birdPics.get(color);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = 136; c.height = 112;
+    const g = c.getContext('2d'); g.translate(68, 56); g.scale(1, BB / BA + 0.09);
+    const gr = g.createRadialGradient(0, 0, 26, 0, 0, 66);
+    gr.addColorStop(0, rgba(color, 0.48)); gr.addColorStop(0.5, rgba(color, 0.2)); gr.addColorStop(1, rgba(color, 0));
+    g.fillStyle = gr; g.fillRect(-68, -72, 136, 144);
+    birdPics.set(color, c);
+  }
+  return c;
+}
+function volumePic() {
+  let c = birdPics.get('volume');
+  if (!c) {
+    const k = 5;
+    c = document.createElement('canvas'); c.width = BA * 2 * k; c.height = BB * 2 * k;
+    const g = c.getContext('2d'); g.translate(BA * k, BB * k); g.scale(k, k);
+    g.beginPath(); g.ellipse(0, 0, BA, BB, 0, 0, TAU); g.clip();
+    let gr = g.createRadialGradient(-3, -8, 4, 0, 0, 20);
+    gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-BA, -BB, BA * 2, BB * 2);
+    gr = g.createLinearGradient(0, -2, 0, BB);
+    gr.addColorStop(0, 'rgba(10,8,40,0)'); gr.addColorStop(1, 'rgba(10,8,40,.42)'); g.fillStyle = gr; g.fillRect(-BA, -BB, BA * 2, BB * 2);
+    birdPics.set('volume', c);
+  }
+  return c;
+}
 function body(ctx, fill, glow) {
-  ctx.shadowColor = glow; ctx.shadowBlur = 14;
+  ctx.drawImage(haloPic(glow), -34, -28, 68, 56);
   ell(ctx, 0, 0, BA, BB, 0, fill);
-  ctx.shadowBlur = 0;
+  ctx.drawImage(volumePic(), -BA, -BB, BA * 2, BB * 2);
 }
 function clipBody(ctx) { ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, BA, BB, 0, 0, TAU); ctx.clip(); }
 function eye(ctx, x, y, r, pupil, iris) {
@@ -63,7 +92,7 @@ const SKINS = [
       ell(ctx, 2, 5, 9, 4.6, 0.2, 'rgba(255,255,255,.18)');
       eye(ctx, 8, -4, 5.6); beak(ctx, K.orange, 9);
     } },
-  { id: 'snegir', name: 'Снегирь', ach: 'bronze', hint: '🥉 Бронза: 10 очков', draw(ctx, t, w) {
+  { id: 'snegir', feather: '#ff5d7d', name: 'Снегирь', ach: 'bronze', hint: '🥉 Бронза: 10 очков', draw(ctx, t, w) {
       body(ctx, '#56649a', K.red);
       clipBody(ctx); ell(ctx, 4, 7.5, 17, 10, 0, '#ff5d7d'); ell(ctx, 7, -11.5, 13, 7, 0.1, '#1a1f36'); ctx.restore();
       wingEll(ctx, w, '#2b3358');
@@ -71,7 +100,7 @@ const SKINS = [
       ell(ctx, 9, -3.5, 3.6, 3.6, 0, '#0b0d18'); ell(ctx, 9.6, -4.6, 1.1, 1.1, 0, '#fff');
       beak(ctx, '#1b2033', 6.5, -3, 4.5);
     } },
-  { id: 'kolibri', name: 'Колибри', ach: 'silver', hint: '🥈 Серебро: 20 очков', draw(ctx, t, w) {
+  { id: 'kolibri', feather: '#51f58b', name: 'Колибри', ach: 'silver', hint: '🥈 Серебро: 20 очков', draw(ctx, t, w) {
       ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(-29, -8); ctx.lineTo(-23, 0); ctx.lineTo(-29, 7); ctx.lineTo(-15, 3); ctx.closePath();
       ctx.fillStyle = '#1f9e6b'; ctx.fill();
       const g = ctx.createLinearGradient(0, -BB, 0, BB); g.addColorStop(0, K.green); g.addColorStop(1, '#00a7c4');
@@ -83,7 +112,7 @@ const SKINS = [
       ctx.strokeStyle = '#1d2540'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(16.5, -0.5); ctx.lineTo(35, 1.2); ctx.stroke();
     } },
-  { id: 'phoenix', name: 'Феникс', ach: 'gold', hint: '🥇 Золото: 30 очков', draw(ctx, t, w) {
+  { id: 'phoenix', feather: '#ff9f43', name: 'Феникс', ach: 'gold', hint: '🥇 Золото: 30 очков', draw(ctx, t, w) {
       const cols = [K.yellow, K.orange, K.red];
       for (let j = 2; j >= 0; j--) {
         const len = 15 + 7 * j + Math.sin(t * 17 + j * 1.7) * 3, sp = (j - 1) * 5, tip = Math.sin(t * 13 + j) * 2.5;
@@ -103,7 +132,7 @@ const SKINS = [
       ell(ctx, -4, 0.5 + w * 6, 6.5, 2.2, -0.3 + w * 0.15, 'rgba(255,214,10,.8)');
       eye(ctx, 8, -4, 5, '#3a0a00'); beak(ctx, K.yellow, 9);
     } },
-  { id: 'crystal', name: 'Кристалл', ach: 'platinum', hint: '💎 Платина: 40 очков', draw(ctx, t, w) {
+  { id: 'crystal', feather: '#7df3ff', name: 'Кристалл', ach: 'platinum', hint: '💎 Платина: 40 очков', draw(ctx, t, w) {
       const g = ctx.createLinearGradient(-BA, -BB, BA, BB); g.addColorStop(0, '#effdff'); g.addColorStop(0.45, '#7df3ff'); g.addColorStop(1, K.blue);
       body(ctx, g, K.cyan);
       clipBody(ctx);
@@ -123,14 +152,14 @@ const SKINS = [
       ctx.moveTo(-7, -8 - s); ctx.lineTo(-6.2, -8.8); ctx.lineTo(-7 + s, -8); ctx.lineTo(-6.2, -7.2); ctx.lineTo(-7, -8 + s); ctx.lineTo(-7.8, -7.2); ctx.lineTo(-7 - s, -8); ctx.lineTo(-7.8, -8.8);
       ctx.closePath(); ctx.fill();
     } },
-  { id: 'ghost', name: 'Призрак', ach: 'hard10', hint: '🔥 10 очков в Хардкоре', draw(ctx, t, w) {
+  { id: 'ghost', feather: '#c77dff', name: 'Призрак', ach: 'hard10', hint: '🔥 10 очков в Хардкоре', draw(ctx, t, w) {
       for (let j = 0; j < 3; j++) ell(ctx, -16 - j * 6, 5 + Math.sin(t * 6 + j) * 2.5, 6 - j * 1.4, 4.5 - j, 0, `rgba(225,215,255,${0.55 - j * 0.15})`);
       body(ctx, 'rgba(236,230,255,.92)', K.purple);
       wingEll(ctx, w * 0.6, 'rgba(199,125,255,.42)');
       ell(ctx, 8.5, -4, 3, 4.6, 0, '#2a1840'); ell(ctx, 14, -3.5, 2.2, 3.8, 0, '#2a1840');
       ell(ctx, 12.5, 5, 1.9, 1.9, 0, '#2a1840');
     } },
-  { id: 'owl', name: 'Сова', ach: 'daily5', hint: '🗓️ Испытание дня в 5 разных дней', draw(ctx, t, w) {
+  { id: 'owl', feather: '#b9844f', name: 'Сова', ach: 'daily5', hint: '🗓️ Испытание дня в 5 разных дней', draw(ctx, t, w) {
       ctx.fillStyle = '#7d5230';
       ctx.beginPath(); ctx.moveTo(1, -10); ctx.lineTo(3, -21); ctx.lineTo(8, -11.5); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(8, -11.5); ctx.lineTo(13, -19); ctx.lineTo(14, -8.5); ctx.closePath(); ctx.fill();
@@ -144,7 +173,7 @@ const SKINS = [
       eye(ctx, 7, -3, 4.2, '#1a1206', K.yellow); eye(ctx, 13.8, -3, 4.2, '#1a1206', K.yellow);
       ctx.beginPath(); ctx.moveTo(9.4, 1.5); ctx.lineTo(11.2, 6.5); ctx.lineTo(13, 1.5); ctx.closePath(); ctx.fillStyle = '#e0a030'; ctx.fill();
     } },
-  { id: 'robot', name: 'Робот', ach: 'clean50', hint: '🤖 50 чистых подряд в Тренировке', draw(ctx, t, w) {
+  { id: 'robot', feather: '#8fa4c8', name: 'Робот', ach: 'clean50', hint: '🤖 50 чистых подряд в Тренировке', draw(ctx, t, w) {
       ctx.strokeStyle = '#8fa4c8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(-1, -21); ctx.stroke();
       const on = Math.sin(t * 6) > 0;
       ctx.shadowColor = K.red; ctx.shadowBlur = on ? 10 : 0; ell(ctx, -1, -22.5, 2.7, 2.7, 0, on ? K.red : '#6a1828'); ctx.shadowBlur = 0;
@@ -162,9 +191,11 @@ const SKINS = [
     } }
 ];
 const skinById = id => SKINS.find(s => s.id === id) || SKINS[0];
-function drawBird(ctx, skin, x, y, rot, t, wing, alpha) {
+// stretch — лёгкое вытягивание при взмахе (−1…1, до 6 %)
+function drawBird(ctx, skin, x, y, rot, t, wing, alpha, stretch) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(rot);
+  if (stretch) ctx.scale(1 + 0.06 * stretch, 1 - 0.06 * stretch);
   if (alpha < 1) ctx.globalAlpha = alpha;
   skin.draw(ctx, t, wing);
   ctx.restore();

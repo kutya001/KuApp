@@ -119,9 +119,10 @@ function render(alpha) {
   if (alpha == null) alpha = 1;
   const w = G.world;
   const balls = [];
+  const now = performance.now();
   for (const b of w.balls) {
-    const v = G.vis.get(b.id) || {};
-    balls.push({ x: b.px + (b.x - b.px) * alpha, y: b.py + (b.y - b.py) * alpha, a: b.a, money: v.money, trail: v.trail, fade: 1 });
+    const v = G.vis.get(b.id) || {}, sq = v.sq && now - v.sq.t < 150 ? { a: v.sq.a, k: v.sq.k * (1 - (now - v.sq.t) / 150) } : null;
+    balls.push({ x: b.px + (b.x - b.px) * alpha, y: b.py + (b.y - b.py) * alpha, a: b.a - b.w * P.dt * (1 - alpha), money: v.money, trail: v.trail, fade: 1, sq });
   }
   for (const g of G.ghosts) balls.push(g);
   let aimSt = null;
@@ -145,5 +146,5 @@ function render(alpha) {
     for (let j = from; j < LV.THREE_CFG.perRack; j++) rack.push(LV.isMoney(G.rack, j, G.moneyRack));
   }
   const hold = G.ready && !G.finished && !(G.mode === 'three' && G.moving > 0) ? { money: G.mode === 'three' && LV.isMoney(G.rack, G.rackBall, G.moneyRack) } : null;
-  R.draw({ world: w, alpha, balls, hold, pose: hold ? 'hold' : G.poseT < 1 ? 'shoot' : 'wait', poseK: G.poseT, aim: aimSt, lastAng: G.lastAng, rack });
+  R.draw({ world: w, alpha, sub: ((G.steps & 3) + alpha) / 4, balls, hold, pose: hold ? 'hold' : G.poseT < 1 ? 'shoot' : 'wait', poseK: G.poseT, aim: aimSt, lastAng: G.lastAng, rack });
 }

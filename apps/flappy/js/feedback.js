@@ -25,6 +25,7 @@ const sfx = {
   score: () => Sound.tone(660, 'sine', 0.09, 0.22, 990),
   hit: () => Sound.tone(240, 'square', 0.12, 0.1, 110),
   die: () => Sound.tone(160, 'sawtooth', 0.35, 0.2, 45),
+  land: () => Sound.tone(95, 'sine', 0.16, 0.22, 45),
   theme: () => { Sound.tone(500, 'sine', 0.15, 0.18, 1000); Sound.tone(750, 'sine', 0.2, 0.16, null, 0.12); },
   medal: () => [523, 659, 784, 1046].forEach((f, i) => Sound.tone(f, 'sine', 0.14, 0.15, null, i * 0.09)),
   ach: () => [659, 784, 1046].forEach((f, i) => Sound.tone(f, 'triangle', 0.12, 0.13, null, i * 0.08)),
@@ -52,6 +53,7 @@ const G = {
   dayKey: '', counted: false, attempt: 0, bestAtStart: 0,
   theme: 0, prevTheme: 0, themeFade: 1, banner: null,
   parts: [], floats: [], shake: 0, flash: 0, ring: null,
+  visRot: null, stretch: 0, scorePop: 0, passFx: null, landed: false, recShown: false,   // только показ
   time: 0, wingPh: 0, wingBoost: 0, bob: 0, bobT: 0, readyScroll: 0, windShow: 0, windDir: 0, readyLines: [], menuT: 0
 };
 

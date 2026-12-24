@@ -1,8 +1,22 @@
 'use strict';
 /* ═══ Поле (DOM): одна реализация для партии и для просмотра истории ═══ */
-const SVG_X = '<svg class="mark x" viewBox="0 0 100 100" aria-hidden="true"><line x1="24" y1="24" x2="76" y2="76" pathLength="100"/><line x1="76" y1="24" x2="24" y2="76" pathLength="100"/></svg>';
-const SVG_O = '<svg class="mark o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="27" pathLength="100" transform="rotate(-90 50 50)"/></svg>';
-const markSvg = (p, ghost) => { const s = p === X ? SVG_X : SVG_O; return ghost ? s.replace('class="mark ', 'class="mark ghost ') : s; };
+// Знак объёмный: три одинаковых контура — тень снизу (ms), сам знак (mm) и блик сверху (mh)
+const layers = shape => ['ms', 'mm', 'mh'].map(k => `<g class="${k}">${shape}</g>`).join('');
+const SVG_X = '<svg class="mark x" viewBox="0 0 100 100" aria-hidden="true">' + layers('<line x1="22" y1="22" x2="78" y2="78" pathLength="100"/><line x1="78" y1="22" x2="22" y2="78" pathLength="100"/>') + '</svg>';
+const SVG_O = '<svg class="mark o" viewBox="0 0 100 100" aria-hidden="true">' + layers('<circle cx="50" cy="50" r="29" pathLength="100" transform="rotate(-90 50 50)"/>') + '</svg>';
+// extra: 'ghost' — бледный (отметка, подсказка), 'new' — только что поставлен: рисуется штрихом (остальные знаки не трогаем)
+// lite — один слой: на поле гомоку знаков до 225, каждый лишний контур заметен
+const LITE = s => s.replace(/<g class="m[sh]">.*?<\/g>/g, ''), SVG_X1 = LITE(SVG_X), SVG_O1 = LITE(SVG_O);
+const markSvg = (p, extra, lite) => { const s = p === X ? (lite ? SVG_X1 : SVG_X) : lite ? SVG_O1 : SVG_O; return extra ? s.replace('class="mark ', 'class="mark ' + extra + ' ') : s; };
+// снятый знак (отмена хода, новая партия) не исчезает рывком, а тает; delay — волной по полю
+function fadeMark(box, delay) {
+  const s = box.querySelector('.mark:not(.ghost)');
+  box.textContent = '';
+  if (!s) return;
+  s.classList.remove('new'); s.classList.add('bye'); s.style.animationDelay = delay + 'ms';
+  box.appendChild(s);
+  setTimeout(() => s.remove(), 230 + delay);
+}
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 class BoardView {
@@ -39,8 +53,9 @@ class BoardView {
     const svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('class', 'tt-line'); svg.setAttribute('aria-hidden', 'true');
     const ln = document.createElementNS(SVGNS, 'line'); ln.setAttribute('pathLength', '100');
-    svg.appendChild(ln); el.appendChild(svg);
-    this.svg = svg; this.ln = ln; this.lineKey = '';
+    const core = ln.cloneNode(); core.setAttribute('class', 'core');          // светлая сердцевина линии
+    svg.append(ln, core); el.appendChild(svg);
+    this.svg = svg; this.lns = [ln, core]; this.lineKey = '';
     this.focusI = v === 'u9' ? 40 : (N >> 1) * N + (N >> 1);
     if (this.onCell) this.cells[this.focusI].tabIndex = 0;
   }
@@ -60,7 +75,7 @@ class BoardView {
     } else {
       gap = N === 3 ? 8 : N <= 5 ? 6 : 1;
       fit = Math.floor((Math.min(availW, availH) - frame - gap * (N - 1)) / N);
-      const cap = N === 3 ? 108 : N === 4 ? 92 : N === 5 ? 80 : 44;
+      const cap = N === 3 ? 150 : N === 4 ? 120 : N === 5 ? 100 : 44;
       cs = Math.min(fit, cap);
       if (tight) {
         const base = Math.max(cs, minC);
@@ -79,8 +94,9 @@ class BoardView {
     const el = this.el, n = G.n, turn = ex.turn || G.turn;
     el.classList.toggle('o-turn', turn === O);
     el.classList.toggle('locked', !!ex.locked);
-    el.classList.toggle('noanim', !ex.anim);
-    const win = new Set(G.over && G.winner !== DRAW && G.v !== 'u9' && G.line ? G.line : []);
+    el.classList.toggle('over', !!G.over);
+    el.classList.toggle('draw', !!G.over && G.winner === DRAW);
+    const line = G.over && G.winner !== DRAW && G.line ? G.line : [], win = new Set(G.v !== 'u9' ? line : []);
     const N = G.N, pr = ex.pend >= 0 ? (ex.pend / N) | 0 : -1, pc = ex.pend >= 0 ? ex.pend % N : -1;
     for (let i = 0; i < n; i++) {
       const p = G.cells[i], c = this.cells[i];
@@ -94,10 +110,14 @@ class BoardView {
       if (g === 'H') k += ' hint';
       if (ex.cross && pr >= 0 && i !== ex.pend && G.v !== 'u9' && ((i / N | 0) === pr || i % N === pc)) k += ' cross';
       if (this.memo[i] !== key) {
+        const had = this.memo[i] && this.memo[i][0] !== '0';
         this.memo[i] = key;
-        c.innerHTML = p ? markSvg(p, false) : g ? markSvg(turn, true) : '';
+        if (p) c.innerHTML = markSvg(p, ex.anim ? 'new' : '', N >= 15) + (ex.anim && N < 15 ? '<i class="ring"></i>' : '');
+        else if (had && !g) fadeMark(c, (i * 7 % 5) * 22);
+        else c.innerHTML = g ? markSvg(turn, 'ghost') : '';
         c.setAttribute('aria-label', this.label(i, p));
       }
+      if (win.has(i)) c.style.setProperty('--w', line.indexOf(i));      // ряд вспыхивает по очереди, вслед за линией
       if (c.className !== k) c.className = k;
     }
     if (G.v === 'u9') {
@@ -108,11 +128,13 @@ class BoardView {
         if (active) k += ' active';
         if (s) k += ' closed ' + (s === X ? 'won-x' : s === O ? 'won-o' : 'drawn');
         if (G.over && G.winner !== DRAW && G.line && G.line.includes(b)) k += ' bigwin';
+        if (k.includes('bigwin')) sb.style.setProperty('--w', line.indexOf(b));
         if (sb.className !== k) sb.className = k;
         const mk = s === X || s === O ? 'm' + s : s === DRAW ? 'eq' : '';
         if (this.sbMemo[b] !== mk) {
           this.sbMemo[b] = mk;
-          sb.lastChild.innerHTML = s === X || s === O ? markSvg(s, false) : s === DRAW ? '<span class="eq">=</span>' : '';
+          if (!mk) fadeMark(sb.lastChild, 0);
+          else sb.lastChild.innerHTML = s === DRAW ? '<span class="eq">=</span>' : markSvg(s, ex.anim ? 'new' : '');
         }
       }
     }
@@ -135,8 +157,10 @@ class BoardView {
     const bx = b.offsetLeft + b.offsetWidth / 2, by = b.offsetTop + b.offsetHeight / 2;
     const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, ext = a.offsetWidth * 0.3;
     this.svg.setAttribute('viewBox', `0 0 ${this.el.clientWidth} ${this.el.clientHeight}`);
-    this.ln.setAttribute('x1', ax - ux * ext); this.ln.setAttribute('y1', ay - uy * ext);
-    this.ln.setAttribute('x2', bx + ux * ext); this.ln.setAttribute('y2', by + uy * ext);
+    this.lns.forEach(ln => {
+      ln.setAttribute('x1', ax - ux * ext); ln.setAttribute('y1', ay - uy * ext);
+      ln.setAttribute('x2', bx + ux * ext); ln.setAttribute('y2', by + uy * ext);
+    });
     if (key !== this.lineKey) {
       this.lineKey = key;
       this.svg.classList.remove('show', 'still');

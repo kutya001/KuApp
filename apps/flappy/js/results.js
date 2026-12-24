@@ -125,7 +125,7 @@ function setupHud() {
   s3.label.textContent = train ? 'Серия' : 'Тема';
   s3.el.className = 'ku-stat ' + (train ? 'gold' : 'c2');
   s3.el.querySelector('.ku-pbar').hidden = train;
-  s3.val.style.color = '';
+  s3.val.classList.toggle('fp-theme', !train);
   $('hs4').hidden = !train;
   setTitle();
 }
@@ -151,6 +151,6 @@ function hud(pop) {
   if (G.mode === 'train') { setVal(2, r.clean, pop); setVal(3, r.streak, pop); setVal(4, r.hits, pop); return; }
   setVal(2, curBest());
   const th = THEMES[G.theme], s3 = stat(3);
-  s3.val.textContent = th.name; s3.val.style.color = th.pipe;
+  s3.val.textContent = th.name; s3.val.style.setProperty('--fp', th.pipe);
   s3.el.querySelector('.ku-pbar i').style.width = (r.score % 10) * 10 + '%';
 }

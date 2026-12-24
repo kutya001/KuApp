@@ -42,7 +42,7 @@ function setBusy(on, text) {
   G.busy = on;
   $('gen').hidden = !on;
   if (text) $('gen-text').textContent = text;
-  if (on) { $('tubes').textContent = ''; stickyMsg(''); }
+  if (on) { G.P = null; render(); stickyMsg(''); }
   updateHUD();
 }
 
@@ -151,7 +151,8 @@ function canAct() { return screen === 'game' && !G.over && !paused && !G.busy &&
 
 function tapTube(i, viaKey) {
   if (!canAct() || !G.P || i < 0 || i >= G.P.tubes.length) return;
-  finishAnim();
+  // остальные переливания продолжают течь; в пробирку, куда ещё льётся, можно доливать
+  finishAnim(i, G.sel !== null && G.sel !== i);
   if (!viaKey && G.cursor >= 0) { G.cursor = -1; render(); }
   const now = performance.now(), dbl = !viaKey && settings.autopour && lastTap.i === i && now - lastTap.t < 320;
   lastTap = { i, t: now };
@@ -201,13 +202,17 @@ function doPour(f, t) {
   const won = WSE.isSolved(P);
   if (won) G.over = true;                     // ввод блокируется сразу, окно победы — после анимации
   const filled = WSE.isComplete(P.tubes[t], P.cap);
-  G.fresh = filled ? t : -1;
   updateHUD();
   saveGame();
+  render([f, t]);                             // снять выбор и подсказку с остальных пробирок
   animatePour(f, t, COLORS[color], k, before, () => {
+    const full = filled && WSE.isComplete(P.tubes[t], P.cap);
+    if (won) finishAnim();
+    if (full) G.fresh = t;
     render();
+    if (full) burst(t);
     if (filled && !won) { sfx.complete(); vib(40); }
-    if (won) onWin();
+    if (won) { winWave(); onWin(); }
     else scheduleCheck();
   });
   return true;
@@ -216,7 +221,7 @@ function doPour(f, t) {
 // Авто-перелив: верхний слой — в лучшую подходящую пробирку (свой цвет и хватает места > свой цвет > пустая)
 function autoPour(i) {
   if (!canAct()) return;
-  finishAnim();
+  finishAnim(i);
   const P = G.P, t = P.tubes[i];
   if (!t.length) return reject(i, 'empty');
   if (WSE.isComplete(t, P.cap)) return reject(i, 'done', true);
@@ -231,6 +236,7 @@ function autoPour(i) {
   });
   G.sel = null;
   if (best < 0) { render(); sfx.error(); msg('Этот слой некуда перелить', 'bad', 1800); shake(i); return; }
+  finishAnim(best, true);
   doPour(i, best);
 }
 
@@ -239,6 +245,7 @@ function undo(steps) {
   if (screen !== 'game' || G.over || G.busy || paused || anyOverlay()) return;
   if (!G.hist.length) { msg('Отменять нечего', '', 1400); return; }
   steps = Math.min(steps || 1, G.hist.length);
+  const one = steps === 1 ? G.hist[G.hist.length - 1] : null;
   for (let s = 0; s < steps; s++) {
     const h = G.hist.pop(), a = G.P.tubes[h.t], b = G.P.tubes[h.f];
     for (let i = 0; i < h.k; i++) b.push(a.pop());
@@ -251,7 +258,7 @@ function undo(steps) {
   if (G.hintWait) { G.hintWait = false; markHintWait(false); }
   stickyMsg('');
   sfx.undo();
-  render(); updateHUD(); saveGame(); saveStats();
+  render(); if (one) animateUndo(one.f, one.t, one.k); updateHUD(); saveGame(); saveStats();
   scheduleCheck();
 }
 
@@ -272,6 +279,7 @@ function restart() {
   resetAttempt();
   stats.restarts++; saveStats();
   stickyMsg('');
+  shownStart = null;                          // пробирки появляются заново
   layoutTubes(); render(); updateHUD(); saveGame();
   scheduleCheck();
 }
@@ -456,7 +464,7 @@ function onWin() {
     if (newAch.length) setTimeout(sfx.ach, 900);
     openOv('ov-win');
     [0, 1, 2].forEach(i => setTimeout(() => spans[i].classList.toggle('lit', i < stars), 260 + i * 230));
-  }, animMode() === 'off' ? 150 : 450);
+  }, animMode() === 'off' ? 150 : 800);
   updateHUD();
 }
 

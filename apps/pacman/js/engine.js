@@ -664,6 +664,7 @@ const PM = (() => {
     let acc = 0;
     return {
       reset() { acc = 0; },
+      part() { return Math.min(1, Math.max(0, acc / STEP)); },   // доля пути до следующего тика — для плавного показа
       advance(dt) {
         if (!(dt > 0)) return 0;
         if (dt > 250) dt = 250;                   // после сна вкладки не «догоняем» секунды

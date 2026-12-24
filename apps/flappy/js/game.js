@@ -34,6 +34,7 @@ function startRun(mode) {
   G.theme = 0; G.prevTheme = 0; G.themeFade = 1; G.banner = null;
   G.parts = []; G.floats = []; G.shake = 0; G.flash = 0; G.ring = null;
   G.bob = 0; G.bobT = 0; G.readyScroll = 0; G.windShow = 0; G.windDir = 0; G.wingBoost = 0;
+  G.visRot = null; G.stretch = 0; G.scorePop = 0; G.passFx = null; G.landed = false; G.recShown = false;
   G.readyLines = readyLines();
   G.state = 'ready';
   showScreen('game');
@@ -119,12 +120,12 @@ function finishTraining() {
 /* ═══ События движка ═══ */
 function onEv(type, arg) {
   const r = G.run, th = THEMES[G.theme];
-  if (type === 'flap') { sfx.flap(); G.wingBoost = 0.25; }
+  if (type === 'flap') { sfx.flap(); G.wingBoost = 0.25; G.stretch = 1; puff(r); }
   else if (type === 'score') {
-    sfx.score(); float('+1', th.pipe); burst(r.x, r.y, th.pipe, 10, 170);
-    liveBest(); themeFor(r.score); hud(true);
+    sfx.score(); float('+1', th.pipe); burst(r.x, r.y, th.pipe, 10, 170); passed(r);
+    liveBest(); themeFor(r.score); recordFx(r.score); hud(true);
   } else if (type === 'pass') {
-    if (arg) { sfx.score(); float('+1', K.green); burst(r.x, r.y, K.green, 8, 150); }
+    if (arg) { sfx.score(); float('+1', K.green); burst(r.x, r.y, K.green, 8, 150); passed(r); }
     liveBest(); themeFor(r.passes); hud(true);
   } else if (type === 'hit') {
     sfx.hit(); vib(35); float('−1', K.red);
@@ -134,17 +135,46 @@ function onEv(type, arg) {
     G.state = 'dying'; G.dieTs = G.now;
     sfx.die(); vib([40, 40, 60]);
     G.shake = 12; G.flash = 1;
-    burst(r.x, r.y, K.red, 26, 260); burst(r.x, r.y, K.yellow, 12, 200);
+    burst(r.x, r.y, K.red, 16, 260); burst(r.x, r.y, K.yellow, 8, 200);
+    feathers(r);
   }
 }
-// всплывающие «+1 / −1» держатся рядом с птицей (координаты экрана по x)
-function float(text, color) { G.floats.push({ dx: 4, y: G.run.y - 36, text, color, life: 1 }); }
+// всплывающие «+1 / −1» летят над птицей (смещение от неё)
+function float(text, color) { G.floats.push({ dx: 4, dy: -44, text, color, life: 1 }); }
 function burst(x, y, color, n, speed) {
   if (settings.calm) n = Math.min(n, 4);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * speed;
     G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, color, size: 3 + Math.random() * 4, life: 1, decay: 1.1 + Math.random() * 0.9 });
   }
+}
+// взмах: облачко воздуха под крылом
+function puff(r) {
+  if (settings.calm) return;
+  for (let i = 0; i < 4; i++) G.parts.push({ x: r.x - 8 + Math.random() * 10, y: r.y + 12, vx: -30 - Math.random() * 60, vy: 60 + Math.random() * 60, g: -120,
+    color: '#ffffff', size: 5 + Math.random() * 4, life: 0.7, decay: 1.9, dim: 0.35 });
+}
+function feathers(r) {
+  if (settings.calm) return;
+  const cols = [currentSkin().feather || K.yellow, '#ffffff'];
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2, s = 90 + Math.random() * 190;
+    G.parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 90, color: cols[i % 3 ? 0 : 1], size: 4.5 + Math.random() * 3,
+      feather: true, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 1, decay: 0.5 + Math.random() * 0.3 });
+  }
+}
+function passed(r) {
+  G.scorePop = 1;
+  let last = null;
+  for (const p of r.pipes) if (p.passed) last = p;
+  if (last) G.passFx = { i: last.i, t: 1 };
+}
+// личный рекорд побит прямо в полёте — один раз за партию
+function recordFx(n) {
+  if (G.recShown || G.banner || !(G.bestAtStart > 0) || n <= G.bestAtStart || (G.mode === 'daily' && !G.counted)) return;
+  G.recShown = true;
+  G.banner = { text: '🏆 Новый рекорд!', life: 1 };
+  burst(G.run.x, G.run.y, K.yellow, 18, 230); sfx.medal();
 }
 function themeFor(n) {
   const idx = Math.floor(n / 10) % THEMES.length;

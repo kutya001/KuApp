@@ -5,7 +5,7 @@ let G = null;            // движок текущего забега
 let run = null;          // { mode, counted, day, done, practice } — сведения о забеге для учёта
 let phase = 'idle';      // ready | run | pause | countdown | dead | over
 let pausedFrom = '';
-let deathAt = 0, overTimer = 0, cdEnd = 0, shake = 0, hitFlash = 0, needDraw = true;
+let deathAt = 0, overTimer = 0, cdEnd = 0, shake = 0, hitFlash = 0, dieFlash = 0, needDraw = true;
 const drv = new E.Driver(inp => {
   E.step(G, inp);
   if (G.ev.length) handleEvents(G.ev);
@@ -26,7 +26,7 @@ function startGame(mode, opts) {
   G = E.create({ mode, seed, theme: settings.theme, practice: settings.pr });
   run = { mode, day, counted: mode === 'daily' && daily.att !== day && daily.done[day] == null, done: false, begun: false };
   R.clearParts();
-  shake = 0; hitFlash = 0;
+  shake = 0; hitFlash = 0; dieFlash = 0; lastAlpha = 1;
   resetInput();
   showScreen('game');
   $('#g-title').textContent = MODES[mode].short + (mode === 'daily' ? ' · ' + ruDate(day) : mode === 'practice' ? ' · ×' + E.speedMul(G.cfg.start).toFixed(1) : '');
@@ -68,12 +68,13 @@ function setPhase(p) {
 function handleEvents(ev) {
   for (const e of ev) {
     switch (e) {
-      case 'jump': sfx.jump(); break;
+      case 'jump': sfx.jump(); if (!settings.reduce) R.dust(E.DINO_X + 20, E.GROUND - 1, 'rgba(200,210,255,0.5)', 5, G.speed); break;
       case 'drop': sfx.drop(); break;
-      case 'land': if (!settings.reduce) R.dust(E.DINO_X + 8, E.GROUND - 1, 'rgba(200,210,255,0.5)'); break;
+      case 'land': if (!settings.reduce) R.dust(E.DINO_X + 20, E.GROUND - 1, 'rgba(200,210,255,0.55)', 9, G.speed * 0.6, true); break;
       case 'milestone': {
         sfx.point(); popHud('#hud-score');
         floatText(E.DINO_X + 22, G.dino.y - 8, '✦ ' + fmt(Math.floor(G.score / 100) * 100), TH.css(TH.RGB[E.theme(G)].dino));
+        if (!settings.reduce) R.burst(E.DINO_X + 22, G.dino.y + 10, TH.css(TH.RGB[E.theme(G)].dino), 9, 1.5, 450);
         saveProgress();
         break;
       }
@@ -99,7 +100,8 @@ function onDeath() {
   resetInput();
   sfx.die(); vib([50, 40, 70]);
   if (!settings.reduce) {
-    shake = 1;
+    shake = 1; dieFlash = 1;
+    R.ring(E.DINO_X + 28, G.dino.duck ? E.GROUND - 12 : G.dino.y + 20, '#ffffff', 46, 420);
     R.burst(E.DINO_X + 24, G.dino.y + 20, '#ff5d7d', 26, 2.6, 700);
     R.burst(E.DINO_X + 24, G.dino.y + 20, '#ffd60a', 14, 2, 600);
   }

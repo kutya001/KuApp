@@ -24,7 +24,7 @@ function newRun(mode, extra) {
     kAim: { ang: 52, power: 0.42 }, trace: null, traceId: 0, lastTrace: null, lastPow: null,
     hintUsed: settings.hint, introT: 0, queued: null, tickT: 0, alarm: false, newAch: []
   }, extra || {});
-  R.boardAlarm = false; R.parts = []; R.net = null;
+  R.boardAlarm = false; R.parts = []; R.net = null; R.waves = []; R.flashes = []; R.cheer = 0; R.fire = false; R.pl.x = null; R.camT = null;
   $('fx').textContent = '';
   cancelAim();
   showScreen('game');

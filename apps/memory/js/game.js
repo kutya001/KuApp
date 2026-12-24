@@ -61,6 +61,7 @@ function beginGame(g, resumed) {
   buildBoard();
   updateHeader(); updateHud();
   layout();                                         // показатели режима могли изменить место под поле
+  dealCards();
   guardTaps();
   if (resumed) toast('Партия продолжается — время пойдёт со следующей карты');
   else if (g.practice) toast('Испытание дня уже сыграно — это тренировка без зачёта', '', 2600);
@@ -114,6 +115,53 @@ function again() {
   const g = G;
   clearSave();
   beginGame(g.mode === 'daily' ? makeGame('daily', { dailyKey: g.daily }) : makeGame(g.mode, { pairs: g.pairs, set: g.set }), false);
+}
+
+/* ── Движение: только показ, поверх готового состояния партии (играть можно, не дожидаясь конца) ── */
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const canMove = () => !!Element.prototype.animate && !calm();
+// раздача: карты слетают из колоды под полем на свои места
+function dealCards() {
+  if (!canMove() || !cardEls.length) return;
+  const b = $('#grid').getBoundingClientRect(), x0 = b.left + b.width / 2, y0 = b.bottom + 30, step = Math.min(24, 420 / cardEls.length);
+  const pos = cardEls.map(el => el.getBoundingClientRect());                // сначала все замеры, потом анимации
+  cardEls.forEach((el, i) => {
+    const r = pos[i], delay = (+el.style.getPropertyValue('--k') || 0) * step;
+    const o = { duration: 340, delay, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'backwards' };
+    const dx = Math.round(x0 - r.left - r.width / 2), dy = Math.round(y0 - r.top - r.height / 2);
+    el._deal = [
+      el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], o),
+      el.firstChild.animate([{ translate: dx + 'px ' + dy + 'px', rotate: (dx > 0 ? -18 : 18) + 'deg', scale: 0.7 }, { translate: '0px 0px', rotate: '0deg', scale: 1 }], o)
+    ];
+  });
+}
+// карта приподнимается, пока переворачивается (сама карта вертится переходом CSS — его можно прервать на полпути)
+function liftCard(i) {
+  const el = cardEls[i];
+  if (el._deal) { el._deal.forEach(a => a.finish()); el._deal = null; }     // открыли карту, не дождавшись раздачи
+  if (canMove()) el.firstChild.animate([{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], { duration: 340, easing: 'ease-in-out' });
+}
+// искры из найденной карты: разлетаются от краёв, цвет — как у пары
+function sparks(i) {
+  if (!canMove()) return;
+  const r = cardEls[i].getBoundingClientRect(), box = document.createElement('div'), n = 12;
+  box.className = 'mem-sparks' + (G.mode === 'duo' ? G.matched[i] === 2 ? ' p2' : ' p1' : '');
+  box.setAttribute('aria-hidden', 'true');
+  box.style.left = Math.round(r.left + r.width / 2) + 'px'; box.style.top = Math.round(r.top + r.height / 2) + 'px';
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement('i'), a = (k + Math.random() * 0.7) / n * Math.PI * 2, c = Math.cos(a), v = Math.sin(a), far = 1.35 + Math.random() * 0.75;
+    const at = (q, y) => (c * r.width / 2 * q).toFixed(1) + 'px ' + (v * r.height / 2 * q + y).toFixed(1) + 'px';
+    box.appendChild(s);
+    s.animate([{ translate: at(0.7, 0), scale: 1, opacity: 1 }, { translate: at(far, 6), scale: 0.9, opacity: 1, offset: 0.55 }, { translate: at(far * 1.12, 22), scale: 0, opacity: 0 }],
+      { duration: 520 + Math.random() * 220, delay: 200, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'forwards' });
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 1000);
+}
+// волна по полю (победа, показ карт при проигрыше): --d — задержка по расстоянию от последней открытой карты
+function setWave(from) {
+  const [r0, c0] = from >= 0 ? visPos(from) : [(visRows() - 1) / 2, (visCols() - 1) / 2];
+  cardEls.forEach((el, i) => { const [r, c] = visPos(i); el.style.setProperty('--d', Math.round(Math.hypot(r - r0, c - c0) * 62) + 'ms'); });
 }
 
 /* ── Поле: карты-кнопки ── */
@@ -174,7 +222,7 @@ function layout() {
   const t = C !== R && score(b) > score(a) + 0.5;
   const o = t ? b : a, s = $('#grid').style, m = Math.min(o.w, o.h);
   s.setProperty('--cols', o.cols); s.setProperty('--cw', o.w + 'px'); s.setProperty('--ch', o.h + 'px');
-  s.setProperty('--gap', o.gap + 'px'); s.setProperty('--fs', Math.round(m * 0.56) + 'px');
+  s.setProperty('--gap', o.gap + 'px'); s.setProperty('--fs', Math.round(m * 0.6) + 'px');
   s.setProperty('--r', clamp(Math.round(m * 0.15), 7, 14) + 'px');
   if (t !== transposed) { transposed = t; orderCards(); }
 }
@@ -212,7 +260,7 @@ function tap(i) {
   if (ev.closed) { clearTimeout(hideTimer); hideTimer = 0; closeCards(ev.closed); }
   if (!clock.on) clockRun(true);                      // время — с первой карты (после «Продолжить» — со следующей)
   if (G.mode === 'daily' && !G.practice && !daily.att[G.daily]) { daily.att[G.daily] = 1; saveDaily(); }
-  setRoving(i);
+  setRoving(i); liftCard(i);
   const nm = k => cardOf(G, k)[1];
   if (ev.type === 'first') {
     syncCard(i); sfx.flip();
@@ -223,6 +271,7 @@ function tap(i) {
       const el = cardEls[k]; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
       clearTimeout(el._hit); el._hit = setTimeout(() => el.classList.remove('hit'), 1000);
     }
+    sparks(ev.a); sparks(ev.b);
     sfx.match(); vib(18);
     if (ev.combo >= 2) floatText(ev.b, '🔥 ×' + ev.combo);
     say('Пара: ' + nm(ev.a) + '! Найдено ' + G.found + ' из ' + G.pairs + '.' + (G.mode === 'duo' && !ev.over ? ' ' + PLAYER[G.player] + ' ходит ещё раз.' : ''));
@@ -272,6 +321,7 @@ function onOver(ev) {
   lastInfo = record(G);
   updateHud(); updateHeader();
   cardEls.forEach((el, i) => el.setAttribute('aria-disabled', 'true'));
+  setWave(ev ? ev.b : -1);
   if (G.result === 'lose') {
     sfx.lose(); vib([60, 40, 60]);
     const wait = ev && ev.type === 'miss' ? DELAYS[settings.delay] : 250;     // дать увидеть последний промах

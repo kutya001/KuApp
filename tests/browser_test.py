@@ -497,6 +497,96 @@ async def t_arcade(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
+SIZES4 = ((390, 844), (360, 640), (844, 390), (1280, 800))
+
+
+async def until(pg, ev, cond, ms=8000):
+    """Дождаться условия внутри приложения; False — не дождались."""
+    for _ in range(ms // 100):
+        if await ev(f'!!({cond})'): return True
+        await pg.wait_for_timeout(100)
+    return False
+
+
+async def t_puzzles(b):
+    """Сортировка, Змейка-головоломка, Мемори, Крестики: партия до победы, отмена, показ совпадает с состоянием."""
+    for size in SIZES4:
+        c, pg, f, ev = await hooked(b, 'watersort', size); tag = f'Сортировка {size[0]}×{size[1]}: '
+        await ev('startLevel(1)'); check(await until(pg, ev, "screen==='game'&&!G.busy&&G.P"), tag + 'уровень открылся')
+        async def pour(m):
+            for i in m: await f.locator('.tube').nth(i).click(); await pg.wait_for_timeout(60)
+        way = await ev('WSE.solve(G.P.tubes,G.P.cap,{}).path'); s0 = await ev('JSON.stringify(G.P.tubes)')
+        await pour(way[0]); check(await ev('G.hist.length') == 1, tag + 'перелив касанием'); await ev('undo()'); await pg.wait_for_timeout(700)
+        check(await ev('JSON.stringify(G.P.tubes)') == s0, tag + 'отмена')
+        for m in way: await pour(m)                                       # подряд, не дожидаясь конца перелива
+        check(await ev('G.over&&WSE.isSolved(G.P)') and await until(pg, ev, 'anyOverlay()'), tag + 'победа')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'snakepuzzle', size); tag = f'Змейка-головоломка {size[0]}×{size[1]}: '
+        await ev('startLevel(0)'); await pg.wait_for_timeout(300); k0 = await ev('JSON.stringify(state)')
+        way = await ev("(()=>{const K=s=>JSON.stringify(s),q=[[state,'']],seen=new Set([K(state)]);while(q.length){const [s,p]=q.shift();for(const d of Object.keys(DIRS)){const r=step(lv,s,d,null);if(!r||r.dead)continue;if(r.win)return p+d;const k=K(r);if(!seen.has(k)){seen.add(k);q.push([r,p+d])}}if(seen.size>60000)return ''}return ''})()")
+        check(way, tag + 'уровень проходим')
+        await ev(f"tryMove('{way[0]}')"); await pg.wait_for_timeout(400); await ev('undo()'); await pg.wait_for_timeout(400)
+        check(await ev('JSON.stringify(state)') == k0 and await ev('!anim&&!queue.length'), tag + 'ход и отмена')
+        for d in way: await until(pg, ev, '!anim&&!queue.length'); await ev(f"tryMove('{d}')")
+        check(await until(pg, ev, "phase==='won'"), tag + 'победа', await ev('phase')); check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'memory', size); tag = f'Мемори {size[0]}×{size[1]}: '
+        await ev("void launch('classic')"); await until(pg, ev, 'G&&G.deck&&document.querySelectorAll(".card").length===G.deck.length'); await pg.wait_for_timeout(300)
+        pairs = await ev('(()=>{const m={};G.deck.forEach((s,i)=>(m[s]=m[s]||[]).push(i));return Object.values(m)})()')
+        await f.locator(f'.card[data-i="{pairs[0][0]}"]').click(); await f.locator(f'.card[data-i="{pairs[1][0]}"]').click()
+        check(await until(pg, ev, "!document.querySelector('.card.open')"), tag + 'промах закрылся')
+        for p in pairs:
+            for i in p: await f.locator(f'.card[data-i="{i}"]').click(force=True)
+            await pg.wait_for_timeout(120)
+        check(await until(pg, ev, "document.querySelector('.ku-overlay:not([hidden]),.overlay.show,.overlay.open,.modal.show')||anyOverlay()"), tag + 'победа')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'tictac', size); tag = f'Крестики {size[0]}×{size[1]}: '
+        await ev("enterGame('c3','2p')"); await pg.wait_for_timeout(400)
+        async def put(i): await f.locator(f'#board .cell[data-i="{i}"]').click(); await pg.wait_for_timeout(120)
+        await put(4); await put(0); await ev('undo()'); await pg.wait_for_timeout(500)
+        n = await ev('S.G.count'); check(n < 2 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == n, tag + 'отмена убрала знак', n)
+        for i in ([4] if n == 0 else []) + [0, 2, 1, 6]: await put(i)
+        check(await ev('S.G.count') == 5 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == 5 and await ev('!TT.legalMoves(S.G).length||!!S.G.win||!!S.G.over'), tag + 'победный ряд')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
+async def t_runners(b):
+    """Pac-Man, Флаппи, Дино, Баскетбол: управление, пауза держит состояние, партия доходит до конца."""
+    for size in SIZES4:
+        c, pg, f, ev = await hooked(b, 'pacman', size); tag = f'Pac-Man {size[0]}×{size[1]}: '
+        await ev("startGame('classic')"); check(await until(pg, ev, "game.phase==='play'"), tag + 'старт')
+        await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(1200); check(await ev('game.score') > 0, tag + 'ест точки')
+        await ev('pauseGame()'); await pg.wait_for_timeout(200); a = await ev('[game.pac.x,game.pac.y,game.score]'); await pg.wait_for_timeout(300)
+        check(await ev('[game.pac.x,game.pac.y,game.score]') == a and await ev('paused'), tag + 'пауза'); await ev('resumeGame()')
+        await until(pg, ev, "!paused&&game.phase==='play'"); await ev("(()=>{game.lives=1;const q=game.ghosts[0];q.state='out';q.fright=false;q.x=game.pac.x;q.y=game.pac.y})()")
+        check(await until(pg, ev, 'game.lives===0', 10000), tag + 'конец партии', await ev('[game.phase,game.lives]')); await pg.wait_for_timeout(1500)
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'flappy', size); tag = f'Флаппи {size[0]}×{size[1]}: '
+        await ev("startRun('classic')"); await pg.wait_for_timeout(300); await pg.keyboard.press('Space')
+        check(await until(pg, ev, "G.state!=='ready'&&G.run.flaps>0"), tag + 'взмах')
+        await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(200); y = await ev('G.run.y'); await pg.wait_for_timeout(300); check(await ev('G.run.y') == y, tag + 'пауза'); await ev('resume()')
+        check(await until(pg, ev, 'G.landed', 12000), tag + 'падение и конец', await ev('G.state')); await pg.wait_for_timeout(900)
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'dino', size); tag = f'Дино {size[0]}×{size[1]}: '
+        await ev("startGame('classic',{go:true})"); await pg.wait_for_timeout(500); await pg.keyboard.press('Space'); await pg.wait_for_timeout(500)
+        check(await ev("phase==='run'&&G.dist>0"), tag + 'бежит'); await ev('pauseGame()'); await pg.wait_for_timeout(100); d = await ev('G.dist'); await pg.wait_for_timeout(300)
+        check(await ev('G.dist') == d, tag + 'пауза'); await ev('resumeGame()')
+        check(await until(pg, ev, "phase!=='run'&&phase!=='countdown'&&phase!=='pause'&&G.dist>" + str(d), 25000), tag + 'столкновение', await ev('phase')); await pg.wait_for_timeout(900)
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'basketball', size); tag = f'Баскетбол {size[0]}×{size[1]}: '
+        await ev('startCampaign(0)'); await until(pg, ev, 'canShoot()')
+        a, p = await ev("(()=>{const w=G.world;for(let a=48;a<76;a+=2)for(let p=.15;p<1;p+=.004)if(w.predict(a,p,4).end.kind==='in'&&w.predict(a,p+.012,4).end.kind==='in')return [a,p+.006];return [55,.5]})()")
+        await ev(f'launch({a},{p})'); check(await until(pg, ev, 'G.hits>0'), tag + 'точный бросок попал')
+        check(await until(pg, ev, "state==='over'"), tag + 'уровень пройден'); await pg.wait_for_timeout(900)
+        await ev('startSurvival()'); await until(pg, ev, 'canShoot()'); await ev('pause()'); check(await ev("state==='pause'"), tag + 'пауза')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
 async def t_mathcross(b):
     for size in ((390, 844), (360, 640), (844, 390), (568, 320), (1280, 800)):
         c, pg, f, ev = await hooked(b, 'mathcross', size); tag = f'Кроссворд {size[0]}×{size[1]}: '
@@ -726,7 +816,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

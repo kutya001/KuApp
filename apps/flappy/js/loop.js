@@ -33,6 +33,7 @@ function frameState(alpha) {
     shake: settings.calm ? 0 : G.shake, flash: settings.calm ? 0 : G.flash, calm: settings.calm,
     readyScroll: G.readyScroll, time: G.time, parts: G.parts, floats: G.floats, skin: currentSkin(),
     wing: G.state === 'dying' || G.state === 'over' ? 0.2 : Math.sin(G.wingPh), bob: G.bob, ringT, ringColor,
+    rot: G.visRot, stretch: settings.calm ? 0 : G.stretch, scorePop: settings.calm ? 0 : G.scorePop * G.scorePop, passFx: settings.calm ? null : G.passFx,
     windShow: G.windShow, wind: G.windDir, banner: G.banner, readyLines: G.readyLines,
     cdLeft: Math.max(0, CD_MS - (G.now - G.cdStart)) / CD_STEP, cdTotal: 3
   };
@@ -44,13 +45,31 @@ function draw(alpha) {
 }
 function fx(dt) {
   const r = G.run;
-  for (const q of G.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 700 * dt; q.life -= q.decay * dt; }
+  for (const q of G.parts) {
+    if (q.feather) {                              // перья: быстро тормозят и плавно оседают
+      const k = Math.exp(-3 * dt);
+      q.vx *= k; q.vy = q.vy * k + 260 * dt; q.rot += q.vr * dt;
+      q.x += (q.vx + Math.sin(q.life * 9 + q.vr) * 26) * dt;
+    } else { q.vy += (q.g == null ? 700 : q.g) * dt; q.x += q.vx * dt; }
+    q.y += q.vy * dt; q.life -= q.decay * dt;
+    if (q.y > FE.GROUND_Y - 2) { q.y = FE.GROUND_Y - 2; q.vy *= -0.3; q.vx *= 0.6; }
+  }
   if (G.parts.length) G.parts = G.parts.filter(q => q.life > 0);
-  for (const f of G.floats) { f.y -= 46 * dt; f.life -= dt / 0.8; }
+  for (const f of G.floats) { f.dy -= 40 * dt; f.life -= dt / 0.8; }
   if (G.floats.length) G.floats = G.floats.filter(f => f.life > 0);
   G.shake = Math.max(0, G.shake - 40 * dt);
   G.flash = Math.max(0, G.flash - dt / 0.25);
   if (G.ring && (G.ring.t -= dt / 0.45) <= 0) G.ring = null;
+  // наклон птицы догоняет физику за сотую долю секунды-другую — без щелчка в момент взмаха
+  const wantRot = r.rot;
+  G.visRot = G.visRot == null || settings.calm ? wantRot : G.visRot + (wantRot - G.visRot) * (1 - Math.exp(-dt * 26));
+  G.stretch *= Math.exp(-dt * 9);
+  G.scorePop = Math.max(0, G.scorePop - dt / 0.28);
+  if (G.passFx && (G.passFx.t -= dt / 0.4) <= 0) G.passFx = null;
+  if (r.dead && !G.landed && r.y + FE.halfHeight(r.rot) >= FE.GROUND_Y - 0.5) {   // упала на землю: пыль и глухой стук
+    G.landed = true; G.shake = Math.max(G.shake, 6); sfx.land();
+    burst(r.x, FE.GROUND_Y - 3, THEMES[G.theme].pipe, 12, 130);
+  }
   if (G.themeFade < 1) G.themeFade = Math.min(1, G.themeFade + dt / 0.75);
   if (G.banner && (G.banner.life -= dt / 2.2) <= 0) G.banner = null;
   if (G.state !== 'dying' && G.state !== 'over') { G.wingPh += dt * (G.wingBoost > 0 ? 30 : 13); G.wingBoost -= dt; }
@@ -98,7 +117,7 @@ function frame(ts) {
     }
   } else {
     // пауза / конец игры: кадр статичен (он под окном) — рисуем, только пока доигрывают эффекты
-    if (!G.parts.length && G.flash <= 0 && G.shake <= 0 && G.themeFade >= 1 && !G.floats.length) return;
+    if (!G.parts.length && G.flash <= 0 && G.shake <= 0 && G.themeFade >= 1 && !G.floats.length && !(G.scorePop > 0) && !(st === 'over' && G.banner)) return;
     alpha = st === 'paused' ? G.pauseAlpha : 1;
   }
   fx(dt);

@@ -64,6 +64,7 @@ function step() {
     for (const g of G.ghosts) g.fade -= 1 / 18;
     if (G.ghosts.length) G.ghosts = G.ghosts.filter(g => g.fade > 0);
     if (G.vis.size > 24) for (const id of G.vis.keys()) if (!balls.some(b => b.id === id)) G.vis.delete(id);
+    R.fire = G.streak >= 3 && G.mode !== 'campaign' || G.combo >= 3 || G.mode === 'campaign' && G.streak >= 3;     // серия от 3 — мяч «горит»
     R.tick(G.world, balls);
     if (G.mode === 'survival' || G.mode === 'timed' || G.mode === 'three' || G.timed) updateLive();
   }
@@ -127,11 +128,16 @@ function nextBall() {
 /* ── События физики ── */
 function onEvent(e) {
   const b = e.ball;
+  // мяч сминается по направлению отскока тем сильнее, чем сильнее удар
+  if (e.v > 1.2 && (e.type === 'floor' || e.type === 'board' || e.type === 'rim' || e.type === 'obs')) {
+    const v = G.vis.get(b.id);
+    if (v) v.sq = { t: performance.now(), k: Math.min(1, e.v / 6), a: e.type === 'floor' ? Math.PI / 2 : e.type === 'board' ? 0 : Math.atan2(-b.vy, b.vx) };
+  }
   switch (e.type) {
     case 'rim': snd('rim', e.v); R.rimFlash = Math.min(1, e.v / 5); if (e.v > 2) R.burst(b.x + (b.x < G.world.H.x ? 0.12 : -0.12), b.y - 0.1, R.PAL.orange, 5, 1.6); if (e.v > 3) vib(8); break;
     case 'board': snd('board', e.v); R.boardFlash = Math.max(R.boardFlash, Math.min(0.6, e.v / 8)); R.boardColor = R.PAL.cyan; break;
     case 'obs': snd('obs', e.v); R.burst(b.x, b.y, R.PAL.blue, 5, 1.4); break;
-    case 'floor': snd('floor', e.v); break;
+    case 'floor': snd('floor', e.v); if (e.v > 2.5) R.burst(b.x, 0.03, 'rgba(190,205,255,0.6)', 4, 0.8); break;
     case 'net': if (!b.scored) snd('net'); break;
     case 'score': onResult(b, true); break;
     case 'miss': onResult(b, false); break;
@@ -158,6 +164,8 @@ function onResult(b, hit) {
     if (LV.isThree(b.spot)) stats.longHits++;
     R.netSwish(1); R.burst(H.x, H.y - 0.1, b.money ? R.PAL.yellow : R.PAL.cyan, b.clean ? 26 : 14, b.clean ? 3 : 2.2);
     R.boardFlash = 1; R.boardColor = b.clean ? R.PAL.yellow : R.PAL.green;
+    R.goal(H.x, H.y, R.boardColor, b.clean || b.money);
+    if (b.clean || b.money || G.streak >= 3) R.confetti(H.x, H.y + 0.2, b.money ? 26 : 18);
     snd('swish'); setTimeout(() => snd(b.money ? 'money' : b.clean ? 'clean' : 'score'), 60);
     vib(b.clean ? [15, 30, 25] : 18);
   } else {
