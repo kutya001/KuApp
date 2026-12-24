@@ -18,16 +18,28 @@ function layout() {
   const sw = stage.clientWidth, sh = stage.clientHeight;
   if (!sw || !sh) return;
   let aw, ah;
+  if (S.cfg.tt) { layoutTT(sg, stage, sw, sh); return; }
   if (side) {
     const cw = Math.max($('hud-0').offsetWidth, $('hud-mid').offsetWidth, $('hud-1').offsetWidth, 96);
     aw = sw - 2 * (cw + 10) - 16; ah = sh - 16;
   } else {
     aw = sw - 16; ah = sh - $('hud').offsetHeight - 8 - 16;
   }
+  if (o === 'v' && coarse()) ah -= Math.min(46, sh * 0.06);            // место для пальца под полем
   const fw = o === 'v' ? FW : FL, fh = o === 'v' ? FL : FW;
   const s = Math.max(0.3, Math.min(aw / fw, ah / fh, 1.75));
   Render.setLayout(o, s, Math.min(2, window.devicePixelRatio || 1));
   stage.classList.toggle('mid', !side && ah - fh * s > sh * 0.3);
+}
+// объёмный вид: холст занимает всё место; на невысоком экране показатели — по бокам
+function layoutTT(sg, stage, sw, sh) {
+  const side = window.innerHeight <= 560 && window.innerWidth > window.innerHeight;
+  sg.classList.toggle('side', side); sg.classList.toggle('lay-h', side); sg.classList.toggle('lay-v', !side);
+  let aw = sw, ah = sh - $('hud').offsetHeight - 10;
+  if (side) { aw = sw - 2 * (Math.max($('hud-0').offsetWidth, $('hud-mid').offsetWidth, $('hud-1').offsetWidth, 96) + 10); ah = sh; }
+  aw = Math.min(aw - 2, ah * 1.8); ah = Math.min(ah - 2, aw * 1.75);
+  TR.setLayout(Math.max(200, aw), Math.max(180, ah), Math.min(2, window.devicePixelRatio || 1), coarse());
+  stage.classList.toggle('mid', !side && sh - ah > sh * 0.3);
 }
 let layoutRaf = 0;
 const queueLayout = () => { cancelAnimationFrame(layoutRaf); layoutRaf = requestAnimationFrame(layout); };
@@ -40,18 +52,23 @@ const GAME_KEYS = new Set([...P1_NEG, ...P1_POS, ...P2_NEG, ...P2_POS]);
 const keyDir = (neg, pos) => Math.sign(pos.filter(c => keys.has(c)).length - neg.filter(c => keys.has(c)).length);
 function applyKeys() {
   const W = S.world;
+  if (S.cfg.tt) {
+    const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
+    W.setKeys(0, on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp'), settings.sens);
+    return;
+  }
   if (S.mode === 'duo') {
     W.setKeys(0, keyDir(P1_NEG, P1_POS), settings.sens);
     W.setKeys(1, keyDir(P2_NEG, P2_POS), settings.sens);
   } else W.setKeys(0, Math.sign(keyDir(P1_NEG, P1_POS) + keyDir(P2_NEG, P2_POS)), settings.sens);
 }
 // подача с клавиатуры/мыши: в одиночных режимах — вы, вдвоём — тот, чья подача
-function serveBy(side) {
+function serveBy(side, flick) {
   if (!S || paused || S.ended) return;
   const W = S.world;
   if (W.phase !== 'serve') return;
   const s = side == null ? W.pt.server : side;
-  W.requestServe(s);
+  W.requestServe(s, flick);
 }
 window.addEventListener('keydown', e => {
   if (document.querySelector('.ku-dialog')) return;
@@ -81,6 +98,12 @@ function steer(side, gx) {
   const x = FW / 2 + (gx - FW / 2) * settings.sens;
   S.world.setTarget(side, x);
 }
+// объёмный вид: ракетка идёт за точкой чуть выше пальца — палец её не закрывает
+const TOUCH_LIFT = 66;
+function steerTT(cx, cy, touch) {
+  const r = $('cv').getBoundingClientRect(), p = TR.unproject(cx - r.left, cy - r.top - (touch ? TOUCH_LIFT : 0), 0.12);
+  S.world.setTarget(0, p[0] * settings.sens, Math.max(0.3, p[1]));
+}
 const gameEl = $('screen-game');
 function touchSide(gy) { return S.mode === 'duo' ? (gy > FL / 2 ? 0 : 1) : 0; }
 gameEl.addEventListener('touchstart', e => {
@@ -89,6 +112,12 @@ gameEl.addEventListener('touchstart', e => {
   e.preventDefault();
   AudioSys.init();
   for (const t of e.changedTouches) {
+    if (S.cfg.tt) {
+      if (touches.size) continue;                       // ведёт первый палец
+      touches.set(t.identifier, { side: 0, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 });
+      steerTT(t.clientX, t.clientY, true);
+      continue;
+    }
     const [gx, gy] = screenToField(t.clientX, t.clientY);
     const side = touchSide(gy);
     touches.set(t.identifier, { side, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 });
@@ -102,6 +131,7 @@ gameEl.addEventListener('touchmove', e => {
     const rec = touches.get(t.identifier);
     if (!rec) continue;
     rec.moved = Math.max(rec.moved, Math.hypot(t.clientX - rec.x, t.clientY - rec.y));
+    if (S.cfg.tt) { steerTT(t.clientX, t.clientY, true); continue; }
     const [gx] = screenToField(t.clientX, t.clientY);
     steer(rec.side, gx);
   }
@@ -111,6 +141,12 @@ const touchEnd = e => {
     const rec = touches.get(t.identifier);
     if (!rec) continue;
     touches.delete(t.identifier);
+    if (S && S.cfg.tt && e.type === 'touchend') {
+      // тап — ровная подача, взмах — подача с силой и вращением
+      const ms = performance.now() - rec.t, dx = t.clientX - rec.x, dy = t.clientY - rec.y;
+      if (ms < 450) serveBy(0, rec.moved < 16 ? null : { f: clamp(-dy / Math.max(60, ms) * 3.2, -5, 6), l: clamp(dx / Math.max(60, ms) * 3.2, -5, 5) });
+      continue;
+    }
     // быстрый тап без движения — подача (своя сторона)
     if (e.type === 'touchend' && performance.now() - rec.t < 320 && rec.moved < 16) serveBy(rec.side);
   }
@@ -119,6 +155,7 @@ gameEl.addEventListener('touchend', touchEnd);
 gameEl.addEventListener('touchcancel', touchEnd);
 gameEl.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch' || !S || paused || S.ended || S.mode === 'duo') return;
+  if (S.cfg.tt) { steerTT(e.clientX, e.clientY, false); return; }
   const [gx] = screenToField(e.clientX, e.clientY);
   steer(0, gx);
 });

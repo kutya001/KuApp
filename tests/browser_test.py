@@ -564,6 +564,27 @@ async def swipe(pg, x0, y0, x1, y1, steps=8):
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await cdp.detach()
 
 
+async def t_pong(b):
+    """Настольный теннис: палец с запаздыванием ведёт ракетку; тренировки, аркада, ретро, смена вида, прежний матч."""
+    c = await context(b); pg = await home(c); f = await launch(pg, 'pong'); await pg.locator('#app-splash').wait_for(state='hidden')
+    await f.evaluate("settings.aiLevel = 0; startTennis()"); await f.wait_for_function("S && S.cfg.tt && S.world.phase === 'serve'", timeout=9000)
+    cdp = await c.new_cdp_session(pg); x, y = 195.0, 640.0
+    touch = lambda k: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
+    await touch('touchStart'); best = 0; pts = [0, 0]
+    for i in range(420):
+        r = await f.evaluate("""(()=>{const W=S.world;if(W.phase==='serve'&&W.server===0)W.requestServe(0);const q=W.forecast(0,1.55),b=document.getElementById('cv').getBoundingClientRect();
+          const p=TR.project(Math.max(-.9,Math.min(.9,q.lost?0:q.x)),1.55,.12);return {x:(p.x??p[0])+b.left,y:(p.y??p[1])+b.top+(typeof TOUCH_LIFT==='number'?TOUCH_LIFT:0),phase:W.phase,rally:W.pt?W.pt.rally:0,pts:W.score.pts}})()""")
+        x += (r['x'] - x) * .35; y += (min(800, r['y']) - y) * .35; await touch('touchMove'); best = max(best, r['rally']); pts = r['pts']
+        if sum(pts) >= 3 and best >= 4: break
+        await pg.wait_for_timeout(35)
+        if i == 60: await f.evaluate("KuTheme.setArt('neon')")
+        if i == 90: await f.evaluate("KuTheme.setArt('original')")
+    await touch('touchEnd'); check(best >= 4 and sum(pts) >= 1, 'Пинг-понг: пальцем получаются розыгрыши', (best, pts))
+    for run in ("startDrill('wall')", "startDrill('targets')", "startVariant('arcade')", "startVariant('retro')", "startMatch()", "startTour(0)", "startDuo()"):
+        await f.evaluate(run); await pg.wait_for_timeout(450); check(await f.evaluate("!!S && !S.ended"), 'Пинг-понг: ' + run)
+    check(not pg.errs, 'Пинг-понг: без ошибок', pg.errs); await c.close()
+
+
 async def t_touch(b):
     """Пальцем: свайпы 2048 (со старыми настройками), бросок в Баскетболе, крестовина Pac-Man; карты и фишки касанием."""
     c = await context(b); pg = await home(c); await pg.evaluate("localStorage.setItem('theme2048','neon');localStorage.setItem('bestScore2048','1234')")
@@ -963,7 +984,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'pong': t_pong, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

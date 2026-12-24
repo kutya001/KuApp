@@ -194,13 +194,14 @@ function loupeDraw(L) {
   const s0 = scale; scale = s0 * LOUPE_ZOOM;               // перья меряют толщину линий в долях scale
   try { drawAimWith(pen2d); } finally { scale = s0; }
   ctx.restore();
-  ctx.lineWidth = 2 * dpr; ctx.strokeStyle = 'rgba(140,235,255,.9)';
+  ctx.lineWidth = 2 * dpr; ctx.strokeStyle = `rgba(${LOOK.sel},.9)`;
   ctx.beginPath(); ctx.arc(cx, cy, r - dpr, 0, 2 * Math.PI); ctx.stroke();
   ctx.restore();
 }
 function render() {
   ensureTableLayer(); makeFxSprites();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!LOOK.corner) ctx.clearRect(0, 0, canvas.width, canvas.height);   // углы прозрачные: сквозь них виден ковёр
   ctx.drawImage(tableLayer, 0, 0);
   tableTransform(ctx);
   drawFalling();

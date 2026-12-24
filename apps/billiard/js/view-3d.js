@@ -137,11 +137,11 @@ const V3 = (() => {
 
   // ---- текстуры ----
   function tableTexture() {                                    // 2D-слой стола (вид сверху) → текстура 2048×1024
-    const key = String(currentThemeIndex);
+    const key = currentThemeIndex + artKind;
     if (texTable && texTableKey === key) return;
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
     const g = c.getContext('2d');
-    g.fillStyle = '#2a0e05'; g.fillRect(0, 0, 2048, 1024);
+    g.fillStyle = LOOK.under; g.fillRect(0, 0, 2048, 1024);
     g.setTransform(2048 / FULL_W, 0, 0, 1024 / FULL_H, 0, 0); g.translate(RAIL_W, RAIL_W);
     drawStaticTable(g);
     if (texTable) gl.deleteTexture(texTable);
@@ -280,6 +280,26 @@ const V3 = (() => {
                x0, y0, z, 0, 0, -1, 0, 0, x1, y1, z, 0, 0, -1, 1, 1, x0, y1, z, 0, 0, -1, 0, 1];
     floorBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, floorBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
   }
+  // комната оригинальной графики: пол с ковром и четыре стены (строится при первом показе)
+  const ROOM_M = 3900, CEIL = -2600;                           // от стола до стены, верх стены, мм
+  let roomBuf = null, texRoom = null, texWall = null;
+  function drawRoom(pr) {
+    const x0 = -ROOM_M, x1 = TABLE_W + ROOM_M, y0 = -ROOM_M, y1 = TABLE_H + ROOM_M;
+    if (!roomBuf) {
+      const d = [], quad = (a, b, n) => {                      // стена от a до b: u — вдоль, v — сверху вниз
+        const p = [[a, CEIL, 0, 0], [b, CEIL, 1, 0], [b, FLOOR, 1, 1], [a, FLOOR, 0, 1]];
+        [0, 1, 2, 0, 2, 3].forEach(i => d.push(p[i][0][0], p[i][0][1], p[i][1], n[0], n[1], 0, p[i][2], p[i][3]));
+      };
+      [[x0, y0, 0, 0], [x1, y0, 1, 0], [x1, y1, 1, 1], [x0, y0, 0, 0], [x1, y1, 1, 1], [x0, y1, 0, 1]].forEach(p => d.push(p[0], p[1], FLOOR, 0, 0, -1, p[2], p[3]));
+      quad([x0, y0], [x1, y0], [-0.35, -0.95]); quad([x1, y0], [x1, y1], [-0.7, -0.7]); quad([x1, y1], [x0, y1], [-0.35, -0.95]); quad([x0, y1], [x0, y0], [-0.7, -0.7]);
+      roomBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, roomBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW);
+      texRoom = texture(paintFloor(x1 - x0, y1 - y0), true); texWall = texture(paintWall(x1 - x0, FLOOR - CEIL), true);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, roomBuf); bindMesh(pr, 8);
+    gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pr.u.uTex, 0); gl.uniform1f(pr.u.uUseTex, 1);
+    gl.bindTexture(gl.TEXTURE_2D, texRoom); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindTexture(gl.TEXTURE_2D, texWall); gl.drawArrays(gl.TRIANGLES, 6, 24);
+  }
   function buildSphere() {
     const pos = [], idx = [], LAT = 20, LON = 32;
     for (let i = 0; i <= LAT; i++) {
@@ -320,7 +340,7 @@ const V3 = (() => {
       if (!glc) {
         glc = $('gl-canvas'); ovc = $('ov-canvas'); oc = ovc.getContext('2d');
         glc.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; ok = null; });
-        glc.addEventListener('webglcontextrestored', () => { lost = false; ok = null; texTable = texAtlas = null; texTableKey = ''; });
+        glc.addEventListener('webglcontextrestored', () => { lost = false; ok = null; texTable = texAtlas = roomBuf = null; texTableKey = ''; });
       }
       gl = glc.getContext('webgl', { antialias: true, alpha: false }) || glc.getContext('experimental-webgl', { antialias: true, alpha: false });
       if (!gl) return (ok = false);
@@ -435,13 +455,16 @@ const V3 = (() => {
     tableTexture();
     const pr = progMesh; gl.useProgram(pr.p);
     gl.uniformMatrix4fv(pr.u.uVP, false, VP);
-    gl.bindBuffer(gl.ARRAY_BUFFER, floorBuf); bindMesh(pr, 8);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texFloor); gl.uniform1i(pr.u.uTex, 0);
-    gl.uniform1f(pr.u.uUseTex, 1); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (artKind === 'original') drawRoom(pr);
+    else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, floorBuf); bindMesh(pr, 8);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texFloor); gl.uniform1i(pr.u.uTex, 0);
+      gl.uniform1f(pr.u.uUseTex, 1); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, tableBuf); bindMesh(pr, 8);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texTable); gl.uniform1i(pr.u.uTex, 0);
     gl.uniform1f(pr.u.uUseTex, 1); gl.drawArrays(gl.TRIANGLES, 0, tableTexCount);
-    gl.uniform1f(pr.u.uUseTex, 0); gl.uniform3f(pr.u.uColor, 0.21, 0.08, 0.03); gl.drawArrays(gl.TRIANGLES, tableTexCount, tableColCount);
+    gl.uniform1f(pr.u.uUseTex, 0); gl.uniform3f(pr.u.uColor, ...LOOK.side); gl.drawArrays(gl.TRIANGLES, tableTexCount, tableColCount);
     gl.disableVertexAttribArray(pr.a.aN); gl.disableVertexAttribArray(pr.a.aT);
   }
   function rotMat(q) {                                         // кватернион → матрица 3×3 (по столбцам)
@@ -537,7 +560,7 @@ const V3 = (() => {
     if (!init() || lost) return;
     updateCamera(dt);
     gl.viewport(0, 0, glc.width, glc.height);
-    gl.clearColor(14 / 255, 15 / 255, 23 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(LOOK.fog[0] / 255, LOOK.fog[1] / 255, LOOK.fog[2] / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
     drawTable();
     const list = [];
@@ -606,7 +629,7 @@ const V3 = (() => {
     },
     label(x, y, text, o) {
       const p = project(x, y, -0.5); if (!p) return;
-      oc.save(); oc.font = `400 ${o.size || 11}px 'Russo One', sans-serif`; oc.textAlign = 'center'; oc.textBaseline = 'middle';
+      oc.save(); oc.font = `400 ${o.size || 11}px ${LOOK.font}`; oc.textAlign = 'center'; oc.textBaseline = 'middle';
       oc.fillStyle = o.color; oc.shadowColor = 'rgba(0,0,0,.8)'; oc.shadowBlur = 4;
       if (o.spacing) oc.letterSpacing = o.spacing + 'px';
       const hw = oc.measureText(text).width / 2 + 6;          // не вылезать за край кадра
@@ -629,8 +652,8 @@ const V3 = (() => {
     drawZoneWith(pen3d);
     const b = gameState.selectedBall;
     if (b && b.active && !gameState.ballsMoving && myAction() && aimPhase()) {
-      if (gameState.phase === 'place') { oc.save(); oc.setLineDash([6, 5]); oc.lineDashOffset = -performance.now() / 50; ellipseOnCloth(b.x, b.y, R + 9, -0.5, 'rgba(140,235,255,.9)', 2, true); oc.restore(); }
-      else ellipseOnCloth(b.x, b.y, R + 9, -0.5, 'rgba(140,235,255,.75)', 1.6, true);
+      if (gameState.phase === 'place') { oc.save(); oc.setLineDash([6, 5]); oc.lineDashOffset = -performance.now() / 50; ellipseOnCloth(b.x, b.y, R + 9, -0.5, `rgba(${LOOK.sel},.9)`, 2, true); oc.restore(); }
+      else ellipseOnCloth(b.x, b.y, R + 9, -0.5, `rgba(${LOOK.sel},.75)`, 1.6, true);
     }
     drawRulesWith(pen3d);
     drawAimWith(pen3d);

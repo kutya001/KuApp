@@ -3,7 +3,7 @@
 function showScreen(name) {
   $('screen-menu').classList.toggle('active', name === 'menu');
   $('screen-game').classList.toggle('active', name === 'game');
-  if (name === 'game') layout();
+  if (name === 'game') layout(); else paintHero();
 }
 function updateTitle() {
   const k = (KINDS[gameState.kind] || KINDS.free).toUpperCase();
@@ -148,6 +148,7 @@ function renderSettings() {
     });
   });
   document.querySelectorAll('.bl-theme-label').forEach(el => { el.textContent = 'Сукно: ' + themes[currentThemeIndex].name; });
+  paintHero();
   document.querySelectorAll('input[data-opt="numbers"]').forEach(el => { el.checked = showNumbers; });
   document.querySelectorAll('input[data-opt="shootbtn"]').forEach(el => { el.checked = shootByButton; });
   document.querySelectorAll('input[data-opt="loupe"]').forEach(el => { el.checked = aimLoupe; });

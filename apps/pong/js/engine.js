@@ -45,6 +45,18 @@ const PC = (() => {
   const SERVE_MIN = 0.35;            // раньше этого подать нельзя (случайный тап после гола)
   const SERVE_AUTO = 3;              // человек не подал — мяч уходит сам
   const POINT_PAUSE = 0.9, BREAK_PAUSE = 2.2;
+  /* Ретро: угол — только от того, каким из восьми отрезков ракетки взят мяч, вращения нет,
+   * скорость растёт ступенями — после 4-го и 12-го удара (как в первых игровых автоматах). */
+  const RETRO_ANGLES = [-42, -30, -18, -5, 5, 18, 30, 42];
+  const retroSpeed = (v, rally) => v * (rally >= 12 ? 1.75 : rally >= 4 ? 1.35 : 1);
+  /* Аркада: усиления над серединой поля достаются тому, чей мяч их задел.
+   * good — помогает хозяину мяча, иначе мешает сопернику; dur — сколько действует, с. */
+  const ITEMS = {
+    wide: { icon: '↔', name: 'ШИРОКАЯ РАКЕТКА', dur: 10 }, small: { icon: '→←', name: 'УЗКАЯ РАКЕТКА СОПЕРНИКУ', dur: 9 },
+    multi: { icon: '●●●', name: 'ТРИ МЯЧА', dur: 0 }, fire: { icon: '🔥', name: 'ОГНЕННЫЙ УДАР', dur: 0 },
+    freeze: { icon: '❄', name: 'ЗАМОРОЗКА СОПЕРНИКА', dur: 5 }, shield: { icon: '🛡', name: 'ЩИТ', dur: 0 }
+  };
+  const ITEM_R = 17, SHIELD_Y = 9, FIRE_K = 1.4;
   const POWER_SPEED = 150, EXPAND_T = 10, EXPAND_W = 36;
 
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -251,6 +263,9 @@ const PC = (() => {
         type: c.type === 'brick' ? 'brick' : 'solid', color: c.color || '#ff5d7d', alive: true
       }));
       this.powerOn = !!o.powerups;
+      this.retro = !!o.retro; this.arcade = !!o.arcade;
+      this.items = []; this.itemT = 2;
+      this.fx = [0, 1].map(() => ({ wide: 0, small: 0, freeze: 0, shield: false, fire: false }));
       this.balls = []; this.powerups = []; this.events = [];
       this.expand = [];
       this.t = 0; this.phaseT = 0; this.phase = 'serve';
@@ -288,7 +303,7 @@ const PC = (() => {
       } else p.keyDir = 0;
     }
     requestServe(side) {
-      if (this.phase !== 'serve' || this.pt.server !== side || this.ai[side]) return false;
+      if (this.phase !== 'serve' || this.pt.server !== side || this.ai[side] || this.retro) return false;
       if (this.phaseT < SERVE_MIN) return false;
       this.launch(side);
       return true;
@@ -316,10 +331,19 @@ const PC = (() => {
       this.emit('serve', s);
     }
     placeHeld(b) {
+      if (this.retro) { b.x = FW / 2; b.y = FL / 2; b.vx = b.vy = 0; return; }
       const p = this.pads[b.held];
       b.x = p.x;
       b.y = b.held === 0 ? FACE[0] - R - 0.5 : FACE[1] + R + 0.5;
       b.vx = 0; b.vy = 0;
+    }
+    // ретро: мяч сам вылетает от середины к принимающему
+    launchRetro() {
+      const s = this.pt.server, b = this.balls[0], r = this.rng;
+      b.held = -1; b.base = this.serveSpeed; b.y = FL / 2; b.x = 60 + r() * (FW - 120);
+      setDir(b, (r() < 0.5 ? -1 : 1) * (6 + 22 * r()) * DEG, s === 0 ? -1 : 1);
+      this.phase = 'rally'; this.phaseT = 0; this.rally = 0;
+      this.emit('launch', s, b.base, 0);
     }
     // подача: направление — от места подающего (с края — по диагонали к центру) и движения ракетки
     launch(side) {
@@ -352,13 +376,16 @@ const PC = (() => {
       for (const b of this.balls) { b.px = b.x; b.py = b.y; }
       for (const pu of this.powerups) { pu.px = pu.x; pu.py = pu.y; }
       if (this.expand.length) this.tickExpand(dt);
+      if (this.arcade) this.tickFx(dt);
 
       if (this.phase === 'serve') {
         const b = this.balls[0];
         this.placeHeld(b);
-        if (!this.ai[b.held] && this.phaseT >= SERVE_AUTO) this.launch(b.held);
+        if (this.retro) { if (this.phaseT >= 0.9) this.launchRetro(); }
+        else if (!this.ai[b.held] && this.phaseT >= SERVE_AUTO) this.launch(b.held);
       } else if (this.phase === 'rally') {
         this.noHitT += dt;
+        if (this.arcade) this.tickItems(dt);
         for (const b of this.balls) if (b.active) this.stepBall(b, dt);
         this.balls = this.balls.filter(b => b.active || b.held >= 0);
         if (this.powerups.length) this.stepPowerups(dt);
@@ -384,10 +411,50 @@ const PC = (() => {
       }
     }
 
+    /* ── Аркада: усиления ── */
+    tickItems(dt) {
+      this.itemT -= dt;
+      if (this.itemT <= 0 && this.items.length < 2) {
+        this.itemT = 3.5 + 3 * this.rng();
+        const kinds = Object.keys(ITEMS).filter(k => k !== 'multi' || this.balls.length < 2), type = kinds[Math.floor(this.rng() * kinds.length)];
+        const it = { type, x: 40 + this.rng() * (FW - 80), y: FL / 2 + (this.rng() * 2 - 1) * 105, t: 0 };
+        if (this.items.every(o => Math.hypot(o.x - it.x, o.y - it.y) > 60)) { this.items.push(it); this.emit('itemNew', type, it.x, it.y); }
+      }
+      for (const it of this.items) {
+        it.t += dt;
+        const b = this.balls.find(q => q.active && q.owner >= 0 && Math.hypot(q.x - it.x, q.y - it.y) < ITEM_R + R);
+        if (b) { it.t = 99; this.applyItem(it, b); }
+      }
+      this.items = this.items.filter(it => it.t < 11);
+    }
+    applyItem(it, b) {
+      const s = b.owner, me = this.fx[s], opp = this.fx[1 - s], T = ITEMS[it.type].dur;
+      if (it.type === 'wide') me.wide = T;
+      else if (it.type === 'small') opp.small = T;
+      else if (it.type === 'freeze') opp.freeze = T;
+      else if (it.type === 'shield') me.shield = true;
+      else if (it.type === 'fire') me.fire = true;
+      else for (const a of [-16, 16]) {
+        const nb = new Ball(this.nextId++);
+        nb.x = nb.px = b.x; nb.y = nb.py = b.y; nb.base = b.base; nb.owner = s; nb.hits = b.hits;
+        setDir(nb, angleOf(b) + a * DEG, b.vy);
+        this.balls.push(nb);
+      }
+      this.emit('item', it.type, it.x, it.y, s);
+    }
+    tickFx(dt) {
+      for (const p of this.pads) {
+        const f = this.fx[p.side];
+        for (const k of ['wide', 'small', 'freeze']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+        const w = p.baseW * (f.wide > 0 ? 1.45 : 1) * (f.small > 0 ? 0.64 : 1);
+        p.w += clamp(w - p.w, -120 * dt, 120 * dt);
+      }
+    }
+
     movePaddle(p, dt) {
-      const x0 = p.x;
+      const x0 = p.x, ice = this.arcade && this.fx[p.side].freeze > 0;   // заморозка — ракетка еле ползёт
       if (p.ctl === 'keys') {
-        const want = p.keyDir * p.keySpeed;
+        const want = p.keyDir * p.keySpeed * (ice ? 0.4 : 1);
         const a = (p.keyDir && Math.sign(want) === Math.sign(p.v || want) ? KEY_ACC : KEY_DEC) * dt;
         p.v += clamp(want - p.v, -a, a);
         p.x += p.v * dt;
@@ -396,13 +463,13 @@ const PC = (() => {
         const d = p.tx - p.x;
         // разгон и торможение «к точке»: скорость, с которой ещё можно остановиться у цели
         const stopV = Math.sqrt(2 * p.acc * Math.abs(d) * 0.9);
-        const want = Math.sign(d) * Math.min(p.maxV, stopV);
+        const want = Math.sign(d) * Math.min(p.maxV * (ice ? 0.45 : 1), stopV);
         const a = p.acc * dt;
         p.v += clamp(want - p.v, -a, a);
         if (Math.abs(d) <= Math.abs(p.v) * dt && Math.sign(p.v) === Math.sign(d)) { p.x = p.tx; p.v = 0; }
         else p.x += p.v * dt;
       } else {
-        const v = clamp((p.tx - p.x) / FOLLOW_TAU, -HUMAN_VMAX, HUMAN_VMAX);
+        const vm = ice ? 260 : HUMAN_VMAX, v = clamp((p.tx - p.x) / FOLLOW_TAU, -vm, vm);
         p.x += v * dt;
         if (Math.abs(p.tx - p.x) < 0.05) p.x = p.tx;
         p.v = v;
@@ -450,6 +517,17 @@ const PC = (() => {
           else this.emit('obstacle', o.i, b.x, b.y);
         }
       }
+      // щит за ракеткой отбивает один мяч
+      if (this.arcade && (b.vy > 0 ? b.y + R > FL - SHIELD_Y : b.y - R < SHIELD_Y)) {
+        const s = b.vy > 0 ? 0 : 1;
+        if (this.fx[s].shield) {
+          this.fx[s].shield = false;
+          b.y = s === 0 ? FL - SHIELD_Y - R : SHIELD_Y + R; b.vy = -b.vy; b.curve = 0; b.owner = s;
+          this.pt.lastHitter = s; b.hits++;
+          this.emit('shield', s, b.x, b.y);
+          return;
+        }
+      }
       // гол: мяч целиком за торцом
       if (b.y - R > FL) this.pointTo(1, b);
       else if (b.y + R < 0) this.pointTo(0, b);
@@ -460,8 +538,12 @@ const PC = (() => {
       const half = p.w / 2 + R * HIT_TOL;
       const off = clamp((b.x - p.x) / half, -1, 1);
       const inSp = b.base;
-      const sp = Math.min(this.vmax, inSp * (1 + this.accel));
-      const pv = clamp(p.vel, -PV_MAX, PV_MAX);
+      const cold = b.fire ? inSp / FIRE_K : inSp;                    // огненный мяч после ответа остывает
+      let sp = Math.min(this.vmax, cold * (1 + this.accel));
+      b.fire = false;
+      if (this.arcade && this.fx[s].fire) { this.fx[s].fire = false; b.fire = true; sp *= FIRE_K; }
+      if (this.retro) sp = retroSpeed(this.serveSpeed, this.rally + 1);
+      const pv = this.retro ? 0 : clamp(p.vel, -PV_MAX, PV_MAX);
       // закрученный мяч «соскальзывает» с ракетки вбок — в сторону, обратную изгибу его траектории
       const kick = clamp(dir * b.curve * SPIN_KICK, -8 * DEG, 8 * DEG);
       b.base = sp;
@@ -469,6 +551,7 @@ const PC = (() => {
       // угол — от места удара; движение ракетки добавляет боковую скорость (трение)
       let vx = clamp(sp * Math.tan(off * MAX_BOUNCE + kick) + pv * FRICTION, -lim, lim);
       if (Math.abs(vx) < min) vx = (vx < 0 || (vx === 0 && (off < 0 || (off === 0 && this.rng() < 0.5)))) ? -min : min;
+      if (this.retro) vx = sp * Math.tan(RETRO_ANGLES[clamp(Math.floor((off + 1) * 4), 0, 7)] * DEG);
       b.vx = vx; b.vy = dir * sp;
       // закрутка от движения ракетки: мяч уходит в сторону движения и дугой загибается обратно
       b.curve = clamp(-dir * pv * CURVE_K, -MAX_CURVE, MAX_CURVE);
@@ -560,7 +643,7 @@ const PC = (() => {
         this.emit('game', w, this.score.done[this.score.done.length - 1].slice(), res.match);
         // партия окончена — остальные мячи (мультимяч) убираем
         for (const o of this.balls) o.active = false;
-        this.powerups = [];
+        this.powerups = []; this.items = [];
       }
       if (res.match) this.emit('match', w);
       // новый розыгрыш внутри мультимяча: счёт ударов заново
@@ -844,7 +927,7 @@ const PC = (() => {
   return {
     FW, FL, R, PT, PW, INSET, FACE, DT, DEG, MAX_ANGLE, TAN_MAX, MAX_BOUNCE, MIN_ANGLE, SERVE_MAX, MAX_CURVE, HIT_TOL,
     SERVE_AUTO, SERVE_MIN, POINT_PAUSE, BREAK_PAUSE, EXPAND_T,
-    LEVELS, CHARS, CAMPAIGN, TOUR, rulesFor, aiParams,
+    LEVELS, CHARS, CAMPAIGN, TOUR, ITEMS, ITEM_R, SHIELD_Y, rulesFor, aiParams,
     Score, World, Ball, Paddle, AI, rng, gauss, clamp, limitAngle, angleOf, setDir
   };
 })();

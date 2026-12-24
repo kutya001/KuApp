@@ -44,16 +44,18 @@ const asObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : (d || 0);
 const nat = v => Math.max(0, Math.floor(num(v)));
 
-const DEF_SET = { sound: true, vibro: true, shake: true, sens: 1, orient: 'auto', points: 11, winBy2: true, games: 1, aiLevel: 1, aiChar: 'even' };
+const DEF_SET = { sound: true, vibro: true, shake: true, sens: 1, orient: 'auto', points: 11, winBy2: true, games: 1, aiLevel: 1, aiChar: 'even', assist: true, tourKind: 'tennis', duoKind: 'plain' };
 function loadSettings() {
   const o = asObj(store.get(KEYS.set, {})), s = Object.assign({}, DEF_SET);
-  for (const k of ['sound', 'vibro', 'shake', 'winBy2']) if (typeof o[k] === 'boolean') s[k] = o[k];
+  for (const k of ['sound', 'vibro', 'shake', 'winBy2', 'assist']) if (typeof o[k] === 'boolean') s[k] = o[k];
   if (typeof o.sens === 'number' && isFinite(o.sens)) s.sens = clamp(Math.round(o.sens * 10) / 10, 0.5, 2);
   if (['auto', 'v', 'h'].includes(o.orient)) s.orient = o.orient;
   if ([5, 11, 21].includes(o.points)) s.points = o.points;
   if ([1, 2, 3].includes(o.games)) s.games = o.games;
   if ([0, 1, 2, 3].includes(o.aiLevel)) s.aiLevel = o.aiLevel;
   if (AI_CHARS.includes(o.aiChar)) s.aiChar = o.aiChar;
+  if (['tennis', 'top'].includes(o.tourKind)) s.tourKind = o.tourKind;
+  if (['plain', 'arcade', 'retro'].includes(o.duoKind)) s.duoKind = o.duoKind;
   return s;
 }
 const settings = loadSettings();
@@ -61,13 +63,15 @@ const saveSettings = () => store.set(KEYS.set, settings);
 
 const STAT_KEYS = ['played', 'wins', 'campaign', 'endless', 'freeW', 'freeL', 'duo', 'tourMatches', 'tourWins', 'titles',
   'gamesW', 'gamesL', 'ptsW', 'ptsL', 'aces', 'longest', 'fastest', 'curveWins', 'bricks', 'time', 'streak', 'bestStreak',
-  'hits', 'survRuns', 'campPlayed'];
+  'hits', 'survRuns', 'campPlayed',
+  'wallBest', 'wallRuns', 'targBest', 'targRuns', 'ttFast', 'items', 'arcadeW', 'arcadeL', 'retroW', 'retroL'];
 function loadStats() {
   const o = asObj(store.get(KEYS.stats, {})), s = {};
   for (const k of STAT_KEYS) s[k] = nat(o[k]);
   s.campaign = Math.min(PC.CAMPAIGN.length, s.campaign);
   const arr4 = a => [0, 1, 2, 3].map(i => Array.isArray(a) ? nat(a[i]) : 0);
   s.aiW = arr4(o.aiW); s.aiL = arr4(o.aiL);
+  s.ttW = arr4(o.ttW); s.ttL = arr4(o.ttL);            // настольный теннис по уровням ИИ
   return s;
 }
 let stats = loadStats();
@@ -80,7 +84,7 @@ function loadTour() {
 let tour = loadTour();
 const saveTour = () => store.set(KEYS.tour, tour);
 
-const MODES = ['match', 'tour', 'campaign', 'survival', 'duo'];
+const MODES = ['match', 'tour', 'campaign', 'survival', 'duo', 'tennis', 'wall', 'targets', 'arcade', 'retro'];
 function loadHistory() {
   const a = store.get(KEYS.hist, []);
   if (!Array.isArray(a)) return [];

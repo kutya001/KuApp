@@ -15,6 +15,7 @@ function setCanvasSize(cssW, cssH) {
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
   scale = (vertical ? cssH : cssW) / FULL_W;
   V3.resize(cssW, cssH);
+  requestAnimationFrame(paintRoom);                        // комната вокруг стола — когда он встал на место
 }
 // высота блока управления: элементы сетки стоят в разных строках
 function spanH(ids) {
@@ -78,7 +79,7 @@ function layout() {
   powerSlider.style.height = Math.max(90, Math.min(cssH + FRAME - 46, 320)) + 'px';
   setPowerUI(gameState.aimPower || 0);
 }
-function resize() { layout(); }
+function resize() { layout(); paintHero(); }
 
 // Новая партия: kind — вид пирамиды ('free' | 'moscow'), breaker — кто разбивает (1 | 2).
 // Разбой — жёлтым битком с руки из дома.

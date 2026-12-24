@@ -17,9 +17,15 @@ function renderStats() {
   h += card('Партий выиграно', s.gamesW, 'good') + card('Партий проиграно', s.gamesL) + card('Эйсов', s.aces, 'gold');
   h += card('Лучший розыгрыш', s.longest) + card('Самый быстрый отбитый мяч', s.fastest ? kmh(s.fastest) + ' км/ч' : '—', 'c2') + card('Очков закруткой', s.curveWins);
   h += card('Ударов ракеткой', s.hits) + card('Кирпичей разбито', s.bricks) + card('Рекорд выживания', s.endless, 'gold');
-  h += '</div><h3>Матчи с ИИ по уровням</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
+  h += '</div><h3>Вид сверху: матчи по уровням</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
   LEVEL_NAMES.forEach((n, i) => { h += `<tr><td>${n}</td><td><b class="ku-good">${s.aiW[i]}</b></td><td><b class="ku-bad">${s.aiL[i]}</b></td><td>${pct(s.aiW[i], s.aiL[i])}</td></tr>`; });
-  h += '</table><h3>Турнир и кампания</h3><div class="stats-grid">';
+  h += '</table><h3>Настольный теннис</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
+  LEVEL_NAMES.forEach((n, i) => { h += `<tr><td>${n}</td><td><b class="ku-good">${s.ttW[i]}</b></td><td><b class="ku-bad">${s.ttL[i]}</b></td><td>${pct(s.ttW[i], s.ttL[i])}</td></tr>`; });
+  h += '</table><div class="stats-grid" style="margin-top:10px">';
+  h += card('Самый сильный удар', s.ttFast ? s.ttFast + ' км/ч' : '—', 'c2') + card('Рекорд у стенки', s.wallBest, 'gold') + card('Рекорд в мишенях', s.targBest, 'gold');
+  h += '</div><h3>Аркада и ретро</h3><div class="stats-grid">';
+  h += card('Аркада: победы / поражения', `${s.arcadeW} / ${s.arcadeL}`) + card('Собрано усилений', s.items, 'gold') + card('Ретро: победы / поражения', `${s.retroW} / ${s.retroL}`);
+  h += '</div><h3>Турнир и кампания</h3><div class="stats-grid">';
   h += card('Титулов чемпиона', s.titles, 'gold') + card('Матчей в турнире', s.tourMatches) + card('Побед в турнире', s.tourWins, 'good');
   h += card('Лучший этап турнира', `${tour.best}/${PC.TOUR.length}`) + card('Кампания', `${s.campaign}/${PC.CAMPAIGN.length}`, 'good') + card('Забегов выживания', s.survRuns);
   h += '</div>';
@@ -34,12 +40,13 @@ function renderAch() {
     return `<div class="ach-item${u ? ' unlocked' : ''}"><div class="ach-icon">${a.icon}</div><div class="ach-info"><h4>${esc(a.title)}</h4><p>${esc(a.desc)}${u ? ' • ' + new Date(u).toLocaleDateString('ru-RU') : ''}</p></div></div>`;
   }).join('');
 }
-const MODE_NAMES = { match: '🏓 Матч', tour: '🏆 Турнир', campaign: '🎮 Кампания', survival: '♾ Выживание', duo: '👥 Вдвоём' };
+const MODE_NAMES = { tennis: '🏓 Настольный теннис', wall: '🧤 У стенки', targets: '🎯 Мишени', arcade: '🎁 Аркада', retro: '📺 Ретро-понг', match: '🟢 Матч сверху', tour: '🏆 Турнир', campaign: '🎮 Кампания', survival: '♾ Выживание', duo: '👥 Вдвоём' };
 function renderHistory() {
   if (!matchLog.length) { $('hist-list').innerHTML = '<div class="empty">Пока пусто — сыграйте первый матч!</div>'; return; }
   $('hist-list').innerHTML = matchLog.map(h => {
     let badge, cls, detail;
     if (h.mode === 'survival') { badge = `${h.goals} ${plural(h.goals, 'гол', 'гола', 'голов')}`; cls = 'n'; detail = h.opp; }
+    else if (h.mode === 'wall' || h.mode === 'targets') { badge = `${h.goals} ${plural(h.goals, 'очко', 'очка', 'очков')}`; cls = 'n'; detail = ''; }
     else if (h.mode === 'duo') { badge = h.res === 'P1' ? 'Игрок 1' : 'Игрок 2'; cls = 'n'; detail = ''; }
     else { badge = h.res === 'W' ? 'Победа' : 'Поражение'; cls = h.res === 'W' ? 'w' : 'l'; detail = h.opp; }
     const sc = h.scores.map(x => x.join(':')).join(', ');

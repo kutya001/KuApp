@@ -25,12 +25,13 @@ const shade = (rgb, k) => [Math.min(255, rgb[0] * k), Math.min(255, rgb[1] * k),
 
 let tableLayer = null, tableKey = '';
 function ensureTableLayer() {
-  const key = canvas.width + 'x' + canvas.height + (vertical ? 'v' : 'h') + currentThemeIndex;
+  const key = canvas.width + 'x' + canvas.height + (vertical ? 'v' : 'h') + currentThemeIndex + artKind;
   if (tableLayer && tableKey === key) return;
   if (!tableLayer) tableLayer = document.createElement('canvas');
   tableLayer.width = canvas.width; tableLayer.height = canvas.height;
   const c = tableLayer.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d14'; c.fillRect(0, 0, tableLayer.width, tableLayer.height);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (LOOK.corner) { c.fillStyle = LOOK.corner; c.fillRect(0, 0, tableLayer.width, tableLayer.height); }   // иначе за углами рамы — комната
   tableTransform(c);
   drawStaticTable(c);
   tableKey = key;
@@ -41,8 +42,7 @@ function drawWoodRail(c, r, rand) {
   c.save();
   polyPath(c, r.poly); c.clip();
   const g = r.horiz ? c.createLinearGradient(0, r.a, 0, r.b) : c.createLinearGradient(r.a, 0, r.b, 0);
-  g.addColorStop(0, '#2a0e05'); g.addColorStop(0.1, '#55200b'); g.addColorStop(0.42, '#7d3616');
-  g.addColorStop(0.72, '#6b2b10'); g.addColorStop(0.92, '#471807'); g.addColorStop(1, '#240b03');
+  [0, 0.1, 0.42, 0.72, 0.92, 1].forEach((o, i) => g.addColorStop(o, LOOK.rail[i]));
   c.fillStyle = g; c.fillRect(-RAIL_W - 20, -RAIL_W - 20, TABLE_W + 2 * RAIL_W + 40, TABLE_H + 2 * RAIL_W + 40);
   const len = (r.horiz ? TABLE_W : TABLE_H) + 2 * RAIL_W;
   const lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b);
@@ -57,7 +57,7 @@ function drawWoodRail(c, r, rand) {
       else { if (u === -RAIL_W) c.moveTo(v, u); else c.lineTo(v, u); }
     }
     const dark = rand() < 0.72;
-    c.strokeStyle = dark ? `rgba(28,8,2,${0.07 + rand() * 0.17})` : `rgba(255,196,150,${0.025 + rand() * 0.05})`;
+    c.strokeStyle = dark ? `rgba(${LOOK.dark},${0.07 + rand() * 0.17})` : `rgba(${LOOK.light},${0.025 + rand() * 0.05})`;
     c.lineWidth = 0.8 + rand() * (dark ? 5 : 3);
     c.stroke();
   }
@@ -67,7 +67,7 @@ function drawWoodRail(c, r, rand) {
     for (const L of LAMPS) {
       c.save(); c.translate(L.x, yMid); c.scale(1, 0.16);
       const lg = c.createRadialGradient(0, 0, 0, 0, 0, 320);
-      lg.addColorStop(0, 'rgba(255,236,210,.20)'); lg.addColorStop(1, 'rgba(255,236,210,0)');
+      lg.addColorStop(0, `rgba(255,236,210,${LOOK.varnish})`); lg.addColorStop(1, 'rgba(255,236,210,0)');
       c.fillStyle = lg; c.fillRect(-320, -320, 640, 640); c.restore();
     }
   }
@@ -160,12 +160,12 @@ function drawStaticTable(c) {
   for (const L of LAMPS) {
     c.save(); c.translate(L.x, L.y); c.scale(1.25, 1);
     const lg = c.createRadialGradient(0, 0, 0, 0, 0, 640);
-    lg.addColorStop(0, 'rgba(255,244,214,.13)'); lg.addColorStop(0.55, 'rgba(255,244,214,.05)'); lg.addColorStop(1, 'rgba(255,244,214,0)');
+    lg.addColorStop(0, `rgba(255,244,214,${LOOK.lamp})`); lg.addColorStop(0.55, 'rgba(255,244,214,.05)'); lg.addColorStop(1, 'rgba(255,244,214,0)');
     c.fillStyle = lg; c.fillRect(-700, -700, 1400, 1400); c.restore();
   }
   c.globalCompositeOperation = 'source-over';
   // края поля в тени бортов
-  const edge = (x0, y0, x1, y1) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); return g; };
+  const edge = (x0, y0, x1, y1) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(0,0,0,${LOOK.edge})`); g.addColorStop(1, 'rgba(0,0,0,0)'); return g; };
   c.fillStyle = edge(0, 0, 0, 240); c.fillRect(-60, -60, W + 120, 300);
   c.fillStyle = edge(0, H, 0, H - 240); c.fillRect(-60, H - 240, W + 120, 300);
   c.fillStyle = edge(0, 0, 240, 0); c.fillRect(-60, -60, 300, H + 120);

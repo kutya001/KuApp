@@ -15,6 +15,7 @@
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <canvas id="menu-hero" class="bl-hero" aria-hidden="true"></canvas>
     <h1 class="ku-logo">БИЛЬЯРД</h1>
     <p class="ku-tagline">Пирамида • 16 шаров • До 8 очков</p>
         <div class="ku-field bl-kind"><div class="ku-label">Вид пирамиды</div>
@@ -147,6 +148,8 @@
     <div class="ku-body bl-menu-body">
       <div id="hud-slot"></div>
       <div class="bl-menu-set">
+        <h3>Вид</h3>
+        <div data-ku-art></div>
         <h3>Сукно</h3>
         <div class="bl-swatches"></div>
         <div class="ku-muted bl-theme-label" style="font-size:13px"></div>
@@ -266,6 +269,8 @@
   <div class="ku-modal">
     <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" id="btn-settings-x" aria-label="Закрыть">✕</button></header>
     <div class="ku-body">
+      <h3>Вид</h3>
+      <div data-ku-art></div>
       <h3>Сукно</h3>
       <div class="bl-swatches"></div>
       <div class="ku-muted bl-theme-label" style="font-size:13px"></div>
@@ -341,6 +346,7 @@
 <script src="js/aim.js"></script>
 <script src="js/cue-ball.js"></script>
 <script src="js/choices.js"></script>
+<script src="js/art.js"></script>
 <script src="js/graphics.js"></script>
 <script src="js/render-2d.js"></script>
 <script src="js/cue.js"></script>

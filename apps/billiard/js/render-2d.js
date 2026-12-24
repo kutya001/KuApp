@@ -113,8 +113,8 @@ function drawSelection() {
   if (!b || !b.active || gameState.ballsMoving || !myAction() || !aimPhase()) return;
   const px = 1 / scale, inHand = gameState.phase === 'place';
   ctx.save();
-  ctx.strokeStyle = 'rgba(140,235,255,.75)'; ctx.lineWidth = (inHand ? 2 : 1.6) * px;
-  ctx.shadowColor = 'rgba(0,229,255,.8)'; ctx.shadowBlur = 6 * dpr;
+  ctx.strokeStyle = `rgba(${LOOK.sel},.75)`; ctx.lineWidth = (inHand ? 2 : 1.6) * px;
+  ctx.shadowColor = LOOK.glow; ctx.shadowBlur = 6 * dpr;
   if (inHand) { ctx.setLineDash([5 * px, 4 * px]); ctx.lineDashOffset = -performance.now() / 60 * px; }   // биток «в руке» — бегущий пунктир
   ctx.beginPath(); ctx.arc(b.x, b.y, R + 3.5 * px + 2, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
@@ -122,8 +122,7 @@ function drawSelection() {
 
 // Линии прицела рисуются через «перо»: в 2D — прямо в координатах стола, в 3D — с проекцией на экран.
 // Перо: path(точки, {dash, width, color, skip}), circle(x, y, r, {…}), cross(x, y, {…}), ring(луза, {…})
-const AIM = { GREEN: 'rgba(81,245,139,.95)', WHITE: 'rgba(255,255,255,.72)', RED: 'rgba(255,93,125,.9)',
-              YEL: 'rgba(255,214,10,.9)', DIM: 'rgba(255,255,255,.6)' };
+const AIM = Object.assign({}, LOOK.aim);   // цвета линий — по виду графики (art.js)
 // отрезать начало ломаной на len мм (линия начинается от края шара, а не из центра)
 function trimPath(pts, len) {
   if (!len || pts.length < 2) return pts;
@@ -174,7 +173,7 @@ const pen2d = {
   label(x, y, text, o) {
     const X = x + RAIL_W, Y = y + RAIL_W, sx = vertical ? Y * scale : X * scale, sy = vertical ? (FULL_W - X) * scale : Y * scale;
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = `400 ${o.size || 11}px 'Russo One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `400 ${o.size || 11}px ${LOOK.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = o.color; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4;
     if (o.spacing) ctx.letterSpacing = o.spacing + 'px';
     const hw = ctx.measureText(text).width / 2 + 6, W = canvas.width / dpr;   // не вылезать за край стола
@@ -189,9 +188,9 @@ function drawZoneWith(pen) {
   if (g.phase !== 'place' || !g.hand || g.ballsMoving || g.stroke) return;
   const z = ZONES[g.hand.zone]; if (!z || !z.dir) return;
   const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
-  pen.poly([[z.x0, 0], [z.x1, 0], [z.x1, TABLE_H], [z.x0, TABLE_H]], { fill: `rgba(0,229,255,${(0.08 + 0.06 * pulse).toFixed(3)})` });
-  pen.path([[z.x, 0], [z.x, TABLE_H]], { dash: [9, 6], width: 2, color: 'rgba(0,229,255,.9)', glow: true });
-  pen.label((z.x0 + z.x1) / 2, TABLE_H * 0.1, z.name.toUpperCase(), { color: 'rgba(160,240,255,.85)', size: 11, spacing: 2 });
+  pen.poly([[z.x0, 0], [z.x1, 0], [z.x1, TABLE_H], [z.x0, TABLE_H]], { fill: `rgba(${LOOK.zone},${(0.08 + 0.06 * pulse).toFixed(3)})` });
+  pen.path([[z.x, 0], [z.x, TABLE_H]], { dash: [9, 6], width: 2, color: `rgba(${LOOK.zone},.9)`, glow: true });
+  pen.label((z.x0 + z.x1) / 2, TABLE_H * 0.1, z.name.toUpperCase(), { color: LOOK.zoneText, size: 11, spacing: 2 });
 }
 function drawRulesWith(pen) {
   const g = gameState;

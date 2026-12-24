@@ -18,7 +18,7 @@ html,body{height:100%;overflow:hidden}
 .gm i{width:6px;height:6px;border-radius:50%;background:rgba(var(--hi-rgb),.16)}
 .gm i.on{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 /* подача: значок-мяч у подающего */
-.pl .srv{position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;opacity:0;transition:opacity .2s}
+.pl .srv{position:absolute;bottom:9px;right:8px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;opacity:0;transition:opacity .2s}
 .pl.on .srv{opacity:1}
 #hud-1.ku-stat.on{border-color:var(--accent2);box-shadow:0 0 16px rgba(var(--a2-rgb),.3)}
 #board{line-height:0;flex:none}
@@ -26,8 +26,8 @@ html,body{height:100%;overflow:hidden}
 #cv{display:block}
 #game-hint{margin:2px 0 0;min-height:18px;flex:none;transition:opacity .3s}
 #game-hint.off{opacity:0}
-.st-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;font:400 10px/1.5 var(--font-display);letter-spacing:1px;color:#241500;background:var(--gold);vertical-align:1px}
-.st-tag.c2{background:var(--accent2);color:#1a0412}
+.st-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;font:400 10px/1.5 var(--font-display);letter-spacing:1px;color:var(--on-accent);background:var(--gold);vertical-align:1px}
+.st-tag.c2{background:var(--accent2)}
 /* поле лёжа на невысоком экране: показатели — колонками по бокам поля */
 #screen-game.side #stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:10px;row-gap:8px;align-items:start;justify-items:center}
 #screen-game.side #hud{display:contents}
@@ -130,3 +130,60 @@ html,body{height:100%;overflow:hidden}
 .empty{text-align:center;color:var(--muted);padding:20px}
 .set-btns{display:flex;gap:8px;flex-wrap:wrap}
 .char-note{font-size:12px;color:var(--muted);margin:6px 2px 0;line-height:1.4;min-height:34px}
+
+/* ═══ Режимы меню и объёмный вид ═══ */
+.hero{display:none}
+.menu-sep{display:flex;align-items:center;gap:10px;width:min(340px,88vw);margin:4px 0 -2px;color:var(--muted);font:400 11px var(--font-display);letter-spacing:1.4px;text-transform:uppercase}
+.menu-sep::before,.menu-sep::after{content:'';flex:1;height:1px;background:var(--panel-border)}
+.ku-btn.duo.wide{width:min(340px,88vw)}
+#tour-kind{width:100%;margin:0 0 10px}
+#hud-1 b{color:var(--opp,var(--accent2))}
+#screen-game.tt #board{padding:0;border:none;overflow:hidden}
+#screen-game.tt #board>canvas{border-radius:0}
+
+/* ═══ Оригинальная графика: спортзал, синий стол, перекидное табло ═══ */
+html[data-art=original]{--tt-blue:#215c9c;--tt-blue2:#3a80c6;--tt-red:#c8352b;--tt-green:#1d7346;--tt-wood:#b37a42;--tt-cream:#fffaf0}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none}
+html[data-art=original] .hero{display:block;width:min(340px,84vw);height:auto;margin:14px auto 0;flex:none}
+html[data-art=original] #screen-menu .ku-menu-btns{margin-top:16px}
+html[data-art=original] #screen-menu .ku-logo{letter-spacing:.05em;font-size:clamp(34px,9vw,64px)}
+html[data-art=original] #screen-menu .ku-logo .ch{animation:none;color:var(--tt-ink);text-shadow:none}
+html[data-art=original]{--tt-ink:#1b4f88}
+html[data-art=original]:is([data-theme=neon],[data-theme=dark]){--tt-ink:#8fc1f2}
+html[data-art=original][data-theme=warm]{--tt-ink:#8f2c1c}
+html[data-art=original] #screen-menu .ku-menu-btns .ku-btn{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px}
+html[data-art=original] #screen-menu .ku-btn:is(.primary,.accent2,.green,.gold,.blue){color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25);border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(20,40,70,.28),0 3px 8px rgba(20,40,70,.22)}   /* белая кромка, как у стола */
+html[data-art=original] #screen-menu .ku-btn .best{opacity:.95}
+html[data-art=original] #screen-menu .ku-btn.primary{background:linear-gradient(180deg,#2f74ba,var(--tt-blue))}
+html[data-art=original] #screen-menu .ku-btn.accent2{background:linear-gradient(180deg,#d8463b,#b52d24)}
+html[data-art=original] #screen-menu .ku-btn:is(.green,.gold){background:linear-gradient(180deg,#26804f,#19653c)}
+html[data-art=original] #screen-menu .ku-btn.blue{background:linear-gradient(180deg,#4a5158,#2b3036)}
+/* табло: карточки со счётом */
+html[data-art=original] #hud .ku-stat{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:8px;box-shadow:0 2px 5px rgba(20,30,50,.18)}
+html[data-art=original] #hud .pl{padding:4px 10px 5px;background:var(--tt-red);border:2px solid #fff;color:#fff;outline:1px solid rgba(20,30,50,.22)}
+html[data-art=original] #hud .pl.c2{background:var(--tt-blue)}
+html[data-art=original] #hud .pl span{color:rgba(255,255,255,.95)}
+html[data-art=original] #hud .pl b{color:#fff;font-size:23px;line-height:1.1}
+html[data-art=original] #hud .pl .gm i{background:rgba(255,255,255,.35)}
+html[data-art=original] #hud .pl .gm i.on{background:#ffd54a;box-shadow:none}
+html[data-art=original] #hud .pl.on{border-color:#ffd54a;box-shadow:0 2px 5px rgba(20,30,50,.18)}
+html[data-art=original] #hud .pl .srv{box-shadow:none;background:#fffdf6}
+html[data-art=original] #hud #hud-mid{background:var(--surface);border:1px solid var(--border-hi)}
+/* поле */
+html[data-art=original] #board{background:var(--tt-wood);border:none;border-radius:10px;box-shadow:0 4px 14px rgba(60,40,15,.28)}
+html[data-art=original] #board>canvas{border-radius:4px}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #screen-game.tt #board{background:#e6dcc6}
+html[data-art=original] .rung .av{box-shadow:none;background:color-mix(in srgb,var(--c) 68%,#000);color:#fff}
+html[data-art=original] .ku-card h2:is(.p1){background:none;color:var(--bad)}
+html[data-art=original] .ku-card h2:is(.p2){background:none;color:var(--tt-ink)}
+html[data-art=original] .st-tag{box-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--tt-ink)}
+/* ретро-понг — чёрный экран автомата в любой графике */
+#screen-game.retro #board{background:#0b0b0b!important}
+#screen-game.retro #board>canvas{border-radius:2px}
+html[data-art=original] .ku-card h2:is(.win){background:none;color:var(--good)}
+html[data-art=original] .ku-card h2:is(.lose){background:none;color:var(--bad)}
+html[data-art=original] .ku-big-score{text-shadow:none}
+/* узкий экран: «Оригинальная» помещается целиком */

@@ -31,6 +31,12 @@ const AudioSys = {
 };
 const sfx = {
   hit: (side, sp) => AudioSys.tone((side === 0 ? 560 : 420) + Math.min(400, sp * 0.35), 'square', 0.07, 0.06),
+  // целлулоид: сухой щелчок о ракетку и о стол, глухая сетка
+  paddle: sp => { AudioSys.tone(1150 + Math.min(500, sp * 40), 'triangle', 0.035, 0.12, 700); AudioSys.noise(0.03, 0.1, 3200); },
+  table: () => { AudioSys.tone(1750, 'sine', 0.03, 0.08, 1300); AudioSys.noise(0.02, 0.05, 5000); },
+  floor: () => AudioSys.tone(620, 'sine', 0.05, 0.05, 420),
+  net: () => AudioSys.noise(0.12, 0.1, 700),
+  retro: k => AudioSys.tone([459, 459, 226, 490][k], 'square', k === 3 ? 0.26 : k === 2 ? 0.03 : 0.09, 0.05),
   serve: () => AudioSys.tone(700, 'triangle', 0.08, 0.07, 980),
   wall: () => AudioSys.tone(240, 'triangle', 0.05, 0.05),
   win: () => { AudioSys.tone(800, 'sine', 0.1, 0.09, 1200); AudioSys.tone(1200, 'sine', 0.18, 0.08, 1600, 0.09); },
@@ -60,6 +66,12 @@ const ACH = [
   { id: 'campaign', icon: '🎮', title: 'Кампания пройдена', desc: 'Пройдите все 10 уровней кампании' },
   { id: 'bricks', icon: '🧱', title: 'Разрушитель', desc: 'Разбейте 50 кирпичей' },
   { id: 'survivor', icon: '♾', title: 'Выживший', desc: 'Забейте 10 голов в выживании' },
+  { id: 'tennis', icon: '🏓', title: 'За настоящим столом', desc: 'Выиграйте матч в настольный теннис' },
+  { id: 'wall100', icon: '🧤', title: 'Стенка устала', desc: 'Наберите 100 очков у стенки' },
+  { id: 'sniper', icon: '🎪', title: 'Три в ряд', desc: 'Попадите в мишень три раза подряд' },
+  { id: 'marksman', icon: '🏹', title: 'Меткая рука', desc: 'Наберите 300 очков в «Мишенях»' },
+  { id: 'items', icon: '🎁', title: 'Коллекционер', desc: 'Соберите 50 усилений в «Аркаде»' },
+  { id: 'retro', icon: '📺', title: 'Как в первый раз', desc: 'Обыграйте ИИ в ретро-понг' },
   { id: 'friends', icon: '👥', title: 'Дружеский матч', desc: 'Сыграйте матч вдвоём' }
 ];
 let unlocked = (() => { const o = asObj(store.get(KEYS.ach, {})), u = {}; for (const a of ACH) if (num(o[a.id]) > 0) u[a.id] = o[a.id]; return u; })();

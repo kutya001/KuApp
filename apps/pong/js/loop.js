@@ -21,6 +21,11 @@ function frame(now) {
     Render.update(dt / 1000);
   }
   serveHint();
+  if (S.cfg.tt) {
+    TR.update(paused ? 0 : dt / 1000);
+    TR.draw(W, paused ? 1 : Math.min(1, acc / STEP_MS), { shakeOn: settings.shake && !reduceMotion(), serveLabel: serveLabel() });
+    return;
+  }
   const sc = W.score;
   Render.draw(W, paused ? 1 : Math.min(1, acc / STEP_MS), {
     scores: S.mode === 'survival' ? [sc.pts[0], ''] : sc.pts, duo: S.mode === 'duo', shakeOn: settings.shake && !reduceMotion(),
