@@ -17,13 +17,13 @@
 <main class="ku-app">
   <section id="screen-menu" class="ku-screen menu active">
     <h1 class="ku-logo">ФЕРМА</h1>
-    <p class="ku-tagline">Айыл в горах: сажай, паси, мастери и торгуй</p>
+    <p class="ku-tagline">Время Манаса: расти хлеб, паси скот, строй айыл</p>
     <div class="ku-menu-btns">
       <button class="ku-btn big green" id="btn-play"><span id="play-t">▶ Играть</span><span class="best" id="play-s"></span></button>
       <button class="ku-btn big gold" id="btn-play3d"><span>👨‍🌾 Играть от лица фермера</span><span class="best">3D: ходи по ферме и работай сам</span></button>
       <div class="fm-views row" role="group" aria-label="Вид"><button data-view="3d">3D</button><button data-view="iso">2.5D</button><button data-view="2d">2D</button></div>
     </div>
-    <div class="ku-menu-row"><button class="ku-btn ghost" id="btn-rules">📖 Правила</button><button class="ku-btn ghost" id="btn-set">⚙️ Настройки</button></div>
+    <div class="ku-menu-row"><button class="ku-btn ghost" id="btn-film">🎬 Облёт долины</button><button class="ku-btn ghost" id="btn-rules">📖 Правила</button><button class="ku-btn ghost" id="btn-set">⚙️ Настройки</button></div>
     <div class="ku-menu-hint">Ферма растёт, даже когда игра закрыта</div>
   </section>
   <div id="game" hidden>
@@ -34,6 +34,7 @@
       <div class="fm-chip" id="h-time"></div>
     </div>
     <button class="fm-quest" id="quest"><b id="q-n"></b><span id="q-t"></span></button>
+    <button class="fm-tale" id="tale-b" title="Сказание (K)" hidden><span aria-hidden="true">📜</span><span id="tale-t"></span><b id="tale-n"></b></button>
     <button class="fm-chip fm-plan-b" id="btn-plan" title="Очередь дел" hidden></button>
     <aside class="fm-plan" id="plan" aria-label="Очередь дел">
       <header><h2>Очередь дел <span id="plan-n"></span></h2><button class="ku-btn icon ghost" id="plan-sort" aria-label="Расставить по пути" title="Расставить по пути: от ближнего к дальнему"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h8a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg></button><button class="ku-btn icon ghost" id="plan-stop" title="Пауза / продолжить (пробел)">❚❚</button><button class="ku-btn icon ghost" id="plan-clear" aria-label="Очистить очередь" title="Очистить очередь">🗑</button><button class="ku-btn icon ghost" id="plan-x" aria-label="Закрыть">✕</button></header>
@@ -46,6 +47,8 @@
       <button class="ku-btn icon" id="btn-rot" aria-label="Повернуть вид" title="Повернуть (Q / E)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
       <button class="ku-btn icon" id="btn-walk" aria-pressed="false" aria-label="От лица фермера: ходить по ферме" title="От лица фермера (F)" hidden><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.8"/><path d="M12.5 8.5 10 14l3.5 2.5L15 21M10 14l-3 6M12.5 8.5 8 10.5 7 14M12.5 8.5l2.5 3 3 1"/></svg></button>
       <button class="ku-btn icon" id="btn-eye" aria-label="Глазами фермера или со стороны" title="Глазами фермера (V)" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+      <button class="ku-btn icon" id="btn-ride" aria-pressed="false" aria-label="Верхом: позвать коня, сесть или слезть" title="Верхом (H)" hidden><svg viewBox="0 0 24 24"><path d="M5 21c0-5 1-8 4-10L8 7l3 1 2-4 1.5 3.5C18 9 20 12 20.500 15.500L18 17.500l-3-2c-2 .2-3 2-3 5.500"/><circle cx="14.500" cy="10.500" r=".6"/></svg></button>
+      <button class="ku-btn icon" id="btn-map" aria-label="Карта долины" title="Карта долины (N)"><svg viewBox="0 0 24 24"><path d="M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20z"/><path d="M9 4v13.500M15 6.500V20"/></svg></button>
     </div>
     <button class="ku-btn sm" id="btn-all" hidden>🧺 Собрать всё · <span id="all-n"></span></button>
     <div class="fm-aim" id="aim" aria-hidden="true" hidden><i></i><div id="aim-t" hidden></div></div>
@@ -54,6 +57,7 @@
     <div class="fm-seeds" id="seeds" role="toolbar" aria-label="Семена" hidden></div>
     <div class="fm-joy" id="joy" aria-hidden="true" hidden><i></i></div>
     <button class="fm-act" id="btn-act" hidden><span id="act-i"></span><b id="act-t"></b></button>
+    <div class="fm-coach" id="coach" role="status" hidden><span id="coach-p"></span><div><b>Бакай ата</b><p id="coach-t"></p><div><button class="ku-btn sm green" id="coach-go">Показать</button><button class="ku-btn sm ghost" id="coach-x">Понятно</button></div></div></div>
     <section class="fm-panel" id="panel" aria-labelledby="p-title"><header><h2 id="p-title"></h2><button class="ku-btn icon ghost" id="p-x" aria-label="Закрыть">✕</button></header><div id="p-body"></div></section>
     <nav class="fm-dock" id="dock">
       <button data-p="shop" id="dock-shop"><span>🛒</span>Магазин<kbd>B</kbd></button><button data-p="orders" id="dock-orders"><span>📋</span>Заказы<em hidden></em><kbd>O</kbd></button><button data-p="market"><span>⚖️</span>Базар<kbd>M</kbd></button><button data-p="barn"><span>📦</span>Амбар<kbd>I</kbd></button><button data-p="quests" id="dock-quests"><span>⭐</span>Задания<em hidden></em><kbd>J</kbd></button>
@@ -61,8 +65,13 @@
     <div class="fm-tool" id="toolbar" hidden><div id="tool-t"></div><button class="ku-btn sm" id="tool-r" aria-label="Повернуть постройку" title="Повернуть (R)" hidden>↻</button><button class="ku-btn sm green" id="tool-ok" aria-label="Поставить здесь">✓</button><button class="ku-btn sm" id="tool-x">Готово</button></div>
   </div>
 </main>
+<div class="fm-cine" id="cine" hidden><div class="veil" id="cine-v"></div><div class="cap" id="cine-t"><b id="cine-h"></b><span id="cine-s"></span></div><button class="ku-btn sm" id="cine-x">Пропустить</button></div>
+<div class="fm-talk" id="talk" role="dialog" aria-modal="true" aria-label="Разговор" hidden><div class="box"><span id="talk-p"></span><div><b id="talk-n"></b><p id="talk-s" aria-live="polite"></p><div id="talk-a"></div></div><button class="ku-btn sm green" id="talk-go">Дальше</button></div></div>
+<button class="ku-btn sm fm-quit" id="mini-x" hidden>Выйти</button>
 <div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Меню"><h2>ФЕРМА</h2><p>Всё сохранено. Урожай растёт и без вас.</p><button class="ku-btn primary" id="ps-go">▶ Продолжить</button><button class="ku-btn" id="ps-rules">📖 Правила</button><button class="ku-btn" id="ps-set">⚙️ Настройки</button><button class="ku-btn ghost" id="ps-exit">В главное меню</button></div></div>
 <div class="ku-overlay" id="ov-level" data-keep="1"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="lvl-n"><h2 class="win" id="lvl-n"></h2><p id="lvl-c"></p><div id="lvl-l"></div><button class="ku-btn green" id="lvl-ok">Отлично!</button></div></div>
+<div class="ku-overlay" id="ov-tale" data-keep="1"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="tale-h"><h2 class="win" id="tale-h"></h2><p id="tale-c"></p><div id="tale-l" class="lvl-l"></div><p id="tale-x"></p><button class="ku-btn green" id="tale-ok">Дальше</button></div></div>
+<div class="ku-overlay" id="ov-name"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Имя животного"><h2>ИМЯ</h2><input id="name-i" class="ku-input" maxlength="16" autocomplete="off" aria-label="Имя животного"><button class="ku-btn green" id="name-ok">Сохранить</button></div></div>
 <div class="ku-overlay" id="ov-away"><div class="ku-card" role="dialog" aria-modal="true"><h2>С ВОЗВРАЩЕНИЕМ!</h2><p id="away-t"></p><button class="ku-btn green" id="away-ok">За работу</button></div></div>
 <div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Настройки"><header><h2>⚙️ Настройки</h2><button class="ku-btn icon ghost" data-close aria-label="Закрыть">✕</button></header><div class="ku-body">
   <div data-ku-art></div>
@@ -70,6 +79,7 @@
   <label class="ku-switch-row"><span>Смена дня и ночи</span><input type="checkbox" id="set-night"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Тени (3D и 2.5D)</span><input type="checkbox" id="set-shadow"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Густая трава</span><input type="checkbox" id="set-grass"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Облёт долины при входе</span><input type="checkbox" id="set-intro"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Экономный режим: проще картинка, зато плавнее</span><input type="checkbox" id="set-low"><span class="ku-switch"></span></label>
   <h3>От лица фермера</h3>
   <div class="ku-set-row"><span>Чувствительность взгляда</span><input type="range" id="set-sens" min="0.2" max="3" step="0.05" aria-label="Чувствительность взгляда"><b id="sens-v"></b></div>
@@ -89,8 +99,18 @@
     <li>На телефоне список открывается кнопкой 📜 под заданием, на компьютере он всегда слева. Окна и разговоры идут вне очереди.</li>
     <li>Амбар полон или нет монет — очередь ждёт и продолжится сама.</li></ul>
   <h3>Соседи и торговля</h3><ul class="ku-rules">
-    <li>Вокруг айыла живут аксакал, мастерица, чабан, кузнец и акын. Купец с караваном приезжает к дороге на 12 минут из каждых 20.</li>
+    <li>У айыла живут аксакал, мастерица, чабан, кузнец и акын, а по всей долине — люди сказания: Бакай, Манас, Каныкей, Кошой, Алмамбет, Сыргак и другие. Купец с караваном приезжает к дороге на 12 минут из каждых 20.</li>
     <li>Подойди и поговори, предложи <b>мену</b>, подари подарок. Чем больше сердец, тем выгоднее мена и тем охотнее помогают: польют, накормят скот, ускорят мастерские.</li></ul>
+  <h3>Сказание и долина</h3><ul class="ku-rules">
+    <li><b>Время Манаса</b> — семь глав. Текущий шаг написан на полоске 📜, красная метка ведёт к цели. За главы дают монеты, коня и особые постройки.</li>
+    <li><b>Карта 🗺</b> показывает восемь мест. Нажми на место: в дальний путь фермер поедет верхом.</li>
+    <li><b>Рыбалка</b> на Кең-Көле: поплавок нырнул — нажми, потом держи и отпускай, чтобы леса не лопнула.</li>
+    <li><b>Ат майдан:</b> скачки (держи — гнать, на поворотах береги силы) и жамбы (держи — натянуть лук, отпусти — выстрелить).</li>
+    <li><b>Караван-сарай</b> отправляет товар в дальние города, <b>беркутчи</b> — птицу за мехом. По долине растут травы, облепиха и грибы.</li></ul>
+  <h3>Животные</h3><ul class="ku-rules">
+    <li>У каждого своё имя и привязанность. Подойди, погладь, почисти, угости любимым. Ласковое стадо даёт больше товара и приносит малышей.</li>
+    <li>Скот можно кормить с мельницы или днём выпустить на луг. Ночью животные спят.</li>
+    <li><b>Тайган</b> сторожит, приносит палку и гонит волка. <b>Волк</b> приходит ночью: нажми на него, и фермер его прогонит. Скот не гибнет, но обижается.</li></ul>
   <h3>Экономика</h3><ul class="ku-rules">
     <li><b>Заказы</b> платят больше рынка. Красивая ферма прибавляет к ним до 25 %.</li>
     <li><b>Базар:</b> цена падает, если продавать много одного товара, и потом восстанавливается. 🔥 — повышенный спрос.</li>
@@ -104,15 +124,20 @@
     <li><b>Телефон:</b> джойстик — идти, до края — бежать; палец по экрану — смотреть, два пальца — ближе и дальше. Круглая кнопка — работать: держи её и иди вдоль ряда. Нажми на постройку вдали — фермер подойдёт.</li>
     <li><b>Компьютер:</b> нажми на экран — мышь захвачена, Esc отпускает. WASD — идти, Shift — бежать, Пробел — прыжок. Левая кнопка — работать (можно держать и вести вдоль ряда), правая — сменить семена, колесо или 1–6 — инструмент, E — открыть или взять руками, Q — убрать инструмент, V — глазами фермера, + и − — камера.</li>
     <li><b>Стройка:</b> выбери постройку в магазине — она появится под прицелом. Правая кнопка, колесо, R или ↻ поворачивают. «Перенос» берёт и переставляет готовые постройки бесплатно.</li>
-    <li>Окна: B — магазин, O — заказы, M — базар, I — амбар, J — задания.</li></ul></div></div></div>
+    <li>Окна: B — магазин, O — заказы, M — базар, I — амбар, J — задания, N — карта, K — сказание, H — верхом.</li></ul></div></div></div>
 <script src="js/engine.js"></script>
 <script src="js/models.js"></script>
 <script src="js/props.js"></script>
+<script src="js/beasts.js"></script>
 <script src="js/world.js"></script>
 <script src="js/gl.js"></script>
 <script src="js/render.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/walk.js"></script>
+<script src="js/herd.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/story.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 'use strict';
 /* ═══ РИСОВАНИЕ: камера, свет и кадр. 3D и 2.5D — WebGL (gl.js), 2D — холст с «запечёнными» картинками тех же моделей ═══ */
-const cam = { mode: '3d', x: 12, z: 12, yaw: .5, pitch: .78, dist: 21, quarter: 0, zoom: 1, walk: false };      // walk — прогулка (walk.js)
+const cam = { mode: '3d', x: 12, y: .4, z: 12, yaw: .5, pitch: .78, dist: 21, quarter: 0, zoom: 1, walk: false };      // walk — прогулка (walk.js)
 const cvG = $('gl'), cv2 = $('c2'), cvO = $('over'), c2 = cv2.getContext('2d'), co = cvO.getContext('2d');
 let W = 1, H = 1, DPR = 1, padB = 0, padR = 0, gl = null, tNow = 0;
 const VIEW = new Float32Array(16), PROJ = new Float32Array(16), VP = new Float32Array(16), LVP = new Float32Array(16);
@@ -12,7 +12,7 @@ function lookAt(o, e, r, u, f) { o.set([r[0], u[0], -f[0], 0, r[1], u[1], -f[1],
 function basis(yaw, pitch) { const cp = Math.cos(pitch), sp = Math.sin(pitch), s = Math.sin(yaw), c = Math.cos(yaw); return { f: [-s * cp, -sp, -c * cp], r: [c, 0, -s], u: [-s * sp, cp, -c * sp] }; }
 function setCamera() {
   if (cam.mode === '2d') return; const iso = cam.mode === 'iso', b = iso ? basis(Math.PI / 4 + cam.quarter * Math.PI / 2, .6) : basis(cam.yaw, cam.pitch); camF = b.f; camR = b.r; camU = b.u;
-  if (!iso && cam.walk) { walkCamera(); return; } fov = FOV; const D = iso ? 70 : cam.dist, as = W / H; eye = [cam.x - camF[0] * D, .4 - camF[1] * D, cam.z - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); PROJ.fill(0);
+  if (!iso && cam.walk) { walkCamera(); return; } fov = FOV; const D = iso ? 70 : cam.dist, as = W / H; eye = [cam.x - camF[0] * D, cam.y - camF[1] * D, cam.z - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); PROJ.fill(0);
   if (iso) { ortho = 15 / cam.zoom * (as < 1 ? 1 / Math.max(.6, as) * .62 : .62); PROJ[0] = 1 / (ortho * as); PROJ[5] = 1 / ortho; PROJ[10] = -2 / 160; PROJ[14] = -1; PROJ[15] = 1; }
   else persp(FOV, .5);
   mul(VP, PROJ, VIEW);
@@ -28,7 +28,12 @@ function ray(px, py) {
   const a = px / W * 2 - 1, b = 1 - py / H * 2, iso = cam.mode === 'iso', as = W / H, k = iso ? ortho : Math.tan(fov / 2), v = i => camR[i] * a * k * as + camU[i] * b * k;
   return iso ? { o: [0, 1, 2].map(i => eye[i] + v(i)), d: camF } : { o: eye, d: [0, 1, 2].map(i => camF[i] + v(i)) };
 }
-function groundAt(px, py) { const r = ray(px, py); if (r.d[1] > -.02) return null; const t = -r.o[1] / r.d[1]; return [r.o[0] + r.d[0] * t, r.o[2] + r.d[2] * t]; }
+/** Точка земли под пальцем. На ферме земля ровная — считаем сразу; за ней идём по лучу до холма и уточняем место делением пополам. */
+function groundAt(px, py) {
+  const r = ray(px, py), at = t => [r.o[0] + r.d[0] * t, r.o[2] + r.d[2] * t]; if (r.d[1] > -.02) return null; const T = -r.o[1] / r.d[1], g = at(T); if (cam.mode === '2d') return g; const H = t => r.o[1] + r.d[1] * t - landY(...at(t));
+  const top = Math.max(0, (r.o[1] - 9) / -r.d[1]), far = Math.min((r.o[1] + 1.5) / -r.d[1], 160 / Math.hypot(...r.d)), n = 40; let a = top, b = -1; if (H(a) > 0) for (let i = 1; i <= n; i++) { const t = top + (far - top) * i / n; if (H(t) <= 0) { b = t; break; } a = t; } if (b < 0) return g;
+  for (let i = 0; i < 12; i++) { const t = (a + b) / 2; H(t) > 0 ? a = t : b = t; } const q = at(b); return g[0] > -1 && g[1] > -1 && g[0] < N + 1 && g[1] < N + 1 && Math.hypot(q[0] - g[0], q[1] - g[1]) < 1 ? g : q;
+}
 const TALL = { house: 1.9, barn: 1.7, stall: 1.5, board: 1.3, mill: 2, bakery: 1.15, dairy: 1.45, press: 1.35, kitchen: 1.2, loom: 1.25, yurt: 1.8, hive: .75, lamp: 1.4, fir: 1.8, well: 1.2, scare: 1.2, fount: .6, swing: 1.5, sign: 1.25, arch: 1.5, garl: 1.3, gazebo: 1.7, tub: .7, wagon: .8,
   kazan: .5, mama: 1.1, balbal: 1, tunduk: 1.1, saba: 1.1, tuur: 1.05, tug: 1.9, camel_d: 1, yurt_b: 1.25, yurt_k: 2.2 };
 /** Что под пальцем: постройка (по объёму) или клетка земли. */
@@ -70,46 +75,56 @@ function daylight(dt) {
 // вид графики: original — дневная природа, neon — тот же мир ночью: лиловое небо, светящиеся сетка и кромки
 let neon = window.KuTheme ? KuTheme.art() === 'neon' : false; addEventListener('ku-art', () => { neon = KuTheme.art() === 'neon'; shadowDirty = true; shAt.x = 1e9; });
 const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-function lights() { if (neon) return { sun: [.34, .32, .78], amb: [.4, .34, .68], sky: [.035, .03, .15], hor: [.4, .1, .46] }; let sun = [.86, .8, .66], amb = [.46, .51, .6], sky = [.55, .8, .97], hor = [.84, .94, .98]; sun = lerp3(sun, [1.1, .62, .34], dusk * .8); hor = lerp3(hor, [1, .74, .5], dusk * .8); sky = lerp3(sky, [.62, .6, .8], dusk * .6); sun = lerp3(sun, [.4, .44, .5], gloom * .75); sky = lerp3(sky, [.55, .62, .7], gloom * .8); hor = lerp3(hor, [.68, .75, .8], gloom * .8); sun = lerp3(sun, [.12, .17, .34], night); amb = lerp3(amb, [.23, .28, .5], night); sky = lerp3(sky, [.05, .08, .22], night); hor = lerp3(hor, [.14, .2, .4], night); return { sun, amb, sky, hor }; }
+/** Свет часа: солнце, рассеянный от неба, зенит и горизонт. Солнце тёплое и к земле золотеет, тени и ночь — холодные; рассвет розовый, закат медный. */
+function lights() {
+  if (neon) return { sun: [.34, .32, .78], amb: [.4, .34, .68], sky: [.035, .03, .15], hor: [.4, .1, .46] };
+  let sun = [.96, .85, .64], amb = [.375, .435, .55], sky = [.27, .56, .9], hor = [.68, .84, .95]; const am = (S.clock / MIN) % 24 < 12, to = (k, a, b, c, d) => { sun = lerp3(sun, a, k); amb = lerp3(amb, b, k); sky = lerp3(sky, c, k); hor = lerp3(hor, d, k); };
+  to((1 - smooth(.42, .78, sunD[1])) * .75 * (cfg.night ? 1 : 0), [1.06, .8, .5], [.385, .43, .55], [.3, .55, .87], [.8, .84, .85]);
+  to(Math.min(1, dusk * 1.15) * .92, ...(am ? [[1.12, .7, .5], [.43, .44, .58], [.46, .6, .86], [1, .81, .72]] : [[1.22, .62, .3], [.43, .4, .55], [.38, .46, .76], [1, .68, .45]]));
+  to(gloom * .8, [.3, .33, .37], [.36, .41, .48], [.38, .45, .54], [.52, .59, .65]); to(night, [.2, .28, .52], [.185, .235, .44], [.028, .05, .16], [.105, .165, .34]); return { sun, amb, sky, hor };
+}
 
 /* ── Кадр ── */
 let lastGL = 0, frameNo = 0; /* свет ночью: [высота, сила, сдвиг вперёд от середины в долях половины клетки, вправо] */
 const NIGHTL = { lamp: [1.3, 1.5], garl: [1.1, .8], gazebo: [1.1, 1], house: [.8, .9, 1.05], stall: [1, .8, 1.05], bakery: [.45, .9, .75, .6], kitchen: [.4, 1, .75, .55], kazan: [.4, 1.2], yurt_k: [.6, 1, .95], yurt: [.7, .5, 1] }, VFIRE = { lamp: 1.3, camp: .4, forge: .7, kazan: .4 }, VLAMPS = PROPS.filter(o => VFIRE[o.k]);
 /** Шесть ближайших огней ночью: фонари, окна, гирлянды. */
 function lampsNow() {
-  if (night <= .04) return []; const d = v => Math.hypot(v[0] - cam.x, v[2] - cam.z); const a = VLAMPS.map(o => [o.x, VFIRE[o.k], o.z, 1.5 * night]);
+  if (night <= .04) return []; const d = v => Math.hypot(v[0] - cam.x, v[2] - cam.z); const a = VLAMPS.map(o => [o.x, VFIRE[o.k] + (o.ly ?? (o.ly = o.y === undefined ? landY(o.x, o.z) : o.y)), o.z, 1.5 * night]);
   for (const o of S.objs) { const n = NIGHTL[o.k]; if (!n) continue; const s = KINDS[o.k].s / 2, [x, z] = spotOf(o, s + s * (n[3] || 0), s + s * (n[2] || 0)); a.push([x, n[0], z, n[1] * night]); } return a.sort((p, q) => d(p) - d(q)).slice(0, 6);
 }
 function renderGL() {
   if (!gl || gl.isContextLost()) return; const [w, h] = glSize(); if (cvG.width !== w || cvG.height !== h) { cvG.width = w; cvG.height = h; } STAT.tris = STAT.calls = 0; frameNo++; const dt = Math.min(.1, Math.max(0, tNow - lastGL)); lastGL = tNow;
-  const lw = low(), Q = mainProgs(); P = Q.obj; rebuild(); sunMove(); life(dt);
-  const sh = sm.ok && cfg.shadow, dy = sh && !lw && sd.ok, d3 = cam.mode === '3d', walk = d3 && cam.walk, L = lights(), hideMan = walk && (walkFirst() || wk.D < .8); L.sun = L.sun.map(v => v * sunK);
+  const lw = low(), Q = mainProgs(); P = Q.obj; rebuild(); sunMove(); life(dt); const t0 = performance.now(); outStep(2); if (performance.now() - t0 < 2) meadowStep();
+  const wide = cam.mode === '3d' && !cam.walk && cam.dist > 34, sh = sm.ok && cfg.shadow, dy = sh && !lw && sd.ok && !wide, d3 = cam.mode === '3d', walk = d3 && cam.walk, L = lights(), hideMan = walk && (walkFirst() || wk.D < .8); L.sun = L.sun.map(v => v * sunK); const po = postOn() && postBufs(w, h), fb = po && !po.bad ? po.f : null, rain = wx === 'rain' && !reduced ? Math.min(1, gloom * 1.3) : 0;
   if (sh) {
     aimShadow(); const pass = (m, f) => { gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.s, m.s); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(PD.p); gl.uniformMatrix4fv(PD.u.uL, false, LVP); f(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
-    if (shadowDirty) { shadowDirty = false; pass(sm, () => { for (const c of [...chunks, ...outer]) if (sees(SPL, c.hi.box)) draw(c.lo || c.hi, PD); }); } if (dy) pass(sd, () => movers(PD, SPL, false, true));
+    if (shadowDirty) { shadowDirty = false; pass(sm, () => { for (const c of chunks) if (sees(SPL, c.hi.box)) draw(wide && c.fr || c.lo || c.hi, PD); for (const g of outGr) if (sees(SPL, g.box)) { if (wide && g.far || g.cells.some(c => !c.lo)) draw(g.far, PD); else for (const c of g.cells) if (sees(SPL, c.box)) draw(c.lo, PD); } }); } if (dy) pass(sd, () => movers(PD, SPL, false, true));
   }
-  gl.viewport(0, 0, w, h); const bg = d3 ? L.hor : [.36 * (L.amb[0] + L.sun[0] * .7), .56 * (L.amb[1] + L.sun[1] * .7), .22 * (L.amb[2] + L.sun[2] * .7)]; gl.clearColor(...bg, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); const bg = d3 ? L.hor : [.36 * (L.amb[0] + L.sun[0] * .7), .56 * (L.amb[1] + L.sun[1] * .7), .22 * (L.amb[2] + L.sun[2] * .7)]; gl.clearColor(...bg, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   [sm.t, sd.t, NT, OT].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0);
-  const lm = lampsNow(), ln = lm.length ? 1 : 0; while (lm.length < 6) lm.push([0, -99, 0, 0]); const LM = new Float32Array(lm.flat()), fog = d3 ? walk ? 16 : cam.dist + 22 : 0, nr = walk ? hideMan ? .35 : Math.min(1.9, wk.D * .62) : 0, pl = planes(VP); let cur = null;
+  const lm = lampsNow(), ln = lm.length ? 1 : 0; while (lm.length < 6) lm.push([0, -99, 0, 0]); const LM = new Float32Array(lm.flat()), fog = d3 ? walk ? 16 : Math.min(cam.dist + 20, 62) : 0, nr = walk ? hideMan ? .35 : Math.min(1.9, wk.D * .62) : 0, pl = planes(VP); let cur = null;
   /** Включить программу: общее для кадра ставится ей один раз. s — тени, tint — доля подкраски. */
   const use = (p, s = sh, tint = 0) => {
-    const u = p.u; if (cur !== p) { gl.useProgram(p.p); cur = p; if (p.fr !== frameNo) { p.fr = frameNo; gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, reduced ? 0 : tNow); gl.uniform3fv(u.uD, sunD); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uSm, 1 / sm.s); gl.uniform1f(u.uNe, neon ? 1 : 0); gl.uniform1f(u.uDy, dy ? 1 : 0); gl.uniform3f(u.uF, farmer.x, farmer.z, .5); gl.uniform1f(u.uLn, ln); gl.uniform4fv(u.uLm, LM); gl.uniform1f(u.uNr, nr); gl.uniform4f(u.uW, wet, mist, 0, 0); } }
+    const u = p.u; if (cur !== p) { gl.useProgram(p.p); cur = p; if (p.fr !== frameNo) { p.fr = frameNo; gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, reduced ? 0 : tNow); gl.uniform3fv(u.uD, sunD); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uSm, 1 / sm.s); gl.uniform1f(u.uNe, neon ? 1 : 0); gl.uniform1f(u.uDy, dy ? 1 : 0); gl.uniform3f(u.uF, farmer.x, farmer.z, .5); gl.uniform1f(u.uLn, ln); gl.uniform4fv(u.uLm, LM); gl.uniform1f(u.uNr, nr); gl.uniform4f(u.uW, wet, mist, rain, 0); if (u.uFw) gl.uniform3f(u.uFw, .006, -.05, 0); } }
     gl.uniform4f(u.uP, s ? 1 : 0, Math.max(night, gloom * .3), tint, fog);
   };
   // предметы — от ближних к дальним: закрытое ими видеокарта уже не раскрашивает
-  const reach = lw ? 6 : walk ? 9.5 : 17, fine = (c, d) => cam.mode === 'iso' ? cam.zoom > 1.5 : d < reach, list = []; for (const c of [...chunks, ...outer]) if (sees(pl, c.hi.box)) list.push([nearTo(c.hi.box), c]); list.sort((a, b) => a[0] - b[0]);
-  if (nr) { use(Q.near); for (const [d, c] of list) if (d <= nr) draw(c.lo && !fine(c, d) ? c.lo : c.hi, Q.near); movers(Q.near, pl, hideMan, false, 1); } use(P); for (const [d, c] of list) if (!(nr && d <= nr)) draw(c.lo && !fine(c, d) ? c.lo : c.hi, P); movers(P, pl, hideMan, false, nr ? 2 : 0); flyers(P, pl);
-  const gk = cfg.grass && !cfg.low ? GRADE[GOV.lv].grass : 0; if (gk) { use(Q.grass); const thin = d => d3 ? d < 9 ? 1 : d < 18 ? .62 : d < 30 ? .36 : .2 : .5; for (const g of [...grass, ...meadow]) if (sees(pl, g.box)) { const d = nearTo(g.box); if (g.corn || d < 44) draw(g, Q.grass, null, Math.min(1, gk * thin(d) * (g.corn ? 1.5 : 1))); } }
-  use(Q.ground); draw(ground, Q.ground); use(Q.river); draw(river, Q.river); if (d3) { use(P, false); draw(far, P); }
+  const reach = lw ? 6 : walk ? 7.5 : 17, fine = (c, d) => cam.mode === 'iso' ? cam.zoom > 1.5 : d < reach, list = []; for (const c of chunks) if (sees(pl, c.hi.box)) { const d = nearTo(c.hi.box); list.push([d, fine(c, d) || !c.lo ? c.hi : c.fr && d > 34 && !walk ? c.fr : c.lo]); } outDraw(pl, (m, d) => list.push([d, m])); list.sort((a, b) => a[0] - b[0]);
+  if (nr) { use(Q.near); for (const [d, c] of list) if (d <= nr) draw(c, Q.near); movers(Q.near, pl, hideMan, false, 1); } use(P); for (const [d, c] of list) if (!(nr && d <= nr)) draw(c, P); movers(P, pl, hideMan, false, nr ? 2 : 0); flyers(P, pl);
+  const gk = cfg.grass && !cfg.low ? GRADE[GOV.lv].grass : 0; if (gk) { use(Q.grass); const thin = d => d3 ? d < 9 ? 1 : d < 18 ? .62 : d < 30 ? .36 : .2 : .5; const all = [...grass]; for (const t of meadow.values()) { if (t.g) all.push(t.g); if (t.c) all.push(t.c); } for (const g of all) if (sees(pl, g.box)) { const d = nearTo(g.box); if (g.corn || d < 44) draw(g, Q.grass, null, Math.min(1, gk * thin(d) * (g.corn ? 1.5 : 1))); } }
+  use(Q.ground); draw(ground, Q.ground); if (d3) { use(Q.far, false); draw(far, Q.far); }
   if (ghost) { const D = KINDS[ghost.k], ok = ghost.ok; use(P, false, ok ? .3 : .55); gl.uniform3fv(P.u.uTint, ok ? [.4, 1, .55] : [1, .3, .3]); const v = vis(Object.assign({ id: 1, l: 1, q: [], n: 0, e: 0, f: 0 }, ghost.o || {}, { k: ghost.k, x: ghost.x, z: ghost.z })); let r = dyn.get('g' + v.key); if (!r) dyn.set('g' + v.key, r = upMesh(build(v.k, v.q))); draw(r, P, matY(ghost.x + D.s / 2, .06, ghost.z + D.s / 2, RY(ghost))); draw(frameMesh(D.s), P, matY(ghost.x + D.s / 2, .1, ghost.z + D.s / 2, 0)); }
   const tg = walk && walkTarget(); if (tg && tg.s) { use(P, false, .75 + Math.sin(tNow * 5) * .2); gl.uniform3f(P.u.uTint, 1, .86, .25); draw(frameMesh(tg.s), P, matY(tg.x + tg.s / 2, .1, tg.z + tg.s / 2, 0)); }
-  if (d3) { gl.useProgram(PS.p); cur = PS; const q = PS.u, t = Math.tan(fov / 2), as = W / H; gl.uniform1i(q.uNo, 2); gl.uniform3fv(q.uR, camR.map(v => v * t * as)); gl.uniform3fv(q.uU, camU.map(v => v * t)); gl.uniform3fv(q.uF, camF); gl.uniform3fv(q.uD, sunD); gl.uniform3fv(q.uSun, L.sun); gl.uniform3fv(q.a, L.sky); gl.uniform3fv(q.b, L.hor); gl.uniform4f(q.uQ, night, gloom, reduced ? 0 : tNow, wx === 'rain' || night > .3 || neon ? 0 : smooth(.08, .5, wet) * (1 - gloom)); gl.depthMask(false); draw(quad, PS); gl.depthMask(true); }
+  if (d3) { gl.useProgram(PS.p); cur = PS; const q = PS.u, t = Math.tan(fov / 2), as = W / H; gl.uniform1i(q.uNo, 2); gl.uniform3fv(q.uR, camR.map(v => v * t * as)); gl.uniform3fv(q.uU, camU.map(v => v * t)); gl.uniform3fv(q.uF, camF); gl.uniform3fv(q.uD, sunD); gl.uniform3fv(q.uSun, L.sun); gl.uniform3fv(q.a, L.sky); gl.uniform3fv(q.b, L.hor); gl.uniform4f(q.uZ, neon ? 0 : dusk, (S.clock / MIN) % 24 < 12 ? 1 : 0, 0, 0); gl.uniform4f(q.uQ, night, gloom, reduced ? 0 : tNow, wx === 'rain' || night > .3 || neon ? 0 : smooth(.08, .5, wet) * (1 - gloom)); gl.depthMask(false); draw(quad, PS); gl.depthMask(true); }
+  // вода — поверх земли: у берега видно дно
+  use(Q.river); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (fb) gl.colorMask(true, true, true, false); draw(river, Q.river); if (lake && sees(pl, lake.box)) { gl.uniform3f(Q.river.u.uFw, .009, -.007, 1); draw(lake, Q.river); gl.uniform3f(Q.river.u.uFw, .006, -.05, 0); } gl.disable(gl.BLEND);
   // пятна: тень-подушка под животными, свет фонарей и окон ночью
   use(P, false); const u = P.u; gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform4f(u.uP, 0, 0, 0, 0); gl.uniform1f(u.uLn, 0); gl.uniform1f(u.uNe, 0); gl.uniform4f(u.uW, 0, 0, 0, 0); gl.uniform3f(u.uSun, 0, 0, 0); const spot = (x, z, r, c, y = 0) => { if (!seesAt(pl, x, y, z, r)) return; gl.uniform3f(u.uAmb, ...c); draw(disc, P, matY(x, y - .05 * r, z, 0, r)); }, k0 = dy ? .1 : .24;
-  gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); for (const a of agents) if (!(hideMan && a === farmer)) spot(a.x, a.z, a.R || .3, [k0, k0, k0 * .85], (a.y || 0) - (a.h || 0)); gl.blendEquation(gl.FUNC_ADD);
-  if (night > .05) { const k = night * .34; for (const o of S.objs) { const s = KINDS[o.k].s / 2; if (o.k === 'lamp') spot(o.x + .5, o.z + .5, 2.6, [k, k * .75, k * .4]); else if (o.k === 'garl' || o.k === 'gazebo' || o.k === 'kazan') spot(o.x + s, o.z + s, 1.7, [k * .8, k * .6, k * .34]); else if (o.k === 'house' || o.k === 'yurt_k' || KINDS[o.k].fac) spot(...spotOf(o, s, s * 1.9), 1.5, [k * .7, k * .5, k * .25]); } for (const o of VLAMPS) spot(o.x, o.z, 2.6, [k, k * .75, k * .4]); }
-  gl.disable(gl.BLEND); gl.depthMask(true); particles(L, dt); if (hideMan) viewHand(L);
+  gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT); gl.blendFunc(gl.ONE, gl.ONE); for (const a of agents) if (!(hideMan && a === farmer) && Math.hypot(a.x - eye[0], (a.y || 0) - eye[1], a.z - eye[2]) < 46) spot(a.x, a.z, a.R || .3, [k0, k0, k0 * .85], (a.y || 0) - (a.h || 0)); gl.blendEquation(gl.FUNC_ADD);
+  if (night > .05) { const k = night * .34; for (const o of S.objs) { const s = KINDS[o.k].s / 2; if (o.k === 'lamp') spot(o.x + .5, o.z + .5, 2.6, [k, k * .75, k * .4]); else if (o.k === 'garl' || o.k === 'gazebo' || o.k === 'kazan') spot(o.x + s, o.z + s, 1.7, [k * .8, k * .6, k * .34]); else if (o.k === 'house' || o.k === 'yurt_k' || KINDS[o.k].fac) spot(...spotOf(o, s, s * 1.9), 1.5, [k * .7, k * .5, k * .25]); } for (const o of VLAMPS) spot(o.x, o.z, 2.6, [k, k * .75, k * .4], o.ly || 0); }
+  gl.disable(gl.BLEND); gl.depthMask(true); particles(L, dt); gl.colorMask(true, true, true, true); if (hideMan) viewHand(L);
+  if (fb) { const f = sunD[0] * camF[0] + sunD[1] * camF[1] + sunD[2] * camF[2], t = Math.tan(fov / 2), q = v => sunD[0] * v[0] + sunD[1] * v[1] + sunD[2] * v[2], x = f > .05 ? q(camR) / f / t / (W / H) : 9, y = f > .05 ? q(camU) / f / t : 9, k = d3 && !neon ? smooth(.1, .6, f) * smooth(2.1, 1, Math.abs(x)) * smooth(2.4, 1, Math.abs(y)) * (1 - gloom * .9) * sunK * (night > .5 ? .25 : .5 + dusk * .35 + mist * .4) : 0; postDraw([x * .5 + .5, y * .5 + .5, k], L.sun, [neon ? 1.1 : .62 + night * .5, neon ? .22 : .17 + night * .08]); }
 }
 /** Рука с инструментом глазами фермера: рисуется последней, поверх мира. */
 function viewHand(L) {
@@ -122,8 +137,8 @@ function viewHand(L) {
 const MILLS = PROPS.filter(o => o.k === 'mill');
 function movers(p, pl, hide, shade, part = 0) {
   const lw = low(), go = (x, y, z, R) => { if (!seesAt(pl, x, y + R * .6, z, R)) return -1; const d = Math.hypot(x - eye[0], y + .5 - eye[1], z - eye[2]); return part && (d < 3) !== (part === 1) ? -1 : d; };
-  for (const a of agents) { if (hide && a === farmer) continue; const d = go(a.x, a.y || 0, a.z, .9); if (d < 0) continue; draw(agentMesh(a, shade || lw || d > (cam.walk ? 9 : 16) ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); }
-  for (const o of LIVE) { const d = go(o.x, o.y, o.z, o.R); if (d >= 0 && d < 60) draw(o.r, p, matY(o.x, o.y, o.z, o.ry, o.s)); }
+  for (const a of agents) { if (hide && a === farmer) continue; const d = go(a.x, a.y || 0, a.z, .9); if (d < 0 || shade && d > (cam.walk ? 12 : 34)) continue; draw(agentMesh(a, shade || lw || d > (cam.walk ? 9 : 16) ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); if (a.rider !== undefined) draw(riderMesh(a, shade || lw || d > 16 ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); }
+  for (const o of LIVE) { const d = go(o.x, o.y, o.z, o.R); if (d >= 0 && d < 60 && !(d < 8 && o.y > 3)) draw(o.r, p, matY(o.x, o.y, o.z, o.ry, o.s)); }
   const wing = (x, z, r, v) => { if (go(x, 1.3, z, 1) < 0) return; const a = tNow * v, C = Math.cos(a), Q = Math.sin(a), c = Math.cos(r), s = Math.sin(r); MM.set([C * c, Q, -C * s, 0, -Q * c, C, Q * s, 0, s, 0, c, 0, x, 1.32, z, 1]); draw(dynMesh('blades', 0, 0), p, MM); };
   for (const o of S.objs) if (o.k === 'mill') { const [x, z] = spotOf(o, 1, 1.58); wing(x, z, RY(o), o.q.some(q => q.e > S.clock) ? 1.5 : .3); } for (const o of MILLS) wing(o.x + Math.sin(o.r) * .58, o.z + Math.cos(o.r) * .58, o.r, reduced ? 0 : .7);
 }
@@ -146,7 +161,7 @@ function bake(m, SS = 2, ry = 0, line = 2, side = 0) {     // side — вид с
   const A = document.createElement('canvas'); A.width = w; A.height = h; A.getContext('2d').putImageData(im, 0, 0); const B = document.createElement('canvas'); B.width = w / SS; B.height = h / SS; const q = B.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(A, 0, 0, B.width, B.height); return { c: B, x: x0 / SS / PX, y: y0 / SS / PX, w: B.width / PX, h: B.height / PX };
 }
 let bakeEnd = 0;                                          // картинки готовятся порциями, чтобы кадр не вставал
-function sprite(key, f, ry, line) { let s = sprites.get(key); if (!s) { if (performance.now() > bakeEnd) return null; if (sprites.size > 420) sprites.clear(); sprites.set(key, s = bake(f(), 2, ry || 0, line)); } return s; }
+function sprite(key, f, ry, line) { let s = sprites.get(key); if (!s) { if (performance.now() > bakeEnd) return null; if (sprites.size > 900) sprites.clear(); sprites.set(key, s = bake(f(), 2, ry || 0, line)); } return s; }
 function buildGround2() {
   const K = 40, A = -7, B = 33, n = (B - A) * K; ground2 = ground2 || document.createElement('canvas'); ground2.width = ground2.height = n; const g = ground2.getContext('2d'), hex = c => '#' + c.toString(16).padStart(6, '0');
   for (let z = A; z < B; z++) for (let x = A; x < B; x++) { const own = inMap(x, z) && S.land[chunkOf(x, z)]; g.fillStyle = hex(own ? mix(0x8fd05c, 0x9ddb69, (x + z) & 1 ? .85 : .1) : mix(0x6cae49, 0x78bb52, noise(x * .5, z * .5))); g.fillRect((x - A) * K, (z - A) * K, K + 1, K + 1); }
@@ -168,7 +183,7 @@ function render2D() {
   L.sort((a, b) => a.z - b.z);
   const shadow = (x, y, a, b) => { g.fillStyle = 'rgba(30,50,20,.24)'; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
   for (const e of L) {
-    const X = ox + e.x * T, Y = oy + e.y * T; if (e.a) { const a = e.a, dir = Math.round(a.ry / (Math.PI / 4)) & 7, fr = a.move ? Math.floor(a.f * 4) & 3 : 0, s = sprite(`${a.k}${a.v}:${dir}:${fr}`, () => build(a.k, { v: a.v, f: fr / 4 }), dir * Math.PI / 4), k = T * (a.s || 1); if (!s) continue; shadow(X, Y, (a.R || .3) * T, (a.R || .3) * T * .5); g.drawImage(s.c, X + s.x * k, Y + s.y * k, s.w * k, s.h * k); continue; }
+    const X = ox + e.x * T, Y = oy + e.y * T; if (e.a) { const a = e.a, dir = Math.round(a.ry / (Math.PI / 4)) & 7, fr = a.move ? Math.floor(a.f * 4) & 3 : 0, B = BEAST[a.k] && beastOpt(a), s = sprite(B ? B.key + ':' + dir : `${a.k}${a.v}:${dir}:${fr}`, () => build(a.k, B ? B.o : { v: a.v, f: fr / 4 }), dir * Math.PI / 4) || a.pic, k = T * (a.s || 1), up = Y - (a.y || 0) * T * .8; if (!s) continue; a.pic = s; shadow(X, Y, (a.R || .3) * T, (a.R || .3) * T * .5); g.drawImage(s.c, X + s.x * k, up + s.y * k, s.w * k, s.h * k); if (a.rider !== undefined && typeof riderOpt === 'function') { const O = riderOpt(a), p = sprite(O.key + ':' + dir, () => build('rider', O.o), dir * Math.PI / 4) || a.picR; if (p) { a.picR = p; g.drawImage(p.c, X + p.x * k, up + p.y * k, p.w * k, p.h * k); } } continue; }
     const k = T * (e.sc || 1), rr = e.o ? e.o.r || 0 : e.gh ? ghost.r || 0 : 0, s = sprite(e.v.key + (rr ? '@' + rr : ''), () => meshOf(e.v), rr * Math.PI / 2 + (e.ry || 0), e.v.k === 'tuft' ? 0 : e.v.k === 'bed' ? 1 : 2), tall = e.o ? TALL[e.o.k] || KINDS[e.o.k].tree : e.v.k === 'forest', D = e.o && KINDS[e.o.k]; if (!s) continue; if (tall) shadow(X + .1 * T, Y + (D ? D.s * .22 : .05) * T, (D && ['lamp', 'board', 'scare', 'hive', 'fir', 'mama', 'balbal', 'tug', 'tuur', 'saba', 'tunduk', 'kazan'].includes(D && e.o.k) ? .3 : D ? D.s * .52 : .42) * T, (D && D.s > 1 ? D.s * .3 : .18) * T); if (e.gh) g.globalAlpha = .75;
     if (e.gh) { g.fillStyle = ghost.ok ? 'rgba(80,255,130,.45)' : 'rgba(255,60,60,.5)'; const q = KINDS[ghost.k].s * T; g.fillRect(X - q / 2, Y - q / 2, q, q); }
     const sw = e.tree || D && D.tree ? Math.sin(tNow * 1.4 + e.x) * .012 : 0; if (sw) { g.save(); g.transform(1, 0, sw, 1, -sw * Y, 0); } g.drawImage(s.c, X + s.x * k, Y + s.y * k, s.w * k, s.h * k); if (sw) g.restore(); g.globalAlpha = 1;

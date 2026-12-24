@@ -9,7 +9,9 @@ const CROPS = {
   wheat:  { n: 'Пшеница',   lvl: 1,  t: .6,  cost: 1,  y: 2, xp: 1 },
   corn:   { n: 'Кукуруза',  lvl: 2,  t: 1.5, cost: 2,  y: 2, xp: 2 },
   carrot: { n: 'Морковь',   lvl: 3,  t: 3,   cost: 3,  y: 2, xp: 3 },
+  arpa:   { n: 'Ячмень',    lvl: 4,  t: 4,   cost: 4,  y: 3, xp: 4 },
   potato: { n: 'Картофель', lvl: 5,  t: 6,   cost: 6,  y: 3, xp: 5 },
+  taruu:  { n: 'Просо',     lvl: 6,  t: 8,   cost: 7,  y: 3, xp: 6 },
   tomato: { n: 'Помидор',   lvl: 7,  t: 10,  cost: 9,  y: 3, xp: 7 },
   sunfl:  { n: 'Подсолнух', lvl: 8,  t: 8,   cost: 8,  y: 3, xp: 6 },
   straw:  { n: 'Клубника',  lvl: 10, t: 16,  cost: 14, y: 3, xp: 9 },
@@ -22,16 +24,22 @@ const ITEMS = {
   wheat: { p: 3, ic: '🌾', vol: 60 }, corn: { p: 5, ic: '🌽', vol: 50 }, carrot: { p: 8, ic: '🥕', vol: 45 }, potato: { p: 10, ic: '🥔', vol: 45 },
   tomato: { p: 14, ic: '🍅', vol: 40 }, sunfl: { p: 13, ic: '🌻', vol: 40 }, straw: { p: 21, ic: '🍓', vol: 36 }, cabb: { p: 27, ic: '🥬', vol: 34 },
   pump: { p: 60, ic: '🎃', vol: 20 }, grape: { p: 62, ic: '🍇', vol: 26 },
+  arpa: { p: 8, ic: 'm:ear:e2c878', vol: 45 }, taruu: { p: 12, ic: 'm:ear:dd9a3a', vol: 40 },
   apple: { n: 'Яблоки', p: 12, ic: '🍎', vol: 36 }, apri: { n: 'Урюк', p: 24, ic: '🍑', vol: 30 }, cherry: { n: 'Вишня', p: 30, ic: '🍒', vol: 30 }, nut: { n: 'Грецкий орех', p: 52, ic: '🌰', vol: 26 },
   egg: { n: 'Яйца', p: 11, ic: '🥚', vol: 36 }, milk: { n: 'Молоко', p: 26, ic: '🥛', vol: 30 }, wool: { n: 'Шерсть', p: 44, ic: 'm:wool', vol: 24 },
   mare: { n: 'Кобылье молоко', p: 84, ic: 'm:jug', vol: 18 }, honey: { n: 'Мёд', p: 32, ic: '🍯', vol: 26 },
+  gmilk: { n: 'Козье молоко', p: 31, ic: 'm:jug:e8d9c0', vol: 26 }, ymilk: { n: 'Молоко яка', p: 98, ic: 'm:jug:c9a27a', vol: 16 },
+  // добыча долины: рыба, травы, ягоды, грибы, мех и караванный шёлк
+  fish: { n: 'Форель', p: 24, ic: '🐟', vol: 26 }, herb: { n: 'Горные травы', p: 18, ic: '🌿', vol: 26 }, berry: { n: 'Чычырканак', p: 27, ic: 'm:berry', vol: 24 }, mush: { n: 'Козу карын', p: 22, ic: '🍄', vol: 24 }, fur: { n: 'Лисий мех', p: 130, ic: 'm:fur', vol: 12 }, silk: { n: 'Шёлк', p: 230, ic: 'm:silk', vol: 10 },
   compost: { n: 'Компост', p: 5, ic: 'm:sack:7a5230', vol: 40 }, feed: { n: 'Корм', p: 5, ic: 'm:sack:d9b25c', vol: 50 }, flour: { n: 'Мука', p: 13, ic: 'm:sack:f4efe2', vol: 30 },
   bread: { n: 'Хлеб', p: 54, ic: '🍞', vol: 16 }, pie: { n: 'Яблочный пирог', p: 124, ic: '🥧', vol: 13 }, boor: { n: 'Боорсоки', p: 148, ic: 'm:boor', vol: 13 }, samsa: { n: 'Самса с тыквой', p: 208, ic: '🥟', vol: 12 },
   butter: { n: 'Масло', p: 70, ic: '🧈', vol: 15 }, cheese: { n: 'Сыр', p: 108, ic: '🧀', vol: 14 }, ice: { n: 'Каймак с клубникой', p: 130, ic: '🍨', vol: 13 }, kumis: { n: 'Кумыс', p: 235, ic: 'm:bowl', vol: 11 },
   oil: { n: 'Масло из семечек', p: 58, ic: 'm:bottle:f0b429', vol: 15 }, ajuice: { n: 'Яблочный сок', p: 52, ic: '🧃', vol: 16 }, gjuice: { n: 'Виноградный сок', p: 245, ic: 'm:bottle:7b3fa0', vol: 11 },
   salad: { n: 'Салат', p: 138, ic: '🥗', vol: 13 }, jam: { n: 'Клубничное варенье', p: 134, ic: 'm:jar:e0304a', vol: 13 }, borsch: { n: 'Шорпо', p: 112, ic: '🍲', vol: 13 },
   lagman: { n: 'Лагман', p: 142, ic: '🍜', vol: 12 }, kompot: { n: 'Компот', p: 225, ic: 'm:jar:f08a3c', vol: 11 }, chak: { n: 'Чак-чак', p: 325, ic: 'm:chak', vol: 10 },
-  yarn: { n: 'Пряжа', p: 122, ic: '🧶', vol: 12 }, felt: { n: 'Войлок', p: 185, ic: 'm:felt', vol: 12 }, rug: { n: 'Шырдак', p: 560, ic: 'm:rug', vol: 8 }
+  yarn: { n: 'Пряжа', p: 122, ic: '🧶', vol: 12 }, felt: { n: 'Войлок', p: 185, ic: 'm:felt', vol: 12 }, rug: { n: 'Шырдак', p: 560, ic: 'm:rug', vol: 8 },
+  talkan: { n: 'Талкан', p: 62, ic: 'm:sack:c98f4a', vol: 15 }, maksym: { n: 'Максым', p: 41, ic: 'm:bowl:b98a52', vol: 16 }, kurut: { n: 'Курут', p: 136, ic: 'm:kurut', vol: 13 }, sary: { n: 'Сары май', p: 285, ic: 'm:jar:f2c230', vol: 10 },
+  balyk: { n: 'Жареная форель', p: 152, ic: 'm:dish', vol: 12 }, chai: { n: 'Чай на травах', p: 104, ic: '🍵', vol: 14 }, tebet: { n: 'Тебетей', p: 470, ic: 'm:tebetei', vol: 8 }
 };
 for (const k in CROPS) ITEMS[k].n = CROPS[k].n;
 // рецепты: at — мастерская, in — сырьё, out — сколько выходит, t — минут
@@ -47,7 +55,10 @@ const RECIPES = {
   borsch: { at: 'kitchen', lvl: 12, in: { cabb: 1, potato: 2, carrot: 2, tomato: 1 }, out: 1, t: 8 }, lagman: { at: 'kitchen', lvl: 13, in: { flour: 2, egg: 2, tomato: 2, cabb: 1 }, out: 1, t: 9 },
   kompot: { at: 'kitchen', lvl: 14, in: { apri: 3, cherry: 2, honey: 1 }, out: 1, t: 10 }, chak: { at: 'kitchen', lvl: 19, in: { flour: 2, egg: 2, honey: 2, nut: 2 }, out: 1, t: 18 },
   yarn:   { at: 'loom', lvl: 12, in: { wool: 2 }, out: 1, t: 7 },              felt: { at: 'loom', lvl: 13, in: { wool: 3 }, out: 1, t: 10 },
-  rug:    { at: 'loom', lvl: 15, in: { yarn: 2, felt: 1 }, out: 1, t: 25 }
+  rug:    { at: 'loom', lvl: 15, in: { yarn: 2, felt: 1 }, out: 1, t: 25 },     tebet: { at: 'loom', lvl: 14, in: { fur: 1, felt: 1 }, out: 1, t: 16 },
+  talkan: { at: 'mill', lvl: 6, in: { taruu: 2, arpa: 2 }, out: 1, t: 3 },     maksym: { at: 'dairy', lvl: 9, in: { arpa: 3 }, out: 1, t: 4 },
+  kurut:  { at: 'dairy', lvl: 10, in: { gmilk: 3 }, out: 1, t: 8 },            sary: { at: 'dairy', lvl: 21, in: { ymilk: 2 }, out: 1, t: 15 },
+  balyk:  { at: 'kitchen', lvl: 10, in: { fish: 2, oil: 1 }, out: 1, t: 6 },   chai: { at: 'kitchen', lvl: 10, in: { herb: 2, honey: 1 }, out: 1, t: 4 }
 };
 // что можно поставить: g — раздел магазина, s — сторона в клетках, cost, lvl, b — красота
 const KINDS = {
@@ -62,6 +73,8 @@ const KINDS = {
   hive:   { n: 'Улей', g: 'animal', s: 1, lvl: 8, cost: 450, tree: 'honey', t: 14, y: 2, xp: 8, b: 1, d: 'Мёд без корма. Цветы и подсолнухи рядом (5×5) дают +1' },
   sheep:  { n: 'Кошара', g: 'animal', s: 3, lvl: 11, cost: 2400, pen: 'sheep', d: 'Овцы дают шерсть' },
   stable: { n: 'Загон для кобылиц', g: 'animal', s: 3, lvl: 16, cost: 7500, pen: 'horse', d: 'Кобылье молоко для кумыса' },
+  goats:  { n: 'Загон для коз', g: 'animal', s: 3, lvl: 9, cost: 1500, pen: 'goat', d: 'Козье молоко для курута' },
+  yaks:   { n: 'Загон для яков', g: 'animal', s: 3, lvl: 20, cost: 14000, pen: 'yak', d: 'Топоз с высоких гор: густое молоко' },
   mill:   { n: 'Мельница-тегирмен', g: 'work', s: 2, lvl: 3, cost: 120, fac: 1, d: 'Корм и мука' },
   bakery: { n: 'Юрта пекаря', g: 'work', s: 2, lvl: 4, cost: 280, fac: 1, d: 'Тандыр: хлеб, пироги, боорсоки' },
   dairy:  { n: 'Молочная юрта', g: 'work', s: 2, lvl: 7, cost: 950, fac: 1, d: 'Масло, сыр, каймак, кумыс' },
@@ -99,10 +112,18 @@ const KINDS = {
   tuur:   { n: 'Беркут на насесте', g: 'decor', s: 1, lvl: 14, cost: 1300, b: 14 },
   camel_d:{ n: 'Верблюд на отдыхе', g: 'decor', s: 2, lvl: 16, cost: 5200, b: 32 },
   yurt_k: { n: 'Ханская юрта', g: 'decor', s: 3, lvl: 21, cost: 26000, b: 90 },
+  // открываются по главам «Манаса» (tale — сколько глав пройдено)
+  juk:    { n: 'Сандык и жүк', g: 'decor', s: 1, lvl: 1, tale: 1, cost: 160, b: 4 },
+  jamby:  { n: 'Жамбы: мишень лучника', g: 'decor', s: 1, lvl: 1, tale: 2, cost: 420, b: 6.5 },
+  beshik: { n: 'Бешик', g: 'decor', s: 1, lvl: 1, tale: 3, cost: 700, b: 9 },
+  petro:  { n: 'Камень с рисунками предков', g: 'decor', s: 1, lvl: 1, tale: 4, cost: 1200, b: 13 },
+  tuu:    { n: 'Алый стяг Манаса', g: 'decor', s: 1, lvl: 1, tale: 5, cost: 2400, b: 20 },
+  tent_k: { n: 'Шатёр баатыра', g: 'decor', s: 3, lvl: 1, tale: 7, cost: 12000, b: 65 },
   house:  { n: 'Боз үй', s: 3, fixed: 1 }, barn: { n: 'Амбар', s: 3, fixed: 1 }, stall: { n: 'Базар', s: 2, fixed: 1 }, board: { n: 'Доска заказов', s: 1, fixed: 1 }
 };
 const PENS = {
   hen:   { n: 'Курица', cost: 20, item: 'egg', t: 2, xp: 2, k: 'Куры' },      cow: { n: 'Корова', cost: 180, item: 'milk', t: 9, xp: 5, k: 'Коровы' },
+  goat:  { n: 'Коза', cost: 260, item: 'gmilk', t: 11, xp: 6, k: 'Козы' },     yak: { n: 'Як', cost: 2600, item: 'ymilk', t: 40, xp: 20, k: 'Яки' },
   sheep: { n: 'Овца', cost: 420, item: 'wool', t: 18, xp: 9, k: 'Овцы' },     horse: { n: 'Кобыла', cost: 1200, item: 'mare', t: 35, xp: 16, k: 'Лошади' }
 };
 const PEN_CAP = [0, 3, 5, 8], FAC_SLOTS = [0, 2, 3, 5], SPEED = [0, 1, .8, .62];
@@ -122,8 +143,51 @@ const NPCS = {
   smith: { e: '⚒️', n: 'Темир-уста', d: 'кузнец', x: 25.3, z: 9.5, ry: 3.14, give: null, want: ['bread', 'borsch', 'lagman', 'butter', 'potato', 'tomato', 'corn'], like: ['borsch', 'lagman', 'samsa', 'kumis'], perk: { n: 'Попросить помочь в юртах', d: 'Начатая работа мастерских — вдвое быстрее', need: 2 },
     say: ['Железо куют, пока горячо, а торгуются, пока спокойны.', 'Подкова, стремя, нож: без кузнеца кочевье не тронется с места.', 'Дай мне горячей шорпо, и я расплачусь звонкой монетой.', 'Молот любит ровную руку. Грядка, думаю, тоже.', 'Хороший казан служит трём поколениям. Мой — уже четвёртому.'] },
   akyn: { e: '🪕', n: 'Акын Жеңиш', d: 'поёт под комуз', x: 12, z: -1.4, ry: -1.57, give: ['apple', 'straw', 'apri', 'flour'], want: ['kumis', 'boor', 'honey', 'pie', 'bread', 'straw', 'sunfl'], like: ['kumis', 'boor', 'honey', 'chak'], perk: { n: 'Попросить спеть', d: '10 минут заказы дороже на 10 %', need: 1 },
-    say: ['Три струны у комуза, а песен — не счесть.', '«Манас» поют от заката до рассвета, и всё равно не допевают до конца.', 'Слышал я, твой айыл хвалят за рекой. Сложу об этом песню.', 'Акын без кумыса — что комуз без струн!', 'Кочевье уходит, а песня остаётся у очага.'] }
+    say: ['Три струны у комуза, а песен — не счесть.', '«Манас» поют от заката до рассвета, и всё равно не допевают до конца.', 'Слышал я, твой айыл хвалят за рекой. Сложу об этом песню.', 'Акын без кумыса — что комуз без струн!', 'Кочевье уходит, а песня остаётся у очага.'] },
+  // люди сказания: Бакай ждёт у дороги, остальные — в своих местах долины (PLACES)
+  bakai: { e: '🧙', n: 'Бакай ата', d: 'мудрый советник Манаса', x: -1, z: 24.9, ry: 1.57, give: ['apple', 'nut', 'honey', 'herb'], want: ['bread', 'wheat', 'maksym', 'talkan', 'boor'], like: ['maksym', 'bread', 'chai', 'talkan'], perk: { n: 'Попросить совета', d: 'Скажет, за что сегодня платят дороже', need: 0 },
+    say: ['Народ, рассыпанный как зерно, соберётся в один сноп. Ради этого мы и вернулись на Ала-Тоо.', 'Советчик без коня что беркут без крыла. Береги своего коня.', '«Бирдик болбой, тирдик болбойт»: без единства нет и жизни.', 'Манас силён не мечом, а теми, кто сидит у его очага.', 'Дорога на восток ведёт через мост к айылу, а дальше к ставке. Не заблудишься.'] },
+  manas: { e: '🦁', n: 'Манас баатыр', d: 'собирает народ в долине', x: 62, z: 1.5, ry: -1.57, give: ['silk', 'fur', 'nut', 'grape'], want: ['kumis', 'boor', 'bread', 'cheese', 'kurut', 'felt'], like: ['kumis', 'tebet', 'rug', 'sary'], perk: { n: 'Попросить защиты', d: 'Дозор объедет ферму: волки не придут два дня', need: 2 },
+    say: ['Хлеб у того, кто сеет, а сила у того, кого кормят всем миром. Рахмат тебе, дыйкан.', 'Мой Аккула чует бурю за два перевала. А я чую друга с первого слова.', 'Сорок чоро спят у одного костра. Так и народ должен жить.', 'Не тот баатыр, кто победил одного, а тот, за кем встали сорок родов.', 'Когда-нибудь здесь будет большой айыл. Начни его ты.'] },
+  kanykei: { e: '👸', n: 'Каныкей', d: 'мастерица, жена Манаса', x: 67, z: 4, ry: -2.2, give: ['yarn', 'felt', 'silk', 'kurut'], want: ['wool', 'milk', 'honey', 'yarn', 'flour', 'berry'], like: ['silk', 'yarn', 'honey', 'chai'], perk: { n: 'Попросить ниток и войлока', d: 'Даст пряжу и войлок из своих запасов', need: 2 },
+    say: ['Я шью аколпок: стрела его не возьмёт, а сшит он за девяносто вечеров.', 'Хозяйка кормит гостя прежде, чем спросит имя.', 'Узор кыял, «мечта», вышивают, когда ждут из похода.', 'Дом держится на очаге, а очаг на терпении.', 'Чычырканак собирай осторожно: ягода лечит, а шип учит.'] },
+  koshoi: { e: '🐻', n: 'Кошой дөө', d: 'старый богатырь, хранитель ворот', x: 57, z: 4, ry: -.9, give: ['nut', 'cheese', 'apri', 'fur'], want: ['bread', 'borsch', 'lagman', 'kurut', 'samsa', 'talkan', 'potato'], like: ['samsa', 'lagman', 'borsch', 'kurut'], perk: { n: 'Попросить окопать сад', d: 'Деревья и ульи дадут урожай вдвое скорее', need: 1 },
+    say: ['Молодым я боролся на семи пирах подряд. Теперь борюсь только с коленями.', 'Крепкий забор ставят до волка, а не после.', 'Дерево сажает дед, а яблоки ест внук. Сажай!', 'Дай старику шорпо, и он расскажет, как было.', 'Кто поднял упавшего, тот и есть дөө, великан.'] },
+  almambet: { e: '🌩️', n: 'Алмамбет', d: 'знает язык туч и трав', x: -31, z: 6.6, ry: -.6, give: ['herb', 'mush', 'berry', 'honey'], want: ['bread', 'milk', 'apple', 'butter', 'flour'], like: ['chai', 'honey', 'butter', 'herb'], perk: { n: 'Попросить дождь', d: 'Жай таш призовёт дождь на 5 минут: польёт все грядки', need: 1 },
+    say: ['Жай таш, камень погоды, слушается только спокойного человека.', 'Вода этого родника помнит снег с вершин. Не мути её.', 'Я пришёл издалека, а домом стала дружба. Так бывает.', 'Травы бери с поклоном и оставляй корень: вырастут снова.', 'Туча как конь: испугаешь, и унесётся.'] },
+  berkut: { e: '🦅', n: 'Кыраан мерген', d: 'беркутчи из елового леса', x: 10, z: -33.5, ry: -1.57, give: ['fur', 'mush', 'herb', 'nut'], want: ['milk', 'bread', 'cheese', 'egg', 'samsa', 'corn'], like: ['samsa', 'cheese', 'tebet', 'milk'], perk: { n: 'Попросить добычу', d: 'Поделится лисьим мехом', need: 3 },
+    say: ['Беркута растят как ребёнка: терпением, а не криком.', 'Мою птицу зовут Акшумкар, в честь той, что летала у Манаса.', 'Лиса хитра, но тень беркута быстрее.', 'В ельнике тихо. Слышишь? Это снег спит на лапах.', 'Весной отпускают беркута на волю. Так велят отцы.'] },
+  balyk: { e: '🎣', n: 'Балыкчы Эшим', d: 'рыбак на Кең-Көле', x: -19.6, z: 36.4, ry: 2.7, give: ['fish', 'herb', 'honey'], want: ['bread', 'corn', 'carrot', 'butter', 'potato'], like: ['bread', 'lagman', 'butter', 'chai'], perk: { n: 'Попросить улов', d: 'Отдаст три форели', need: 1 },
+    say: ['Рыба любит тишину, а рыбак терпение.', 'На рассвете по Кең-Көлю ходят лебеди. Не пугай их.', 'Тяни, когда поплавок нырнул, и отпускай, когда леса звенит.', 'Озеро глубокое, а дно у него песочное, как у пиалы.', 'Одну рыбу съешь, вторую отдай, третью отпусти.'] },
+  saray: { e: '🕌', n: 'Керим ата', d: 'хозяин караван-сарая', x: 60, z: 24.2, ry: -1.57, give: ['silk', 'nut', 'apri', 'grape', 'oil'], want: ['cheese', 'felt', 'honey', 'bread', 'kurut', 'butter', 'wool'], like: ['cheese', 'felt', 'rug', 'boor'], perk: { n: 'Поторопить погонщиков', d: 'Караван в пути вернётся вдвое скорее', need: 1 },
+    say: ['Ворота караван-сарая закрывают на ночь, а сердце нет.', 'Из Кашгара везут шёлк, из Ферганы урюк, а от тебя, я слышал, лучший сыр.', 'Собери тюк, и мои погонщики продадут его за перевалом.', 'Дорога кормит того, кто не жадничает на овёс.', 'Верблюд помнит обиду три года, а доброту всю жизнь.'] },
+  syrgak: { e: '🏇', n: 'Сыргак', d: 'лучший наездник среди чоро', x: 10, z: 44.4, ry: 1.57, give: ['corn', 'apple', 'feed', 'mare'], want: ['arpa', 'carrot', 'corn', 'apple', 'kumis', 'bread'], like: ['apple', 'carrot', 'kumis', 'maksym'], perk: { n: 'Попросить объездить коня', d: 'Конь отдохнёт и повеселеет', need: 1 },
+    say: ['Не гони коня с места: силы нужны на последнем круге.', 'Жамбы сбивают на вдохе, а стрелу пускают на выдохе.', 'Кто дружит с конём, тот и пешим не пропадёт.', 'На ат чабыше побеждает не камча, а сердце.', 'Чубак говорит, что он быстрее. Пусть говорит.'] }
 };
+/** Места долины: x, z — середина, r — насколько близко считается «пришёл». */
+const PLACES = {
+  ordo:   { n: 'Ордо Манаса', e: '⛺', x: 62, z: 4, r: 8, d: 'Ставка баатыра: белая юрта и шатры чоро' },
+  saray:  { n: 'Караван-сарай', e: '🕌', x: 60, z: 22, r: 6, d: 'Отсюда уходят караваны' },
+  kol:    { n: 'Кең-Көл', e: '🎣', x: -30, z: 38, r: 12, d: 'Озеро: форель и лебеди' },
+  bulak:  { n: 'Ыйык булак', e: '⛲', x: -34, z: 4, r: 6, d: 'Святой родник у скал' },
+  tash:   { n: 'Саймалуу-Таш', e: '🪨', x: -24, z: -27, r: 7, d: 'Камни с рисунками предков' },
+  karagay:{ n: 'Кара-Карагай', e: '🌲', x: 10, z: -38, r: 8, d: 'Еловый лес, стан беркутчи' },
+  maidan: { n: 'Ат майдан', e: '🏇', x: 10, z: 56, r: 14, d: 'Скачки и стрельба по жамбы' },
+  jailoo: { n: 'Көк-Жайлоо', e: '🐎', x: 50, z: -30, r: 10, d: 'Высокий луг, где пасутся табуны' }
+};
+/* ── Животные: у каждого своё имя, характер и привязанность ── */
+const NAMES = {
+  hen: ['Чолпон', 'Бермет', 'Чүрпө', 'Тотуя', 'Акканат', 'Күмүш', 'Сайрагүл', 'Чымчык', 'Алтын', 'Торпок'], cow: ['Аксары', 'Зорала', 'Мамыр', 'Кашка', 'Айсулуу', 'Музоке', 'Кызылча', 'Сүттүү'], goat: ['Чычкак', 'Текеш', 'Серке', 'Улакчан', 'Мүйүздүү', 'Эчкитай', 'Кара-Кыз', 'Чункур'],
+  sheep: ['Козутай', 'Куйрук', 'Токтучак', 'Памык', 'Борук', 'Акбайпак', 'Кочкор', 'Момун'], horse: ['Айгашка', 'Тайторү', 'Көкала', 'Жорго', 'Күлүк', 'Шамал', 'Сарала', 'Карагер'], yak: ['Топоз', 'Кутас', 'Музтоо', 'Бороон', 'Кодоо', 'Үңкүр', 'Калың', 'Тоңмурун']
+};
+const PETS = {
+  dog:   { n: 'Учар', k: 'Тайган', e: '🐕', like: ['bread', 'cheese', 'milk', 'balyk'], d: 'Сторожит скот. С трёх сердец сам прогоняет волка' },
+  cat:   { n: 'Мыйык', k: 'Кошка', e: '🐈', like: ['fish', 'milk', 'butter', 'balyk'], d: 'Ловит мышей. С двух сердец в амбаре на 5 мест больше' },
+  horse: { n: 'Жээрде', k: 'Конь', e: '🐎', like: ['apple', 'carrot', 'arpa', 'corn'], d: 'Приходит на свист и везёт в дальние места. Чем больше любит, тем быстрее скачет' }
+};
+const LIKES = { hen: ['wheat', 'corn', 'arpa'], cow: ['corn', 'carrot', 'cabb', 'pump'], goat: ['cabb', 'apple', 'carrot', 'taruu'], sheep: ['arpa', 'carrot', 'cabb', 'wheat'], horse: ['apple', 'carrot', 'arpa', 'corn'], yak: ['arpa', 'taruu', 'cabb', 'potato'] };
+const LOVE = [0, 15, 32, 52, 74, 95], WILDS = ['herb', 'berry', 'mush'], WILD_N = 16;
+const ROADS = [{ n: 'Фергана', t: 5, k: 1.4, g: ['apri', 'nut'] }, { n: 'Кашгар', t: 9, k: 1.6, g: ['silk'] }, { n: 'Самарканд', t: 16, k: 1.85, g: ['silk', 'nut', 'grape'] }];
 const HEARTS = [0, 4, 10, 20, 35, 55], DAY = 24 * MIN;      // очки дружбы для 0…5 сердец; день фермы
 const TURNS = k => !['bed', 'path', 'fence', 'flowers', 'tub', 'bush', 'sprink', 'lamp', 'fir', 'well', 'pond', 'fount', 'shyrdak', 'kazan', 'tug', 'tunduk'].includes(k) && (!KINDS[k].tree || k === 'hive');      // что имеет перёд и может повернуться
 const OPEN = { bed: 1, path: 1, flowers: 1, arch: 1, garl: 1, shyrdak: 1 };      // по чему и подо что можно пройти
@@ -157,9 +221,65 @@ const QUESTS = [
   Q('Купи всю землю', S => [S.land.reduce((a, b) => a + b, 0), 16], 10000, 1500, 'land'), Q('Заработай 250 000 монет', S => [S.st.earned, 250000], 20000, 2500, null)
 ];
 
+/* ═══ СКАЗАНИЕ: времена Манаса глазами дыйкана (землепашца). Семь глав; шаги: talk — поговорить, bring — принести, go — дойти, do — сделать ═══
+ * say — реплики [кто, слова]; pick — ответы на выбор [слова, ответ, сердечки]; gift, items — что дают; wolf — в этом шаге волк приходит в любое время. */
+const mkPet = k => ({ n: PETS[k].n, l: 0, t: 0, b: -1, f: 0 });
+const TALE = [
+  { n: 'Дым над долиной', lvl: 1, coins: 60, xp: 14, d: 'Кыргызы возвращаются с Алтая на Ала-Тоо', steps: [
+    { k: 'talk', who: 'bakai', t: 'Поговори с Бакай ата у дороги', say: [['bakai', 'Салам алейкум, дыйкан! Я Бакай, еду впереди кочевья. За мной сорок родов: идут с Алтая домой, на Ала-Тоо.'], ['bakai', 'Ведёт их молодой баатыр Манас. Люди устали, дети голодны, а в этой долине дымится один очаг. Твой.'], ['bakai', 'Воинов у нас хватает. Не хватает тех, кто умеет растить хлеб.']], pick: [['Мой хлеб — ваш хлеб', 'Вот слово хозяина! Я запомню его.', 3], ['Помогу, чем смогу', 'Сделанное по силам дороже обещанного сверх сил.', 1]] },
+    { k: 'do', t: 'Собери 6 созревших грядок для кочевья', n: 6, v: S => S.st.beds, go: 'ready' },
+    { k: 'bring', who: 'bakai', t: 'Отнеси Бакаю 8 мер пшеницы', need: { wheat: 8 }, say: [['bakai', 'Рахмат! Сегодня в каждом казане будет каша, а в каждой юрте помянут твоё имя.']] },
+    { k: 'talk', who: 'bakai', t: 'Выслушай Бакая ещё раз', gift: 'horse', say: [['bakai', 'Кто кормит народ, тому не пристало ходить пешком. Возьми этого коня: зовут его Жээрде, рыжий, как огонь.'], ['bakai', 'Он придёт на свист и сам повезёт тебя, если путь далёкий. Но сперва познакомься: конь служит тому, кто его любит.']] },
+    { k: 'do', t: 'Погладь коня: нажми на него', n: 1, v: S => S.pets.horse && S.pets.horse.t > 0 ? 1 : 0, abs: 1, go: 'horse' }] },
+  { n: 'Дорога в ордо', lvl: 3, coins: 120, xp: 30, d: 'Манас ставит белую юрту за рекой', steps: [
+    { k: 'go', p: 'ordo', t: 'Поезжай в ордо Манаса, за реку' },
+    { k: 'talk', who: 'manas', t: 'Поклонись Манасу', say: [['manas', 'Так это твой хлеб ели мои чоро! Подходи к огню, дыйкан. У этого очага нет чужих.'], ['manas', 'Народ мой был рассыпан, как горсть проса по ветру. Я собираю его по зёрнышку. Мечом можно защитить, но не накормить.'], ['manas', 'Скажи, чего ты хочешь для этой земли?']], pick: [['Чтобы дети не знали голода', 'Тогда мы хотим одного и того же.', 4], ['Чтобы соседи жили в мире', 'Ради этого и держат меч в ножнах.', 4], ['Чтобы урожай был хорош', 'Ха! Прямой ответ, дыйканский. Люблю такие.', 3]] },
+    { k: 'talk', who: 'kanykei', t: 'Познакомься с Каныкей', say: [['kanykei', 'Я Каныкей. Пока мужчины спорят о дорогах, я считаю казаны и одеяла.'], ['kanykei', 'Детям нужно что-то слаще проса. Есть у тебя кукуруза и морковь?']] },
+    { k: 'bring', who: 'kanykei', t: 'Привези Каныкей кукурузу и морковь', need: { corn: 8, carrot: 6 }, say: [['kanykei', 'Смотри, как они хрустят! Рахмат тебе. Загляни на ат майдан: там сегодня шумно.']] },
+    { k: 'go', p: 'maidan', t: 'Поезжай на ат майдан, к югу от фермы' },
+    { k: 'talk', who: 'syrgak', t: 'Поговори с Сыргаком', say: [['syrgak', 'О, Жээрде! Знаю этого коня. Он быстрее, чем кажется.'], ['syrgak', 'Береги его силы: гони камчой на прямой, а на повороте дай вздохнуть. Проверим?']] },
+    { k: 'do', t: 'Проскачи ат чабыш: нажми на майдан или Сыргака', n: 1, v: S => S.st.races, go: 'maidan' }] },
+  { n: 'Волчьи ночи', lvl: 5, coins: 220, xp: 50, d: 'Серые спустились с перевала', steps: [
+    { k: 'talk', who: 'koshoi', t: 'Кошой дөө зовёт в ордо', say: [['koshoi', 'Слышишь вой, дыйкан? Зима гонит серых вниз. Они обходят копья и идут к загонам.'], ['koshoi', 'Меча тебе не дам, ты и так силён. А вот совет дам: дружи со своим тайганом. Пёс дерётся за того, кто его кормит.']] },
+    { k: 'do', t: 'Позаботься о животных 6 раз: погладь, почисти, угости', n: 6, v: S => S.st.care, go: 'dog' },
+    { k: 'do', t: 'Прогони волка от загона: нажми на него', n: 1, v: S => S.st.wolves, wolf: 1, go: 'wolf' },
+    { k: 'bring', who: 'koshoi', t: 'Угости дозорных: 5 хлебов для Кошоя', need: { bread: 5 }, say: [['koshoi', 'Горячий! Мои ребята не спали три ночи. Теперь у них есть за что стоять.']] },
+    { k: 'talk', who: 'manas', t: 'Расскажи Манасу о волках', say: [['manas', 'Ты вышел ночью один, ради овец. Чоро, слышали? Вот так стерегут народ.'], ['manas', 'Каныкей велела передать тебе узор для бешика. Говорит, в твоём доме ещё будет детский смех.']] }] },
+  { n: 'Камень погоды', lvl: 7, coins: 380, xp: 80, d: 'Земля сохнет, и Бакай посылает к роднику', steps: [
+    { k: 'talk', who: 'bakai', t: 'Бакай ата ждёт у дороги', say: [['bakai', 'Реки обмелели, дыйкан. На западе, у скал, живёт Алмамбет. Он пришёл к нам из чужих земель и знает язык туч.'], ['bakai', 'Не все ему верят. А я верю делам. Съезди к нему.']] },
+    { k: 'go', p: 'bulak', t: 'Доберись до родника Ыйык булак' },
+    { k: 'talk', who: 'almambet', t: 'Поговори с Алмамбетом', say: [['almambet', 'Ты пришёл без оружия и с полными руками. Значит, не гнать меня, а просить.'], ['almambet', 'Жай таш у меня есть, но камень просит трав, собранных с поклоном. Ищи их по всей долине: они светлее травы и пахнут дождём.']], pick: [['Мне всё равно, откуда ты родом', 'Такое слово дороже золота. Я Алмамбет, и я твой друг.', 5], ['Главное, чтобы пошёл дождь', 'Честно. Дождь тоже не спрашивает, на чьё поле падает.', 2]] },
+    { k: 'do', t: 'Собери в долине 5 находок: травы, ягоды, грибы', n: 5, v: S => S.st.forage, go: 'wild' },
+    { k: 'bring', who: 'almambet', t: 'Отнеси травы и масло Алмамбету', need: { herb: 3, butter: 2 }, say: [['almambet', 'Положи сюда. Теперь молчи и смотри на вершину.'], ['almambet', 'Слышишь? Первая капля всегда падает в камень. Теперь зови меня, когда земля попросит пить.']] },
+    { k: 'go', p: 'tash', t: 'Взгляни на камни предков, Саймалуу-Таш' },
+    { k: 'talk', who: 'bakai', t: 'Вернись к Бакаю', say: [['bakai', 'Видел козлов и солнце на камнях? Им больше лет, чем любому имени. Кто-то тоже сеял здесь до нас.'], ['bakai', 'И кто-то будет сеять после. Поставь такой камень у себя, чтобы помнить.']] }] },
+  { n: 'Шёлковый путь', lvl: 9, coins: 600, xp: 120, d: 'Караваны снова идут через долину', steps: [
+    { k: 'go', p: 'saray', t: 'Поезжай в караван-сарай, на восток по дороге' },
+    { k: 'talk', who: 'saray', t: 'Поговори с Керим ата', say: [['saray', 'Десять лет ворота стояли закрытыми. Купцы боятся не гор, а людей. Теперь дорогу стерегут чоро, и верблюды идут.'], ['saray', 'Собери тюк. Кашгар ждёт еды, а вернёт шёлк. Самарканд платит щедрее, но путь туда долог.']] },
+    { k: 'do', t: 'Отправь и встреть один караван', n: 1, v: S => S.st.trips, go: 'saray' },
+    { k: 'talk', who: 'balyk', t: 'Каныкей просит рыбы к столу: найди Эшима на Кең-Көле', say: [['balyk', 'Тише, не топай, рыба всё слышит. Каныкей, говоришь? Для неё лов будет добрый.'], ['balyk', 'Держи снасть. Поплавок нырнул — подсекай. Леса звенит — отпусти. Вот и вся наука.']] },
+    { k: 'do', t: 'Поймай 4 форели на озере', n: 4, v: S => S.st.fish, go: 'kol' },
+    { k: 'bring', who: 'kanykei', t: 'Отвези Каныкей форель и мёд', need: { fish: 3, honey: 3 }, items: { silk: 1 }, say: [['kanykei', 'Сегодня накормим гостей с трёх сторон света. А это тебе: лоскут шёлка с моего подола. На счастье.']] }] },
+  { n: 'Аш Көкөтөя', lvl: 12, coins: 1100, xp: 200, d: 'Великий поминальный пир собирает народы', steps: [
+    { k: 'talk', who: 'manas', t: 'Манас зовёт тебя в ордо', say: [['manas', 'Ушёл хан Көкөтөй, мудрый старик. Мы дадим аш, какого не видела степь: позовём и друзей, и тех, кто был врагом.'], ['manas', 'За одним дасторконом труднее обнажить меч. Поэтому сегодня ты мне нужнее сотни копий.']], pick: [['Накормим всех', 'Знал, что ты так ответишь.', 4], ['Даже врагов?', 'Их прежде всего. Сытый гость слушает.', 4]] },
+    { k: 'bring', who: 'koshoi', t: 'Привези Кошою шорпо и боорсоки', need: { borsch: 3, boor: 4 }, say: [['koshoi', 'Дели на сорок котлов! Нет, лучше на сорок один: себя не забудь.']] },
+    { k: 'talk', who: 'syrgak', t: 'Сыргак готовит состязания', say: [['syrgak', 'Гости хвастают стрелками. На высоком шесте висит жамбы, слиток на тонком волосе. Покажи им, как стреляет дыйкан.']] },
+    { k: 'do', t: 'Попади в жамбы 3 раза', n: 3, v: S => S.st.jamby, go: 'maidan' },
+    { k: 'do', t: 'Победи в ат чабыше', n: 1, v: S => S.st.wins, go: 'maidan' },
+    { k: 'talk', who: 'akyn', t: 'Послушай акына Жеңиша', say: [['akyn', 'Тихо, люди! Сейчас родится песня. «Среди сорока чоро, среди тысячи копий стоял человек с серпом…»'], ['akyn', 'Это про тебя. Пройдёт тысяча лет, имена забудут, а песню допоют.']] }] },
+  { n: 'Большой айыл', lvl: 15, coins: 3000, xp: 400, d: 'Народ пускает корни', steps: [
+    { k: 'talk', who: 'bakai', t: 'У Бакая тревожные вести', say: [['bakai', 'За перевалом собирается чужое войско. Манас выступает на рассвете. Но в поход уходят спокойно, только когда дома крепко.'], ['bakai', 'Собери воинам дорогу: войлок от ветра, курут, что не портится, и самсу, чтобы помнили дом.']] },
+    { k: 'bring', who: 'manas', t: 'Снаряди чоро в поход', need: { felt: 2, cheese: 4, samsa: 2 }, say: [['manas', 'Твоя еда пойдёт с нами дальше любого гонца.'], ['manas', 'Аккула рвётся в путь. Стереги долину, дыйкан. Теперь она на тебе.']] },
+    { k: 'go', p: 'jailoo', t: 'Проверь табуны на Көк-Жайлоо' },
+    { k: 'do', t: 'Доведи красоту айыла до 40: люди селятся там, где красиво', n: 40, v: (S, F) => Math.floor(F.beauty()), abs: 1, go: 'shop' },
+    { k: 'do', t: 'Накорми айыл: выполни 6 заказов', n: 6, v: S => S.st.orders, go: 'board' },
+    { k: 'talk', who: 'almambet', t: 'Алмамбет видел знак в тучах', say: [['almambet', 'Тучи расходятся над перевалом. Это пыль от тысячи копыт, и идут они легко. Так возвращаются с миром.']] },
+    { k: 'talk', who: 'manas', t: 'Встреть Манаса в ордо', say: [['manas', 'Битвы не было. Они увидели дым сорока очагов, полные поля и поняли: этот народ не сдвинуть. Ты победил прежде меня.'], ['manas', 'Меч мой зовётся Зулпукор, конь — Аккула. А твою ферму люди уже зовут Манас айылы. Береги её.'], ['kanykei', 'Этот шатёр сшили сорок женщин. Поставь его у себя: пусть в нём отдыхает каждый путник.']] }] }
+];
+
 function newState(seed) {
   const S = { v: 1, seed: (seed || 1) >>> 0, clock: 8 * MIN, coins: 60, xp: 0, barn: 1, house: 1, nid: 1, land: Array(16).fill(0), objs: [], inv: { wheat: 4, feed: 6 },
-    press: {}, orders: [], quest: 0, day: null, led: [], npc: {}, song: 0, plan: [], st: { beds: 0, water: 0, orders: 0, sold: 0, ups: 0, earned: 0, spent: 0, planted: {}, built: {}, animals: {}, got: {}, play: 0, trades: 0 } };
+    press: {}, orders: [], quest: 0, day: null, led: [], npc: {}, song: 0, plan: [], pets: { dog: mkPet('dog'), cat: mkPet('cat'), horse: null }, tale: { c: 0, s: 0, b: 0 }, trips: [], van: null, wild: { s: -1, got: [] }, lim: { d: -1 }, guard: 0, rain: 0, wolf: -1, st: { beds: 0, water: 0, orders: 0, sold: 0, ups: 0, earned: 0, spent: 0, planted: {}, built: {}, animals: {}, got: {}, play: 0, trades: 0, care: 0, wolves: 0, fish: 0, races: 0, wins: 0, jamby: 0, trips: 0, hunts: 0, forage: 0, graze: 0, seen: {} } };
   for (const c of [5, 6, 9, 10]) S.land[c] = 1;
   const F = farm(S), put = (k, x, z, e) => S.objs.push(Object.assign({ id: S.nid++, k, x, z }, F.fresh(k), e));
   put('house', 7, 7); put('barn', 14, 7); put('stall', 11, 7); put('board', 11, 10);
@@ -183,7 +303,7 @@ function farm(S) {
   F.beauty = () => S.objs.reduce((n, o) => n + (KINDS[o.k].b || 0), (S.house - 1) * 10);
   F.bonus = () => Math.min(.25, F.beauty() * .0025);       // красота → надбавка к заказам
   F.used = () => { let n = 0; for (const k in S.inv) n += S.inv[k]; return n; };
-  F.cap = () => barnCap(S.barn);
+  F.cap = () => barnCap(S.barn) + (F.love(S.pets.cat) > 1 ? 5 : 0);
   F.space = () => F.cap() - F.used();
   F.slots = () => 3 + (F.lvl() >= 5) + (S.house - 1);
   // ── деньги и книга учёта: последние 7 дней фермы (день — 24 минуты часов фермы)
@@ -202,7 +322,7 @@ function farm(S) {
   const take = need => { for (const k in need) { S.inv[k] -= need[k]; if (S.inv[k] <= 0) delete S.inv[k]; } };
   F.has = need => { for (const k in need) if ((S.inv[k] || 0) < need[k]) return false; return true; };
   // ── погода: отрезки по 15 минут, одинаковы для всех видов
-  F.weather = c => { const s = Math.floor((c === undefined ? S.clock : c) / SLOT); if (s < 1) return 'sun'; const h = hash(s, 77); return h < .2 ? 'rain' : h < .38 ? 'cloud' : 'sun'; };
+  F.weather = c => { const s = Math.floor((c === undefined ? S.clock : c) / SLOT); const t = c === undefined ? S.clock : c; if (S.rain > t && t >= S.rain - 5 * MIN) return 'rain'; if (s < 1) return 'sun'; const h = hash(s, 77); return h < .2 ? 'rain' : h < .38 ? 'cloud' : 'sun'; };
   const wet = (o, at) => { if (o.w || !o.c) return; const left = o.e - at; if (left <= 0) return; o.w = 1; o.e = Math.round(at + left * .72); };
   F.sprinkled = o => S.objs.some(p => p.k === 'sprink' && Math.abs(p.x - o.x) <= 2 && Math.abs(p.z - o.z) <= 2);
   // ── время
@@ -224,7 +344,7 @@ function farm(S) {
   };
   F.price = k => k === 'bed' ? bedCost(F.count('bed')) : KINDS[k].pen || KINDS[k].fac ? Math.round(KINDS[k].cost * Math.pow(2.2, F.count(k))) : KINDS[k].cost;
   F.canBuy = k => {
-    const l = F.lvl(); if (l < KINDS[k].lvl) return no('Откроется на уровне ' + KINDS[k].lvl);
+    const l = F.lvl(); if (KINDS[k].tale > S.tale.c) return no('Откроется после главы ' + KINDS[k].tale); if (l < KINDS[k].lvl) return no('Откроется на уровне ' + KINDS[k].lvl);
     if (k === 'bed' && F.count('bed') >= bedMax(l)) return no('Больше грядок — на уровне ' + (l + 1));
     if (S.coins < F.price(k)) return no('Не хватает монет: нужно ' + F.price(k));
     return yes();
@@ -268,11 +388,29 @@ function farm(S) {
   // ── животные
   F.penCap = o => PEN_CAP[o.l];
   F.animalCost = o => Math.round(PENS[KINDS[o.k].pen].cost * (1 + .25 * o.n));
-  F.buyAnimal = o => { const p = PENS[KINDS[o.k].pen], c = F.animalCost(o); if (o.n >= F.penCap(o)) return no('Мест нет: улучши постройку'); if (S.coins < c) return no('Не хватает монет: нужно ' + c); book('животные', -c); o.n++; bump(S.st.animals, KINDS[o.k].pen, 1); return yes(); };
-  F.feed = o => { const p = PENS[KINDS[o.k].pen]; if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Уже накормлены'); if (!S.inv.feed) return no('Нет корма: смели на мельнице'); const n = Math.min(o.n, S.inv.feed); take({ feed: n }); o.f = n; o.s = S.clock; o.e = S.clock + p.t * MIN * SPEED[o.l]; return yes({ n }); };
+  F.buyAnimal = o => { const p = PENS[KINDS[o.k].pen], c = F.animalCost(o); if (o.n >= F.penCap(o)) return no('Мест нет: улучши постройку'); if (S.coins < c) return no('Не хватает монет: нужно ' + c); book('животные', -c); o.n++; const a = F.herd(o); bump(S.st.animals, KINDS[o.k].pen, 1); return yes({ a: a[a.length - 1] }); };
+  /** Стадо загона: записи с именами; список сам подравнивается под число голов. */
+  F.herd = o => { const k = KINDS[o.k].pen, L = NAMES[k]; if (!o.a) o.a = []; while (o.a.length > o.n) o.a.pop(); while (o.a.length < o.n) { const used = S.objs.flatMap(p => p.a && KINDS[p.k].pen === k ? p.a.map(a => a.n) : []), i = Math.floor(hash(o.id * 31 + o.a.length, 41) * L.length); let n = ''; for (let j = 0; j < L.length && !n; j++) if (!used.includes(L[(i + j) % L.length])) n = L[(i + j) % L.length]; o.a.push({ n: n || L[i] + ' ' + (o.a.length + 1), l: 0, t: 0, b: -1, f: 0 }); } return o.a; };
+  F.love = a => { let i = 0; if (a) while (i < 5 && a.l >= LOVE[i + 1]) i++; return i; };
+  F.herdLove = o => o.n ? F.herd(o).reduce((s, a) => s + a.l, 0) / o.n : 0;
+  F.young = a => a.y > S.clock;
+  /** Забота: how — pet (погладить), brush (почистить), treat (угостить товаром it). who — вид, чтобы знать, что любит. */
+  F.care = (a, who, how, it) => {
+    const L = (PETS[who] && !NAMES[who] ? PETS[who].like : LIKES[who]) || [], was = F.love(a); let n = 0;
+    if (how === 'pet') { if (S.clock < a.t) return no(a.n + ' уже нагладился, приходи чуть позже'); a.t = S.clock + 2 * MIN; n = 4; }
+    else if (how === 'brush') { if (a.b >= F.today()) return no('Сегодня уже чистили'); a.b = F.today(); n = 9; }
+    else { if (S.clock < a.f) return no(a.n + ' сыт, угости попозже'); if (!S.inv[it]) return no('Такого товара нет'); take({ [it]: 1 }); a.f = S.clock + 5 * MIN; n = L.includes(it) ? 11 : 4; }
+    a.l = Math.min(100, a.l + n); S.st.care++; goal('care', '', 1); xp(1 + (how === 'brush' ? 1 : 0)); return yes({ n, up: F.love(a) > was, like: how === 'treat' && L.includes(it), h: F.love(a) });
+  };
+  F.canCare = (a, how) => how === 'pet' ? S.clock >= a.t : how === 'brush' ? a.b < F.today() : S.clock >= a.f;
+  F.rename = (a, n) => { n = String(n || '').replace(/[<>&"]/g, '').trim().slice(0, 16); if (!n) return no('Имя пустое'); a.n = n; return yes(); };
+  F.hour = () => S.clock / MIN % 24;
+  /** Выпас: днём стадо уходит на луг и кормится само, но дольше, чем с кормом. */
+  F.graze = o => { const p = PENS[KINDS[o.k].pen], h = F.hour(); if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Сейчас сыты'); if (h < 5 || h > 18.5) return no('Пасти можно днём, с 5 до 18 часов'); o.f = o.n; o.s = S.clock; o.e = o.g = S.clock + p.t * MIN * SPEED[o.l] * 1.6; for (const a of F.herd(o)) a.l = Math.min(100, a.l + 3); S.st.graze++; return yes({ n: o.n }); };
+  F.feed = o => { const p = PENS[KINDS[o.k].pen]; if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Уже накормлены'); if (!S.inv.feed) return no('Нет корма: смели на мельнице'); const n = Math.min(o.n, S.inv.feed); take({ feed: n }); delete o.g; o.f = n; o.s = S.clock; o.e = S.clock + p.t * MIN * SPEED[o.l]; return yes({ n }); };
   F.collect = o => {
     const p = PENS[KINDS[o.k].pen]; if (!o.f || S.clock < o.e) return no('Ещё не готово'); if (F.space() < o.f) return no('Амбар полон');
-    const n = o.f; o.f = 0; got(p.item, n); xp(p.xp * n); let c = 0; for (let i = 0; i < n; i++) if (rnd() < .4) c++; c = Math.min(c, F.space()); if (c) got('compost', c); return yes({ it: p.item, n, c });
+    let n = o.f; o.f = 0; delete o.g; xp(p.xp * n); const love = F.herdLove(o); if (love >= LOVE[1]) for (let i = 0, m = n; i < m; i++) if (F.space() > n && rnd() < love / 220) n++; got(p.item, n); let c = 0; for (let i = 0; i < n; i++) if (rnd() < .4) c++; c = Math.min(c, F.space()); if (c) got('compost', c); let born = null; if (love >= LOVE[2] && o.n > 1 && o.n < F.penCap(o) && rnd() < .16 + love / 500) { o.n++; const a = F.herd(o); born = a[a.length - 1]; born.l = 20; born.y = S.clock + 2 * DAY; F.ev.push({ t: 'born', n: born.n, k: KINDS[o.k].pen }); } return yes({ it: p.item, n, c, born });
   };
   // ── мастерские: очередь, готовое ждёт на месте
   F.facSlots = o => FAC_SLOTS[o.l];
@@ -301,7 +439,7 @@ function farm(S) {
     const l = F.lvl(), own = new Set(S.objs.map(o => o.k)), a = new Set();
     for (const c in CROPS) if (CROPS[c].lvl <= l) a.add(c);
     for (const o of S.objs) { const d = KINDS[o.k]; if (d.tree) a.add(d.tree); if (d.pen && o.n) { a.add(PENS[d.pen].item); a.add('compost'); } }
-    if (own.has('coop')) a.add('feed');
+    if (own.has('coop')) a.add('feed'); for (const k of [...WILDS, 'fish', 'fur', 'silk']) if (S.st.got[k]) a.add(k);
     for (let i = 0; i < 4; i++) for (const r in RECIPES) if (!a.has(r) || r === 'feed') { const R = RECIPES[r]; if (own.has(R.at) && R.lvl <= l && Object.keys(R.in).every(k => a.has(k))) a.add(r); }
     return [...a];
   };
@@ -352,16 +490,59 @@ function farm(S) {
     else if (id === 'merch') { q.of = F.makeOffers(id); txt = 'Юсуф развязал другие тюки'; }
     else if (id === 'herder') { let n = 0; for (const o of S.objs) if (o.n && !o.f) { o.f = o.n; o.s = S.clock; o.e = S.clock + PENS[KINDS[o.k].pen].t * MIN * SPEED[o.l]; n += o.n; } if (!n) return no('Кормить некого'); txt = 'Накормлено животных: ' + n; }
     else if (id === 'smith') { let n = 0; for (const o of S.objs) if (o.q) { let cut = 0; for (const w of o.q) { w.s -= cut; w.e -= cut; const s = Math.max(S.clock, w.s); if (w.e > s) { const d = Math.floor((w.e - s) / 2); w.e -= d; cut += d; n++; } } } if (!n) return no('Мастерские сейчас стоят'); txt = 'Работа пошла вдвое быстрее'; }
+    else if (id === 'bakai') { const h = F.hot(); if (!h.length) return no('Пока советовать рано: расширь хозяйство'); txt = 'Сегодня на базаре в цене: ' + h.map(k => ITEMS[k].n.toLowerCase()).join(', '); }
+    else if (id === 'manas') { S.guard = S.clock + 2 * DAY; txt = 'Дозор чоро объезжает твою землю: волки не придут два дня'; }
+    else if (id === 'kanykei') { if (F.space() < 2) return no('Амбар полон'); got('yarn', 1); got('felt', 1); txt = 'Каныкей дала пряжу и войлок'; }
+    else if (id === 'koshoi') { let n = 0; for (const o of S.objs) if (KINDS[o.k].tree && !F.ready(o)) { const d = Math.floor((o.e - S.clock) / 2); o.e -= d; o.s -= d; n++; } if (!n) return no('Окапывать нечего'); for (const o of S.objs) if (o.s < 0) o.s = 0; txt = 'Деревья и ульи дадут урожай вдвое скорее: ' + n; }
+    else if (id === 'almambet') { S.rain = S.clock + 5 * MIN; let n = 0; for (const o of S.objs) if (o.c && !o.w && !F.ready(o)) { wet(o, S.clock); n++; } txt = 'Жай таш позвал дождь' + (n ? ', полито грядок: ' + n : ''); }
+    else if (id === 'berkut') { if (F.space() < 1) return no('Амбар полон'); got('fur', 1); txt = 'Кыраан поделился лисьим мехом'; }
+    else if (id === 'balyk') { if (F.space() < 3) return no('Амбар полон'); got('fish', 3); txt = 'Три форели в подарок'; }
+    else if (id === 'saray') { const t = S.trips.find(t => t.t === 'van' && t.e > S.clock); if (!t) return no('Твоего каравана в пути нет'); t.e -= Math.floor((t.e - S.clock) / 2); txt = 'Погонщики прибавили шагу'; }
+    else if (id === 'syrgak') { const a = S.pets.horse; if (!a) return no('Сначала обзаведись конём'); a.l = Math.min(100, a.l + 12); txt = a.n + ' набегался и доволен'; }
     else { S.song = S.clock + 10 * MIN; txt = 'Песня разнеслась по долине: заказы дороже на 10 %'; }
     q.p = F.today(); return yes({ txt });
   };
+  // ── долина: находки, рыбалка, скачки, жамбы, караван, беркут
+  const lim = k => { const d = F.today(); if (S.lim.d !== d) S.lim = { d }; return S.lim[k] || 0; }, spend = k => { S.lim[k] = lim(k) + 1; };
+  F.left = k => Math.max(0, { fish: 12, race: 3, jamby: 3 }[k] - lim(k));
+  F.wildSlot = () => Math.floor(S.clock / (12 * MIN));
+  F.wildKind = i => { const h = hash(F.wildSlot() * 37 + i, 53); return h < .45 ? 0 : h < .75 ? 1 : 2; };
+  F.wildHas = i => S.wild.s !== F.wildSlot() || !S.wild.got.includes(i);
+  F.pickWild = i => { if (!F.wildHas(i)) return no('Здесь уже пусто'); if (F.space() < 2) return no('Амбар полон'); const s = F.wildSlot(); if (S.wild.s !== s) S.wild = { s, got: [] }; S.wild.got.push(i); const it = WILDS[F.wildKind(i)], n = 1 + (rnd() < .4 ? 1 : 0); got(it, n); S.st.forage++; xp(3); return yes({ it, n }); };
+  F.fish = () => { if (!F.left('fish')) return no('Рыба ушла на глубину: приходи завтра'); if (F.space() < 2) return no('Амбар полон'); spend('fish'); const n = rnd() < .22 ? 2 : 1; got('fish', n); S.st.fish += n; xp(4); return yes({ n, big: n > 1 }); };
+  F.race = place => { S.st.races++; if (place === 1) S.st.wins++; if (S.pets.horse) S.pets.horse.l = Math.min(100, S.pets.horse.l + 3); if (!F.left('race')) return yes({ c: 0, xp: 0 }); spend('race'); const c = Math.round((12 + 9 * F.lvl()) * [0, 3, 1.8, 1.1, .5][place]), x = [0, 24, 14, 9, 5][place]; book('скачки', c); xp(x); return yes({ c, xp: x }); };
+  F.shot = hits => { S.st.jamby += hits; if (!F.left('jamby')) return yes({ c: 0, xp: 0 }); spend('jamby'); const c = Math.round((6 + 5 * F.lvl()) * hits), x = hits * 5; if (c) book('жамбы', c); xp(x); return yes({ c, xp: x }); };
+  /** Три дороги каравана: корзина под уровень фермы, обновляется каждые 12 минут. */
+  F.roads = () => {
+    const s = F.wildSlot(); if (S.van && S.van.s === s) return S.van.of; const l = F.lvl(), can = F.can().filter(k => !['compost', 'feed', 'silk'].includes(k));
+    S.van = { s, of: ROADS.map((R, r) => { const need = {}, B = (30 + 16 * Math.pow(l, 1.45)) * (1 + r * .7), m = Math.min(can.length, 2 + (r > 0 ? 1 : 0)); let left = B, v = 0; for (let i = 0; i < m; i++) { const pool = can.filter(k => !need[k] && ITEMS[k].p <= left * 1.2).sort((a, b) => ITEMS[b].p - ITEMS[a].p), k = pool[Math.floor(Math.pow(rnd(), 1.5) * pool.length)]; if (!k) break; const n = Math.max(1, Math.min(14 + r * 9, Math.round(left / (m - i) / ITEMS[k].p))); need[k] = n; left -= n * ITEMS[k].p; v += n * ITEMS[k].p; } if (!v) { need.wheat = 8; v = 24; } const g = R.g[Math.floor(rnd() * R.g.length)]; return { r, need, c: Math.round(v * R.k), g, m: g === 'silk' ? r : 2 + r * 2 }; }) }; return S.van.of;
+  };
+  F.trip = t => S.trips.find(q => q.t === t);
+  F.sendVan = i => { const o = F.roads()[i]; if (!o || o.x) return no('Этот караван уже ушёл'); if (F.trip('van')) return no('Твой караван ещё не разгружен'); if (!F.has(o.need)) return no('Не всё собрано'); take(o.need); o.x = 1; S.trips.push({ t: 'van', r: o.r, s: S.clock, e: S.clock + ROADS[o.r].t * MIN, c: o.c, g: { [o.g]: o.m } }); return yes(); };
+  F.sendHunt = () => { if (F.trip('hunt')) return no('Беркут уже в небе'); if (F.hearts('berkut') < 1) return no('Сначала подружись с беркутчи'); if (!S.inv.egg && !S.inv.bread && !S.inv.fish) return no('Беркуту нужна еда: яйцо, хлеб или форель'); take({ [S.inv.egg ? 'egg' : S.inv.fish ? 'fish' : 'bread']: 1 }); const g = { fur: rnd() < .25 ? 2 : 1 }; if (rnd() < .5) g.mush = 1 + Math.floor(rnd() * 2); S.trips.push({ t: 'hunt', s: S.clock, e: S.clock + 7 * MIN, c: 0, g }); return yes(); };
+  F.unload = t => { const q = F.trip(t); if (!q) return no('Встречать некого'); if (S.clock < q.e) return no('Ещё в пути'); let n = 0; for (const k in q.g) n += q.g[k]; if (F.space() < n) return no('Амбар полон'); for (const k in q.g) got(k, q.g[k]); if (q.c) book('караван', q.c); S.trips.splice(S.trips.indexOf(q), 1); S.st[t === 'van' ? 'trips' : 'hunts']++; xp(t === 'van' ? 12 + Math.round(q.c / 14) : 14); return yes({ q }); };
+  // ── волк приходит ночью, не чаще раза в сутки
+  F.wolfDue = () => { const h = F.hour(), d = F.today(), t = F.tale(), want = t && t.st && t.st.wolf && !t.done; return (want || S.wolf < d) && S.guard < S.clock && S.objs.some(o => o.n) && (want || F.lvl() >= 4 && (h > 21.5 || h < 3.5) && hash(d, 61) < .7); };
+  F.wolfEnd = (o, ok) => { S.wolf = F.today(); if (ok) { S.st.wolves++; const c = 10 + 6 * F.lvl(); book('награды', c); xp(12); S.pets.dog.l = Math.min(100, S.pets.dog.l + 5); return yes({ c }); } if (o && o.n) for (const a of F.herd(o)) a.l = Math.max(0, a.l - 6); return yes({ c: 0 }); };
+  F.visit = p => { if (S.st.seen[p]) return false; S.st.seen[p] = 1; xp(10); return true; };
+  // ── сказание
+  /** Где мы в сказании: { ch, st, a, b, done } или { ch, wait } — ждёт уровня; null — всё пройдено. */
+  F.tale = () => { const T = S.tale, ch = TALE[T.c]; if (!ch) return null; if (F.lvl() < ch.lvl && !T.s) return { ch, wait: ch.lvl, i: T.c }; const st = ch.steps[T.s]; let a = 0, b = 1; if (st.k === 'do') { b = st.n; a = Math.max(0, Math.min(b, st.v(S, F) - (st.abs ? 0 : T.b))); } else if (st.k === 'go') a = T.at === st.p ? 1 : 0; return { ch, st, a, b, i: T.c, done: a >= b }; };
+  const base = () => { const ch = TALE[S.tale.c], st = ch && ch.steps[S.tale.s]; S.tale.b = st && st.k === 'do' && !st.abs ? st.v(S, F) : 0; delete S.tale.at; };
+  /** Шаг сделан: дальше по главе, а в конце — награда. force — разговор состоялся или товар отдан. */
+  F.taleNext = force => {
+    const t = F.tale(); if (!t || t.wait || !(t.done || force)) return no('Ещё не время'); const st = t.st; if (st.k === 'bring') { if (!F.has(st.need)) return no('Не всё собрано'); take(st.need); friend(st.who, 4); } if (st.k === 'talk') friend(st.who, 2);
+    if (st.gift === 'horse' && !S.pets.horse) S.pets.horse = mkPet('horse'); if (st.items) for (const k in st.items) got(k, st.items[k]); S.tale.s++; let end = null; if (S.tale.s >= t.ch.steps.length) { end = t.ch; S.tale.c++; S.tale.s = 0; book('награды', end.coins); xp(end.xp); F.ev.push({ t: 'tale', c: S.tale.c }); } base(); return yes({ end });
+  };
+  F.arrive = p => { const t = F.tale(); if (t && t.st && t.st.k === 'go' && t.st.p === p && !t.done) { S.tale.at = p; return true; } return false; };
+  F.befriend = (id, n) => friend(id, n);
   // ── задания и цели дня
   F.quest = () => { const q = QUESTS[S.quest]; if (!q) return null; const [a, b] = q.c(S, F); return { q, a: Math.min(a, b), b, done: a >= b }; };
   F.claim = () => { const q = F.quest(); if (!q || !q.done) return no('Задание не выполнено'); S.quest++; book('награды', q.q.coins); xp(q.q.xp); return yes({ c: q.q.coins, xp: q.q.xp }); };
   F.newDay = d => {
     if (S.day && S.day.d === d) return; const l = F.lvl(), can = F.can(), crop = Object.keys(CROPS).filter(c => CROPS[c].lvl <= l).slice(-4), h = i => hash([...d].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), i);
     const made = can.filter(k => RECIPES[k] && k !== 'feed'), c = crop[Math.floor(h(1) * crop.length)], m = made[Math.floor(h(2) * made.length)], G = [{ t: 'got', k: c, need: Math.max(6, Math.round(26 - CROPS[c].t / 3)) }];
-    G.push(m ? { t: 'got', k: m, need: ITEMS[m].p > 150 ? 2 : 4 } : { t: 'water', k: '', need: 12 }); G.push(l > 2 && h(4) < .34 ? { t: 'trade', k: '', need: 2 } : h(3) < .5 ? { t: 'order', k: '', need: 5 } : { t: 'sell', k: '', need: 25 });
+    G.push(m ? { t: 'got', k: m, need: ITEMS[m].p > 150 ? 2 : 4 } : { t: 'water', k: '', need: 12 }); G.push(S.objs.some(o => o.n) && h(5) < .3 ? { t: 'care', k: '', need: 4 } : l > 2 && h(4) < .34 ? { t: 'trade', k: '', need: 2 } : h(3) < .5 ? { t: 'order', k: '', need: 5 } : { t: 'sell', k: '', need: 25 });
     S.day = { d, g: G.map(g => Object.assign(g, { a: 0, got: 0, coins: Math.round(25 + 11 * Math.pow(l, 1.5)), xp: Math.round(8 + 3 * Math.pow(l, 1.3)) })) };
   };
   function goal(t, k, n) { if (S.day) for (const g of S.day.g) if (g.t === t && (!g.k || g.k === k)) g.a = Math.min(g.need, g.a + n); }
@@ -379,6 +560,7 @@ function loadState(d) {
   const map = (o, ok, f) => { const r = {}; if (o && typeof o === 'object') for (const k in o) if (ok(k) && Number.isFinite(o[k]) && o[k] > 0) r[k] = f ? Math.floor(o[k]) : o[k]; return r; }, item = k => !!ITEMS[k];
   S.inv = map(d.inv, item, 1); S.press = map(d.press, item);
   const st = d.st || {}; for (const k in S.st) S.st[k] = typeof S.st[k] === 'object' ? map(st[k], () => true, 1) : num(st[k], 0, big, 0);
+  const pet = (a, k) => { a = a || {}; const n = typeof a.n === 'string' ? a.n.replace(/[<>&"]/g, '').slice(0, 16) : '', T = S.clock, r = { n: n || (k ? PETS[k].n : 'Кашка'), l: num(a.l, 0, 100, 0), t: num(a.t, 0, T + 2 * MIN, 0), b: num(a.b, -1, Math.floor(T / DAY), -1) | 0, f: num(a.f, 0, T + 5 * MIN, 0) }; if (a.y > T) r.y = Math.min(a.y, T + 2 * DAY); if (k && a.m === 'guard') r.m = 'guard'; return r; };
   const seen = {}, T = S.clock, end = (e, t) => num(e, 0, T + t * MIN, T); S.objs = []; S.nid = 1; const F = farm(S);
   for (const o of d.objs) {
     const D = o && KINDS[o.k]; if (!D || !Number.isInteger(o.x) || !Number.isInteger(o.z) || (D.fixed && seen[o.k])) continue; F.changed(); if (!F.fits(o.k, o.x, o.z)) continue;
@@ -387,12 +569,13 @@ function loadState(d) {
     if (o.k === 'bed' && CROPS[o.c]) { r.c = o.c; r.e = end(o.e, CROPS[o.c].t); r.w = o.w ? 1 : 0; r.m = o.m ? 1 : 0; }
     if (D.tree) r.e = end(o.e, D.t);
     if (D.pen || D.fac) r.l = num(o.l, 1, 3, 1) | 0;
-    if (D.pen) { r.n = num(o.n, 0, PEN_CAP[r.l], 0) | 0; r.f = num(o.f, 0, r.n, 0) | 0; r.e = end(o.e, PENS[D.pen].t); }
+    if (D.pen) { r.n = num(o.n, 0, PEN_CAP[r.l], 0) | 0; r.f = num(o.f, 0, r.n, 0) | 0; r.e = end(o.e, PENS[D.pen].t * 1.6); if (r.f && o.g > 0 && o.g === r.e) r.g = r.e; if (Array.isArray(o.a)) r.a = o.a.slice(0, r.n).map(a => pet(a, 0)); if (r.a && r.a.length < r.n) F.herd(r); }
     if (r.c || D.tree || r.f) r.s = num(o.s, 0, r.e, Math.min(T, r.e));
     if (D.fac && Array.isArray(o.q)) { let acc = 0; r.q = o.q.filter(q => q && RECIPES[q.r] && RECIPES[q.r].at === o.k).slice(0, FAC_SLOTS[r.l]).map(q => { acc += RECIPES[q.r].t; const e = end(q.e, acc); return { r: q.r, s: Math.min(e, num(q.s, 0, e, e)), e }; }); }
     seen[o.k] = 1; S.objs.push(r);
   }
   F.changed();
+  for (const k in PETS) if (d.pets && d.pets[k]) S.pets[k] = pet(d.pets[k], k);
   for (const k of ['house', 'barn', 'stall', 'board']) if (!seen[k]) {                 // без главных построек играть нельзя — вернуть на свободное место
     let ok = false; for (let i = 0; i < N * N && !ok; i++) { const x = i % N, z = i / N | 0; if (F.fits(k, x, z)) { S.objs.push({ id: S.nid++, k, x, z }); F.changed(); ok = true; } }
     if (!ok) return null;
@@ -400,10 +583,15 @@ function loadState(d) {
   S.orders = (Array.isArray(d.orders) ? d.orders : []).slice(0, 8).map(o => { const need = o && map(o.need, item, 1); return need && Object.keys(need).length ? Object.assign({ who: num(o.who, 0, FOLK.length - 1, 0) | 0, need, coins: Math.floor(num(o.coins, 1, 1e6, 10)), xp: Math.floor(num(o.xp, 1, 1e5, 3)) }, o.till ? { till: num(o.till, 0, T + 20 * MIN, T) } : {}) : { at: num(o && o.at, 0, T + 5 * MIN, T) }; });
   S.led = (Array.isArray(d.led) ? d.led : []).filter(e => e && Number.isInteger(e.d)).slice(-7).map(e => ({ d: e.d, i: map(e.i, () => true, 1), o: map(e.o, () => true, 1) }));
   if (d.npc && typeof d.npc === 'object') for (const id in NPCS) { const q = d.npc[id]; if (!q || typeof q !== 'object') continue; const T1 = Math.floor(T / DAY), day = v => num(v, -1, T1, -1) | 0; S.npc[id] = { h: Math.floor(num(q.h, 0, 1e6, 0)), t: day(q.t), g: day(q.g), p: day(q.p), s: num(q.s, -1, big, -1) | 0, of: (Array.isArray(q.of) ? q.of : []).slice(0, 3).filter(o => o && ITEMS[o.w] && o.n > 0 && (ITEMS[o.g] ? o.m > 0 : o.c > 0)).map(o => { const n = v => num(v, 1, 1e6, 1) | 0, x = { w: o.w, n: n(o.n) }; if (ITEMS[o.g]) { x.g = o.g; x.m = n(o.m); } else x.c = n(o.c); if (o.x) x.x = 1; return x; }) }; }
-  S.song = num(d.song, 0, T + 10 * MIN, 0);
+  S.song = num(d.song, 0, T + 10 * MIN, 0); S.guard = num(d.guard, 0, T + 2 * DAY, 0); S.rain = num(d.rain, 0, T + 5 * MIN, 0); S.wolf = num(d.wolf, -1, Math.floor(T / DAY), -1) | 0;
+  if (d.tale && typeof d.tale === 'object') { const c = num(d.tale.c, 0, TALE.length, 0) | 0, ch = TALE[c], q = num(d.tale.s, 0, ch ? ch.steps.length - 1 : 0, 0) | 0; S.tale = { c, s: q, b: num(d.tale.b, 0, big, 0) }; if (PLACES[d.tale.at]) S.tale.at = d.tale.at; if ((c > 0 || q > 3) && !S.pets.horse) S.pets.horse = mkPet('horse'); }
+  S.trips = (Array.isArray(d.trips) ? d.trips : []).filter(q => q && (q.t === 'van' || q.t === 'hunt')).slice(0, 2).map(q => { const r = { t: q.t, s: num(q.s, 0, T, T), e: num(q.e, 0, T + 16 * MIN, T), c: Math.floor(num(q.c, 0, 1e6, 0)), g: map(q.g, item, 1) }; if (q.t === 'van') r.r = num(q.r, 0, 2, 0) | 0; return r; });
+  if (d.van && Array.isArray(d.van.of) && d.van.of.length === 3) { const of = d.van.of.map((o, r) => { const x = { r, need: map(o && o.need, item, 1), c: Math.floor(num(o && o.c, 1, 1e6, 10)), g: o && ITEMS[o.g] ? o.g : 'nut', m: num(o && o.m, 1, 20, 1) | 0 }; if (o && o.x) x.x = 1; return x; }); if (of.every(o => Object.keys(o.need).length)) S.van = { s: num(d.van.s, -1, big, -1), of }; }
+  if (d.wild && Array.isArray(d.wild.got)) S.wild = { s: num(d.wild.s, -1, big, -1), got: d.wild.got.filter(i => Number.isInteger(i) && i >= 0 && i < WILD_N).slice(0, WILD_N) };
+  if (d.lim && typeof d.lim === 'object') { S.lim = { d: num(d.lim.d, -1, Math.floor(T / DAY), -1) | 0 }; for (const k of ['fish', 'race', 'jamby']) if (d.lim[k] > 0) S.lim[k] = num(d.lim[k], 0, 99, 0) | 0; }
   // очередь дел фермера (tasks.js): t — дело, x, z — клетка, k / c / r — постройка, культура, рецепт
-  S.plan = (Array.isArray(d.plan) ? d.plan : []).filter(j => j && typeof j.t === 'string' && Number.isFinite(j.x) && Number.isFinite(j.z)).slice(0, 400).map(j => { const q = { t: j.t.slice(0, 8), x: j.x, z: j.z }; for (const k of ['k', 'c', 'r', 'n', 'a']) if (typeof j[k] === 'string' || Number.isFinite(j[k])) q[k] = j[k]; return q; });
-  const g = d.day; if (g && typeof g.d === 'string' && Array.isArray(g.g) && g.g.length === 3 && g.g.every(q => q && ['got', 'water', 'order', 'sell', 'trade'].includes(q.t) && (!q.k || ITEMS[q.k]) && q.need > 0)) S.day = { d: g.d.slice(0, 12), g: g.g.map(q => ({ t: q.t, k: q.k || '', need: num(q.need, 1, 999, 5) | 0, a: num(q.a, 0, 999, 0) | 0, got: q.got ? 1 : 0, coins: num(q.coins, 0, 1e5, 0) | 0, xp: num(q.xp, 0, 1e5, 0) | 0 })) };
+  S.plan = (Array.isArray(d.plan) ? d.plan : []).filter(j => j && typeof j.t === 'string' && Number.isFinite(j.x) && Number.isFinite(j.z)).slice(0, 400).map(j => { const q = { t: j.t.slice(0, 8), x: j.x, z: j.z }; for (const k of ['k', 'c', 'r', 'n', 'a', 'h']) if (typeof j[k] === 'string' || Number.isFinite(j[k])) q[k] = j[k]; return q; });
+  const g = d.day; if (g && typeof g.d === 'string' && Array.isArray(g.g) && g.g.length === 3 && g.g.every(q => q && ['got', 'water', 'order', 'sell', 'trade', 'care'].includes(q.t) && (!q.k || ITEMS[q.k]) && q.need > 0)) S.day = { d: g.d.slice(0, 12), g: g.g.map(q => ({ t: q.t, k: q.k || '', need: num(q.need, 1, 999, 5) | 0, a: num(q.a, 0, 999, 0) | 0, got: q.got ? 1 : 0, coins: num(q.coins, 0, 1e5, 0) | 0, xp: num(q.xp, 0, 1e5, 0) | 0 })) };
   return S;
 }
 /* ═══ КОНЕЦ ЯДРА ═══ */

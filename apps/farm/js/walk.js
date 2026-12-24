@@ -5,23 +5,23 @@
  * Правила и деньги те же, что в обзоре (engine.js): меняются только камера и ввод. */
 const wk = { dist: 3.6, D: 3.6, pitch: .42, jx: 0, jy: 0, vx: 0, vz: 0, h: 0, vy: 0, keys: new Set(), act: false, last: '', tgt: null, prev: null, said: 0, acc: 0, foot: 0, back: null, grab: false,
   mouse: (() => { try { return matchMedia('(pointer: fine)').matches; } catch (e) { return true; } })(), locked: false, noLock: false, ever: false, retry: 0, escAt: -1e9, byUs: false, busy: false, wheel: 0 };
-const walkFirst = () => wk.dist < 1.5, WALK_R = 31, EYE = .93, HEAD = 1.35, REACH = 3.4;
+const walkFirst = () => wk.dist < 1.5 && !farmer.ride, EYE = .93, HEAD = 1.35, REACH = 3.4;
 const TREES = (() => { const m = new Map(), add = (o, own) => { if (o.k !== 'forest') return; const k = Math.floor(o.x) + ',' + Math.floor(o.z); (m.get(k) || m.set(k, []).get(k)).push({ x: o.x, z: o.z, c: own ? o.c : -1 }); }; WILD.forEach(o => add(o, 1)); OUTER.forEach(o => add(o)); return m; })();
-const HOUSES = PROPS.filter(o => o.w).map(o => ({ x: o.x, z: o.z, r: o.w }));
+const HOUSES = PROPS.filter(o => o.w).map(o => ({ x: o.x, z: o.z, r: o.w, y: o.gy || 0 })), HGRID = (() => { const m = new Map(); for (const h of HOUSES) for (let i = Math.floor((h.x - h.r) / 4); i <= Math.floor((h.x + h.r) / 4); i++) for (let j = Math.floor((h.z - h.r) / 4); j <= Math.floor((h.z + h.r) / 4); j++) { const k = i + ',' + j; (m.get(k) || m.set(k, []).get(k)).push(h); } return m; })();
 /** Можно ли здесь стоять: постройки, деревья, река (кроме моста и причала), край долины. */
 function walkFree(x, z) {
-  const r = .2; if (Math.hypot(x - 12 - 5, z - 12) > WALK_R) return false; if (Math.abs(x - RIVER(z)) < 2.3) { if (Math.abs(z - BRIDGE.z) > .7 && (Math.abs(z - PIER.z) > .4 || Math.abs(x - PIER.x) > 1.5)) return false; } else if (Math.abs(x - BRIDGE.x) < 3 && Math.abs(Math.abs(z - BRIDGE.z) - .82) < .18) return false;
+  const r = .2; if (!inValley(x, z) || wetAt(x, z)) return false; if (Math.abs(x - BRIDGE.x) < 3 && Math.abs(Math.abs(z - BRIDGE.z) - .82) < .18) return false;
   for (const a of [-r, r]) for (const b of [-r, r]) { const X = Math.floor(x + a), Z = Math.floor(z + b); if (inMap(X, Z) && solid(X, Z)) return false; }
-  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const X = Math.floor(x) + i, Z = Math.floor(z) + j; for (const t of TREES.get(X + ',' + Z) || []) if ((t.c < 0 || (!S.land[t.c] && !F.at(X, Z))) && Math.hypot(t.x - x, t.z - z) < .34) return false; } for (const h of HOUSES) if (Math.hypot(h.x - x, h.z - z) < h.r) return false; return true;
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const X = Math.floor(x) + i, Z = Math.floor(z) + j; for (const t of TREES.get(X + ',' + Z) || []) if ((t.c < 0 || (!S.land[t.c] && !F.at(X, Z))) && Math.hypot(t.x - x, t.z - z) < .34) return false; } for (const h of HGRID.get(Math.floor(x / 4) + ',' + Math.floor(z / 4)) || []) if (Math.hypot(h.x - x, h.z - z) < h.r) return false; return true;
 }
 function setWalk(on) {
-  on = !!on && cam.mode === '3d'; if (on === cam.walk) return; Plan.hold(); wk.keys.clear(); wk.act = false; wk.jx = wk.jy = wk.vx = wk.vz = wk.h = wk.vy = 0; wk.last = ''; farmer.air = farmer.run = false; farmer.h = 0;
+  camFree();   on = !!on && cam.mode === '3d'; if (on === cam.walk) return; Plan.hold(); wk.keys.clear(); wk.act = false; wk.jx = wk.jy = wk.vx = wk.vz = wk.h = wk.vy = 0; wk.last = ''; farmer.air = farmer.run = false; farmer.h = 0;
   if (on) { wk.back = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; farmer.path = []; cam.walk = true; wk.D = wk.dist; farmer.ry = Math.atan2(Math.cos(cam.yaw), -Math.sin(cam.yaw)); if (!walkFree(farmer.x, farmer.z)) unstick(); if (panel) close(); }
-  else { cam.walk = false; unlockMouse(); if (tool && tool.t === 'grab') setTool(null); if (wk.back) Object.assign(cam, wk.back); if (!inMap(farmer.x, farmer.z)) { farmer.x = Math.max(.5, Math.min(N - .5, farmer.x)); farmer.z = Math.max(.5, Math.min(N - .5, farmer.z)); if (!walkFree(farmer.x, farmer.z)) unstick(); } farmer.y = 0; farmer.path = []; clampCam(); }
-  document.body.classList.toggle('walk', on); for (const [id, h] of [['btn-rot', on || cam.mode === '2d'], ['btn-eye', !on], ['btn-walk', cam.mode !== '3d'], ['joy', !on], ['btn-act', true], ['aim', !on], ['hot', !on && !wide()]]) $(id).hidden = h; $('btn-walk').classList.toggle('active', on); $('btn-walk').setAttribute('aria-pressed', on); actKey = ''; toolbar(); veil();
+  else { cam.walk = false; unlockMouse(); if (tool && tool.t === 'grab') setTool(null); if (wk.back) Object.assign(cam, wk.back); camFollow(farmer.x, farmer.z); farmer.path = []; clampCam(); }
+  document.body.classList.toggle('walk', on); for (const [id, h] of [['btn-rot', on || cam.mode === '2d'], ['btn-eye', !on], ['btn-walk', cam.mode !== '3d'], ['joy', !on], ['btn-act', true], ['aim', !on], ['hot', !on && !wide()]]) $(id).hidden = h; $('btn-walk').classList.toggle('active', on); $('btn-walk').setAttribute('aria-pressed', on); if (!on && farmer.ride) dismount(); rideBtn(); actKey = ''; toolbar(); veil();
 }
 /** На место фермера поставили дом — отойти на ближайшую свободную клетку. */
-function unstick() { let best = null, bd = 1e9; for (let i = 0; i < N * N; i++) { const x = i % N + .5, z = (i / N | 0) + .5, d = Math.hypot(x - farmer.x, z - farmer.z); if (d < bd && walkFree(x, z)) { bd = d; best = [x, z]; } } if (best) [farmer.x, farmer.z] = best; }
+function unstick() { for (let r = .4; r < 6; r += .4) for (let i = 0; i < 16; i++) { const x = farmer.x + Math.cos(i * .393) * r, z = farmer.z + Math.sin(i * .393) * r; if (walkFree(x, z)) { farmer.x = x; farmer.z = z; return; } } let best = null, bd = 1e9; for (let i = 0; i < N * N; i++) { const x = i % N + .5, z = (i / N | 0) + .5, d = Math.hypot(x - farmer.x, z - farmer.z); if (d < bd && walkFree(x, z)) { bd = d; best = [x, z]; } } if (best) [farmer.x, farmer.z] = best; }
 function walkInput() {
   let f = -wk.jy, r = wk.jx, run = Math.hypot(wk.jx, wk.jy) > .92; const k = wk.keys; if (k.has('KeyW') || k.has('ArrowUp')) f += 1; if (k.has('KeyS') || k.has('ArrowDown')) f -= 1; if (k.has('KeyD') || k.has('ArrowRight')) r += 1; if (k.has('KeyA') || k.has('ArrowLeft')) r -= 1; if (k.has('ShiftLeft') || k.has('ShiftRight')) run = true; const l = Math.hypot(f, r); if (l > 1) { f /= l; r /= l; } return { f, r, run };
 }
@@ -29,7 +29,7 @@ function walkInput() {
 function walkStep(dt) {
   if (!cam.walk || !playing) { if (wk.locked) unlockMouse(); return; } const stop = !!document.querySelector('.ku-overlay.open') || !!panel, i = stop ? { f: 0, r: 0 } : walkInput(), go = Math.hypot(i.f, i.r) > .08; if (go) { farmer.path = []; Plan.hold(); } let moved = 0; wk.acc = Math.min(.1, wk.acc + dt); mouseTurn(stop);
   while (wk.acc >= 1 / 60) {
-    const h = 1 / 60; wk.acc -= h; if (wk.h > 0 || wk.vy > 0) { wk.vy -= 9.5 * h; wk.h = Math.max(0, wk.h + wk.vy * h); if (!wk.h) { wk.vy = 0; step(); } } const v = i.run ? 4.7 : 2.7, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), tx = (-s * i.f + c * i.r) * v, tz = (-c * i.f - s * i.r) * v, q = Math.min(1, h * 11); wk.vx += (tx - wk.vx) * q; wk.vz += (tz - wk.vz) * q;
+    const h = 1 / 60; wk.acc -= h; if (wk.h > 0 || wk.vy > 0) { wk.vy -= 9.5 * h; wk.h = Math.max(0, wk.h + wk.vy * h); if (!wk.h) { wk.vy = 0; step(); } } const v = farmer.ride ? i.run ? 9 : 5.4 : i.run ? 4.7 : 2.7, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), tx = (-s * i.f + c * i.r) * v, tz = (-c * i.f - s * i.r) * v, q = Math.min(1, h * 11); wk.vx += (tx - wk.vx) * q; wk.vz += (tz - wk.vz) * q;
     const face = farmer.act && farmer.face !== undefined, want = face ? farmer.face : go ? Math.atan2(-wk.vz, wk.vx) : farmer.path.length ? null : Math.atan2(c, -s); if (want !== null) { let a = want - farmer.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); farmer.ry += a * Math.min(1, h * (face || go ? 12 : 5)); }
     const dx = wk.vx * h, dz = wk.vz * h; if (Math.hypot(dx, dz) < 2e-4) continue;
     const stuck = !walkFree(farmer.x, farmer.z), x0 = farmer.x, z0 = farmer.z; if (stuck || walkFree(x0 + dx, z0)) farmer.x += dx; if (stuck || walkFree(farmer.x, z0 + dz)) farmer.z += dz; moved += Math.hypot(farmer.x - x0, farmer.z - z0);
@@ -37,7 +37,7 @@ function walkStep(dt) {
   }
   if (!farmer.act) farmer.face = undefined; if (walkFirst() && !go) farmer.ry = Math.atan2(Math.cos(cam.yaw), -Math.sin(cam.yaw)); farmer.air = wk.h > .01; farmer.run = go && i.run;
   if (go || moved > 1e-3) { farmer.f = (farmer.f + moved * (i.run ? .8 : 1.25)) % 1; farmer.move = moved > 1e-4; if (!farmer.air) wk.foot += moved; if (wk.foot > .55) { wk.foot = 0; step(); } }
-  farmer.h = wk.h; farmer.y = deckY(farmer.x, farmer.z) + wk.h; dog.y = deckY(dog.x, dog.z); cam.x = farmer.x; cam.z = farmer.z; const lim = camLimit(); wk.D = lim < wk.D ? lim : wk.D + (lim - wk.D) * Math.min(1, dt * 7); setCamera(); wk.tgt = findTarget(); follow(); actButton(); if (wk.act) doAct(true, wk.act === 'hand');
+  farmer.h = wk.h; farmer.y = groundY(farmer.x, farmer.z) + wk.h; cam.x = farmer.x; cam.z = farmer.z; const lim = camLimit(); wk.D = lim < wk.D ? lim : wk.D + (lim - wk.D) * Math.min(1, dt * 7); setCamera(); wk.tgt = findTarget(); follow(); actButton(); if (wk.act) doAct(true, wk.act === 'hand');
 }
 function step() { const o = inMap(farmer.x, farmer.z) && F.at(Math.floor(farmer.x), Math.floor(farmer.z)), hard = o && o.k === 'path' || deckY(farmer.x, farmer.z) > 0; if (!hard) spark(farmer.x, .03, farmer.z, 3, 0xb9a06a, .5); if (cfg.snd && ac && ac.state === 'running') { const t = ac.currentTime, a = ac.createOscillator(), g = ac.createGain(); a.type = 'sine'; a.frequency.setValueAtTime(hard ? 210 : 120, t); a.frequency.exponentialRampToValueAtTime(60, t + .06); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); a.connect(g); g.connect(master); a.start(t); a.stop(t + .08); } }
 
@@ -45,18 +45,18 @@ function step() { const o = inMap(farmer.x, farmer.z) && F.at(Math.floor(farmer.
 /** Высокие коробки, сквозь которые камера не проходит: [x0, y1, z0, x1, z1]. */
 function camWalls() {
   const a = []; for (const o of S.objs) { const D = KINDS[o.k], h = D.pen ? 1.75 : TALL[o.k]; if (!h || o.k === 'lamp' || o.k === 'sign' || OPEN[o.k]) continue; const [x0, z0] = spotOf(o, -.08, -.08), [x1, z1] = spotOf(o, D.s + .08, (D.pen ? 1.6 : D.s) + .08); /* у загона высок только сарай сзади */ a.push([Math.min(x0, x1), h, Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]); }
-  for (const h of HOUSES) if (h.r > .9) a.push([h.x - h.r, 2.3, h.z - h.r, h.x + h.r, h.z + h.r]); return a;
+  for (const h of HOUSES) if (h.r > .9 && Math.abs(h.x - farmer.x) < 14 && Math.abs(h.z - farmer.z) < 14) a.push([h.x - h.r, h.y + 2.3, h.z - h.r, h.x + h.r, h.z + h.r]); return a;
 }
 let walls = []; const inWall = (x, y, z) => walls.some(b => x > b[0] && x < b[3] && z > b[2] && z < b[4] && y < b[1]);
 const shoulder = () => walkFirst() ? 0 : .42 * Math.min(1, W / H * 1.25);
-function pivot() { const y = farmer.y || 0; if (walkFirst()) return [farmer.x, y + EYE, farmer.z]; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); let k = shoulder(); while (k > .02 && inWall(farmer.x + c * k, .8, farmer.z - s * k)) k *= .5; if (k <= .02) k = 0; return [farmer.x + c * k, y + HEAD, farmer.z - s * k]; }
+function pivot() { const y = (farmer.y || 0) + (farmer.ride ? .5 : 0); if (walkFirst()) return [farmer.x, y + EYE, farmer.z]; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); let k = shoulder(); while (k > .02 && inWall(farmer.x + c * k, .8, farmer.z - s * k)) k *= .5; if (k <= .02) k = 0; return [farmer.x + c * k, y + HEAD, farmer.z - s * k]; }
 function camLimit() {
-  walls = camWalls(); if (walkFirst()) return 0; const p = pivot(), f = basis(cam.yaw, wk.pitch).f; let D = wk.dist;
+  walls = camWalls(); if (walkFirst()) return 0; const p = pivot(), f = basis(cam.yaw, wk.pitch).f; let D = farmer.ride ? Math.max(4.2, wk.dist + 1) : wk.dist;
   for (const b of walls) { const lo = [b[0], 0, b[2]], hi = [b[3], b[1], b[4]]; let t0 = 0, t1 = D, ok = true; for (let i = 0; i < 3 && ok; i++) { const d = -f[i]; if (Math.abs(d) < 1e-6) { if (p[i] < lo[i] || p[i] > hi[i]) ok = false; continue; } let a = (lo[i] - p[i]) / d, c = (hi[i] - p[i]) / d; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) ok = false; } if (ok) D = Math.min(D, Math.max(.05, t0 - .12)); } return D;
 }
 function walkCamera() {
   const b = basis(cam.yaw, wk.pitch), p = pivot(), D = walkFirst() ? 0 : wk.D; camF = b.f; camR = b.r; camU = b.u;
-  eye = [p[0] - camF[0] * D, Math.max(.16, p[1] - camF[1] * D), p[2] - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); persp(W < H ? 1.12 : .95, .06); mul(VP, PROJ, VIEW);
+  eye = [p[0] - camF[0] * D, Math.max(.16 + landY(p[0] - camF[0] * D, p[2] - camF[2] * D), p[1] - camF[1] * D), p[2] - camF[2] * D]; lookAt(VIEW, eye, camR, camU, camF); persp(W < H ? 1.12 : .95, .06); mul(VP, PROJ, VIEW);
 }
 function walkZoom(k) { wk.dist = Math.max(1.3, Math.min(8, wk.dist / k)); if (wk.dist < 1.5) wk.dist = k > 1 ? 1.3 : 1.7; }
 function walkLook(dx, dy) { const s = cfg.sens; cam.yaw -= dx * .0062 * s; wk.pitch = Math.max(walkFirst() ? -1.1 : -.3, Math.min(1.25, wk.pitch + dy * .0052 * s * (cfg.invY ? -1 : 1))); }
@@ -82,9 +82,9 @@ function findTarget() {
     const x = Math.floor(farmer.x + dx * t), z = Math.floor(farmer.z + dz * t); if (!inMap(x, z)) continue; const o = F.at(x, z); if (put) { if (!o && t > .55 && S.land[chunkOf(x, z)]) return { x, z, s: 1, put: 1, id: 'p' + x + ',' + z }; continue; }
     if (o) { if (bed ? o.k === 'bed' : o.k !== 'path') return tgtOf(o); } else if (!tool && !land) { const c = chunkOf(x, z); if (F.landNear(c)) land = tgtLand(c); }
   }
-  if (!tool && !land) { const d = Math.hypot(dog.x - farmer.x, dog.z - farmer.z); if (d < 1.2 && ((dog.x - farmer.x) * dx + (dog.z - farmer.z) * dz) / (d || 1) > .6) return { dog: 1, x: dog.x, z: dog.z, s: 0, id: 'dog' }; } return land;
+  if (!tool && !land) { let best = null, bd = 1.7; for (const a of agents) { if (!a.rec && a.k !== 'wild' && a.k !== 'wolf' || a === steed && farmer.ride) continue; const d = away_(a, farmer); if (d < bd && ((a.x - farmer.x) * dx + (a.z - farmer.z) * dz) / (d || 1) > .55) { bd = d; best = a; } } if (best) return { beast: best, x: best.x, z: best.z, s: 0, id: 'b' + best.id }; } return land;
 }
-function petted() { for (const a of agents) if (a.k === 'npc' && Math.hypot(a.x - farmer.x, a.z - farmer.z) < 2.6) { const v = [a.x - eye[0], .7 - eye[1], a.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t > wk.D * .8 && Math.hypot(v[0] - camF[0] * t, (v[1] - camF[1] * t) * .5, v[2] - camF[2] * t) < .42) return { npc: a.npc, x: a.x, z: a.z, s: 0, id: 'n' + a.npc }; } const v = [dog.x - eye[0], .3 - eye[1], dog.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t < wk.D * .8 || Math.hypot(dog.x - farmer.x, dog.z - farmer.z) > 2) return null; return Math.hypot(v[0] - camF[0] * t, v[1] - camF[1] * t, v[2] - camF[2] * t) < .26 ? { dog: 1, x: dog.x, z: dog.z, s: 0, id: 'dog' } : null; }
+function petted() { for (const a of agents) if (a.rec || a.k === 'wild' || a.k === 'wolf') { if (a === steed && farmer.ride || Math.hypot(a.x - farmer.x, a.z - farmer.z) > 2.6) continue; const v = [a.x - eye[0], (a.y || 0) + (a.R > .35 ? .55 : .25) - eye[1], a.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t > wk.D * .8 && Math.hypot(v[0] - camF[0] * t, (v[1] - camF[1] * t) * .7, v[2] - camF[2] * t) < (a.R || .3) + .08) return { beast: a, x: a.x, z: a.z, s: 0, id: 'b' + a.id }; } for (const a of agents) if (a.k === 'npc' && Math.hypot(a.x - farmer.x, a.z - farmer.z) < 2.6) { const v = [a.x - eye[0], .7 + (a.y || 0) - eye[1], a.z - eye[2]], t = v[0] * camF[0] + v[1] * camF[1] + v[2] * camF[2]; if (t > wk.D * .8 && Math.hypot(v[0] - camF[0] * t, (v[1] - camF[1] * t) * .5, v[2] - camF[2] * t) < .42) return { npc: a.npc, x: a.x, z: a.z, s: 0, id: 'n' + a.npc }; } return null; }
 /** Большая постройка-призрак стоит под прицелом: не ближе вытянутой руки и не дальше нескольких шагов. */
 function follow() {
   if (!ghost) return; const s = KINDS[ghost.k].s, a = aimAt(), lo = s / 2 + .75, hi = s / 2 + 4.5, dx = -Math.sin(cam.yaw), dz = -Math.cos(cam.yaw); let gx = a.gx - farmer.x, gz = a.gz - farmer.z, l = Math.hypot(gx, gz); if (a.sky || l > hi || gx * dx + gz * dz < 0) { const k = a.sky || l > hi ? hi : lo; gx = dx * k; gz = dz * k; } else if (l < lo) { gx *= lo / (l || 1); gz *= lo / (l || 1); }
@@ -92,13 +92,13 @@ function follow() {
 }
 /** [значок, действие] для кнопки и подсказки; hand — «руками», без учёта инструмента. */
 function actInfo(t, hand) {
-  if (!t) return null; if (t.npc) return ['💬', 'Поговорить']; if (t.dog) return ['🐶', 'Погладить']; if (t.land !== undefined) return ['🪧', 'Участок']; if (t.put) return ['🔨', 'Поставить']; const o = t.o, D = KINDS[o.k], T = !hand && tool ? tool.t : '';
+  if (!t) return null; if (t.npc) return ['💬', 'Поговорить']; if (t.beast) return t.beast.k === 'wolf' ? ['🐺', 'Прогнать'] : t.beast.k === 'wild' ? ['🌿', 'Собрать'] : hand ? ['✋', 'Подойти'] : ['🤲', F.canCare(t.beast.rec, 'pet') ? 'Погладить' : 'Подойти']; if (t.land !== undefined) return ['🪧', 'Участок']; if (t.put) return ['🔨', 'Поставить']; const o = t.o, D = KINDS[o.k], T = !hand && tool ? tool.t : '';
   if (T === 'grab') return ['✥', 'Взять']; if (T && T !== 'build' && o.k === 'bed') { if (F.ready(o)) return ['🧺', 'Собрать']; if (T === 'seed') return o.c ? null : ['🌱', 'Посадить']; if (T === 'water') return o.c && !o.w ? ['💧', 'Полить'] : null; if (T === 'fert') return o.c && !o.m ? ['🌿', 'Удобрить'] : null; }
   if (F.ready(o)) return ['🧺', 'Собрать']; if (o.k === 'bed') return o.c ? ['🔍', 'Осмотреть'] : ['🌱', 'Посадить']; if (D.pen && o.n && !o.f && S.inv.feed) return ['🌾', 'Покормить']; if (o.k === 'stall') return ['⚖️', 'Базар']; if (o.k === 'board') return ['📋', 'Заказы']; if (o.k === 'barn') return ['📦', 'Амбар']; if (o.k === 'house') return ['⛺', 'Боз үй']; return ['✋', D.n];
 }
 /** Что это и в каком состоянии — строка под прицелом. */
 function about(t) {
-  if (t.npc) return NPCS[t.npc].n; if (t.dog) return 'Пёс'; if (t.put) { const D = KINDS[tool.k]; return `${D.n} · ${fmt(F.price(tool.k))} мон.`; } if (t.land !== undefined) { const q = F.landNext(); return q ? `Участок 6×6 · ${F.lvl() < q.lvl ? 'с уровня ' + q.lvl : fmt(q.cost) + ' мон.'}` : 'Участок'; } const o = t.o, D = KINDS[o.k];
+  if (t.npc) return NPCS[t.npc].n; if (t.beast) return t.beast.k === 'wolf' ? 'Волк!' : t.beast.k === 'wild' ? ITEMS[WILDS[t.beast.v]].n : t.beast.rec.n + ' · ' + mood(t.beast); if (t.put) { const D = KINDS[tool.k]; return `${D.n} · ${fmt(F.price(tool.k))} мон.`; } if (t.land !== undefined) { const q = F.landNext(); return q ? `Участок 6×6 · ${F.lvl() < q.lvl ? 'с уровня ' + q.lvl : fmt(q.cost) + ' мон.'}` : 'Участок'; } const o = t.o, D = KINDS[o.k];
   if (o.k === 'bed') return o.c ? `${CROPS[o.c].n} · ${F.ready(o) ? 'созрело ×' + F.yieldOf(o) : dur(o.e - S.clock) + (o.w ? ' · полито' : '') + (o.m ? ' · удобрено' : '')}` : tool && tool.t === 'seed' ? `${CROPS[tool.c].n} · ${CROPS[tool.c].cost} мон.` : 'Пустая грядка';
   if (D.tree) return `${D.n} · ${F.ready(o) ? 'готово ×' + F.yieldOf(o) : dur(o.e - S.clock)}`; if (D.pen) return `${D.n} · ${!o.n ? 'пусто: посели животных' : F.ready(o) ? 'готово: ' + o.f : o.f ? dur(o.e - S.clock) : S.inv.feed ? 'ждут корм' : 'нет корма: смели на мельнице'}`;
   if (D.fac) { const r = o.q.filter(q => S.clock >= q.e).length; return `${D.n} · ${r ? 'готово: ' + r : o.q.length ? dur(o.q[0].e - S.clock) : 'стоит без дела'}`; } if (o.k === 'board') { const n = S.orders.filter(q => q.need && F.has(q.need)).length; return n ? 'Доска · можно отдать: ' + n : 'Доска заказов'; } if (o.k === 'barn') return `Амбар · ${F.used()}/${F.cap()}`; return D.n;
@@ -117,7 +117,7 @@ function doAct(hold, hand) {
 /** Сделать дело с тем, что под прицелом (или под пальцем). */
 function perform(t, hold, hand) {
   if (panel || !actInfo(t, hand)) return; const o = t.o, bed = o && o.k === 'bed', many = t.put || (bed && ((bedTool() && !hand) || F.ready(o))); if (hold && (t.id === wk.last || !many)) return; wk.last = t.id;
-  if (t.npc) { snd('click'); gesture('use', t.x, t.z); meet(t.npc); return; } if (t.dog) { snd('pop'); gesture('use', dog.x, dog.z); fx.push({ x: dog.x, z: dog.z, y: .6, it: null, txt: '❤', col: '#ff7d95', t: 0 }); return; } if (t.land !== undefined) { snd('click'); open({ t: 'land', c: t.land }); return; }
+  if (t.npc) { snd('click'); gesture('use', t.x, t.z); meet(t.npc); return; } if (t.beast) { const a = t.beast; if (a.k === 'wolf') chaseWolf(true); else if (a.k === 'wild') { const r = F.pickWild(a.i); if (r.ok) { snd('pop'); gesture('pick', a.x, a.z); fx.push({ x: a.x, z: a.z, y: .6 + groundY(a.x, a.z), it: r.it, txt: '+' + r.n, col: '#fff', t: 0 }); changed(); } else toast(r.why, 'bad'); } else if (!hand && F.canCare(a.rec, 'pet')) { gesture('use', a.x, a.z); doCare(a, 'pet'); } else { a.hold = tNow + 1.5; open({ t: 'beast', id: a.id, at: 1 }); } return; } if (t.land !== undefined) { snd('click'); open({ t: 'land', c: t.land }); return; }
   if (!hand && tool && tool.t === 'grab') { snd('click'); setTool({ t: 'move', k: o.k, o }); wk.grab = true; return; }
   if (many) { const T = tool; if (hand && !t.put) tool = null; stroke = new Set(); stroke.said = wk.said; strokeCell(t.x, t.z); wk.said = stroke.said; stroke = null; if (hand && !t.put) tool = T; return; }
   if (F.ready(o)) { const r = take(o); if (r.ok) changed(); else { toast(r.why, 'bad'); snd('err'); if (r.why === 'Амбар полон') open({ t: 'barn' }); } return; }
@@ -172,11 +172,11 @@ let told = false; function walkTold() { if (told) return; told = true; if (!wk.m
   addEventListener('keyup', e => { wk.keys.delete(e.code); if (e.code === 'KeyE' || e.code === 'Enter') wk.act = false; }); addEventListener('blur', () => { wk.keys.clear(); wk.act = false; }); setMouse(wk.mouse);
 })();
 /** Клавиши от лица фермера; true — клавиша занята. */
-const WINS = { KeyB: 'shop', KeyO: 'orders', KeyM: 'market', KeyI: 'barn', KeyJ: 'quests' };
+const WINS = { KeyB: 'shop', KeyO: 'orders', KeyM: 'market', KeyI: 'barn', KeyJ: 'quests', KeyN: 'map', KeyK: 'tale' };
 function walkKey(e) {
   const c = e.code; if (c === 'KeyF') { if (!e.repeat) $('btn-walk').click(); return true; } if (!cam.walk) return false; if (e.target !== document.body && e.target !== cvO && /^(Space|Enter|Tab|Arrow)/.test(c)) return true;
   if (/^(Key[WASD]|Arrow|Shift)/.test(c)) { e.preventDefault(); if (panel && !c.startsWith('Shift')) close(); wk.keys.add(c); return true; } if (c === 'Space') { e.preventDefault(); if (!e.repeat && !panel && !wk.h) { wk.vy = 3.1; wk.h = .001; } return true; }
   if (e.repeat) return !/^(Equal|Minus)$/.test(c) || (walkZoom(c === 'Equal' ? 1.1 : .9), true); if (c === 'KeyE' || c === 'Enter') { e.preventDefault(); audio(); if (panel) { close(); return true; } wk.last = ''; const g = !!ghost; doAct(false, !g); if (!g) wk.act = 'hand'; return true; }
   if (WINS[c]) { audio(); snd('click'); if (panel && panel.t === WINS[c]) close(); else { if (tool) setTool(null); open({ t: WINS[c] }); } return true; } if (/^Digit[1-6]$/.test(c)) { const k = BAR[c.slice(-1) - 1][0]; if (k === 'seed' && hotNow() === 'seed') nextSeed(); else useHot(k); return true; }
-  if (c === 'KeyV') $('btn-eye').click(); else if (c === 'KeyQ') { if (tool) { snd('click'); setTool(null); } } else if (c === 'KeyR') turnGhost(1); else if (c === 'Equal' || c === 'Minus') walkZoom(c === 'Equal' ? 1.15 : .87); return true;
+  if (c === 'KeyH') ride(); else if (c === 'KeyV') $('btn-eye').click(); else if (c === 'KeyQ') { if (tool) { snd('click'); setTool(null); } } else if (c === 'KeyR') turnGhost(1); else if (c === 'Equal' || c === 'Minus') walkZoom(c === 'Equal' ? 1.15 : .87); return true;
 }

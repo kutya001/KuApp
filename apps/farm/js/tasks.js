@@ -6,12 +6,13 @@
 const JOBS = {
   go: { i: '👣', q: 1 }, open: { i: '🚪', q: 1 }, talk: { i: '💬', q: 1 },
   pick: { i: '🧺', g: 'pick', col: '#ffd257' }, sow: { i: '🌱', g: 'sow', tool: 'bag', col: '#8fe06a' }, water: { i: '💧', g: 'water', col: '#7fd0ff' }, fert: { i: '🌿', g: 'sow', tool: 'sack', col: '#c79a6b' },
-  feed: { i: '🌾', g: 'sow', tool: 'feed', col: '#ffe08a' }, build: { i: '🔨', g: 'hit', col: '#ffab5e' }, move: { i: '✥', g: 'hit', col: '#ffab5e' }, craft: { i: '⚒️', g: 'use', col: '#e6c3ff' }, up: { i: '⬆️', g: 'hit', col: '#ffab5e' }, rm: { i: '🧹', g: 'hit', col: '#ff9a80' }
+  feed: { i: '🌾', g: 'sow', tool: 'feed', col: '#ffe08a' }, build: { i: '🔨', g: 'hit', col: '#ffab5e' }, move: { i: '✥', g: 'hit', col: '#ffab5e' }, craft: { i: '⚒️', g: 'use', col: '#e6c3ff' }, up: { i: '⬆️', g: 'hit', col: '#ffab5e' }, rm: { i: '🧹', g: 'hit', col: '#ff9a80' },
+  care: { i: '🤲', g: 'use', col: '#ff9db0' }, graze: { i: '⛰️', g: 'use', col: '#a8e07a' }, wild: { i: '🌿', g: 'pick', col: '#8fe06a' }, chase: { i: '🐺', q: 1 }
 };
 const PLAN_MAX = 400;
 
 /* ── Дорога: по клеткам всей долины; по дорожкам охотнее, по грядкам неохотно, сквозь постройки — только если иначе не пройти ── */
-const RX = -14, RZ = -16, RW = 58, RH = 60; let outKey = '', outFree = null;
+const RX = -48, RZ = -52, RW = 128, RH = 128; let outKey = '', outFree = null;
 function costGrid() {
   const key = S.land.join('') + (F.here('merch') ? 1 : 0); if (key !== outKey) { outKey = key; outFree = new Uint8Array(RW * RH); for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) outFree[j * RW + i] = walkFree(i + RX + .5, j + RZ + .5) || inMap(i + RX, j + RZ) ? 1 : 0; }
   const G = new Uint16Array(RW * RH); for (let c = 0; c < G.length; c++) G[c] = outFree[c] ? 3 : 0;
@@ -19,9 +20,9 @@ function costGrid() {
 }
 /** Расстояние от точки до квадрата места. */
 const gapTo = (j, x, z) => Math.hypot(Math.max(j.x - x, 0, x - j.x - j.s), Math.max(j.z - z, 0, z - j.z - j.s));
-const jobReach = j => j.t === 'go' ? .12 : j.npc ? 1.35 : j.land !== undefined ? .3 : .98;
-function route(j) {
-  const G = costGrid(), n = RW * RH, D = new Float32Array(n).fill(1e9), P = new Int32Array(n).fill(-1), clampI = (v, m) => Math.max(0, Math.min(m - 1, v)), st = clampI(Math.floor(farmer.z) - RZ, RH) * RW + clampI(Math.floor(farmer.x) - RX, RW), R = Math.max(.75, jobReach(j)), o = j.o;
+const jobReach = j => j.t === 'go' ? j.p ? 1.2 : .12 : j.who ? j.who.o && !j.who.out ? 2.6 : 1.15 : j.npc ? 1.35 : j.land !== undefined ? .3 : .98;
+function route(j, from = farmer) {
+  const G = costGrid(), n = RW * RH, D = new Float64Array(n).fill(1e9), P = new Int32Array(n).fill(-1), clampI = (v, m) => Math.max(0, Math.min(m - 1, v)), st = clampI(Math.floor(from.z) - RZ, RH) * RW + clampI(Math.floor(from.x) - RX, RW), R = Math.max(.75, jobReach(j)), o = j.o;
   // к двери: окно открывают спереди; остальные стороны — чуть «дальше»
   const front = o && j.t === 'open' && KINDS[o.k].s > 1 ? spotOf(o, KINDS[o.k].s / 2, KINDS[o.k].s + .5) : null; let best = -1, bd = 1e9, near = st, nd = 1e9; const H = [[0, st]]; D[st] = 0;
   const up = v => { let i = H.push(v) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= v[0]) break; H[i] = H[p]; i = p; } H[i] = v; }, pop = () => { const a = H[0], v = H.pop(); if (H.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= v[0]) break; H[i] = H[c]; i = c; } H[i] = v; } return a; };
@@ -31,17 +32,17 @@ function route(j) {
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; const X = x - RX + a, Z = z - RZ + b; if (X < 0 || Z < 0 || X >= RW || Z >= RH) continue; const m = Z * RW + X; if (!G[m]) continue; if (a && b && (!G[c + a] || !G[c + b * RW] || G[c + a] > 50 || G[c + b * RW] > 50 || G[m] > 50)) continue; const e = d + G[m] * (a && b ? 1.42 : 1); if (e < D[m]) { D[m] = e; P[m] = c; up([e, m]); } }
   }
   const end = best < 0 ? near : best, p = []; for (let c = end; c !== st && c >= 0; c = P[c]) p.unshift([c % RW + RX + .5, (c / RW | 0) + RZ + .5]);
-  if (j.t === 'go' && best >= 0 && walkFree(j.x, j.z)) { p.pop(); p.push([j.x, j.z]); } return { p, ok: best >= 0 };
+  if (j.t === 'go' && best >= 0 && walkFree(j.x, j.z)) { p.pop(); p.push([j.x, j.z]); } if (j.t === 'go' && j.p && best < 0) return { p, ok: nd < 3 }; return { p, ok: best >= 0 };
 }
 
 const Plan = (() => {
   let jobs = [], cur = null, paused = false, why = '', until = null, nid = 1, last = '', dirty = true, hot = null, sheet = false, busy = false, held = false, dragging = null, lastXZ = null; const openSet = new Set();
   const quick = j => !!JOBS[j.t].q, near = j => gapTo(j, farmer.x, farmer.z) <= jobReach(j);
   const label = j => { const o = j.o, D = o && KINDS[o.k]; switch (j.t) {
-    case 'go': return 'Подойти сюда'; case 'talk': return NPCS[j.npc].n; case 'open': return j.land !== undefined ? 'Новый участок' : j.p && j.p.t === 'shop' ? 'Базар: постройки' : D.n;
+    case 'go': return j.p ? 'В путь: ' + (j.p === 'home' ? 'домой' : PLACES[j.p].n) : 'Подойти сюда'; case 'care': return ({ pet: 'Погладить', brush: 'Почистить', treat: 'Угостить' })[j.how] + ': ' + j.who.rec.n; case 'graze': return 'Выпустить на луг: ' + PENS[D.pen].k.toLowerCase(); case 'wild': return 'Собрать: ' + ITEMS[WILDS[j.who.v]].n.toLowerCase(); case 'chase': return 'Прогнать волка'; case 'talk': return NPCS[j.npc].n; case 'open': return j.who ? j.who.rec.n : j.land !== undefined ? 'Новый участок' : j.p && j.p.t === 'shop' ? 'Базар: постройки' : D.n;
     case 'pick': return D.fac ? 'Забрать: ' + D.n : 'Собрать: ' + ITEMS[o.c || D.tree || PENS[D.pen].item].n.toLowerCase(); case 'sow': return 'Посадить: ' + CROPS[j.c].n.toLowerCase(); case 'water': return 'Полить грядки'; case 'fert': return 'Удобрить грядки'; case 'feed': return 'Покормить: ' + PENS[D.pen].k.toLowerCase();
     case 'build': return 'Построить: ' + KINDS[j.k].n.toLowerCase(); case 'move': return 'Перенести: ' + D.n.toLowerCase(); case 'craft': return 'Сделать: ' + ITEMS[j.r].n.toLowerCase(); case 'up': return 'Улучшить: ' + D.n.toLowerCase(); case 'rm': return 'Убрать: ' + D.n.toLowerCase(); } return ''; };
-  const spot = j => { if (j.o && j.t !== 'move') { j.x = j.o.x; j.z = j.o.z; j.s = KINDS[j.o.k].s; } else if (j.t === 'build' || j.t === 'move') j.s = KINDS[j.k || j.o.k].s; else if (j.s === undefined) j.s = 0; return j; };
+  const spot = j => { if (j.who) { j.x = j.who.x; j.z = j.who.z; j.s = 0; } else if (j.o && j.t !== 'move') { j.x = j.o.x; j.z = j.o.z; j.s = KINDS[j.o.k].s; } else if (j.t === 'build' || j.t === 'move') j.s = KINDS[j.k || j.o.k].s; else if (j.s === undefined) j.s = 0; return j; };
   const ping = () => { dirty = true; if (!saveT) saveT = Date.now() + 1200; };
   function add(j, first) {
     if (jobs.length >= PLAN_MAX) { toast('В очереди уже ' + PLAN_MAX + ' дел', 'bad'); return null; } spot(j); j.id = nid++; j.n = label(j); if (first) jobs.splice(cur && cur.doing && jobs[0] === cur ? 1 : 0, 0, j); else jobs.push(j); lastXZ = null; ping(); return j;
@@ -67,13 +68,16 @@ const Plan = (() => {
     if (j.t === 'rm') { const r = F.remove(o); if (r.ok) { snd('plant'); if (panel && panel.id === o.id) close(); changed(); } return r; }
     if (j.t === 'build') { const r = F.build(j.k, j.x, j.z); if (r.ok) { snd('build'); F.turn(r.o, j.r || 0); spark(j.x + j.s / 2, .3, j.z + j.s / 2, 12 * j.s, 0xe8c98a, 2); j.o2 = r.o; aside(j); changed(); } return r; }
     if (j.t === 'move') { const r = F.move(o, j.x, j.z); if (r.ok) { snd('build'); F.turn(o, j.r || 0); if (o.n) agents = agents.filter(a => a.o !== o); aside(j); changed(); } return r; }
+    if (j.t === 'graze') { const r = F.graze(o); if (r.ok) { snd('pop'); toast(PENS[KINDS[o.k].pen].k + ' ушли на луг: вернутся сытыми', 'good'); changed(); } return r; }
+    if (j.t === 'care') return doCare(j.who, j.how, j.it);
+    if (j.t === 'wild') { const r = F.pickWild(j.who.i); if (r.ok) { snd('pop'); fx.push({ x: j.x, z: j.z, y: .6 + groundY(j.x, j.z), it: r.it, txt: '+' + r.n, col: '#fff', t: 0 }); changed(); } return r.ok || !/^Здесь/.test(r.why) ? r : { ok: true }; }
     return { ok: true };
   }
   /** Построил на своём же месте — выйти из-под постройки. */
   const aside = () => { if (solid(Math.floor(farmer.x), Math.floor(farmer.z))) unstick(); };
   function arrive(j) {                                     // быстрые дела: окно, разговор, просто подойти
-    jobs.splice(jobs.indexOf(j), 1); cur = null; ping(); if (j.t === 'go') { if (!cam.walk && !jobs.length) farmer.path = []; return; } if (tool || stroke) return; const c = [j.x + j.s / 2, j.z + j.s / 2]; gesture('use', ...c); snd('click');
-    if (j.t === 'talk') { meet(j.npc); return; } if (j.o && !S.objs.includes(j.o)) return; open(Object.assign({}, j.p || { t: 'obj', id: j.o.id }, { at: 1 }));
+    jobs.splice(jobs.indexOf(j), 1); cur = null; ping(); if (j.t === 'go') { if (!cam.walk && !jobs.length) farmer.path = []; if (j.p && j.p !== 'home' && !tool) open({ t: 'place', p: j.p, at: 1 }); return; } if (j.t === 'chase') { chaseWolf(true); return; } if (tool || stroke) return; const c = [j.x + j.s / 2, j.z + j.s / 2]; gesture('use', ...c); snd('click');
+    if (j.t === 'talk') { meet(j.npc); return; } if (j.who) { j.who.hold = tNow + 1.5; open({ t: 'beast', id: j.who.id, at: 1 }); return; } if (j.o && !S.objs.includes(j.o)) return; open(Object.assign({}, j.p || { t: 'obj', id: j.o.id }, { at: 1 }));
   }
   function stop(text, f) { paused = true; why = text; until = f || null; ping(); }
   function fail(j, r) {
@@ -87,11 +91,11 @@ const Plan = (() => {
     if (cur && !jobs.includes(cur)) { cur = null; farmer.path = []; } const hold = !!panel && !!panel.at; if (hold !== busy) { busy = hold; dirty = true; } const j = cur && cur.doing ? cur : jobs.find(q => q.now || (!hold && (quick(q) || (!paused && !cam.walk)))) || null;
     if (!j) { if (cur) { cur = null; farmer.path = []; ping(); } return; } if (j !== cur) { cur = j; j.tries = 0; farmer.path = []; ping(); }
     if (!j.doing) {
-      if (j.o && !S.objs.includes(j.o)) { drop(j); return; } if (j.o && j.t !== 'move') spot(j);
-      if (farmer.path.length) return; const close_ = near(j); if (!close_ && !j.tries++) { const r = route(j); j.lost = !r.ok; farmer.path = r.p; if (r.p.length) return; }
-      if (!close_ && !j.lost && j.tries < 3 && j.t !== 'go') { j.tries++; farmer.path = route(j).p; if (farmer.path.length) return; }
+      if (j.o && !S.objs.includes(j.o)) { drop(j); return; } if (j.who && !agents.includes(j.who) && j.who !== steed) { drop(j); return; } if (j.o && j.t !== 'move' || j.who) spot(j); if (j.who && Math.hypot(j.x - farmer.x, j.z - farmer.z) < 4) j.who.hold = tNow + 1;
+      const close_ = near(j); if (j.who && close_) farmer.path = []; if (farmer.path.length && !(j.who && Math.hypot(farmer.path[farmer.path.length - 1][0] - j.x, farmer.path[farmer.path.length - 1][1] - j.z) > 2.5)) return; if (!close_ && !j.tries++) { const r = route(j); j.lost = !r.ok; farmer.path = r.p; if (r.p.length) return; }
+      if (!close_ && !j.lost && j.tries < (j.who ? 40 : 3) && j.t !== 'go') { j.tries++; farmer.path = route(j).p; if (farmer.path.length) return; }
       if (j.lost && !close_) { if (j.t !== 'go') toast('Туда не пройти', 'bad'); drop(j); return; }
-      if (quick(j)) { arrive(j); return; } const J = JOBS[j.t]; farmer.act = null; if (J.tool === 'bag') cfg.seed = j.c; gesture(J.g, j.x + j.s / 2, j.z + j.s / 2, J.tool); j.doing = true; j.a = 0; j.d = last === j.t + (j.c || '') && j.s < 2 ? .4 : farmer.act.d; farmer.act.d = j.d; return;
+      if (quick(j)) { arrive(j); return; } const J = JOBS[j.t]; farmer.act = null; if (J.tool === 'bag') cfg.seed = j.c; gesture(J.g, j.x + j.s / 2, j.z + j.s / 2, J.tool); j.doing = true; j.a = 0; if (j.who) j.who.hold = tNow + 2; j.d = last === j.t + (j.c || '') && j.s < 2 ? .4 : farmer.act.d; farmer.act.d = j.d; return;
     }
     j.a += dt; if (!j.done && j.a >= j.d * .5) { j.done = 1; const r = effect(j); if (!r.ok) { j.doing = false; j.done = 0; j.tries = 0; cur = null; fail(j, r); return; } last = j.t + (j.c || ''); }
     if (j.a >= j.d * .94) { drop(j); const o = j.o2 || j.o; if (j.show && !jobs.length && !tool && !panel && S.objs.includes(o)) open({ t: 'obj', id: o.id }); }
@@ -110,7 +114,11 @@ const Plan = (() => {
   /** Открыть окно «на месте»: фермер идёт к базару, доске, амбару или дому. */
   function goTo(p) { if (cam.walk) { open(p); return; } const k = { market: 'stall', shop: 'stall', orders: 'board', barn: 'barn', house: 'house' }[p.t], o = k && S.objs.find(o => o.k === k); if (o) visit(o, p); else open(p); }
   function go(x, z, more) { if (!more) for (const j of jobs.filter(j => quick(j))) drop(j); add({ t: 'go', x, z, s: 0 }, !more && !jobs.length); }
-  function talk(id) { snd('click'); if (!F.here(id)) { toast('Караван в пути, вернётся через ' + dur(F.merchIn())); return; } windows(); const q = NPCS[id]; add({ t: 'talk', npc: id, x: q.x, z: q.z, s: 0 }, true); }
+  function talk(id) { snd('click'); if (!F.here(id)) { toast('Караван в пути, вернётся через ' + dur(F.merchIn())); return; } windows(); const q = NPCS[id]; add({ t: 'talk', npc: id, x: q.x, z: q.z, s: 0 }, true); camFollow(q.x, q.z); }
+  /** Подойти к животному и открыть его карточку; волка — прогнать; находку — собрать. */
+  function beast(a) { if (a.k === 'wild') { if (!jobs.some(j => j.who === a)) { const j = add({ t: 'wild', who: a }, cam.walk); if (j && cam.walk) j.now = 1; camFollow(a.x, a.z); } snd('click'); return; } windows(); snd('click'); if (a.k === 'wolf') { const j = add({ t: 'chase', who: a }, true); if (cur && cur !== j && !cur.doing) farmer.path = []; return; } add({ t: 'open', who: a, p: { t: 'beast', id: a.id } }, true); }
+  /** В путь: к месту долины или домой. */
+  function travel(p) { snd('click'); windows(); const q = p === 'home' ? { x: 12.5, z: 24.6 } : SPOT(p); add({ t: 'go', x: q.x, z: q.z, s: 0, p }, true); camFollow(q.x, q.z); }
   function land(c) { snd('click'); windows(); add({ t: 'open', land: c, p: { t: 'land', c }, x: c % CN * CH, z: (c / CN | 0) * CH, s: CH }, true); }
   /** Клетка под пальцем или мышью: посадить, полить, удобрить, собрать, поставить дорожку. */
   function cell(x, z) {
@@ -164,7 +172,7 @@ const Plan = (() => {
   /* ── Пометки на земле: номер дела, место стройки, путь фермера ── */
   function draw() {
     if (!jobs.length) return; const T = tNow, P = farmer.path, line = (a, b) => { if (a && b) { co.moveTo(a[0], a[1]); co.lineTo(b[0], b[1]); } };
-    if (P.length && !cam.walk) { co.strokeStyle = 'rgba(255,250,225,.75)'; co.lineWidth = 3; co.lineCap = 'round'; co.setLineDash([2, 9]); co.lineDashOffset = -T * 22; co.beginPath(); let a = project(farmer.x, .06, farmer.z); for (const [x, z] of P) { const b = project(x, .06, z); line(a, b); a = b; } co.stroke(); co.setLineDash([]); if (cur && cur.t === 'go' && a) { const r = 9 + Math.sin(T * 6) * 2; co.strokeStyle = '#ffd257'; co.lineWidth = 3; co.beginPath(); co.ellipse(a[0], a[1], r * 1.3, r * .75, 0, 0, 7); co.stroke(); } }
+    if (P.length && !cam.walk) { co.strokeStyle = 'rgba(255,250,225,.75)'; co.lineWidth = 3; co.lineCap = 'round'; co.setLineDash([2, 9]); co.lineDashOffset = -T * 22; co.beginPath(); let a = project(farmer.x, .06 + groundY(farmer.x, farmer.z), farmer.z); for (const [x, z] of P) { const b = project(x, .06 + groundY(x, z), z); line(a, b); a = b; } co.stroke(); co.setLineDash([]); if (cur && cur.t === 'go' && a) { const r = 9 + Math.sin(T * 6) * 2; co.strokeStyle = '#ffd257'; co.lineWidth = 3; co.beginPath(); co.ellipse(a[0], a[1], r * 1.3, r * .75, 0, 0, 7); co.stroke(); } }
     for (const j of jobs) if (j.t === 'build' || j.t === 'move') { const s = j.s, q = [project(j.x + .05, .04, j.z + .05), project(j.x + s - .05, .04, j.z + .05), project(j.x + s - .05, .04, j.z + s - .05), project(j.x + .05, .04, j.z + s - .05)]; if (q.some(v => !v)) continue; co.beginPath(); q.forEach((v, i) => i ? co.lineTo(v[0], v[1]) : co.moveTo(v[0], v[1])); co.closePath(); co.fillStyle = 'rgba(255,190,110,.24)'; co.fill(); co.strokeStyle = 'rgba(255,214,140,.95)'; co.lineWidth = 2; co.setLineDash([6, 5]); co.stroke(); co.setLineDash([]); }
     const seen_ = new Map(); co.lineWidth = 2; for (let i = Math.min(jobs.length, PLAN_MAX) - 1; i >= 0; i--) {
       const j = jobs[i]; if (quick(j)) continue; const big = j.s > 1, key = j.x + ',' + j.z, up = seen_.get(key) || 0; seen_.set(key, up + 1); const p = project(j.x + j.s / 2, big ? .5 : .32, j.z + j.s / 2); if (!p || p[0] < -20 || p[1] < -20 || p[0] > W + 20 || p[1] > H + 20 || (cam.walk && Math.hypot(j.x - farmer.x, j.z - farmer.z) > 9)) continue;
@@ -172,11 +180,11 @@ const Plan = (() => {
     }
   }
   /* ── Сохранение: рабочие дела записываются вместе с фермой ── */
-  const dump = () => jobs.filter(j => !quick(j) && !j.done && !j.now).map(j => { const q = { t: j.t, x: j.x, z: j.z }; for (const k of ['c', 'k', 'r']) if (j[k] !== undefined && j[k] !== null) q[k] = j[k]; if (j.t === 'move') q.a = j.o.z * N + j.o.x; return q; });
+  const dump = () => jobs.filter(j => !quick(j) && !j.done && !j.now).map(j => { const q = { t: j.t, x: j.x, z: j.z }; if (j.t === 'care' || j.t === 'wild') return null; for (const k of ['c', 'k', 'r']) if (j[k] !== undefined && j[k] !== null) q[k] = j[k]; if (j.t === 'move') q.a = j.o.z * N + j.o.x; return q; }).filter(Boolean);
   function load(a) {
-    jobs = []; cur = null; paused = false; until = null; why = ''; openSet.clear(); for (const q of a || []) { const J = JOBS[q.t]; if (!J || J.q) continue; const j = { t: q.t, x: q.x, z: q.z }; if (q.t === 'build') { const D = KINDS[q.k]; if (!D || D.fixed || !F.fits(q.k, q.x, q.z)) continue; j.k = q.k; j.r = q.r | 0; } else { j.o = q.t === 'move' ? F.at(q.a % N, q.a / N | 0) : F.at(q.x, q.z); if (!j.o) continue; const D = KINDS[j.o.k], bed = j.o.k === 'bed'; if (q.t === 'move') { if (!F.fits(j.o.k, q.x, q.z, j.o.id)) continue; j.r = q.r | 0; } if (q.t === 'sow') { if (!bed || !CROPS[q.c]) continue; j.c = q.c; } if ((q.t === 'water' || q.t === 'fert') && !bed) continue; if (q.t === 'feed' && !D.pen) continue; if (q.t === 'pick' && !(j.o.c || D.tree || D.pen || D.fac)) continue; if (q.t === 'craft') { if (!RECIPES[q.r] || RECIPES[q.r].at !== j.o.k) continue; j.r = q.r; } } spot(j); j.id = nid++; j.n = label(j); jobs.push(j); } dirty = true;
+    jobs = []; cur = null; paused = false; until = null; why = ''; openSet.clear(); for (const q of a || []) { const J = JOBS[q.t]; if (!J || J.q || q.t === 'care' || q.t === 'wild') continue; const j = { t: q.t, x: q.x, z: q.z }; if (q.t === 'build') { const D = KINDS[q.k]; if (!D || D.fixed || !F.fits(q.k, q.x, q.z)) continue; j.k = q.k; j.r = q.r | 0; } else { j.o = q.t === 'move' ? F.at(q.a % N, q.a / N | 0) : F.at(q.x, q.z); if (!j.o) continue; const D = KINDS[j.o.k], bed = j.o.k === 'bed'; if (q.t === 'move') { if (!F.fits(j.o.k, q.x, q.z, j.o.id)) continue; j.r = q.r | 0; } if (q.t === 'sow') { if (!bed || !CROPS[q.c]) continue; j.c = q.c; } if ((q.t === 'water' || q.t === 'fert') && !bed) continue; if ((q.t === 'feed' || q.t === 'graze') && !D.pen) continue; if (q.t === 'pick' && !(j.o.c || D.tree || D.pen || D.fac)) continue; if (q.t === 'craft') { if (!RECIPES[q.r] || RECIPES[q.r].at !== j.o.k) continue; j.r = q.r; } } spot(j); j.id = nid++; j.n = label(j); jobs.push(j); } dirty = true;
   }
-  return { add, step, draw, visit, goTo, go, talk, land, cell, put, now, all, sort, clear, load, dump, wire, paintList, moveGroup, groups, ready, show, resume,
+  return { add, beast, travel, step, draw, visit, goTo, go, talk, land, cell, put, now, all, sort, clear, load, dump, wire, paintList, moveGroup, groups, ready, show, resume,
     undo() { const j = jobs[jobs.length - 1]; if (j && !j.doing) { drop(j); snd('click'); } }, toggle() { if (jobs.length) $('plan-stop').click(); },
     /** Игрок взял управление (прогулка): быстрые дела отменяются, остальные ждут. */
     hold() { if (!jobs.length) return; for (const j of jobs.filter(j => (quick(j) || j.now) && !j.doing)) drop(j); },
