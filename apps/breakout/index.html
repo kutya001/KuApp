@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Арканоид</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">АРКАНОИД</h1>
+    <p class="ku-tagline">32 уровня • 4 босса • 7 капсул</p>
+    <div class="ku-pills">
+      <span class="caps"><i class="cap" style="--c:#ff9f43">S</i><i class="cap" style="--c:#51f58b">C</i><i class="cap" style="--c:#5b8cff">E</i><i class="cap" style="--c:#00e5ff">D</i><i class="cap" style="--c:#ff5d7d">L</i><i class="cap" style="--c:#ff4dd2">B</i><i class="cap p" style="--c:#c9d3f0">P</i></span>
+      <span>👾 Боссы</span><span>💥 Взрывы</span><span>♾️ Бесконечный</span>
+    </div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">Уровень 1</span></button>
+      <button class="ku-btn big accent2" id="btn-levels">🗺️ Уровни<span class="best" id="best-levels">★ 0 / 96</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo gold" id="btn-arcade">🕹️ Аркада<span class="best" id="best-arcade">Рекорд: 0</span></button>
+        <button class="ku-btn duo green" id="btn-endless">♾️ Бесконечный<span class="best" id="best-endless">Рекорд: 0</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats"></div>
+    <div class="ku-menu-hint">Мышь или ← → — ракетка · клик / пробел — запуск мяча · P — пауза<br>На телефоне: ведите пальцем в любом месте — ракетка повторяет движение, тап — запуск</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">УРОВЕНЬ 1 / 32</div><div class="s" id="g-sub">ПЕРВЫЙ КОНТАКТ</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="ku-hud" id="hud">
+      <div class="ku-stat"><span>Очки</span><b id="hud-score">0</b></div>
+      <div class="ku-stat bad"><span>Жизни</span><b id="hud-lives">♥♥♥</b></div>
+      <div class="ku-stat c2"><span id="hud-left-l">Кирпичи</span><b id="hud-left">0</b></div>
+    </div>
+    <div id="stage">
+      <div class="ku-board" id="board"><canvas id="cv" aria-label="Игровое поле"></canvas></div>
+      <div class="touch-hint" id="touch-hint">⇆ <b>Ведите пальцем</b> где удобно — ракетка повторяет движение</div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card">
+  <div class="card-info">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-sub"></p>
+  </div><div class="card-btns">
+  <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+  <button class="ku-btn" id="btn-restart">🔄 Заново</button>
+  <button class="ku-btn" id="btn-pause-levels">🗺️ Уровни</button>
+  <button class="ku-btn" id="btn-pause-settings">⚙️ Настройки</button>
+  <button class="ku-btn" id="btn-pause-rules">📖 Правила</button>
+  <button class="ku-btn ghost" id="btn-quit">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ УРОВЕНЬ ПРОЙДЕН ═══ -->
+<div class="ku-overlay" id="ov-win"><div class="ku-card">
+  <div class="card-info">
+  <h2 class="win" id="win-title">УРОВЕНЬ ПРОЙДЕН!</h2>
+  <div class="stars" id="win-stars"><span>★</span><span>★</span><span>★</span></div>
+  <div class="ku-new-best" id="win-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="win-score">0</div>
+  <div class="ku-over-stats" id="win-stats"></div>
+  <p class="note" id="win-note" hidden></p>
+  </div><div class="card-btns">
+  <button class="ku-btn primary" id="win-next">Следующий уровень →</button>
+  <button class="ku-btn" id="win-again">🔄 Ещё раз</button>
+  <button class="ku-btn" id="win-levels">🗺️ Уровни</button>
+  <button class="ku-btn ghost" id="win-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРОИГРЫШ / КОНЕЦ ЗАБЕГА ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card">
+  <div class="card-info">
+  <h2 class="lose" id="over-title">ИГРА ОКОНЧЕНА</h2>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="over-score">0</div>
+  <div class="ku-over-stats" id="over-stats"></div>
+  </div><div class="card-btns">
+  <button class="ku-btn primary" id="over-again">🔄 Играть снова</button>
+  <button class="ku-btn" id="over-levels">🗺️ Уровни</button>
+  <button class="ku-btn ghost" id="over-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ УРОВНИ ═══ -->
+<div class="ku-overlay" id="ov-levels"><div class="ku-modal">
+  <header><h2>🗺️ Уровни <span class="ku-muted" id="levels-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div id="levels-list"></div>
+    <p class="ku-menu-hint" style="margin-top:12px">★ — пройден, ★★ — потеряна одна жизнь, ★★★ — без потерь. Каждый 8-й уровень — босс. Следующий уровень открывается после прохождения.</p>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Отбивайте мяч ракеткой и <b>разбейте все кирпичи</b>, кроме золотых. Упали все мячи — минус жизнь.</li>
+      <li>Угол отскока зависит от места удара: центр ракетки — почти вверх, край — круто вбок. Мяч со временем <b>разгоняется</b>.</li>
+      <li>Каждый 8-й уровень — <b>босс</b>: бейте его мячом, пока не кончится шкала прочности, и уворачивайтесь от его снарядов — попадание в ракетку стоит жизни.</li>
+    </ul>
+    <h3>Кирпичи</h3>
+    <ul class="ku-rules">
+      <li><i class="brk n" style="--c:#eef2ff"></i><i class="brk n" style="--c:#00e5ff"></i><i class="brk n" style="--c:#ff4dd2"></i><b>Цветные</b> — один удар; белый 50 очков … жёлтый 120.</li>
+      <li><i class="brk s"></i><b>Серебряные</b> — несколько ударов: 2 на уровнях 1–8, дальше на 1 больше каждые 8 уровней (до 5). Очки: 50 × номер уровня.</li>
+      <li><i class="brk g"></i><b>Золотые</b> — не разбиваются, мяч от них отскакивает.</li>
+      <li><i class="brk x"></i><b>Взрывные</b> — взрываясь, разносят все 8 соседних (кроме золотых); соседний взрывной — по цепочке.</li>
+      <li><i class="brk h"></i><b>Живые</b> — через 9 с восстанавливаются; для прохождения не нужны, очки — только за первый раз.</li>
+    </ul>
+    <h3>Капсулы</h3>
+    <ul class="ku-rules">
+      <li>Иногда из разбитого кирпича выпадает капсула — поймайте её ракеткой (+1000). На поле одна капсула, пока мячей несколько — капсулы не падают. Действует один эффект: новая капсула отменяет прежнюю (кроме P).</li>
+      <li><i class="cap" style="--c:#ff9f43">S</i><b>Замедление</b> — мяч снова медленный (и опять разгоняется).</li>
+      <li><i class="cap" style="--c:#51f58b">C</i><b>Ловля</b> — мяч прилипает к ракетке; тап / пробел — запуск (сам — через 2,5 с).</li>
+      <li><i class="cap" style="--c:#5b8cff">E</i><b>Расширение</b> — ракетка в 1,5 раза шире.</li>
+      <li><i class="cap" style="--c:#00e5ff">D</i><b>Разделение</b> — мяч делится на три.</li>
+      <li><i class="cap" style="--c:#ff5d7d">L</i><b>Лазер</b> — ракетка стреляет сама (серебро — по удару за луч, золото не берёт).</li>
+      <li><i class="cap" style="--c:#ff4dd2">B</i><b>Проход</b> — в правой стене открываются ворота: уведите ракетку в них — уровень пройден, +10 000.</li>
+      <li><i class="cap p" style="--c:#c9d3f0">P</i><b>Жизнь</b> — +1 жизнь.</li>
+    </ul>
+    <h3>Враги</h3>
+    <ul class="ku-rules">
+      <li>Из ворот сверху вылетают летающие фигуры: мяч от них отскакивает в неожиданную сторону, сами они сбиваются (+100). Ракетке не вредят.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>Кампания</b> — 32 уровня по порядку, на каждый 3 жизни. Звёзды: ★ — пройден, ★★ — потеряна одна жизнь, ★★★ — без потерь.</li>
+      <li><b>Аркада</b> — как в автомате: все 32 уровня подряд на 3 жизни, очки копятся; доп. жизнь за 20 000 и далее каждые 60 000.</li>
+      <li><b>Бесконечный</b> — новые узоры без конца, 5 жизней; сложность и скорость растут, каждый 8-й этап — босс.</li>
+    </ul>
+    <h3>Очки</h3>
+    <ul class="ku-rules">
+      <li><b>Комбо:</b> кирпичи, разбитые подряд (без паузы больше 2 с), умножают очки: ×2 с 3-го, до ×5. Враг +100, удар по боссу +500, босс повержен — от 5 000 до 20 000. В конце уровня — 500 за каждую оставшуюся жизнь.</li>
+      <li>На платформу идут очки за уровень кампании (за повтор — только прирост лучшего результата) и рекорды «Аркады» и «Бесконечного» (только улучшение).</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Мышь</b> — ракетка за курсором, клик — запуск мяча / выстрел лазера.</li>
+      <li><b>Клавиши:</b> ← → (A D) — ракетка, пробел / ↑ — запуск, P / Esc — пауза.</li>
+      <li><b>Телефон:</b> ведите пальцем в любом месте экрана — ракетка повторяет движение (палец не закрывает мяч); тап — запуск. В настройках — чувствительность и режим «ракетка под пальцем».</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row">Звук<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Тряска экрана и вспышки<input type="checkbox" data-opt="shake"><span class="ku-switch"></span></label>
+    <div class="ku-set-row">Чувствительность<div class="ku-stepper"><button id="sens-minus" aria-label="Меньше">−</button><b id="sens-val">100%</b><button id="sens-plus" aria-label="Больше">+</button></div></div>
+    <p class="set-note">Насколько далеко едет ракетка за пальцем и с клавиатуры.</p>
+    <div class="ku-field"><div class="ku-label">Управление пальцем</div>
+      <div class="ku-seg" id="set-touch"><button data-v="rel">⇆ Тянуть</button><button data-v="abs">☝ Под пальцем</button></div></div>
+    <p class="set-note">«Тянуть» — ведите пальцем где угодно, ракетка повторяет сдвиг. «Под пальцем» — ракетка встаёт над пальцем по горизонтали (держите палец ниже поля).</p>
+    <div style="margin-top:14px"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить прогресс</button></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>🎮 Кампания</h3>
+    <div class="stats-grid" id="st-camp"></div>
+    <h3>🕹️ Аркада</h3>
+    <div class="stats-grid" id="st-arcade"></div>
+    <h3>♾️ Бесконечный</h3>
+    <div class="stats-grid" id="st-endless"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+    <h3>Пойманные капсулы</h3>
+    <div class="caps-row" id="st-caps"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

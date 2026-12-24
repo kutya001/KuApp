@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Атлет — кликер</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">АТЛЕТ</h1>
+    <p class="ku-tagline">Кликер • Сезоны • Турниры</p>
+    <div class="menu-athlete" id="menu-athlete" aria-hidden="true">🏋️</div>
+    <div class="ku-pills"><span>💪 23 улучшения</span><span>🏆 8 турниров</span><span>🏅 Сезоны и медали</span><span>🌙 Офлайн-доход</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-play">▶ Тренировка<span class="best" id="play-sub">Тапай и прокачивай атлета</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo gold" id="btn-comps">🏆 Турниры<span class="best" id="comps-sub">с звания «Любитель»</span></button>
+        <button class="ku-btn duo accent2" id="btn-season">🏅 Сезон<span class="best" id="season-sub">медали: 0</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">—</div>
+    <div class="ku-menu-hint">Пробел / Enter — тап · 1–4 — ветки · B — ×1/×10/макс · T — турниры · P — пауза<br>На телефоне: тапайте по атлету, можно несколькими пальцами</div>
+  </section>
+
+  <!-- ═══ ТРЕНИРОВКА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-rank">НОВИЧОК</div><div class="s" id="g-season">СЕЗОН 1</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-g-comps" aria-label="Турниры (T)" title="Турниры (T)">🏆</button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="main">
+      <div class="hero" id="hero">
+        <div class="score"><b id="score">0</b><span class="ps" id="ps">+0/с</span></div>
+        <div class="boosts" id="boosts" aria-live="polite"><span class="ku-chip b-shake" id="b-shake" hidden></span><span class="ku-chip b-drink" id="b-drink" hidden></span><span class="ku-chip b-tip" id="b-tip" hidden>МАКС. ТЕМП</span></div>
+        <button class="tapbtn" id="tap" type="button" aria-label="Тренироваться — тап"><span class="ath" id="athlete">🏋️</span></button>
+        <div class="energy">
+          <div class="ku-pbar"><i id="energy-fill"></i></div>
+          <div class="elbl" id="energy-lbl">⚡ Энергия 0/100</div>
+        </div>
+        <div class="rankbar"><div class="ku-pbar"><i id="rank-fill"></i></div><span id="rank-lbl">до «Любитель»</span></div>
+        <div class="ku-hud">
+          <div class="ku-stat"><span>За тап</span><b id="h-tap">1</b></div>
+          <div class="ku-stat good"><span>В секунду</span><b id="h-ps">0</b></div>
+          <div class="ku-stat c2"><span>Бонус</span><b id="h-bonus">+0%</b></div>
+        </div>
+      </div>
+      <div class="shop-wrap">
+        <div class="shop-head">
+          <div class="ku-seg" id="branch" role="tablist" aria-label="Ветки улучшений"></div>
+          <button class="ku-btn icon" id="buymode" type="button" title="Сколько покупать: ×1 / ×10 / MAX (B)" aria-label="Сколько покупать за раз">×1</button>
+        </div>
+        <div id="shop" role="tabpanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ СОРЕВНОВАНИЕ ═══ -->
+  <section id="screen-comp" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="c-title">ТУРНИР</div><div class="s" id="c-time">0:30</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-c-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="comp-body">
+      <div class="lanes-wrap" style="width:100%;display:flex;flex-direction:column;align-items:center">
+        <div class="lanes" id="lanes"></div>
+        <div class="comp-goal" id="c-goal">—</div>
+      </div>
+      <div class="comp-mid">
+        <button class="tapbtn" id="ctap" type="button" aria-label="Тап в соревновании"><span class="ath" id="c-athlete">🏃</span></button>
+        <div class="energy"><div class="ku-pbar"><i id="c-energy"></i></div></div>
+        <div class="tps" id="c-tps">ТЕМП: 0 ТАП/С</div>
+        <div class="countdown" id="countdown" hidden><b id="cd-num">3</b></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- пузырь бонуса создаётся в .hero -->
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">⏸ ПАУЗА</h2>
+  <p>Пассивный доход идёт и сейчас, а бонусы и события ждут вас.</p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-season">🏅 Сезон и Зал славы</button>
+  <button class="ku-btn" id="p-stats">📊 Статистика</button>
+  <button class="ku-btn" id="p-ach">🏅 Достижения</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПОКА ВАС НЕ БЫЛО ═══ -->
+<div class="ku-overlay" id="ov-offline"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="off-h">
+  <div class="ov-emoji" aria-hidden="true">🌙</div>
+  <h2 id="off-h">ПОКА ВАС НЕ БЫЛО…</h2>
+  <p>Команда тренировалась без вас.</p>
+  <div class="ku-big-score" id="off-gain">+0</div>
+  <div class="ku-over-stats" id="off-stats"></div>
+  <p id="off-note" style="font-size:12px"></p>
+  <button class="ku-btn primary" id="off-ok">💪 Забрать</button>
+</div></div>
+
+<!-- ═══ НОВОЕ ЗВАНИЕ ═══ -->
+<div class="ku-overlay" id="ov-rank"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="rank-h">
+  <div class="ov-emoji" id="rank-emoji" aria-hidden="true">💪</div>
+  <h2 class="win" id="rank-h">НОВОЕ ЗВАНИЕ!</h2>
+  <div class="ku-big-score" id="rank-name" style="font-size:26px">Любитель</div>
+  <div class="reward" id="rank-rewards"></div>
+  <button class="ku-btn primary" id="rank-ok">Отлично!</button>
+  <button class="ku-btn" id="rank-comp" hidden>🏆 К турниру</button>
+</div></div>
+
+<!-- ═══ ИТОГ СОРЕВНОВАНИЯ ═══ -->
+<div class="ku-overlay" id="ov-result"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="res-h">
+  <div class="ov-emoji" id="res-emoji" aria-hidden="true">🥇</div>
+  <h2 id="res-h" class="win">ПОБЕДА!</h2>
+  <div class="ku-new-best" id="res-best" hidden>🏆 НОВЫЙ РЕКОРД ТУРНИРА!</div>
+  <div class="ku-big-score" id="res-score">0</div>
+  <div class="res-table" id="res-table"></div>
+  <div class="reward" id="res-rewards"></div>
+  <button class="ku-btn primary" id="res-again">↻ Ещё раз</button>
+  <button class="ku-btn" id="res-list">🏆 Все турниры</button>
+  <button class="ku-btn ghost" id="res-back">К тренировке</button>
+</div></div>
+
+<!-- ═══ ПАУЗА СОРЕВНОВАНИЯ ═══ -->
+<div class="ku-overlay" id="ov-cpause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="cp-h">
+  <h2 id="cp-h">⏸ ПАУЗА</h2>
+  <p>Время турнира остановлено — соперники тоже ждут.</p>
+  <button class="ku-btn primary" id="cp-resume">Продолжить</button>
+  <button class="ku-btn danger" id="cp-quit">🏳 Сдаться</button>
+</div></div>
+
+<!-- ═══ ТУРНИРЫ ═══ -->
+<div class="ku-overlay" id="ov-comps"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="comps-h">
+  <header><h2 id="comps-h">🏆 Турниры</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <p class="ach-bonus" id="comps-info">Наберите тапами за отведённое время больше очков, чем соперники.</p>
+    <div class="list" id="comps-list"></div>
+  </div>
+</div></div>
+
+<!-- ═══ СЕЗОН И ЗАЛ СЛАВЫ ═══ -->
+<div class="ku-overlay" id="ov-season"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="season-h">
+  <header><h2 id="season-h">🏅 Сезон</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg" id="season-tabs"><button data-t="season" class="active">🏅 Новый сезон</button><button data-t="hall">⭐ Зал славы</button></div>
+    <div id="season-pane"></div>
+    <div id="hall-pane" hidden></div>
+  </div>
+  <footer id="season-foot"><button class="ku-btn gold" id="btn-prestige">🏅 Начать новый сезон</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="stats-h">
+  <header><h2 id="stats-h">📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><h3>Этот сезон</h3><div class="stats-grid" id="st-season"></div><h3>За всё время</h3><div class="stats-grid" id="st-all"></div><h3>Турниры</h3><div class="stats-grid" id="st-comp"></div></div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="ach-h">
+  <header><h2 id="ach-h">🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><p class="ach-bonus" id="ach-bonus"></p><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Тренировка</h3>
+    <ul class="ku-rules">
+      <li><b>Тапайте по атлету</b> — каждый тап приносит очки силы: <b>сила тапа × (1 + бонус энергии)</b>. Можно тапать несколькими пальцами.</li>
+      <li><b>Честный темп:</b> засчитывается не больше <b>18 тапов за любую секунду</b>; лишние касания просто не считаются (надпись «МАКС. ТЕМП»). Автоповтор клавиш не считается.</li>
+      <li><b>Энергия ⚡:</b> каждый тап +2 (больше с «Выносливостью»), каждая единица энергии — <b>+1 %</b> к тапу (больше с «Адреналином»). Без тапов энергия тает — около 8 % в секунду. «Медитация» копит энергию сама, и она перестаёт таять.</li>
+      <li><b>Доход в секунду</b> приносит команда — он идёт сам, по реальному времени, даже в меню и в окнах.</li>
+    </ul>
+    <h3>Прокачка — 4 ветки, 23 улучшения</h3>
+    <ul class="ku-rules">
+      <li><b>💪 Сила</b> — прибавка к силе тапа (Тренировка, Спарринг, Штанга), <b>Экипировка</b> ×1,5 к тапу, <b>Техника</b> — тап приносит ещё 1 % дохода в секунду за уровень.</li>
+      <li><b>👥 Команда</b> — 10 источников дохода в секунду: от протеина до НИИ спорта. Следующий открывается, когда куплен предыдущий. На уровнях <b>10, 25, 50, 100, 200, 300</b> отдача источника удваивается.</li>
+      <li><b>⚡ Энергия</b> — Сон (+20 к запасу), Выносливость (+1 за тап), Адреналин (+0,05 % бонуса за единицу), Медитация (энергия копится сама, +5 % к доходу в секунду).</li>
+      <li><b>✨ Бусты</b> — Чемпион (весь доход ×2), Спонсор (+25 % к доходу в секунду), Телетрансляция (бонусы сильнее и дольше), Призовой фонд (призы турниров больше).</li>
+      <li><b>Цены</b> растут в геометрической прогрессии (у команды — ×1,15 за уровень). Кнопки <b>×1 / ×10 / MAX</b> — купить один уровень, десять или сколько хватит очков. На карточке видно, сколько добавит покупка.</li>
+    </ul>
+    <h3>Звания</h3>
+    <ul class="ku-rules">
+      <li>Звание растёт с очками, заработанными за сезон: Новичок → Любитель (1K) → Разрядник (30K) → КМС (600K) → Мастер спорта (15M) → МСМК (400M) → Заслуженный мастер (10B) → Чемпион мира (300B) → Олимпийский чемпион (10T) → Легенда спорта (500T).</li>
+      <li>Награда за каждое звание: <b>+10 % ко всему доходу</b> до конца сезона, сундук очков (10 % порога) и новый турнир.</li>
+    </ul>
+    <h3>Бонусы-события</h3>
+    <ul class="ku-rules">
+      <li>Во время тренировки раз в 1–3 минуты появляется бонус — поймайте его тапом за 12 секунд, иначе он исчезнет: <b>🥤 Протеиновый коктейль</b> — весь доход ×2 на 30 с; <b>💰 Спонсорский чек</b> — сразу около минуты дохода; <b>⚡ Энергетик</b> — энергия на максимум и тап ×3 на 15 с.</li>
+      <li>В меню, в окнах и при скрытой вкладке таймеры бонусов стоят.</li>
+    </ul>
+    <h3>Турниры</h3>
+    <ul class="ku-rules">
+      <li>8 турниров — от дворового до Олимпийских игр, каждый открывается своим званием. За 20–30 секунд наберите тапами больше очков, чем три соперника (их итог известен заранее — он показан в «Нужно для 🥇»).</li>
+      <li>Пьедестал приносит приз: 1-е место — 30 секунд вашего дохода (с учётом 5 тапов в секунду), 2-е — половину, 3-е — четверть. <b>Первое золото</b> в турнире — медали 🏅 (один раз). После турнира — перерыв 2 минуты.</li>
+    </ul>
+    <h3>Новый сезон и медали</h3>
+    <ul class="ku-rules">
+      <li>«Новый сезон» обнуляет очки, улучшения, энергию и звание, но даёт медали 🏅. Всего медалей за сезоны — ⌊(очки за всё время ÷ 10M)<sup>¼</sup>⌋, сезон даёт разницу с уже полученными (не важно, как часто начинать сезоны).</li>
+      <li>Каждая медаль — <b>+10 % ко всему доходу навсегда</b>. Медали можно тратить в <b>Зале славы</b> на особые улучшения — множитель от этого не уменьшается.</li>
+      <li>Остаются: медали, Зал славы, достижения, рекорды турниров, статистика.</li>
+    </ul>
+    <h3>Офлайн-доход</h3>
+    <ul class="ku-rules">
+      <li>Пока игра закрыта или вкладка скрыта, команда приносит <b>50 %</b> дохода в секунду, но не больше чем за <b>8 часов</b> (Зал славы улучшает оба числа). Бонусы-события офлайн не действуют.</li>
+      <li>Если часы устройства переведены назад, доход за этот период не начисляется; перевод вперёд даёт не больше лимита.</li>
+    </ul>
+    <h3>Достижения</h3>
+    <ul class="ku-rules"><li>20 достижений, каждое — <b>+2 % ко всему доходу</b> навсегда.</li></ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li>Тап — касание, щелчок мыши, пробел или Enter (без автоповтора). 1–4 — ветки прокачки, B — ×1/×10/MAX, T — турниры, P или Esc — пауза.</li>
+      <li>Прогресс сохраняется сам (каждые несколько секунд и при сворачивании). Очки на платформу игра не отправляет.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vib"><span class="ku-switch"></span></label>
+    <h3>Числа</h3>
+    <div class="ku-seg" id="set-fmt"><button data-v="short">1,25M</button><button data-v="full">1 250 000</button><button data-v="sci">1,25e6</button></div>
+    <h3>Эффекты</h3>
+    <div class="ku-seg" id="set-fx"><button data-v="full">✨ Полные</button><button data-v="min">Меньше анимаций</button></div>
+    <p class="ku-muted" style="font-size:12px;margin:8px 0 0">Если в системе включено «Уменьшить движение», эффекты и так минимальные.</p>
+    <h3>Данные</h3>
+    <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">↻ Сбросить весь прогресс</button></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/state.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/training.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/season.js"></script>
+<script src="js/tournaments.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

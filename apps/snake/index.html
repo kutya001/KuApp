@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Snake — Змейка</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">NEON SNAKE</h1>
+    <p class="ku-tagline">Змейка • 5 режимов • 24 лабиринта</p>
+    <div class="ku-pills"><span>🧱 24 уровня</span><span>📟 Как на Nokia</span><span>🤖 Против ИИ</span><span>⏱️ На время</span><span>🍎 5 видов еды</span><span>🏅 Достижения</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">24 уровня</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo gold" id="btn-classic">📟 Классика<span class="best" id="best-classic">Рекорд: 0</span></button>
+        <button class="ku-btn duo accent2" id="btn-endless">♾️ Бесконечный<span class="best" id="best-endless">Рекорд: 0</span></button>
+      </div>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo green" id="btn-timed">⏱️ На время<span class="best" id="best-timed">Рекорд: 0</span></button>
+        <button class="ku-btn duo red" id="btn-vs">🤖 Против ИИ<span class="best" id="best-vs">Побед: 0</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграно игр: 0</div>
+    <div class="ku-menu-hint">Клавиши: стрелки / WASD / 8-4-6-2 — поворот · P / Esc — пауза<br>На телефоне: свайп в любом месте экрана или крестовина (в настройках)</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КАМПАНИЯ · УР. 1</div><div class="s" id="g-sub">ОБУЧЕНИЕ</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="g-body">
+      <div id="g-side">
+        <div class="ku-hud" id="hud">
+          <div class="ku-stat" id="h1"><span>Счёт</span><b>0</b></div>
+          <div class="ku-stat" id="h2"><span>Цель</span><b>0</b></div>
+          <div class="ku-stat" id="h3"><span>Длина</span><b>3</b></div>
+          <div class="ku-stat" id="h4"><span>Рекорд</span><b>0</b></div>
+        </div>
+        <div class="ku-pbar" id="pbar"><i id="pfill"></i></div>
+      </div>
+      <div id="stage"><div class="ku-board" id="board"><canvas id="c" aria-label="Игровое поле"></canvas></div></div>
+      <div id="pad-wrap" hidden>
+        <div class="ku-pad" id="pad">
+          <button class="up" data-d="0" aria-label="Вверх">▲</button>
+          <button class="left" data-d="3" aria-label="Влево">◀</button>
+          <button class="right" data-d="1" aria-label="Вправо">▶</button>
+          <button class="down" data-d="2" aria-label="Вниз">▼</button>
+        </div>
+      </div>
+    </div>
+    <p class="ku-hint" id="g-hint">Свайп / стрелки / WASD — поворот · P — пауза</p>
+  </section>
+</main>
+
+<!-- ═══ ВЫБОР УРОВНЯ ═══ -->
+<div class="ku-overlay" id="ov-levels"><div class="ku-card">
+  <h2>КАМПАНИЯ</h2>
+  <p class="sn-sum" id="lv-sum">Пройди уровень — откроется следующий</p>
+  <div class="lv-grid" id="level-grid"></div>
+  <button class="ku-btn ghost" data-back>Назад</button>
+</div></div>
+
+<!-- ═══ КЛАССИКА: НАСТРОЙКА ═══ -->
+<div class="ku-overlay" id="ov-classic"><div class="ku-card two">
+  <div class="col-a">
+    <h2>КЛАССИКА</h2>
+    <p>Как на Nokia: стены по краю, еда даёт столько очков, какая скорость; после каждой 5-й еды — жучок 🐞 на время.</p>
+    <div class="ku-label">Скорость</div>
+    <div class="ku-seg" id="cl-speed"></div>
+    <p class="sn-sum" id="cl-best">Рекорд: 0</p>
+  </div>
+  <div class="col-b">
+    <div class="ku-label">Лабиринт</div>
+    <div class="mz-grid" id="cl-mazes"></div>
+    <button class="ku-btn primary" id="cl-play">▶ Играть</button>
+    <button class="ku-btn ghost" data-back>Назад</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРОТИВ ИИ: НАСТРОЙКА ═══ -->
+<div class="ku-overlay" id="ov-vs"><div class="ku-card two">
+  <div class="col-a">
+    <h2>ПРОТИВ ИИ</h2>
+    <p>Твоя змейка <b class="ku-good">зелёная</b>, змейка компьютера — <b class="ku-accent2">розовая</b>. Кто первым наберёт цель — победил; врезался в стену, себя или соперника — проиграл.</p>
+    <p class="sn-sum" id="vs-rec">Побед: 0</p>
+  </div>
+  <div class="col-b">
+    <div class="ku-label">Сложность</div>
+    <div class="ku-seg" id="vs-diff"><button data-v="easy">😊 Легко</button><button data-v="normal">😐 Средне</button><button data-v="hard">😈 Сложно</button></div>
+    <div class="ku-label">Играем до</div>
+    <div class="ku-seg" id="vs-target"><button data-v="10">10 очков</button><button data-v="20">20 очков</button><button data-v="30">30 очков</button></div>
+    <button class="ku-btn primary" id="vs-play">▶ В бой</button>
+    <button class="ku-btn ghost" data-back>Назад</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card two">
+  <div class="col-a">
+    <h2>⏸ ПАУЗА</h2>
+    <p id="pause-info">—</p>
+  </div>
+  <div class="col-b">
+    <button class="ku-btn primary" id="p-resume">Продолжить</button>
+    <button class="ku-btn" id="p-restart">🔄 Заново</button>
+    <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ УРОВЕНЬ ПРОЙДЕН ═══ -->
+<div class="ku-overlay" id="ov-levelup"><div class="ku-card two">
+  <div class="col-a">
+    <h2 class="win" id="lu-title">УРОВЕНЬ ПРОЙДЕН!</h2>
+    <div class="stars" id="lu-stars"><span>★</span><span>★</span><span>★</span></div>
+    <p id="lu-text">Отличная работа!</p>
+    <div class="ku-over-stats" id="lu-stats"></div>
+  </div>
+  <div class="col-b">
+    <button class="ku-btn primary" id="lu-next">Следующий уровень →</button>
+    <button class="ku-btn" id="lu-replay">🔄 Повторить</button>
+    <button class="ku-btn" id="lu-levels">🗺️ Уровни</button>
+    <button class="ku-btn ghost" id="lu-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card two">
+  <div class="col-a">
+    <h2 class="lose" id="go-title">ИГРА ОКОНЧЕНА</h2>
+    <div class="ku-new-best" id="go-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+    <div class="ku-big-score" id="go-score">0</div>
+    <p id="go-desc">—</p>
+    <div class="ku-over-stats" id="go-stats"></div>
+  </div>
+  <div class="col-b">
+    <button class="ku-btn primary" id="go-again">🔄 Ещё раз</button>
+    <button class="ku-btn" id="go-setup">⚙️ Настроить</button>
+    <button class="ku-btn ghost" id="go-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li><b>Ешь еду</b> — змейка растёт, растёт и счёт. Нельзя врезаться в <b>стены</b>, в <b>себя</b> и в <b>соперника</b>.</li>
+      <li>Края поля <b>сквозные</b>, если на краю нет стены (такие проходы подсвечены пунктиром): ушла за правый край — появилась слева.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>🎮 Кампания</b> — 24 уровня-лабиринта от простого к сложному. Набери счёт-цель — уровень пройден и откроется следующий. Звёзды (до 3) — за короткий путь к еде: чем меньше лишних шагов, тем больше звёзд.</li>
+      <li><b>📟 Классика</b> — как на Nokia: стены по всему краю, скорость 1–9 и лабиринт на выбор. Еда даёт столько очков, какая скорость. После каждой 5-й еды на несколько секунд появляется <b class="c-green">жучок 🐞</b>: его цена — скорость × (10…1), она падает со временем (таймер — кольцо вокруг жучка и окошко «Жучок»). Жучок змейку не удлиняет.</li>
+      <li><b>♾️ Бесконечный</b> — поле без стен, края сквозные, скорость растёт с каждой едой. Продержись как можно дольше.</li>
+      <li><b>⏱️ На время</b> — 2 минуты. Ешь без пауз — растёт множитель очков (до ×5); не успел к следующей еде — множитель сбрасывается. Врезалась — <b>−10 секунд</b>, и змейка начинает заново (очки сохраняются).</li>
+      <li><b>🤖 Против ИИ</b> — твоя змейка (зелёная) и змейка компьютера (розовая) на одном поле. Побеждает тот, кто первым наберёт цель (10/20/30) или останется жив. Врезался в стену, себя или соперника — проиграл; столкнулись лбами — выбывают оба, победа по очкам. ИИ ищет кратчайший путь и следит, чтобы не загнать себя в тупик; на «Легко» часто ошибается.</li>
+    </ul>
+    <h3>Еда</h3>
+    <ul class="ku-rules">
+      <li><b>● Обычная</b> — +1 очко и +1 к длине.</li>
+      <li><b class="c-gold">★ Золотая</b> — сразу +3 очка (×3).</li>
+      <li><b class="c-blue">⏳ Синяя</b> — на 6 секунд замедляет змейку (рамка поля светится синим).</li>
+      <li><b class="c-orange">◆ −3 Оранжевая</b> — укорачивает змейку на 3 (но не короче 3).</li>
+      <li><b class="c-purple">👻 Фиолетовая</b> — 5 секунд можно проходить сквозь своё тело (не сквозь стены). В конце змейка мигает.</li>
+      <li>Бонусы исчезают через некоторое время — кольцо вокруг показывает остаток. Еда никогда не появляется на змейке, в стене и вплотную к голове.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Свайп</b> в любом месте экрана; можно вести палец дальше и поворачивать снова. <b>Крестовина</b> на экране включается в настройках.</li>
+      <li><b>Стрелки / WASD / 8-4-6-2</b> — поворот, <b>P / Esc</b> — пауза.</li>
+      <li>Повороты можно нажимать заранее — до трёх «в запас»; развернуться назад на 180° за один ход нельзя.</li>
+      <li>Игра встаёт на паузу, если свернуть вкладку или приложение.</li>
+    </ul>
+    <h3>Очки и рекорды</h3>
+    <ul class="ku-rules">
+      <li>Рекорды ведутся отдельно для классики, бесконечного режима и режима «На время», для кампании — лучший счёт и звёзды каждого уровня.</li>
+      <li>В общий рейтинг платформы идут только улучшения: за уровень — прирост к лучшему результату (счёт + 10 за звезду), в классике, бесконечном и «На время» — прирост к рекорду, против ИИ — за победу (очки × сложность: 1/2/3), тоже только прирост к лучшей победе. Повтором пройденного или сбросом прогресса очки не набрать.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Поле</h3>
+    <div class="ku-field"><div class="ku-label">Размер поля</div>
+      <div class="ku-seg" id="set-size"><button data-v="S">S · 15×23</button><button data-v="M">M · 19×29</button><button data-v="L">L · 23×35</button></div></div>
+    <p class="set-note" id="size-note">Размер меняется со следующей партии.</p>
+    <label class="ku-switch-row">Сетка на поле<input type="checkbox" data-opt="grid"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Плавное движение змейки<input type="checkbox" data-opt="smooth"><span class="ku-switch"></span></label>
+    <h3>Управление</h3>
+    <label class="ku-switch-row">Экранная крестовина<input type="checkbox" data-opt="pad"><span class="ku-switch"></span></label>
+    <p class="set-note">Свайпы и клавиатура работают всегда.</p>
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vib"><span class="ku-switch"></span></label>
+    <h3>Данные</h3>
+    <button class="ku-btn sm danger" id="btn-reset">💣 Сбросить прогресс и рекорды</button>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg st-tabs" id="st-tabs">
+      <button data-k="campaign">Кампания</button><button data-k="classic">Классика</button><button data-k="endless">Бесконечный</button>
+      <button data-k="timed">На время</button><button data-k="vs">Против ИИ</button>
+    </div>
+    <div class="stats-grid" id="st-grid"></div>
+    <div class="vs-rows" id="st-extra"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal">
+  <header><h2>📜 История партий</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

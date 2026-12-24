@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Русский бильярд — пирамида</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">БИЛЬЯРД</h1>
+    <p class="ku-tagline">Пирамида • 16 шаров • До 8 очков</p>
+        <div class="ku-field bl-kind"><div class="ku-label">Вид пирамиды</div>
+      <div class="ku-seg" id="kind-seg"><button data-k="free">Свободная</button><button data-k="moscow">Московская</button></div>
+      <div class="bl-kind-note" id="kind-note"></div></div>
+    <div class="ku-field bl-kind bl-level"><div class="ku-label">Компьютер</div>
+      <div class="ku-seg" id="level-seg"><button data-l="1">Новичок</button><button data-l="2">Любитель</button><button data-l="3">Мастер</button></div></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big gold" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub"></span></button>
+      <button class="ku-btn big primary" id="btn-ai">🤖 Против компьютера<span class="best" id="ai-sub"></span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-local">👥 Вдвоём<span class="best">на одном экране</span></button>
+        <button class="ku-btn duo green" id="btn-net">🌐 По сети<span class="best">по коду комнаты</span></button>
+      </div>
+      <button class="ku-btn wide" id="btn-train">🎯 Тренировка</button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-hint">Тап по столу — прицел в точку · веди пальцем — поворот прицела<br>Потяни «Силу» и нажми «Ударить». Всё управление — в «Правилах»</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="game-title">ВДВОЁМ</div><div class="s" id="game-status">Ход: Игрок 1</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon bl-view-btn" id="btn-view2" aria-label="Вид стола: 2D или 3D" title="Вид: 2D / 3D">3D</button>
+        <button class="ku-btn icon" id="btn-settings2" aria-label="Настройки"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+
+    <div class="bl-hud">
+      <div class="bl-player on" id="player1-panel">
+        <div class="bl-pname" id="name1">Игрок 1</div>
+        <b class="bl-score" id="score1-box"><span id="score1">0</span><small>/8</small></b>
+        <div class="bl-balls" id="pocketed1"></div>
+      </div>
+      <div class="bl-player" id="player2-panel">
+        <div class="bl-pname" id="name2">Игрок 2</div>
+        <b class="bl-score" id="score2-box"><span id="score2">0</span><small>/8</small></b>
+        <div class="bl-balls" id="pocketed2"></div>
+      </div>
+      <span class="bl-tr"><button class="ku-btn icon" data-tr="undo" aria-label="Вернуть удар" title="Вернуть удар (Z)">↶</button><button class="ku-btn icon" data-tr="hand" aria-label="Поставить биток с руки" title="Поставить жёлтый биток в любое место">✋</button></span>
+    </div>
+
+    <div id="play" class="vert">
+      <!-- Компактный режим (телефон): счёт одной строкой и кнопка меню партии -->
+      <div id="mini-bar" class="bl-mini">
+        <div class="bl-mini-score">
+          <div class="bl-mini-row">
+            <span class="bl-mini-p on" id="mini-p1"><i></i><b id="mini-name1">Игрок 1</b><em id="mini-score1">0</em><span class="bl-pips" id="mini-pips1" aria-hidden="true"></span></span>
+            <span class="bl-mini-sep">:</span>
+            <span class="bl-mini-p" id="mini-p2"><em id="mini-score2">0</em><b id="mini-name2">Игрок 2</b><i></i><span class="bl-pips" id="mini-pips2" aria-hidden="true"></span></span>
+            <span class="bl-tr"><button class="ku-btn icon" data-tr="undo" aria-label="Вернуть удар" title="Вернуть удар (Z)">↶</button><button class="ku-btn icon" data-tr="hand" aria-label="Поставить биток с руки" title="Поставить жёлтый биток в любое место">✋</button></span>
+          </div>
+          <div class="bl-mini-status" id="mini-status">Ход: Игрок 1</div>
+        </div>
+        <div class="bl-mini-btns">
+          <button class="ku-btn icon bl-view-btn" id="btn-view" aria-label="Вид стола: 2D или 3D" title="Вид: 2D / 3D">3D</button>
+          <button class="ku-btn icon" id="btn-menu" aria-label="Меню партии: счёт, настройки, пауза"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+        </div>
+      </div>
+      <!-- Сила удара -->
+      <div id="power-box" class="bl-ctl">
+        <span class="ku-label">Сила</span>
+        <div id="power-slider" class="power-track" role="slider" aria-label="Сила удара" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="power-inner">
+            <div class="power-ticks"></div>
+            <div id="power-fill" class="power-fill"></div>
+            <div id="power-handle" class="power-handle"></div>
+          </div>
+          <span class="power-hint">СИЛА<i> · тяни →</i></span>
+          <span class="power-end m" aria-hidden="true">−</span>
+          <span class="power-end p" aria-hidden="true">+</span>
+          <b class="power-val" id="power-val">0%</b>
+        </div>
+        <span class="bl-cap">тяни ↓</span>
+      </div>
+      <!-- Стол -->
+      <div id="board-box" class="ku-board">
+        <canvas id="billiardCanvas"></canvas>
+        <canvas id="gl-canvas" class="bl-layer" hidden></canvas>
+        <canvas id="ov-canvas" class="bl-layer" hidden></canvas>
+        <button class="ku-btn bl-cam-btn" id="btn-cam" hidden>👁 Обзор</button>
+        <div class="bl-chip" id="act-chip" hidden role="status" aria-live="polite">
+          <span class="bl-chip-txt" id="act-chip-txt"></span>
+          <button class="ku-btn primary" id="act-chip-ok">Готово</button>
+          <button class="ku-btn ghost bl-chip-x" id="act-chip-x" aria-label="Отменить выбор" hidden>✕</button>
+        </div>
+        <div class="bl-tip" id="aim-tip" role="status" aria-live="polite" hidden></div>
+      </div>
+      <!-- Винт и микро-прицел -->
+      <div id="dock">
+        <div id="spin-box" class="bl-ctl">
+          <div class="bl-spin-head"><span class="ku-label">Винт</span>
+            <button class="ku-btn icon" id="btn-spin-reset" aria-label="Сбросить винт" title="Сбросить винт"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button></div>
+          <div id="spin-control" tabindex="0" role="button" aria-label="Винт и наклон кия: точная настройка" title="Тап — точная настройка винта и наклона кия"><div id="spin-dot"></div><span class="bl-elev-badge" id="elev-badge" hidden>0°</span></div>
+        </div>
+        <div id="aim-box" class="bl-ctl">
+          <span class="ku-label">Точный прицел</span>
+          <div id="micro-aim-area" class="micro-aim-track">
+            <div id="micro-aim-ruler" class="micro-aim-ruler"></div>
+            <span class="aim-hint">ПРИЦЕЛ</span>
+            <span class="aim-arrow l" aria-hidden="true">‹</span><span class="aim-arrow r" aria-hidden="true">›</span>
+            <div class="micro-aim-center"></div>
+          </div>
+          <span class="bl-cap">веди · тап по краю — шаг</span>
+        </div>
+        <div id="power-adj" class="bl-power-adj">
+          <button class="ku-btn icon" id="power-minus" aria-label="Сила −1&nbsp;%">−</button>
+          <button class="ku-btn icon" id="power-plus" aria-label="Сила +1&nbsp;%">+</button>
+        </div>
+        <button class="ku-btn primary bl-shoot" id="btn-shoot" disabled><b>Ударить</b><small id="shoot-sub">задайте силу</small></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ МЕНЮ ПАРТИИ (пауза): счёт, сукно, настройки стола, действия ═══ -->
+<div class="ku-overlay" id="menu-pause">
+  <div class="ku-modal bl-menu">
+    <header>
+      <div class="bl-menu-head"><h2>⏸ Пауза</h2><div class="bl-menu-sub" id="pause-sub">Вдвоём</div></div>
+      <button class="ku-btn icon" id="btn-pause-x" aria-label="Продолжить">✕</button>
+    </header>
+    <div class="ku-body bl-menu-body">
+      <div id="hud-slot"></div>
+      <div class="bl-menu-set">
+        <h3>Сукно</h3>
+        <div class="bl-swatches"></div>
+        <div class="ku-muted bl-theme-label" style="font-size:13px"></div>
+        <h3>Удар</h3>
+        <label class="ku-switch-row">Бить кнопкой «Ударить»<input type="checkbox" data-opt="shootbtn"><span class="ku-switch"></span></label>
+        <div class="bl-opt-note">Вкл. — силу выставляешь заранее (видно в %, можно ±1&nbsp;%), поправляешь прицел и бьёшь кнопкой. Выкл. — удар сразу, когда отпускаешь шкалу силы.</div>
+        <h3>Траектория</h3>
+        <div class="ku-seg" data-seg="traj"><button data-v="short">Обычная</button><button data-v="full">Полная</button></div>
+        <div class="bl-depth" data-depth-row>
+          <div class="bl-opt-note">Полная — путь до самой остановки, с отскоками, соударениями и лузами. Глубина: 1 — биток и шары, которые он ударит; 2 — и шары, которые ударят они; … «Все» — вся цепочка.</div>
+          <div class="ku-seg" data-seg="depth"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="99">Все</button></div>
+        </div>
+        <h3>Вид стола</h3>
+        <div class="ku-seg" data-seg="view"><button data-v="2d">2D — сверху</button><button data-v="3d">3D</button></div>
+        <label class="ku-switch-row">Номера на шарах<input type="checkbox" data-opt="numbers"><span class="ku-switch"></span></label>
+        <label class="ku-switch-row">Лупа при доводке прицела<input type="checkbox" data-opt="loupe"><span class="ku-switch"></span></label>
+      </div>
+    </div>
+    <footer class="bl-menu-actions" id="pause-actions">
+      <button class="ku-btn" id="btn-rules2">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-quit">В меню</button>
+      <button class="ku-btn" id="btn-restart" title="Начать партию заново">↺ Заново</button>
+      <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ═══ СООБЩЕНИЯ: фол, победа, соперник вышел ═══ -->
+<div class="ku-overlay" id="modal-message">
+  <div class="ku-card">
+    <h2 id="modal-title">ФОЛ</h2>
+    <p id="modal-desc"></p>
+    <div class="ku-over-stats" id="modal-stats" style="display:none">
+      <div><span id="ms-name1">Игрок 1</span><b id="ms-score1">0</b></div>
+      <div><span id="ms-name2">Игрок 2</span><b id="ms-score2">0</b></div>
+    </div>
+    <button class="ku-btn primary" id="modal-ok">Продолжить</button>
+    <button class="ku-btn ghost" id="modal-menu" style="display:none">В меню</button>
+  </div>
+</div>
+
+<!-- ═══ ВЫБОР ПОСЛЕ ФОЛА / НЕПРАВИЛЬНОГО РАЗБОЯ ═══ -->
+<div class="ku-overlay" id="modal-choice">
+  <div class="ku-card">
+    <h2 id="choice-title">ПОСЛЕ ФОЛА</h2>
+    <p id="choice-desc"></p>
+    <div class="bl-choice-btns" id="choice-btns"></div>
+  </div>
+</div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="menu-rules">
+  <div class="ku-modal">
+    <header><h2>📖 Правила</h2><button class="ku-btn icon" id="btn-rules-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Общие правила (оба вида)</h3>
+      <ul class="ku-rules">
+        <li><b>Шары и цель:</b> 15 белых с номерами и жёлтый без номера. Побеждает тот, кто первым наберёт <b>8 очков</b>. Забил — бьёте ещё, не забил — ход соперника.</li>
+        <li><b>Разбой</b> — только <b>жёлтым битком «с руки» из дома</b>: биток ставится в любую точку дома (часть стола между линией дома и коротким бортом), но не на линию — положение шара считается по центру, шар на линии — вне дома. В следующей партии разбивает соперник.</li>
+        <li><b>Правильный разбой:</b> после соударения битка с прицельным шаром забит любой шар, или бортов коснулись <b>3 разных</b> прицельных шара, или <b>2</b> — и хотя бы один прицельный <b>пересёк среднюю линию</b>. Иначе — фол.</li>
+        <li><b>После неправильного разбоя</b> соперник снимает штрафной шар и выбирает: принять позицию и <b>бить самому</b> или <b>передать удар</b>; либо <b>перестановка</b> пирамиды (неполной — без снятых шаров) и новый разбой с руки — <b>сам</b> или <b>нарушитель</b>.</li>
+        <li><b>Правильно завершённый удар</b> (кроме разбоя): после соударения битка с прицельным шаром забит шар, или шары «отыграли»: шар отразился от борта и затем коснулся <b>другого борта</b> (шара у другого борта, довёл до другого борта шар); или шар <b>пересёк среднюю линию</b> и затем коснулся борта (шара у борта, довёл шар до борта); или шар отразился от борта и затем пересёк среднюю линию (перекатил через неё шар, коснулся шара за ней). Иначе — фол.</li>
+        <li><b>Фол:</b> биток не коснулся ни одного шара; удар завершён неправильно; неправильный разбой; в московской — нарушение удара с руки.</li>
+        <li><b>Штраф за фол:</b> шары, забитые при фоле, ставятся на заднюю отметку (несколько — по линии к заднему борту). Затем соперник снимает со стола <b>любой шар себе на полку</b> — это <b>штрафной шар</b>, +1 очко (на полке — с красным кольцом). Дальше он решает: <b>бить самому</b> или <b>передать удар</b> нарушителю.</li>
+      </ul>
+      <h3>Свободная пирамида</h3>
+      <ul class="ku-rules">
+        <li><b>Битком может быть любой шар</b> (кроме разбоя) — выберите его тапом.</li>
+        <li>Каждый забитый шар — очко, в том числе биток, ушедший в лузу после удара по другому шару («свояк»).</li>
+        <li>Штрафным можно снять любой шар, даже жёлтый (тогда после неправильного разбоя перестановка невозможна).</li>
+      </ul>
+      <h3>Московская (комбинированная) пирамида</h3>
+      <ul class="ku-rules">
+        <li><b>Биток — только жёлтый</b>, во всех ударах.</li>
+        <li><b>Свояк</b> (биток ушёл в лузу после удара по прицельному) — правильно: забивший сам снимает любой прицельный шар себе на полку (+1 очко, зелёное кольцо), продолжает и бьёт <b>с руки из дома</b>.</li>
+        <li><b>Удар с руки:</b> биток — в любую точку дома, не на линию и не вплотную к шарам. Бить можно только так, чтобы биток, выйдя из дома, коснулся шара <b>вне дома</b> (они подсвечены зелёным, шары в доме — красным). Фол, если биток до выхода из дома задел шар в доме, не коснулся ни одного шара вне дома или шар упал в лузу раньше этого касания.</li>
+        <li>Если <b>все прицельные шары в доме</b>, удар с руки делается из <b>временного дома</b> — части стола за задней линией (через заднюю отметку), и тогда первым нужен шар вне временного дома.</li>
+        <li>Штрафной шар — только прицельный. Если при фоле биток упал в лузу, после штрафного шара его ставит с руки в доме тот, кто будет бить.</li>
+      </ul>
+      <h3>Режимы</h3>
+      <ul class="ku-rules">
+        <li><b>Против компьютера</b> — по полным правилам: он тоже ставит биток с руки, снимает штрафные шары и решает, бить самому или передать удар. «Новичок» часто мажет, «Мастер» просчитывает удары той же физикой и играет на отыгрыш.</li>
+        <li><b>Тренировка</b> — один за столом, фолы не наказываются (игра только подскажет, что было не так). <b>↶</b> или Z — вернуть удар, <b>✋</b> — поставить жёлтый биток в любое место.</li>
+        <li>Партия с компьютером, вдвоём и тренировка сохраняются сами: в меню появится «Продолжить». Если выйти, пока шары катятся, удар доигрывается и засчитывается.</li>
+      </ul>
+      <h3>Управление</h3>
+      <ul class="ku-rules">
+        <li><b>Биток с руки</b> (разбой, московская): дом подсвечен, биток — бегущим пунктиром. Тяните шар пальцем или мышью, или тапните в доме. Туда, где нельзя (за линией и на линии дома, вплотную к шару, у лузы), шар не встаёт — красный «призрак» и подсказка. <b>«Готово»</b> (Enter) — к прицелу, <b>«✋ Переставить»</b> (H) — снова двигать; тап или ведение вне дома — сразу прицел. Пока двигаете шар, прицел остаётся на цели, траектория пересчитывается. Стрелки — сдвиг на 2 мм (Shift — 2 см). В 3D камера встаёт над домом, протяжка по столу двигает шар.</li>
+        <li><b>Штрафной шар / шар за свояк:</b> тапните шар (подсвечены жёлтым) и нажмите «Снять» (или тапните его ещё раз). Клавиши: стрелки — выбор, Enter — снять. Затем — окно выбора: бить самому, передать удар (после неправильного разбоя — и перестановка).</li>
+        <li><b>Тап по шару</b> — выбрать биток (в свободной пирамиде). <b>Тап по столу</b> — прицел в эту точку.</li>
+        <li><b>Ведение пальцем по столу</b> — поворот прицела: прицел поворачивается на тот же угол, на который палец обошёл биток, и <b>не прыгает</b> в точку касания — палец не закрывает цель, случайное касание прицел не сбивает. Чем дальше палец от битка, тем точнее; ведёте нарочно медленно — втрое тоньше. Потянули от самого битка — прицел идёт за пальцем. <b>Мышь:</b> нажали — прицел в точку, ведёте — прицел за курсором, <b>колесо</b> — точная доводка (с Shift — крупнее).</li>
+        <li><b>Лупа</b> — пока прицел поворачивают, в углу стола видна увеличенная втрое точка соударения: прицельный шар, «призрачный» биток и линии прицела. Гаснет через полторы секунды; выключается в настройках.</li>
+        <li><b>Точный прицел</b> (линейка) — ведите влево/вправо: медленно — доводка на доли миллиметра, быстро — крупнее. <b>Тап по левому или правому краю</b> — один шаг (0,4 мм на двух метрах), удержание — повтор. На клавиатуре ← →, с Shift — крупнее.</li>
+        <li><b>Винт</b> — точка удара по битку: выше центра — накат, ниже — оттяжка, в стороны — боковой винт. Протяжка по маленькому шару — быстрая настройка, <b>тап по нему — точная</b>: большой шар, стрелки с шагом 1&nbsp;%, проценты наката/оттяжки и бокового, <b>наклон кия</b> 0–75° (удар сверху).</li>
+        <li><b>Сила</b> видна в процентах. Режим <b>«Бить кнопкой «Ударить»»</b> (включён сразу): потяните шкалу до нужной силы и отпустите — сила остаётся; поправьте прицел и силу (− / + по 1&nbsp;%: на телефоне они на концах самой шкалы, удержание — повтор; на клавиатуре ↑ ↓, с Shift — по 5&nbsp;%) и нажмите <b>«Ударить»</b> (или пробел) — под словом «Ударить» видно, с какой силой будет удар. Если режим выключить в настройках, удар — сразу при отпускании шкалы; вернули шкалу в начало — удар отменён.</li>
+        <li><b>Траектория.</b> Обычная: линия прицельного шара <b>зелёная</b>, если он идёт в лузу (с учётом отброса и скорости); пунктир — путь битка, зелёный — биток тоже уйдёт в лузу (свояк); <b>красная</b> — биток сам идёт в лузу, ни в кого не попав (фол); крестик — шар остановится здесь.</li>
+        <li><b>Полная траектория</b> — весь путь до остановки, с отскоками, соударениями и лузами (тот же расчёт, что и сам удар). <b>Глубина</b> — сколько шаров по цепочке показывать: 1 — биток и шары, которые он ударит, 2 — и те, что ударят они, … «Все». Биток — жёлтый пунктир, задетые — белые линии, дальше по цепочке — бледнее; пунктирный круг — где шар встанет, кольцо у лузы — шар упадёт.</li>
+        <li><b>3D-вид</b> — кнопка 3D/2D. Камера стоит за битком по линии прицела: протяните по столу влево/вправо — поворот прицела, вверх/вниз — высота камеры; щипок или колесо мыши — ближе/дальше; тап по шару — выбрать биток (или шар на полку), по сукну — прицел в эту точку. «Обзор» — весь стол; пока шары катятся, камера сама показывает весь стол.</li>
+        <li>Режим удара, траектория, вид 2D/3D, номера шаров, лупа и цвет сукна — в настройках и в меню партии (⏸ / ☰). На телефоне стол занимает почти весь экран: внизу (в альбомной ориентации — по бокам) только управление и счёт, остальное — в меню ☰.</li>
+      </ul>
+      <h3>Физика стола</h3>
+      <ul class="ku-rules">
+        <li><b>Стол 12 футов</b>: поле 3550 × 1775 мм, шары 68 мм. Лузы по стандарту: угловые 73 мм, средние 83 мм — всего на 5 мм шире шара. Шар, задевший губку, может «задребезжать» и выскочить; тихий шар заходит легче быстрого.</li>
+        <li><b>Скольжение и качение.</b> После удара биток скользит, пока вращение не «догонит» его. <b>Накат</b> — после удара по шару биток идёт следом, <b>оттяжка</b> — возвращается назад, удар в центр с близкого расстояния — <b>стоп</b>.</li>
+        <li><b>Наклон кия.</b> Чем круче кий, тем меньше скорость вдоль стола. С боковым винтом шар идёт по дуге в сторону винта (<b>массе</b>), с оттяжкой — быстрее гасит ход и может вернуться.</li>
+        <li><b>Боковой винт</b> меняет угол отскока от борта (по ходу — шире и быстрее, против хода — круче) и чуть отбрасывает прицельный шар.</li>
+        <li><b>Отброс.</b> При резке трение шаров уводит прицельный шар на 1–3° от линии центров — прицел это учитывает.</li>
+        <li>Резина бортов выше центра шара: при сильном ударе борт «мягче», накат и оттяжка частично гасятся.</li>
+      </ul>
+    </div>
+    <footer><button class="ku-btn primary" id="btn-rules-close">Понятно</button></footer>
+  </div>
+</div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="menu-settings">
+  <div class="ku-modal">
+    <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" id="btn-settings-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Сукно</h3>
+      <div class="bl-swatches"></div>
+      <div class="ku-muted bl-theme-label" style="font-size:13px"></div>
+      <h3>Удар</h3>
+      <label class="ku-switch-row">Бить кнопкой «Ударить»<input type="checkbox" data-opt="shootbtn"><span class="ku-switch"></span></label>
+      <div class="bl-opt-note">Вкл. — силу выставляешь заранее (видно в %, можно ±1&nbsp;%), поправляешь прицел и бьёшь кнопкой. Выкл. — удар сразу, когда отпускаешь шкалу силы.</div>
+      <h3>Траектория</h3>
+      <div class="ku-seg" data-seg="traj"><button data-v="short">Обычная</button><button data-v="full">Полная</button></div>
+      <div class="bl-depth" data-depth-row>
+        <div class="bl-opt-note">Полная — путь до самой остановки, с отскоками, соударениями и лузами. Глубина: 1 — биток и шары, которые он ударит; 2 — и шары, которые ударят они; … «Все» — вся цепочка.</div>
+        <div class="ku-seg" data-seg="depth"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="99">Все</button></div>
+      </div>
+      <h3>Вид стола</h3>
+      <div class="ku-seg" data-seg="view"><button data-v="2d">2D — сверху</button><button data-v="3d">3D</button></div>
+      <label class="ku-switch-row">Номера на шарах<input type="checkbox" data-opt="numbers"><span class="ku-switch"></span></label>
+      <label class="ku-switch-row">Лупа при доводке прицела<input type="checkbox" data-opt="loupe"><span class="ku-switch"></span></label>
+      <div class="bl-opt-note">Пока вы поворачиваете прицел, в углу стола видна увеличенная точка соударения — насколько «толсто» биток попадёт в шар.</div>
+    </div>
+    <footer><button class="ku-btn primary" id="btn-settings-close">Готово</button></footer>
+  </div>
+</div>
+
+<!-- ═══ ВИНТ И НАКЛОН КИЯ: точка удара с точностью до 1 %, наклон 0…75° ═══ -->
+<div class="ku-overlay" id="menu-spin">
+  <div class="ku-modal bl-spin-modal">
+    <header><h2>🎯 Винт и наклон кия</h2><button class="ku-btn icon" id="btn-spinp-x" aria-label="Готово">✕</button></header>
+    <div class="ku-body bl-spinp">
+      <div class="bl-spinp-ball">
+        <div id="big-ball" class="bl-bigball" tabindex="0" role="group" aria-label="Точка удара: стрелки — 1 %, с Shift — 5 %, Home — центр"><i class="bl-ring r1"></i><i class="bl-ring r2"></i><i class="bl-ring r3"></i><div id="big-dot" class="bl-bigdot"></div></div>
+        <div class="bl-nudge">
+          <button class="ku-btn icon n-up" data-nudge="0,-1" aria-label="Выше на 1&nbsp;%">▲</button>
+          <button class="ku-btn icon n-left" data-nudge="-1,0" aria-label="Левее на 1&nbsp;%">◀</button>
+          <button class="ku-btn icon n-mid" id="btn-spin-center" aria-label="В центр">●</button>
+          <button class="ku-btn icon n-right" data-nudge="1,0" aria-label="Правее на 1&nbsp;%">▶</button>
+          <button class="ku-btn icon n-down" data-nudge="0,1" aria-label="Ниже на 1&nbsp;%">▼</button>
+        </div>
+      </div>
+      <div class="bl-spinp-info">
+        <div class="bl-read"><span>Точка удара</span><b id="spin-read-v">По центру</b><b id="spin-read-h">Без бокового</b></div>
+        <div class="bl-opt-note">Выше центра — накат, ниже — оттяжка, вбок — боковой винт. Тяни точку по шару или жми стрелки (шаг 1&nbsp;%); 100&nbsp;% — край зоны без кикса.</div>
+        <div class="bl-read bl-elev-read"><span>Наклон кия</span><b id="elev-read">0° — кий горизонтально</b></div>
+        <svg class="bl-elev-svg" viewBox="0 0 220 100" aria-hidden="true">
+          <line x1="0" y1="92" x2="220" y2="92" class="cloth"/>
+          <circle cx="170" cy="70" r="22" class="ball"/>
+          <line id="elev-cue" x1="146" y1="70" x2="20" y2="70" class="cue"/>
+        </svg>
+        <div class="bl-elev-row">
+          <button class="ku-btn icon" id="elev-minus" aria-label="Наклон −1°">−</button>
+          <input type="range" id="elev-range" min="0" max="75" step="1" value="0" aria-label="Наклон кия, градусы">
+          <button class="ku-btn icon" id="elev-plus" aria-label="Наклон +1°">+</button>
+        </div>
+        <div class="bl-opt-note">Наклон с боковым винтом закручивает шар по дуге (массе), наклон с оттяжкой — «стоп» и разворот. Чем круче кий, тем меньше скорость вдоль стола.</div>
+      </div>
+    </div>
+    <footer><button class="ku-btn ghost" id="btn-spinp-reset">Сбросить</button><button class="ku-btn primary" id="btn-spinp-done">Готово</button></footer>
+  </div>
+</div>
+
+<div class="ku-toast" id="toast"></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/standards.js"></script>
+<script src="js/referee.js"></script>
+<script src="js/online.js"></script>
+<script src="js/table.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/turn.js"></script>
+<script src="js/aim.js"></script>
+<script src="js/cue-ball.js"></script>
+<script src="js/choices.js"></script>
+<script src="js/graphics.js"></script>
+<script src="js/render-2d.js"></script>
+<script src="js/cue.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/view-3d.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/computer.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/input.js"></script>
+</body>
+</html>

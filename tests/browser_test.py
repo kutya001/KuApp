@@ -1,15 +1,16 @@
-"""Проверка платформы в браузере. Нужны: Node 18+, pip install playwright, playwright install chromium.
-   python tests/browser_test.py            — всё
-   python tests/browser_test.py launch     — одна группа: launch | kucraft | cache | dictionary | admin | utils | blockblast | mathcross | offline
-   Боевой сервер не затрагивается: запросы к Google Apps Script идут в tests/gas-server.mjs."""
-import asyncio, http.server, json, pathlib, subprocess, sys, threading, urllib.request
+"""Проверка платформы в браузере. Нужны: Node 20+, PostgreSQL 16+, PostgREST (переменная POSTGREST),
+   pip install playwright, playwright install chromium (или готовый браузер в CHROMIUM).
+   python tests/browser_test.py                 — всё
+   python tests/browser_test.py launch farm     — отдельные группы, список — в GROUPS внизу файла
+   PORT=8801 python tests/browser_test.py farm  — другой порт, чтобы запускать группы одновременно
+   Настоящий проект Supabase не затрагивается: сайт и временная база поднимаются из tests/supabase-stack.mjs."""
+import asyncio, json, os, pathlib, subprocess, sys, urllib.request
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PORT, GAS = 8791, 8792
+PORT = int(os.environ.get('PORT', 8791))
 URL = f'http://127.0.0.1:{PORT}/'
 SCREENS = {'360×640': (360, 640), '390×844': (390, 844), '844×390': (844, 390), '1280×800': (1280, 800)}
-KUCRAFT_HOOK = 'function loop(t) {'          # сюда тест подставляет доступ к внутренностям игры
 results = []
 
 
@@ -18,27 +19,22 @@ def check(ok, name, extra=''):
     if not ok: print('  СБОЙ', name, extra)
 
 
-def sheet(name): return json.load(urllib.request.urlopen(f'http://127.0.0.1:{GAS}/sheet/{name}'))
+def sql(q):
+    """Запрос к временной базе; строки результата — списком."""
+    out = urllib.request.urlopen(urllib.request.Request(URL + '__test/sql', q.encode())).read().decode()
+    return out.split('\n') if out else []
 
 
 async def context(b, size=(390, 844), sw='block', net=True):
     c = await b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=size[0] < 1000, is_mobile=size[0] < 1000, service_workers=sw)
+    # доступ к внутренностям приложений: скрипты живут в общей области видимости страницы
+    await c.add_init_script('window.__ev = c => (0, eval)(c)')
     if sw == 'block':
         async def route(r):
             u = r.request.url
-            if u.startswith((URL, 'data:', 'blob:')): await r.continue_()
-            elif 'script.google.com' in u and net:
-                body = (r.request.post_data or '').encode()
-                try:
-                    out = await asyncio.to_thread(lambda: urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{GAS}/', body)).read())
-                    await r.fulfill(body=out, content_type='application/json', headers={'access-control-allow-origin': '*'})
-                except Exception: await r.abort()
+            if u.startswith(('data:', 'blob:')) or u.startswith(URL) and (net or '/v1/' not in u): await r.continue_()
             else: await r.abort()
         await c.route('**/*', route)
-        src = (ROOT / 'apps/kucraft.html').read_text('utf-8')
-        assert src.count(KUCRAFT_HOOK) == 1
-        src = src.replace(KUCRAFT_HOOK, 'window.__ev = c => eval(c);\n' + KUCRAFT_HOOK)
-        await c.route('**/kucraft.html*', lambda r: r.fulfill(body=src, content_type='text/html; charset=utf-8'))
     return c
 
 
@@ -49,9 +45,9 @@ async def home(c):
     return pg
 
 
-async def launch(pg, app, file=None):
+async def launch(pg, app):
     await pg.locator(f'[data-id="{app}"]').first.click()
-    name = (file or app) + '.html'
+    name = f'/apps/{app}/'
     for _ in range(80):
         f = next((f for f in pg.frames if name in f.url), None)
         if f:
@@ -62,11 +58,18 @@ async def launch(pg, app, file=None):
     raise RuntimeError('не открылось: ' + app)
 
 
-async def login(pg, code):
-    await pg.evaluate("showView('login')")
-    await pg.fill('#login-code', code); await pg.evaluate('doLoginAction()')
-    await pg.wait_for_function('!!currentUser', timeout=8000)
-    await pg.wait_for_timeout(300)
+async def login(pg, code, name=''):
+    await pg.evaluate('openLogin()')
+    await pg.fill('#login-code', code); await pg.fill('#login-name', name); await pg.click('#btn-login')
+    await pg.wait_for_function('!!KuCloud.user', timeout=8000)
+    await pg.evaluate('Saves.sync()')
+
+
+async def answer(pg, *values):
+    """Ответить на вопросы платформы по очереди: True — главная кнопка, False — отмена, 'alt' — третья."""
+    for v in values:
+        b = pg.locator('dialog.dlg[open]:not(#login) button[value="' + {True: 'ok', False: 'no'}.get(v, 'alt') + '"]')
+        await b.click(timeout=8000); await pg.wait_for_timeout(150)
 
 
 async def t_launch(b):
@@ -76,7 +79,7 @@ async def t_launch(b):
         for g in apps:
             pg = await home(c)
             try:
-                f = await launch(pg, g['id'], g['file'][:-5]); await pg.wait_for_timeout(700)
+                f = await launch(pg, g['id']); await pg.wait_for_timeout(700)
                 over = await f.evaluate('document.documentElement.scrollWidth - innerWidth')
                 text = await f.evaluate("(document.body.innerText || '').trim().length")
                 check(over <= 1 and text > 5, f'{label} {g["id"]}: не пусто и не шире экрана', [over, text])
@@ -126,60 +129,154 @@ async def t_cache(b):
     c = await context(b); pg = await home(c)
     check(await pg.evaluate('kucraftWorldCount()') == 0, 'очистка: без базы — ноль миров')
     f = await launch(pg, 'kucraft'); await new_world(pg, f); await pg.go_back(); await pg.wait_for_timeout(1500)
-    answers = []
-    async def dlg(d):
-        a = answers.pop(0) if answers else True
-        await (d.accept() if a else d.dismiss())
-    pg.on('dialog', dlg)
-    await pg.evaluate("localStorage.setItem('snake_x','1')")
-    answers[:] = [True, False]; await pg.evaluate('clearAppCache()')
+    await pg.evaluate("localStorage.setItem('snake_x','1'); go('settings'); settTab = 'memory'; renderSettings()")
+    await pg.click('[data-act=clear-games]'); await answer(pg, True, False); await pg.wait_for_timeout(300)
     check(await pg.evaluate('kucraftWorldCount()') == 1 and await pg.evaluate("localStorage.getItem('snake_x')") is None, 'очистка: миры можно оставить')
-    answers[:] = [True, True]; await pg.evaluate('clearAppCache()')
+    check(await pg.evaluate("!!localStorage.getItem('mcg_launches')"), 'очистка: ключи платформы на месте')
+    await pg.click('[data-act=clear-games]'); await answer(pg, True, True); await pg.wait_for_timeout(500)
     check(await pg.evaluate('kucraftWorldCount()') == 0, 'очистка: миры удаляются по согласию')
     await c.close()
 
 
 async def t_dictionary(b):
+    sql("""delete from dict_words; insert into dict_categories (id,name,icon) values ('food','Еда','🍎'),('home','Дом','🏠') on conflict do nothing;
+      insert into dict_languages (code,name) values ('ru','Русский'),('en','English') on conflict do nothing;
+      insert into dict_words (category,lang_from,word_from,lang_to,word_to) values ('food','ru','Хлеб','en','Bread'),('food','ru','Сыр','en','Cheese'),('food','ru','Мёд','en','Honey')""")
+    words = lambda: sql('select word_to from dict_words order by id')
     c = await context(b); pg = await home(c)
-    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1500)
+    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
     check(await f.evaluate('data.words.length') == 3, 'Словарь: гость читает слова')
     await f.evaluate('openAddWord()')
     check(not await f.evaluate("document.getElementById('modal-bg').classList.contains('show')"), 'Словарь: гостю правка недоступна')
-    await pg.go_back(); await login(pg, 'player-test')
-    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1500)
+    await pg.go_back(); await login(pg, 'player-code')
+    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
     idx = await f.evaluate("data.words.findIndex(w => w.wordFrom === 'Сыр')")
     await f.evaluate(f"openEditWord({idx}); document.getElementById('m-ew-to').value = 'Cheddar'; saveWord({idx})"); await pg.wait_for_timeout(800)
-    check([r[4] for r in sheet('dict_words')[1:]] == ['Bread', '', 'Cheddar', 'Honey'], 'Словарь: правка попадает в свою строку при пустой строке выше', sheet('dict_words'))
+    check(words() == ['Bread', 'Cheddar', 'Honey'], 'Словарь: правка попадает в своё слово', words())
     await f.evaluate(f'void deleteWord({idx})'); await pg.wait_for_timeout(300)
     await f.locator('.ku-dialog .ku-btn.red').click(); await pg.wait_for_timeout(800)
-    check([r[4] for r in sheet('dict_words')[1:]] == ['Bread', '', '', 'Honey'], 'Словарь: удаляется нужное слово', sheet('dict_words'))
-    await f.evaluate("importJSON({words:[{wordFrom:'Мёд',wordTo:'Honey!',category:'food'},{wordFrom:'Чай',wordTo:'Tea',category:'food'}]})"); await pg.wait_for_timeout(800)
-    check([r[4] for r in sheet('dict_words')[1:]] == ['Bread', '', '', 'Honey!', 'Tea'], 'Словарь: импорт обновляет и добавляет', sheet('dict_words'))
+    check(words() == ['Bread', 'Honey'], 'Словарь: удаляется нужное слово', words())
+    await f.evaluate("importJSON({words:[{wordFrom:'Мёд',wordTo:'Honey!',category:'food'},{wordFrom:'Чай',wordTo:'Tea',category:'food'}]})"); await pg.wait_for_timeout(1000)
+    check(words() == ['Bread', 'Honey!', 'Tea'], 'Словарь: импорт обновляет и добавляет', words())
+    await f.evaluate("openAddCat(); document.getElementById('m-catid').value='pets'; document.getElementById('m-catname').value='Питомцы'; addCat()"); await pg.wait_for_timeout(600)
+    check('pets' in sql('select id from dict_categories'), 'Словарь: категория добавлена')
+    await f.evaluate("qz = {words:[1,2,3,4], score:3}; updateRating()"); await pg.wait_for_timeout(700)
+    check(sql('select quizzes_done, quiz_score from dict_ratings') == ['1|75'] and await f.evaluate('data.ratings[0].is_me'), 'Словарь: результат теста в рейтинге', sql('select * from dict_ratings'))
     check(not pg.errs, 'Словарь: без ошибок', pg.errs); await c.close()
 
 
-async def t_admin(b):
-    c = await context(b, (1280, 800)); pg = await home(c)
-    await pg.evaluate("switchTab('stats')"); await pg.wait_for_timeout(600)
-    check('Ошибка' not in await pg.inner_text('#stats-content'), 'Статистика открывается гостю')
-    c2 = await context(b); p2 = await home(c2); await login(p2, 'player-test'); await c2.close()
-    await login(pg, 'admin-test'); await pg.evaluate("switchTab('settings')"); await pg.wait_for_timeout(300)
-    r = await pg.evaluate("""async () => { _adminUsers = (await apiRead('sys_Users!A2:H')).values; const i = _adminUsers.findIndex(x => x[3] === 'player');
-      const id = _adminUsers[i][1]; _adminUsers.unshift(['x', 'x']); await adminToggleBlock(i + 1); return id; }""")
-    row = next(x for x in sheet('sys_Users') if x[1] == r)
-    check(row[6] == 'blocked' and sum(x[6] == 'blocked' for x in sheet('sys_Users')) == 1, 'Админ: блокируется нужный пользователь при сдвиге строк')
-    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
-    n = len(sheet('dict_categories'))
-    await pg.evaluate("""async () => { await refreshDbCache(); await openDataSheet('dict_categories'); _dataRows = [['другое', 'x', '']]; await deleteDataRow(2); }""")
-    check(len(sheet('dict_categories')) == n, 'Админ: изменившаяся строка не удаляется')
-    await pg.evaluate('deleteDataRow(2)')
-    check(len(sheet('dict_categories')) == n - 1, 'Админ: неизменившаяся строка удаляется')
-    check(not pg.errs, 'Админ: без ошибок', pg.errs); await c.close()
+async def t_platform(b):
+    """Вход, перенос на другое устройство, облачные сохранения, управление игроками."""
+    c = await context(b); pg = await home(c)
+    await pg.evaluate("localStorage.setItem('snake_best', '10')")
+    await login(pg, 'player-code', 'Проба'); await pg.wait_for_timeout(400)
+    me = await pg.evaluate('KuCloud.user.playerId')
+    check(sql(f"select value from player_saves where player_id='{me}' and key='snake_best'") == ['10'], 'Облако: сохранение отправлено')
+    check(sql("select count(*) from player_saves where key ~ '^(kuapp_(secret|auth|pid|user|theme)|mcg_|cms_)'") == ['0'], 'Облако: ключи входа не выгружаются')
+    code = await pg.evaluate("KuCloud.rpc('create_link_code').then(r => r.code)")
+    c2 = await context(b, (1280, 800)); p2 = await home(c2)
+    await p2.evaluate("localStorage.setItem('snake_best', '7'); openLogin(); setLoginMode('link')")
+    await p2.fill('#login-link', code); await p2.click('#btn-login'); await p2.wait_for_function('!!KuCloud.user')
+    check(await p2.evaluate('KuCloud.user.playerId') == me, 'Перенос: на втором устройстве тот же игрок')
+    await answer(p2, True); await p2.wait_for_timeout(600)
+    check(await p2.evaluate("localStorage.getItem('snake_best')") == '10', 'Облако: при расхождении выбрана версия из облака')
+    await p2.evaluate("localStorage.setItem('snake_best', '25'); Saves.push()"); await pg.evaluate('Saves.sync()')
+    check(await pg.evaluate("localStorage.getItem('snake_best')") == '25', 'Облако: новый рекорд пришёл на первое устройство')
+    # приложение отправляет очки через PlatformAPI
+    await pg.evaluate("PlatformAPI.gameplay.submitScore('snake', 100, 5)")
+    check(await pg.evaluate('KuCloud.user.total_xp') == 5 and sql(f"select total_xp from players where id='{me}'") == ['5'], 'Очки и XP сохранены')
+    await pg.evaluate("go('stats')"); await pg.wait_for_selector('.board, .empty')
+    # администратор
+    ca = await context(b, (1280, 800)); pa = await home(ca); await login(pa, 'admin-code')
+    await pa.evaluate("go('settings')"); await pa.click('[data-sett=admin]'); await pa.wait_for_selector('.user-row')
+    row = pa.locator('.user-row', has_text=me); await row.locator('[data-do=block]').click(); await answer(pa, True); await pa.wait_for_timeout(500)
+    check(sql("select id from players where status='blocked'") == [me], 'Админ: блокируется нужный игрок')
+    await pg.evaluate('KuCloud.refresh()'); check(await pg.evaluate('!KuCloud.user'), 'Заблокированный игрок выходит из аккаунта')
+    await pa.evaluate("go('data')"); await pa.wait_for_selector('table')
+    n = int(sql('select count(*) from dict_categories')[0]); sql("insert into dict_categories (id,name) values ('tmp','Временная')")
+    await pa.select_option('#tbl-name', 'dict_categories'); await pa.locator('tr', has_text='Временная').locator('[data-del]').click(); await answer(pa, True); await pa.wait_for_timeout(500)
+    check(sql('select count(*) from dict_categories') == [str(n)], 'Админ: строка таблицы удалена')
+    for q in (pg, p2, pa): check(not q.errs, 'Платформа: без ошибок', q.errs)
+    for x in (c, c2, ca): await x.close()
+
+
+async def t_market(b):
+    """Продавец и покупатель с разных устройств: товар → заявка → переписка."""
+    async def user(size, code, prof):
+        c = await context(b, size); pg = await home(c); await login(pg, code); f = await launch(pg, 'marketplace')
+        await f.wait_for_function("cloudMode && !!currentUser", timeout=8000)
+        await f.evaluate("p => commit('market_save_profile', {p})", {**prof, 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()')
+        return c, pg, f
+    c1, p1, seller = await user((1280, 800), 'player-code', {'name': 'БетонСтрой', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001'})
+    await seller.evaluate("openProductForm()"); await p1.wait_for_timeout(200)
+    await seller.fill('#pf-name', 'Бетон М300'); await seller.fill('#pf-price', '4500'); await seller.evaluate('saveProduct()'); await p1.wait_for_timeout(500)
+    check(sql('select name, price from market_products') == ['Бетон М300|4500'], 'Маркет: товар опубликован', sql('select name, price from market_products'))
+    c2, p2, buyer = await user((390, 844), 'player-code', {'name': 'Покупатель', 'role': 'buyer', 'email': 'b@x.kg', 'phone': '+996700000002'})
+    check(await buyer.evaluate('DB.products.length') == 1, 'Маркет: покупатель видит товар')
+    await buyer.evaluate("openCreateRequest(DB.products[0].id)"); await buyer.fill('#cr-qty', '3'); await buyer.evaluate('submitRequest(DB.products[0].id)'); await p2.wait_for_timeout(500)
+    check(sql('select status, quantity, total_price from market_requests') == ['open|3|13500'], 'Маркет: заявка создана', sql('select * from market_requests'))
+    await seller.evaluate("refreshMarket()"); await seller.evaluate("switchTab('requests')")
+    check('Бетон М300' in await seller.inner_text('#req-list'), 'Маркет: заявка у продавца'); await seller.evaluate("changeReqStatus(DB.requests[0].id, 'assigned')"); await p1.wait_for_timeout(400)
+    await buyer.evaluate("openSellerChat(DB.products[0].sellerId)"); await p2.wait_for_timeout(500)
+    await buyer.fill('.chat-inp', 'Когда доставка?'); await buyer.click('.chat-send-btn'); await p2.wait_for_timeout(500)
+    await seller.evaluate("refreshMarket()"); await seller.evaluate("openChat(DB.chats[0].id)")
+    check('Когда доставка?' in await seller.inner_text('#chat-conv'), 'Маркет: сообщение дошло')
+    await buyer.evaluate('refreshMarket()'); check(await buyer.evaluate("DB.requests[0].status") == 'assigned', 'Маркет: статус дошёл до покупателя')
+    for q in (p1, p2): check(not q.errs, 'Маркет: без ошибок', q.errs)
+    await c1.close(); await c2.close()
+
+
+async def t_worlds(b):
+    """КуКрафт: мир виден на втором устройстве, правки и удаление доходят."""
+    c = await context(b, (1280, 800)); pg = await home(c); await login(pg, 'player-code'); f = await launch(pg, 'kucraft'); await new_world(pg, f)
+    key = await f.evaluate(PUT); await pg.evaluate('closeApp()'); await pg.wait_for_function("!document.querySelector('iframe.retired')", timeout=20000)
+    check(sql('select deleted, data is not null from kucraft_worlds') == ['f|t'], 'Миры: мир ушёл в облако', sql('select world_id, deleted from kucraft_worlds'))
+    code = await pg.evaluate("KuCloud.rpc('create_link_code').then(r => r.code)")
+    c2 = await context(b, (1280, 800)); p2 = await home(c2); await p2.evaluate("c => KuCloud.linkLogin(c)", code)
+    f2 = await launch(p2, 'kucraft'); await f2.wait_for_selector('.world', timeout=10000)
+    check(await f2.evaluate(GET, key) == 3, 'Миры: на втором устройстве тот же блок')
+    await f2.click('.world .del'); await f2.locator('.ku-dialog .ku-btn.red').click(); await p2.wait_for_timeout(1500)
+    check(sql('select deleted, data is null from kucraft_worlds') == ['t|t'], 'Миры: удаление дошло до облака')
+    f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(1500)
+    check(await f.locator('.world').count() == 0, 'Миры: удалённый мир исчез и на первом устройстве')
+    for q in (pg, p2): check(not q.errs, 'Миры: без ошибок', q.errs)
+    await c.close(); await c2.close()
+
+
+async def t_builder(b):
+    """Конструктор: администратор правит программу, Тренер показывает новую версию."""
+    c = await context(b, (1280, 800)); pg = await home(c); await login(pg, 'admin-code'); f = await launch(pg, 'tpb'); await pg.wait_for_timeout(500)
+    await f.locator('[title="Загрузить список программ"]').first.click(); await pg.wait_for_timeout(900)
+    names = await f.evaluate("JSON.parse(localStorage.cms_programs).map(p => p.title)"); check(len(names) > 1, 'Конструктор: список программ загружен', names)
+    await f.locator(f'text={names[0]}').first.click(); await pg.wait_for_timeout(800)
+    title = f.locator(f'input[value="{names[0]}"]').first; await title.fill('Проверка сборки'); await f.locator('button:has-text("Сохранить")').first.click(); await pg.wait_for_timeout(1200)
+    check(sorted(sql('select path from content_docs'))[0] == 'workouts/index.json' and int(sql('select count(*) from content_docs')[0]) == 2, 'Конструктор: программа и индекс в базе', sql('select path from content_docs'))
+    await pg.go_back(); f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1200)
+    check(any('Проверка сборки' in str(x) for x in await f.evaluate('workoutsIndex.map(w => w.title)')), 'Тренер: видит правку', await f.evaluate('workoutsIndex.map(w => w.title)'))
+    check(not pg.errs, 'Конструктор: без ошибок', pg.errs); await c.close()
+
+
+async def t_themes(b):
+    """Каждая тема доходит до всех приложений, основной текст читается."""
+    ratio = """() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const s = getComputedStyle(document.documentElement), p = document.createElement('i'); document.body.append(p); const val = n => { p.style.color = `var(${n})`; return lum(getComputedStyle(p).color); };
+      const r = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05); const out = [r(val('--text'), val('--bg1')), r(val('--muted'), val('--bg1'))]; p.remove(); return out; }"""
+    c = await context(b); pg = await home(c)
+    for t in ('light', 'dark', 'warm', 'neon'):
+        await pg.click('#btn-theme'); await pg.click(f'#theme-pop [data-theme-id={t}]')
+        r = await pg.evaluate(ratio); check(r[0] >= 7 and r[1] >= 4.5, f'Тема {t}: текст платформы контрастный', r)
+        for app in ('tictac', '2048', 'tetris', 'minesweeper', 'dictionary', 'trainer', 'tpb', 'marketplace'):
+            f = await launch(pg, app); await pg.wait_for_timeout(250)
+            check(await f.evaluate('document.documentElement.dataset.theme') == t, f'Тема {t}: {app}')
+            await pg.evaluate('closeApp()'); await pg.wait_for_timeout(120)
+    f = await launch(pg, 'tictac'); await pg.evaluate("KuTheme.set('light')"); await pg.wait_for_timeout(200)
+    check(await f.evaluate('document.documentElement.dataset.theme') == 'light', 'Тема меняется и в открытой игре')
+    check(not pg.errs, 'Темы: без ошибок', pg.errs); await c.close()
 
 
 async def t_utils(b):
     c = await context(b, net=False); pg = await home(c)
-    f = await launch(pg, 'tpb', 'TrainingProgramBuilder'); await pg.wait_for_timeout(600)
+    f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600)
     check(await f.evaluate("document.querySelectorAll('#root svg').length") > 2, 'Конструктор: работает без внешних библиотек, иконки на месте')
     empty = await f.evaluate("[...document.querySelectorAll('#root svg')].filter(s => !s.innerHTML.trim()).length")
     check(empty == 0, 'Конструктор: пустых иконок нет', empty)
@@ -203,10 +300,7 @@ async def touch_drag(pg, a, z, steps=8):
 
 async def hooked(b, app, size):
     """Приложение с доступом к внутренностям: window.__ev('выражение')."""
-    c = await context(b, size); src = (ROOT / f'apps/{app}.html').read_text('utf-8'); end = 'menu();\n})();\n</script>'
-    assert src.count(end) == 1; src = src.replace(end, 'window.__ev = c => eval(c);\n' + end)
-    await c.route(f'**/{app}.html*', lambda r: r.fulfill(body=src, content_type='text/html; charset=utf-8'))
-    pg = await home(c); f = await launch(pg, app); await pg.wait_for_timeout(500)
+    c = await context(b, size); pg = await home(c); f = await launch(pg, app); await pg.wait_for_timeout(500)
     return c, pg, f, lambda e: f.evaluate('c => __ev(c)', e)
 
 
@@ -430,43 +524,45 @@ async def t_farm(b):
     check(not pg.errs, 'Ферма: без ошибок', pg.errs); await c.close()
 
 
-async def t_offline(b, server):
+async def t_offline(b, stop):
     c = await context(b, sw='allow'); pg = await home(c)
     for _ in range(60):
         n = await pg.evaluate("(async () => { const k = await caches.keys(); return k.length ? (await (await caches.open(k[0])).keys()).map(r => r.url) : []; })()")
         if any('shoulder_rehab_p4' in u for u in n): break
         await pg.wait_for_timeout(500)
     check(any('react-dom' in u for u in n) and any('shoulder_rehab_p4' in u for u in n), 'Офлайн: библиотеки и программы в кэше', len(n))
-    server.shutdown(); server.server_close()
+    stop()
     await pg.reload(); await pg.wait_for_selector('[data-id="tetris"]')
-    for app, file in (('tetris', None), ('kucraft', None), ('tpb', 'TrainingProgramBuilder'), ('trainer', None)):
-        f = await launch(pg, app, file); await pg.wait_for_timeout(900)
+    for app in ('tetris', 'kucraft', 'tpb', 'trainer'):
+        f = await launch(pg, app); await pg.wait_for_timeout(900)
         check(await f.evaluate("document.body.innerText.trim().length") > 20 and 'Нет подключения' not in await f.evaluate('document.body.innerText'), f'Офлайн: {app} открывается')
         if app == 'trainer': check(await f.evaluate('workoutsData.length') > 1, 'Офлайн: в Тренере все программы', await f.evaluate('workoutsData.length'))
         await pg.go_back(); await pg.wait_for_timeout(300)
     await c.close()
 
 
+GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'farm': t_farm, 'launch': t_launch}
+
+
 async def main():
     only = sys.argv[1:]
-    class H(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a, **k): super().__init__(*a, directory=str(ROOT), **k)
-        def log_message(self, *a): pass
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    gas = subprocess.Popen(['node', str(ROOT / 'tests/gas-server.mjs'), str(GAS)], stdout=subprocess.PIPE); gas.stdout.readline()
+    stack = subprocess.Popen(['node', str(ROOT / 'tests/supabase-stack.mjs'), str(PORT), '--test'], stdout=subprocess.PIPE)
+    if not stack.stdout.readline(): sys.exit('Стенд не запустился')
+    def stop(): stack.terminate(); stack.wait()
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-            for name, fn in (('kucraft', t_kucraft), ('cache', t_cache), ('dictionary', t_dictionary), ('admin', t_admin), ('utils', t_utils), ('blockblast', t_blockblast), ('mathcross', t_mathcross), ('billiard', t_billiard), ('farm', t_farm), ('launch', t_launch)):
+            b = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+            for name, fn in GROUPS.items():
                 if only and name not in only: continue
-                print('—', name)
+                print('—', name, flush=True)
                 try: await fn(b)
                 except Exception as e: check(False, name + ': тест прерван', repr(e)[:500])
             if not only or 'offline' in only:
-                print('— offline'); await t_offline(b, server)        # последним: останавливает сервер
+                print('— offline'); await t_offline(b, stop)          # последним: останавливает сервер
             await b.close()
-    finally: gas.kill()
+    finally: stop()
     bad = [n for ok, n in results if not ok]
     print(f'ИТОГО: {len(results)} проверок, сбоев: {len(bad)}'); sys.exit(bool(bad))
 

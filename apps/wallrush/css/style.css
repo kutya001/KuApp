@@ -1,0 +1,64 @@
+html,body{height:100%;overflow:hidden}
+#screen-game,#screen-game *{touch-action:none}
+
+/* ── Игровая колонка: панель соперника · поле · ваша панель ── */
+#wrap{flex:1;min-height:0;width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.pside{display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .3s;flex:none;max-width:100%}
+.pside.flip{transform:rotate(180deg)}
+#wrap.netflip #panel-1{order:3}#wrap.netflip #board-box{order:2}#wrap.netflip #panel-0{order:1}
+#wrap.netflip:not(.race) #cv{transform:rotate(180deg)}
+.plabel{font-family:var(--font-display);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);height:14px;white-space:nowrap;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.plabel.on{color:var(--text)}
+.plabel.no{color:var(--bad-soft)}
+.wbtn{min-width:104px;height:46px;padding:0 18px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;
+  color:var(--text);font:400 19px var(--font-display);cursor:pointer;background:var(--glass);border:1px solid var(--pc);
+  box-shadow:var(--shadow-btn);transition:opacity .2s,filter .2s,box-shadow .2s,transform .1s,background .2s;opacity:.45;filter:saturate(.6)}
+.wbtn.red{--pc:color-mix(in srgb,var(--red) 60%,transparent);--pg:linear-gradient(135deg,#ff5d7d,#ff4dd2)}
+.wbtn.blue{--pc:color-mix(in srgb,var(--blue) 60%,transparent);--pg:linear-gradient(135deg,#5b8cff,#00e5ff)}
+.wbtn .bar{width:26px;height:9px;border-radius:3px;background:currentColor}
+.wbtn.active{opacity:1;filter:none;background:var(--pg);border-color:transparent;color:#fff}
+.wbtn.red.active{box-shadow:0 0 22px rgba(var(--r-rgb),.45)}
+.wbtn.blue.active{box-shadow:0 0 22px rgba(var(--b-rgb),.45)}
+.wbtn.armed{outline:3px solid #fff;outline-offset:3px}
+.wbtn:active{transform:scale(.95)}
+.wbtn.empty .bar{opacity:.35}
+/* Ряд панели: [⟳ повернуть] [стены — счётчик] [✓ поставить]; ⟳ и ✓ видны, пока стена выбрана касанием */
+.prow{display:flex;align-items:center;justify-content:center;gap:8px}
+.ku-btn.icon.gbtn{width:46px;height:46px;border-radius:14px}
+.ku-btn.icon.gbtn svg{width:21px;height:21px}
+.gbtn.off{visibility:hidden}
+#panel-0 .gbtn.ok{background:linear-gradient(135deg,#ff5d7d,#ff4dd2);color:#fff;border-color:transparent;box-shadow:0 0 18px rgba(var(--r-rgb),.45)}
+#panel-1 .gbtn.ok{background:linear-gradient(135deg,#5b8cff,#00e5ff);color:#fff;border-color:transparent;box-shadow:0 0 18px rgba(var(--b-rgb),.45)}
+.gbtn.ok.dim{opacity:.4;filter:saturate(.4);box-shadow:none}
+#board-box{line-height:0}
+/* тост набора центрируется через left:50%, из-за этого его ширина упиралась в пол-экрана и текст ломался
+   на 3–4 строки; здесь — по содержимому, в одну строку, если помещается */
+#toast{width:max-content;max-width:calc(100vw - 32px)}
+
+/* Телефон в альбоме: поле по центру во всю высоту, заголовок и панели — по бокам */
+@media (orientation:landscape) and (max-height:540px){
+  #screen-game.active{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(150px,1fr);grid-template-rows:auto minmax(0,1fr);
+    column-gap:12px;align-items:center;justify-items:center}
+  #screen-game .ku-top,#wrap{display:contents}
+  #screen-game .ku-top-left{display:none}
+  #screen-game .ku-top-title{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;padding-top:calc(var(--ku-safe-left) * .85)}
+  #screen-game .ku-top-title .s{white-space:normal}
+  #screen-game .ku-top-actions{grid-column:3;grid-row:1;align-self:start;justify-self:end}
+  #board-box{grid-column:2;grid-row:1/3}
+  #panel-1{grid-column:1;grid-row:2}
+  #panel-0{grid-column:3;grid-row:2}
+  #wrap.netflip #panel-1{grid-column:3}
+  #wrap.netflip #panel-0{grid-column:1}
+  .pside.flip{transform:none}
+  .prow{flex-wrap:wrap;width:150px;row-gap:8px}
+  .prow .wbtn{order:-1;flex:1 0 100%}
+  .plabel{height:auto;white-space:normal;text-align:center;line-height:1.35;max-width:150px}
+  #panel-1 .plabel{order:-1}   /* подпись над кнопкой у обеих панелей; скрытый ряд ⟳ ✓ — внизу */
+}
+
+.r{color:var(--red)} .b{color:var(--blue)}
+#menu-end h2.red{background:linear-gradient(90deg,#ff5d7d,#ff4dd2);-webkit-background-clip:text;background-clip:text}
+#menu-end h2.blue{background:linear-gradient(90deg,#5b8cff,#00e5ff);-webkit-background-clip:text;background-clip:text}
+#end-stats{font-size:12px}
+#menu-sub{min-height:36px}

@@ -1,0 +1,187 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Словарь</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script>/* внутри платформы левый верхний угол занят её кнопкой «←» — шапка сдвигается */
+try{if(window.self!==window.top)document.documentElement.classList.add('in-platform')}catch(e){document.documentElement.classList.add('in-platform')}</script>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Loader -->
+<div id="loader"><div class="spinner"></div><span>Загрузка...</span></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+
+<!-- Header -->
+<header>
+  <button id="btn-back" onclick="goBack()">←</button>
+  <div id="hdr-title">📖 Словарь</div>
+  <span id="hdr-user" onclick="openUserMenu()" style="display:none"></span>
+  <button class="hdr-btn" id="btn-sync" onclick="syncData()" title="Синхронизация">🔄</button>
+</header>
+
+<!-- Content -->
+<main>
+  <!-- === NO-PLATFORM / ERROR VIEW === -->
+  <!-- init() fills this dynamically when Platform is unavailable -->
+  <section id="v-setup" class="view">
+    <div style="padding:60px 20px;text-align:center">
+      <div style="font-size:2.5rem;margin-bottom:16px">📖</div>
+      <p style="font-size:.9rem;color:var(--tx2)">Откройте приложение через платформу KuApp</p>
+    </div>
+  </section>
+
+  <!-- === HOME VIEW === -->
+  <section id="v-home" class="view">
+    <div class="lang-pair">
+      <select id="sel-from"></select>
+      <span class="arrow">→</span>
+      <select id="sel-to"></select>
+      <button class="swap-btn" onclick="swapLangs()" title="Поменять направление">⇄</button>
+    </div>
+    <div class="stats-row" id="home-stats"></div>
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="🔍 Поиск слов..." oninput="filterHome()">
+    </div>
+    <div class="section-title" id="cat-title">Категории</div>
+    <div class="card-grid" id="cat-grid"></div>
+    <div id="search-results" style="display:none"></div>
+  </section>
+
+  <!-- === WORDS LIST VIEW === -->
+  <section id="v-words" class="view">
+    <div class="flex-c mb16" style="justify-content:space-between">
+      <div style="font-size:.72rem;color:var(--tx2)" id="words-subtitle"></div>
+      <div class="flex-c gap8">
+        <button class="btn btn-sm btn-primary" onclick="openSessionConfig('cards')">🎴 Карточки</button>
+        <button class="btn btn-sm btn-ghost" onclick="openSessionConfig('quiz')">❓ Тест</button>
+      </div>
+    </div>
+    <div id="words-list"></div>
+    <button class="fab" onclick="openAddWord()" title="Добавить слово">+</button>
+  </section>
+
+  <!-- === FLASHCARDS VIEW === -->
+  <section id="v-cards" class="view" style="display:none;flex-direction:column;align-items:center;padding:16px">
+    <div style="width:100%;max-width:340px">
+      <div class="cards-header">
+        <div class="cards-progress"><b id="fc-cur">1</b> / <span id="fc-total">0</span></div>
+        <div class="toggle-row" style="padding:0">
+          <span style="font-size:.72rem;margin-right:6px">Обратный</span>
+          <div class="toggle" id="fc-reverse" onclick="toggleReverse()"></div>
+        </div>
+      </div>
+      <div class="prog-bar"><span id="fc-prog" style="width:0%"></span></div>
+    </div>
+    <div class="fc-wrap" id="fc-wrap">
+      <div class="fc" id="flashcard" onclick="flipCard()">
+        <div class="fc-face fc-front">
+          <div class="fc-lang" id="fc-lang-f"></div>
+          <div class="fc-word" id="fc-word-f"></div>
+          <div class="fc-hint">нажмите, чтобы перевернуть</div>
+          <button class="fc-speak-btn" onclick="event.stopPropagation();speakWord(false)">🔊</button>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-lang" id="fc-lang-b"></div>
+          <div class="fc-word" id="fc-word-b"></div>
+          <div class="fc-trans" id="fc-trans-b"></div>
+          <button class="fc-speak-btn" onclick="event.stopPropagation();speakWord(true)">🔊</button>
+        </div>
+      </div>
+    </div>
+    <div class="fc-actions" id="fc-actions">
+      <button class="fc-btn-no" onclick="cardAnswer(false)">✗ Учить</button>
+      <button class="fc-btn-yes" onclick="cardAnswer(true)">✓ Знаю</button>
+    </div>
+    <div class="fc-done" id="fc-done" style="display:none">
+      <h2>🎉 Сессия завершена!</h2>
+      <div class="done-stats">
+        <div class="ds"><b id="ds-known" style="color:var(--green)">0</b><span>Знаю</span></div>
+        <div class="ds"><b id="ds-learning" style="color:var(--orange)">0</b><span>Учить</span></div>
+        <div class="ds"><b id="ds-total">0</b><span>Всего</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="openSessionConfig('cards')">🔄 Повторить</button>
+      <button class="btn btn-ghost mt8" onclick="navigate('words')">К списку слов</button>
+    </div>
+  </section>
+
+  <!-- === QUIZ VIEW === -->
+  <section id="v-quiz" class="view" style="flex-direction:column;align-items:center">
+    <div style="width:100%;max-width:380px">
+      <div class="prog-bar mb8"><span id="qz-prog" style="width:0%"></span></div>
+      <div class="quiz-score">Счёт: <b id="qz-score">0</b> / <span id="qz-total">0</span></div>
+      <div class="quiz-lang" id="qz-lang"></div>
+      <div class="quiz-question" id="qz-question"></div>
+      <div class="quiz-opts" id="qz-opts"></div>
+      <div id="qz-next" style="display:none;margin-top:16px">
+        <button class="btn btn-primary" onclick="nextQuizQ()">Далее →</button>
+      </div>
+    </div>
+    <div class="fc-done" id="qz-done" style="display:none">
+      <h2>🏆 Тест завершён!</h2>
+      <div class="done-stats">
+        <div class="ds"><b id="qzd-correct" style="color:var(--green)">0</b><span>Верно</span></div>
+        <div class="ds"><b id="qzd-wrong" style="color:var(--red)">0</b><span>Ошибки</span></div>
+        <div class="ds"><b id="qzd-pct" style="color:var(--blue)">0%</b><span>Результат</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="openSessionConfig('quiz')">🔄 Повторить</button>
+      <button class="btn btn-ghost mt8" onclick="navigate('words')">К списку слов</button>
+    </div>
+  </section>
+
+  <!-- === RATING VIEW === -->
+  <section id="v-rating" class="view">
+    <div class="section-title">🏆 Рейтинг пользователей</div>
+    <div id="rating-list"></div>
+  </section>
+
+  <!-- === SETTINGS VIEW === -->
+  <section id="v-settings" class="view">
+    <div class="stabs" id="settings-tabs">
+      <div class="stab active" onclick="setSettingsTab('general')">Общие</div>
+      <div class="stab" onclick="setSettingsTab('langs')">Языки</div>
+      <div class="stab" onclick="setSettingsTab('cats')">Категории</div>
+      <div class="stab" onclick="setSettingsTab('data')">Данные</div>
+      <div class="stab" onclick="setSettingsTab('impexp')">Импорт/Экспорт</div>
+    </div>
+    <div id="settings-content"></div>
+  </section>
+</main>
+
+<!-- Bottom Nav -->
+<nav id="bnav">
+  <button data-v="home" class="active" onclick="navigate('home')"><span class="ico">📚</span>Словарь</button>
+  <button data-v="cards" onclick="openSessionConfig('cards')"><span class="ico">🎴</span>Карточки</button>
+  <button data-v="quiz" onclick="openSessionConfig('quiz')"><span class="ico">❓</span>Тест</button>
+  <button data-v="rating" onclick="navigate('rating')"><span class="ico">🏆</span>Рейтинг</button>
+  <button data-v="settings" onclick="navigate('settings')"><span class="ico">⚙️</span>Настройки</button>
+</nav>
+
+<script src="js/state.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/api.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/home.js"></script>
+<script src="js/words.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/import-export.js"></script>
+<script src="js/rating.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

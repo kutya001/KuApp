@@ -1,0 +1,81 @@
+'use strict';
+/* Запуск платформы: тема, клавиатура, Service Worker, установка */
+
+/* ── Быстрый выбор темы ── */
+const themePop = $('theme-pop'), themeBtn = $('btn-theme');
+function closeThemePop() { themePop.hidden = true; themeBtn.setAttribute('aria-expanded', 'false'); }
+themeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (!themePop.hidden) { closeThemePop(); return; }
+  themePop.innerHTML = themeButtons(); themePop.hidden = false; themeBtn.setAttribute('aria-expanded', 'true');
+  const r = themeBtn.getBoundingClientRect();
+  themePop.style.top = r.bottom + 6 + 'px';
+  themePop.style.left = Math.max(8, Math.min(innerWidth - themePop.offsetWidth - 8, r.right - themePop.offsetWidth)) + 'px';
+});
+document.addEventListener('click', e => { if (!themePop.hidden && !themePop.contains(e.target)) closeThemePop(); });
+
+/* ── Клавиатура ── */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!themePop.hidden) closeThemePop(); else if (appOpen() && !document.querySelector('dialog[open]')) closeApp(); return; }
+  // «/» — к поиску
+  if (e.key === '/' && !appOpen() && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) {
+    e.preventDefault(); if (page !== 'apps') go('apps'); $('apps-search').focus();
+  }
+});
+
+/* ── Service Worker: работа без сети и обновления ── */
+let swReg = null;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      swReg = reg;
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        nw?.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller && !appOpen()) $('update-bar').classList.add('show'); });
+      });
+    }).catch(e => console.warn('Service Worker:', e.message));
+  });
+}
+$('btn-update').addEventListener('click', () => location.reload());
+async function checkForUpdate() {
+  if (!swReg) { toast('Обновления проверяются только на сайте, открытом по https'); return; }
+  try { await swReg.update(); if (!swReg.installing && !swReg.waiting) toast('У вас последняя версия', 'ok'); } catch { toast('Нет связи — попробуйте позже', 'err'); }
+}
+async function reinstall() {
+  if (!navigator.onLine) { toast('Нет связи — без неё файлы не скачать', 'err'); return; }
+  await dropCaches(); await swReg?.unregister(); location.reload();
+}
+/** Догрузить все приложения в кэш — после первого визита они открываются без сети. */
+function precacheApps() {
+  if (!navigator.serviceWorker || navigator.connection?.saveData || !catalog.length) return;
+  const pages = allGames().map(g => g.file).filter(f => !/^https?:/.test(f)).map(f => './apps/' + f);
+  fetch('./workouts/index.json').then(r => r.json()).catch(() => [])
+    .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
+    .then(files => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'PRECACHE', pages, files }))).catch(() => {});
+}
+
+/* ── Установка как приложения (Android, компьютер) ── */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; });
+$('btn-install').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; $('btn-install').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; });
+
+/* ── Старт ── */
+(async function start() {
+  ['mcg_config', 'mcg_user'].forEach(store.del);              // адрес и сессия старого сервера
+  const deep = decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake
+  if (location.hash || history.state) history.replaceState(null, '', location.pathname + location.search);
+  renderUser();
+  go('apps');
+  const profile = KuCloud.refresh();
+  await loadCatalog();
+  if (deep && appMeta[deep]) launchApp(deep);
+  await profile;
+  Saves.sync();
+  setTimeout(precacheApps, 5000);
+})();

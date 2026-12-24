@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Flappy PRO • Неоновая аркада</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">FLAPPY PRO</h1>
+    <p class="ku-tagline">Неоновая аркада • 4 режима</p>
+    <div class="ku-pills"><span>👆 Один тап</span><span>🎨 6 тем</span><span>🏅 Медали</span><span>📅 Испытание дня</span></div>
+    <button class="fp-bird" id="menu-bird" aria-label="Выбрать птицу"><canvas id="menu-bird-cv" width="256" height="168"></canvas><b id="menu-bird-name">Неон</b>сменить птицу</button>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-classic">🐦 Классика<span class="best" id="best-classic">Рекорд: 0</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo red" id="btn-hard">🔥 Хардкор<span class="best" id="best-hard">Рекорд: 0</span></button>
+        <button class="ku-btn duo gold" id="btn-daily">📅 Испытание<span class="best" id="best-daily">3 попытки</span></button>
+      </div>
+      <button class="ku-btn big blue" id="btn-train">🎯 Тренировка<span class="best" id="best-train">Без проигрыша</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-skins">🐤 Птицы</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-hist">📜 История</button>
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="medals" id="menu-medals">
+      <div class="medal bronze" title="10 очков">🥉</div><div class="medal silver" title="20 очков">🥈</div>
+      <div class="medal gold" title="30 очков">🥇</div><div class="medal platinum" title="40 очков">💎</div>
+    </div>
+    <div class="ku-menu-stats" id="menu-medal-txt">Первая медаль — за 10 очков</div>
+    <div class="ku-menu-stats" id="menu-stats" style="margin-top:6px"></div>
+    <div class="ku-menu-hint">Клавиши: пробел / ↑ — взмах · P / Esc — пауза<br>На телефоне: тап по полю</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КЛАССИКА</div><div class="s">СЧЁТ: <b id="score-top">0</b></div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="play">
+      <div class="ku-hud" id="hud">
+        <div class="ku-stat" id="hs1"><span>Очки</span><b>0</b></div>
+        <div class="ku-stat gold" id="hs2"><span>Рекорд</span><b>0</b></div>
+        <div class="ku-stat c2" id="hs3"><span>Тема</span><b>Ночь</b><div class="ku-pbar"><i></i></div></div>
+        <div class="ku-stat bad" id="hs4" hidden><span>Касания</span><b>0</b></div>
+      </div>
+      <div id="stage">
+        <div class="ku-board" id="board"><canvas id="cv" aria-label="Игровое поле"></canvas></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">⏸ ПАУЗА</h2>
+  <p id="pause-sub" class="fp-note" hidden></p>
+  <button class="ku-btn primary" id="btn-resume">▶ Продолжить</button>
+  <button class="ku-btn" id="btn-p-restart">🔄 Заново</button>
+  <button class="ku-btn" id="btn-p-finish" hidden>🏁 Завершить тренировку</button>
+  <button class="ku-btn" id="btn-p-rules">📖 Правила</button>
+  <button class="ku-btn" id="btn-p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="btn-p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ИГРЫ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="over-h">
+  <h2 class="lose" id="over-h">ИГРА ОКОНЧЕНА</h2>
+  <p id="over-sub" class="fp-note" hidden></p>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="fp-result"><div class="medal none" id="over-medal" title="Медаль">—</div><div class="ku-big-score" id="over-score">0</div></div>
+  <div class="ku-over-stats" id="over-stats"></div>
+  <p class="fp-ach" id="over-ach" hidden></p>
+  <p class="fp-note" id="over-note" hidden></p>
+  <div class="fp-btns">
+    <button class="ku-btn primary fp-wait" id="btn-again">🔄 Ещё раз</button>
+    <button class="ku-btn ghost fp-wait" id="btn-o-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ТРЕНИРОВКА ═══ -->
+<div class="ku-overlay" id="ov-train"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="train-h">
+  <header><h2 id="train-h">🎯 Тренировка</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-label" style="margin-bottom:8px">Трубы</div>
+    <div class="ku-seg" id="train-seg"><button data-p="easy">🐢 Спокойно</button><button data-p="classic">🐦 Классика</button><button data-p="hard">🔥 Хардкор</button></div>
+    <p class="fp-train-desc" id="train-desc"></p>
+    <ul class="ku-rules" style="margin-top:10px">
+      <li><b>Проиграть нельзя.</b> Врезались в трубу или землю — <b class="ku-bad">−1 очко</b> и серия с нуля, полёт продолжается.</li>
+      <li><b>Чистый пролёт</b> (без касания) — <b class="ku-good">+1 очко</b> и +1 к серии.</li>
+      <li>Закончить — в паузе, «🏁 Завершить тренировку».</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" id="btn-train-go">▶ Начать</button></footer>
+</div></div>
+
+<!-- ═══ ПТИЦЫ ═══ -->
+<div class="ku-overlay" id="ov-skins"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="skins-h">
+  <header><h2 id="skins-h">🐤 Птицы <span class="ku-muted" id="skins-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="skin-grid" id="skin-grid"></div>
+    <p class="ku-menu-hint" style="margin-top:12px">Птицы открываются медалями и достижениями. Форма тела у всех одинаковая — на сложность птица не влияет.</p>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="stats-h">
+  <header><h2 id="stats-h">📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg fp-tabs" id="st-tabs"><button data-m="classic">Классика</button><button data-m="hard">Хардкор</button><button data-m="daily">Испытание</button><button data-m="train">Тренировка</button></div>
+    <div class="stats-grid" id="st-mode"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn danger" id="btn-reset">Сбросить</button><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="ach-h">
+  <header><h2 id="ach-h">🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-hist"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="hist-h">
+  <header><h2 id="hist-h">📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="hist-list"></div></div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Пролетайте между трубами: <b>каждая пройденная труба — 1 очко</b>. Очко засчитывается, когда птица целиком пролетела трубу.</li>
+      <li>Касание трубы или земли — конец игры (в Тренировке — минус очко). Верхний край не опасен: птица в него просто упирается.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Тап / клик</b> по полю, <b>пробел</b> или <b>↑</b> — взмах. Первый взмах запускает полёт; первая труба — через пару секунд.</li>
+      <li><b>P / Esc</b> — пауза. При уходе со вкладки игра сама встаёт на паузу; после паузы — отсчёт 3-2-1.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>🐦 Классика</b> — с каждым очком трубы летят чуть быстрее, а щель чуть уже (до 30 очков, дальше — без изменений).</li>
+      <li><b>🔥 Хардкор</b> — щели уже, скорость выше, трубы ходят вверх-вниз (стрелки ⇕ на краях), с третьей трубы дует ветер: ↑ — подбрасывает, ↓ — прижимает (стрелки справа сверху).</li>
+      <li><b>📅 Испытание дня</b> — трубы по зерну даты: сегодня у всех одни и те же. Правила Классики. В зачёт идут <b>3 попытки</b>, рекорд дня — лучшая из них. Попытка начинается с первого взмаха; выход в меню или «Заново» засчитывают её с набранным счётом. Дальше можно тренироваться на тех же трубах вне зачёта.</li>
+      <li><b>🎯 Тренировка</b> — без проигрыша: врезались — −1 очко и серия с нуля, полёт продолжается. Чистый пролёт — +1. Трубы: спокойные, как в Классике или как в Хардкоре.</li>
+    </ul>
+    <h3>Темы</h3>
+    <ul class="ku-rules"><li>Каждые <b>10 очков</b> — новая тема: Ночь → Рассвет → Океан → Пламя → Кибер → Неон.</li></ul>
+    <h3>Медали</h3>
+    <ul class="ku-rules"><li>🥉 10 очков · 🥈 20 · 🥇 30 · 💎 40 — за одну игру в Классике, Хардкоре или Испытании дня.</li>
+      <li>Медали и достижения открывают новых птиц. Тело у всех птиц одного размера — на сложность выбор не влияет.</li></ul>
+    <h3>Честная игра</h3>
+    <ul class="ku-rules">
+      <li>Каждая щель проходима: высота следующей щели отличается от предыдущей не больше, чем птица успевает подняться или опуститься (с учётом хода подвижных труб и ветра).</li>
+      <li>Столкновения — по форме тела птицы (клюв и хвост не задевают) и по форме труб.</li>
+      <li>Скорость игры одинакова на любом экране и частоте (60/120 Гц).</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row">Звук<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Меньше движения<input type="checkbox" data-opt="calm"><span class="ku-switch"></span></label>
+    <p class="ku-menu-hint" style="text-align:left;margin-top:2px">«Меньше движения»: без тряски экрана и вспышек, меньше частиц, звёзды не мерцают.</p>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/game.js"></script>
+<script src="js/results.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/input.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

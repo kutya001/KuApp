@@ -1,0 +1,42 @@
+'use strict';
+/* PlatformAPI — то, что доступно приложению через window.parent.PlatformAPI.
+ * Данные приложений (словарь, маркет, комнаты) идут через KuCloud напрямую: shared/js/cloud.js. */
+let guestHintShown = false;
+window.PlatformAPI = {
+  user: {
+    getProfile: () => KuCloud.user ? { ...KuCloud.user, isGuest: false } : { login: 'Гость', playerId: '', name: '', role: 'guest', total_xp: guestXP(), isGuest: true },
+    isAdmin: () => isAdmin(),
+    isGuest: () => !KuCloud.user,
+    getRole: () => KuCloud.user?.role || 'guest'
+  },
+  gameplay: {
+    submitScore: async (appId, rawScore, xp) => {
+      if (!KuCloud.user) {
+        saveGuestScore(appId, rawScore, xp);
+        logEvent(appId, 'guest_score', `Score: ${rawScore}, XP: ${xp}`);
+        // подсказка про вход — один раз за запуск, чтобы не мешать в быстрых играх
+        if (!guestHintShown) { guestHintShown = true; toast(`Результат: ${rawScore}. Войдите по коду, чтобы попасть в общий рейтинг.`); }
+        return;
+      }
+      try {
+        const res = await KuCloud.rpc('submit_score', { p_app_id: appId, p_raw_score: Number(rawScore) || 0, p_xp: Number(xp) || 0 });
+        KuCloud.patchUser({ total_xp: res.total_xp });
+        toast(`Очки сохранены: ${rawScore} (+${xp} XP)`, 'ok');
+      } catch (e) { toast('Не удалось сохранить очки: ' + e.message, 'err'); }
+    }
+  },
+  system: {
+    logSession: (appId, sec) => logEvent(appId, 'session', String(sec)),
+    log: (appId, type, details) => logEvent(appId, type, details)
+  },
+  ui: {
+    showToast: (msg, type) => toast(msg, type),
+    openSettings: () => { closeApp(); go('settings'); },
+    openLogin: () => { closeApp(); openLogin(); }
+  }
+};
+/** Запись в журнал. Время и автора ставит сервер; ошибка записи игроку не мешает. */
+async function logEvent(appId, type, details) {
+  if (!KuCloud.configured) return;
+  try { await KuCloud.rpc('log_event', { p_app_id: appId, p_type: type, p_details: String(details ?? ''), p_guest: guestName() }); } catch {}
+}

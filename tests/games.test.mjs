@@ -1,9 +1,9 @@
-/* Логика игр без браузера: код берётся прямо из HTML-файлов. */
+/* Логика игр без браузера: код берётся прямо из скриптов игр, в порядке подключения на странице. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import { appSource } from './app-source.mjs';
 
-const html = f => fs.readFileSync(new URL('../apps/' + f + '.html', import.meta.url), 'utf8');
+const html = appSource;
 function cut(src, from, to) {
   const i = src.indexOf(from), j = src.indexOf(to, i + 1);
   assert.ok(i >= 0 && j > i, `не найден фрагмент «${from}» … «${to}» — код игры переименован, поправьте тест`);

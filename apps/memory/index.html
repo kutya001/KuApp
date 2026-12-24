@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Найди пару</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">НАЙДИ ПАРУ</h1>
+    <p class="ku-tagline">Тренировка памяти • 5 режимов</p>
+    <div class="ku-pills"><span>📐 5 полей</span><span id="pill-sets">🃏 7 наборов</span><span>👥 Вдвоём</span><span>📅 Испытание дня</span></div>
+
+    <button class="ku-btn big on" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub">—</span></button>
+
+    <div class="ku-field">
+      <div class="ku-label" id="lbl-size">Размер поля</div>
+      <div class="ku-seg mem-two" id="size-seg" role="radiogroup" aria-labelledby="lbl-size"></div>
+    </div>
+    <div class="ku-field">
+      <div class="ku-label" id="lbl-set">Карты</div>
+      <div class="ku-seg mem-sets" id="set-seg" role="radiogroup" aria-labelledby="lbl-set"></div>
+      <div class="mem-set-info" id="set-info"></div>
+    </div>
+
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-classic">🎮 Классика<span class="best" id="best-classic">—</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo gold" id="btn-timed">⏱ На время<span class="best" id="best-timed">—</span></button>
+        <button class="ku-btn duo green" id="btn-limited">🧮 Лимит ходов<span class="best" id="best-limited">—</span></button>
+      </div>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-duo">👥 Вдвоём<span class="best" id="best-duo">—</span></button>
+        <button class="ku-btn duo blue" id="btn-daily">📅 Испытание дня<span class="best" id="best-daily">—</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost sm" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost sm" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost sm" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost sm" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost sm" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграйте первую партию</div>
+    <div class="ku-menu-hint">Тап — открыть карту · стрелки + Enter / пробел · P / Esc — пауза · R — заново</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КЛАССИКА</div><div class="s" id="g-sub">4×4</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-restart" aria-label="Заново (R)" title="Заново (R)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="play">
+      <div class="ku-hud mem-hud" id="hud-l">
+        <div class="ku-stat" id="st1"><span>Ходы</span><b>0</b><i class="mbar"></i></div>
+        <div class="ku-stat c2" id="st2"><span>Пары</span><b>0/8</b><i class="mbar"></i></div>
+      </div>
+      <div id="stage"><div class="ku-board" id="board"><div id="grid" role="group" aria-label="Поле"></div></div></div>
+      <div class="ku-hud mem-hud" id="hud-r">
+        <div class="ku-stat" id="st3"><span>Время</span><b>0:00</b><i class="mbar"></i></div>
+        <div class="ku-stat gold" id="st4"><span>Рекорд</span><b>—</b><i class="mbar"></i></div>
+      </div>
+    </div>
+    <p class="ku-hint" id="game-hint">Открой две карты: совпали — остаются открытыми</p>
+    <div class="mem-sr" id="live" aria-live="polite" aria-atomic="true"></div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">⏸ ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-restart">🔄 Заново</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
+  <h2 id="over-title" class="win">ПОБЕДА!</h2>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="big">0</div>
+  <p id="big-sub"></p>
+  <div class="ku-over-stats" id="over-stats"></div>
+  <div class="mem-ach" id="over-ach" hidden></div>
+  <div class="mem-btns">
+    <button class="ku-btn primary" id="o-again">🔄 Играть снова</button>
+    <button class="ku-btn" id="o-copy" hidden>📋 Скопировать результат</button>
+    <button class="ku-btn ghost" id="o-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Карты лежат рубашкой вверх, каждая картинка — ровно на <b>двух</b> картах. Найдите все пары.</li>
+    </ul>
+    <h3>Ход</h3>
+    <ul class="ku-rules">
+      <li><b>Ход</b> — открыть две карты. Совпали — пара остаётся открытой. Нет — обе закроются через короткую паузу (её длина — в настройках): запомните, где что лежит.</li>
+      <li>Не хотите ждать — сразу открывайте следующую карту: несовпавшая пара закроется мгновенно. Повторное нажатие на уже открытую карту ничего не делает.</li>
+      <li><b>Время</b> идёт с первой открытой карты и стоит на паузе. На паузе карты скрыты.</li>
+      <li><b>Промах по памяти</b> — пара первой карты уже открывалась раньше, а вторую вы открыли не ту. <b>Точность</b> — пары ÷ ходы (100 % — ни одного лишнего хода).</li>
+    </ul>
+    <h3>Поля и карты</h3>
+    <ul class="ku-rules">
+      <li><b>4×3</b> — 6 пар, <b>4×4</b> — 8, <b>5×4</b> — 10, <b>6×5</b> — 15, <b>6×6</b> — 18. На узком экране поле поворачивается (ряды ↔ столбцы), карты становятся крупнее.</li>
+      <li>Наборы: спорт, животные, еда, транспорт, флаги (если устройство их показывает), символы и <b>смайлы</b> — сложный набор из похожих картинок.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>🎮 Классика</b> — без ограничений, рекорды ходов и времени.</li>
+      <li><b>⏱ На время</b> — успеть до конца отсчёта: 4×3 — 35 с, 4×4 — 45 с, 5×4 — 60 с, 6×5 — 100 с, 6×6 — 130 с.</li>
+      <li><b>🧮 Лимит ходов</b> (ограниченные ходы) — найти все пары не больше чем за 4×3 — 11 ходов, 4×4 — 16, 5×4 — 21, 6×5 — 36, 6×6 — 46.</li>
+      <li><b>👥 Вдвоём</b> — по очереди на одном устройстве. Нашли пару — ходите ещё раз, нет — ход переходит. Побеждает тот, у кого больше пар; поровну — ничья. Первый ход в следующей партии — у другого игрока.</li>
+      <li><b>📅 Испытание дня</b> — одна раскладка на день, одинаковая у всех: размер поля зависит от дня недели, набор карт — от даты. Засчитывается первая попытка (серия дней); повторы — тренировка. Незаконченную попытку можно продолжить.</li>
+    </ul>
+    <h3>Рекорды</h3>
+    <ul class="ku-rules">
+      <li>Для каждого размера поля — отдельно <b>меньше всего ходов</b> и <b>лучшее время</b> (могут быть из разных партий). Засчитываются победы в классике, на время, с лимитом ходов и первая попытка испытания дня.</li>
+      <li>Незаконченная партия сохраняется — «Продолжить» в меню. Новая партия поверх неё засчитывается как прерванная.</li>
+    </ul>
+    <h3>Клавиши</h3>
+    <ul class="ku-rules">
+      <li>Стрелки / WASD — выбрать карту, Enter / пробел — открыть, P / Esc — пауза, R — заново.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="stats-h">
+  <header><h2 id="stats-h">📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="stats-grid" id="st-grid"></div>
+    <h3>Рекорды по полям</h3>
+    <table class="mem-table" id="st-rec"></table>
+    <h3>Режимы</h3>
+    <div class="mem-rows" id="st-modes"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="ach-h">
+  <header><h2 id="ach-h">🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="hist-h">
+  <header><h2 id="hist-h">📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Несовпавшие карты закрываются</h3>
+    <div class="ku-seg mem-two" id="set-delay"><button data-v="fast"><b>Быстро</b><small>0,6 с</small></button><button data-v="normal"><b>Обычно</b><small>0,9 с</small></button><button data-v="slow"><b>Долго</b><small>1,4 с</small></button></div>
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
+    <div id="set-data">
+      <h3>Данные</h3>
+      <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить прогресс</button></div>
+    </div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/game.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

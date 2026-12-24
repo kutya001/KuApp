@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Баскетбол — неоновые броски</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">БАСКЕТБОЛ</h1>
+    <p class="ku-tagline">30 уровней • 4 режима • рекорды</p>
+    <div class="ku-pills"><span>🎯 Честная физика</span><span>🪞 Отскок от щита</span><span>💨 Ветер</span><span>💰 Денежные мячи</span><span>🔥 Серии</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-campaign">🏀 Кампания<span class="best" id="best-campaign">Уровень 1</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo green" id="btn-survival">♾ Выживание<span class="best" id="best-survival">Рекорд: 0</span></button>
+        <button class="ku-btn duo gold" id="btn-timed">⏱ На время<span class="best" id="best-timed">60 с · рекорд 0</span></button>
+      </div>
+      <button class="ku-btn big accent2" id="btn-three">💰 Конкурс трёхочковых<span class="best" id="best-three">5 стоек × 5 мячей · рекорд 0</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats"></div>
+    <div class="ku-menu-hint">Зажми поле и тяни назад — пунктир покажет полёт, отпусти — бросок · с клавиатуры: ← → угол, ↑ ↓ сила, пробел — бросок · P — пауза<br>Чистый бросок (не задев дужку и щит) — бонус · попадания подряд — серия</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КАМПАНИЯ</div><div class="s" id="g-sub"></div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="side">
+      <div class="ku-hud" id="hud"></div>
+      <div id="racks" hidden></div>
+      <div id="aimbar">
+        <div class="pw" id="pw"><i id="pw-fill"></i><u id="pw-last" hidden></u></div>
+        <div class="pw-row"><span id="aim-info">Сила —</span><span id="aim-tip">Тяни назад от любой точки поля</span></div>
+      </div>
+    </div>
+    <div id="stage">
+      <div class="ku-board" id="board">
+        <canvas id="c" aria-label="Игровое поле"></canvas>
+        <div id="fx"></div>
+        <div class="chips"><span class="ku-chip" id="chip-wind" hidden></span><span class="ku-chip gold" id="chip-hint" hidden></span></div>
+        <div class="ku-combo" id="combo" hidden></div>
+        <div id="clock" hidden></div>
+        <div id="intro" class="hide"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-sub"></p>
+  <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+  <div class="seg-label">Подсказка траектории</div>
+  <div class="ku-seg" id="pause-hint"><button data-hint="full">Полная</button><button data-hint="short">Короткая</button><button data-hint="off">Выкл</button></div>
+  <div class="pz-btns">
+    <button class="ku-btn" id="btn-restart">🔄 Заново</button>
+    <button class="ku-btn" id="btn-p-rules">📖 Правила</button>
+    <button class="ku-btn" id="btn-p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="btn-p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ИТОГ (уровень пройден / не пройден / конец режима) ═══ -->
+<div class="ku-overlay" id="ov-result"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 class="win" id="rs-title">УРОВЕНЬ ПРОЙДЕН!</h2>
+  <div class="rs-head">
+    <div class="stars-big" id="rs-stars" hidden><i style="--k:0">★</i><i style="--k:1">★</i><i style="--k:2">★</i></div>
+    <div class="ku-big-score" id="rs-score">0</div>
+  </div>
+  <div class="ku-new-best" id="rs-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="new-ach" id="rs-ach" hidden></div>
+  <div class="ku-over-stats" id="rs-stats"></div>
+  <p class="note" id="rs-note" hidden></p>
+  <div class="rs-btns" id="rs-btns">
+    <button class="ku-btn primary" id="rs-main">Следующий уровень →</button>
+    <button class="ku-btn" id="rs-again">🔄 Ещё раз</button>
+    <button class="ku-btn" id="rs-levels" hidden>🗺 Уровни</button>
+    <button class="ku-btn ghost" id="rs-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ВЫБОР УРОВНЯ ═══ -->
+<div class="ku-overlay" id="md-levels"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏀 Кампания</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><p class="lv-sum" id="lv-sum"></p><div class="lvl-grid" id="level-grid"></div>
+    <p class="lv-legend">Звёзды — за промахи (★★★ обычно без промахов). Следующий уровень открывается после прохождения.</p></div>
+  <footer><button class="ku-btn primary" id="btn-continue">▶ Играть</button></footer>
+</div></div>
+
+<!-- ═══ КОНКУРС ТРЁХОЧКОВЫХ: выбор денежной стойки ═══ -->
+<div class="ku-overlay" id="md-three"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>💰 Конкурс трёхочковых</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <p class="three-note">5 стоек по 5 мячей, 60 секунд. Обычный мяч — <b>1 очко</b>, последний мяч каждой стойки — <b class="ku-gold">«денежный», 2 очка</b>. Выбери одну стойку, где <b class="ku-gold">все мячи денежные</b>:</p>
+    <div class="court" id="court">
+      <svg viewBox="0 0 155 100" aria-hidden="true"><path d="M8 4 L8 30 A70 70 0 0 0 147 30 L147 4" fill="none" stroke="rgba(0,229,255,.55)" stroke-width="1.6"/>
+        <line x1="2" y1="4" x2="153" y2="4" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
+        <rect x="58" y="4" width="39" height="38" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+        <line x1="69" y1="9" x2="86" y2="9" stroke="rgba(0,229,255,.7)" stroke-width="2"/>
+        <circle cx="77.5" cy="13" r="4" fill="none" stroke="#ff9f43" stroke-width="1.6"/></svg>
+    </div>
+    <p class="three-note" id="three-sum"></p>
+  </div>
+  <footer><button class="ku-btn primary" id="btn-three-go">▶ Начать</button></footer>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="md-rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Бросок</h3>
+    <ul class="ku-rules">
+      <li><b>Зажми</b> палец или кнопку мыши в любом месте поля и <b>тяни назад</b> — от цели. Направление — угол броска, длина — сила (полоса под полем, 0–100 %). <b>Отпусти</b> — бросок. Вернул палец к началу или потянул не туда — бросок отменится.</li>
+      <li>В настройках можно выбрать «вести к цели»: тянуть в сторону броска.</li>
+      <li><b>Клавиатура:</b> ← → — угол (с Shift — по 5°), ↑ ↓ — сила, пробел или Enter — бросок, P или Esc — пауза.</li>
+      <li><b>Подсказка траектории</b>: полная (до первого касания), короткая (начало полёта) или выключена — в настройках и на паузе. На некоторых уровнях она ограничена. Тонкая линия — след прошлого броска.</li>
+    </ul>
+    <h3>Что засчитывается</h3>
+    <ul class="ku-rules">
+      <li>Мяч засчитан, когда он <b>проходит кольцо сверху вниз</b>. Пролетел кольцо снизу — бросок уже не засчитать. Коснулся пола — промах.</li>
+      <li><b>Чистый</b> — не задев ни дужку, ни щит (сетку — можно). <b>От щита</b> — попадание после касания щита.</li>
+      <li>Мяч отскакивает от дужки и щита, теряя часть скорости; сетка его тормозит; вращение мяча влияет на отскок. Ветер сносит мяч — стрелка и сила (м/с) вверху справа.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>🏀 Кампания</b> — 30 уровней: движущееся кольцо, ветер, препятствия, «только чистые», «от щита», без подсказки, на время. Звёзды — за промахи; следующий уровень открывается после прохождения.</li>
+      <li><b>♾ Выживание</b> — 3 мяча, каждый промах — минус мяч, каждые 5 очков — +1 мяч. Попадание — 1 очко, чистое — +1. Серия: с 3-го попадания подряд ×2, с 6-го ×3 … до ×5 (если не тянуть с броском дольше 4 с). После попадания — новая точка; дальше — ветер, движение, препятствия.</li>
+      <li><b>⏱ На время</b> — 60 секунд, мячей сколько угодно, бросать можно не дожидаясь. Попадание — 2 очка, из-за дуги (от 6,75 м) — 3, чистое — +1. Серия: с 3-го попадания подряд ×2, с 6-го ×3. После попадания точка меняется; последние 20 секунд кольцо ездит.</li>
+      <li><b>💰 Конкурс трёхочковых</b> — как на Матче звёзд НБА: 5 стоек по 5 мячей на трёхочковой (углы 6,6 м, остальные 6,75 м), 60 секунд. Обычный мяч — 1 очко, последний мяч стойки — денежный, 2 очка; одна стойка по выбору — вся из денежных. Максимум — 34 очка. Мяч, выпущенный до сирены, засчитывается.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="md-settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row">Звук<input type="checkbox" id="opt-sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" id="opt-vibro"><span class="ku-switch"></span></label>
+    <div class="set-label">Подсказка траектории</div>
+    <div class="ku-seg" id="opt-hint"><button data-hint="full">Полная</button><button data-hint="short">Короткая</button><button data-hint="off">Выкл</button></div>
+    <div class="set-label">Бросок перетаскиванием</div>
+    <div class="ku-seg" id="opt-ctl"><button data-ctl="pull">Тянуть назад</button><button data-ctl="push">Вести к цели</button></div>
+    <p class="set-note">«Тянуть назад» — как рогатка: тянешь от кольца. «Вести к цели» — тянешь в сторону броска.</p>
+    <div class="set-label">Мяч</div>
+    <div class="skins" id="skin-grid"></div>
+    <div style="margin-top:14px"><button class="ku-btn danger" id="btn-reset">Сбросить прогресс</button></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="md-stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg st-tabs" id="st-tabs"><button data-m="all">Всё</button><button data-m="campaign">Кампания</button><button data-m="survival">Выживание</button><button data-m="timed">На время</button><button data-m="three">Трёхочковые</button></div>
+    <div class="stats-grid" id="st-grid"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="md-ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="md-history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/core.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/render.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/results.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/input.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

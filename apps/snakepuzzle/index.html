@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Змейка-головоломка</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo sm">ЗМЕЙКА ГОЛОВОЛОМКА</h1>
+    <p class="ku-tagline">Ползи • ешь • расти • 24 уровня</p>
+    <div class="sp-hero"><canvas id="hero" aria-hidden="true"></canvas></div>
+    <div class="ku-pills"><span>🍎 Рост — твой инструмент</span><span>🪨 Камни</span><span>⚠️ Шипы и пилы</span><span>🎨 Скины</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-play">▶ Играть<span class="best" id="play-sub">Уровень 1</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-levels">🗂 Уровни<span class="best" id="levels-sub">✓ 0 / 24</span></button>
+        <button class="ku-btn duo gold" id="btn-skins">🎨 Скины<span class="best" id="skins-sub">1 / 4</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-hint">Стрелки / WASD, свайп или тап по полю — ползти<br>Z — отмена · R — заново · H — подсказка · P — пауза</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">УРОВЕНЬ 1</div><div class="s" id="g-sub">—</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-restart" aria-label="Начать заново (R)" title="Начать заново (R)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="sp-main">
+      <div class="ku-hud sp-hud">
+        <div class="ku-stat"><span>Яблоки</span><b id="h-apples">0/0</b></div>
+        <div class="ku-stat c2"><span>Длина</span><b id="h-len">2</b></div>
+        <div class="ku-stat gold"><span>Ходы</span><b id="h-moves">0</b></div>
+      </div>
+      <div class="sp-stage" id="stage"><div class="ku-board" id="board"><canvas id="cv" aria-label="Игровое поле"></canvas></div></div>
+      <div class="sp-ctrl">
+        <div class="sp-msg" id="msg" aria-live="polite"></div>
+        <div class="sp-row">
+          <button class="ku-btn sp-act" id="btn-undo" title="Отменить ход (Z)">↶<small>Отмена</small></button>
+          <div class="sp-pad" id="pad">
+            <button class="up" data-d="U" aria-label="Вверх"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="left" data-d="L" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="down" data-d="D" aria-label="Вниз"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+            <button class="right" data-d="R" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+          </div>
+          <button class="ku-btn sp-act" id="btn-hint" title="Подсказка (H)">💡<small>Подсказка</small></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-restart">↻ Начать заново</button>
+  <button class="ku-btn" id="p-levels">🗂 Уровни</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПОБЕДА ═══ -->
+<div class="ku-overlay" id="ov-win"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="win-h">
+  <h2 class="win" id="win-h">УРОВЕНЬ ПРОЙДЕН!</h2>
+  <div class="ku-new-best" id="win-best" hidden>🏆 Меньше ходов, чем раньше!</div>
+  <p id="win-note"></p>
+  <div class="ku-over-stats" id="win-stats"></div>
+  <button class="ku-btn primary" id="w-next">Следующий уровень →</button>
+  <button class="ku-btn" id="w-replay">↻ Ещё раз</button>
+  <button class="ku-btn ghost" id="w-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПРОИГРЫШ ═══ -->
+<div class="ku-overlay clear" id="ov-dead"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="dead-h">
+  <h2 class="lose" id="dead-h">ОЙ!</h2>
+  <p id="dead-why"></p>
+  <button class="ku-btn primary" id="d-undo">↶ Отменить ход</button>
+  <button class="ku-btn" id="d-restart">↻ Начать заново</button>
+  <button class="ku-btn ghost" id="d-menu">В меню</button>
+</div></div>
+
+<!-- ═══ УРОВНИ ═══ -->
+<div class="ku-overlay" id="ov-levels"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="lv-h">
+  <header><h2 id="lv-h">🗂 Уровни</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body" id="lv-list"></div>
+</div></div>
+
+<!-- ═══ СКИНЫ ═══ -->
+<div class="ku-overlay" id="ov-skins"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="sk-h">
+  <header><h2 id="sk-h">🎨 Скины</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="sk-grid" id="sk-grid"></div></div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <ol class="ku-rules">
+      <li><b>Цель:</b> съешьте все яблоки и заведите голову змеи в портал. Пока яблоки остались, портал закрыт (серый).</li>
+      <li><b>Ходы:</b> змея ползёт на одну клетку за нажатие — стрелки, WASD, свайп, кнопки на экране или тап по полю в нужную сторону от головы. Таймера нет — думайте сколько угодно.</li>
+      <li><b>Рост:</b> каждое яблоко добавляет сегмент. Длинная змея дотянется выше и перекинется через пропасть шире, но ей теснее.</li>
+      <li><b>Гравитация:</b> если ни один сегмент не опирается на землю, камень или яблоко, змея падает. Сорвалась за нижний край поля — уровень проигран.</li>
+      <li><b>Камни</b> (с 11 уровня) толкаются головой, можно несколько подряд. Камни падают, встают друг на друга, служат ступенькой и закрывают шипы.</li>
+      <li><b>Шипы и пилы</b> (с 18 уровня): коснулись — проигрыш. Над ними можно проползти, если тело держится за опору.</li>
+      <li><b>Помощь:</b> ↶ отмена без ограничений (Z, Backspace), ↻ заново (R; тоже отменяется), 💡 подсказка (H) — первый ход кратчайшего решения из текущей позиции.</li>
+      <li><b>Скины</b> открываются за уровни 10, 17 и 24.</li>
+    </ol>
+  </div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="set-sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="set-vibro"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Кнопки-стрелки на экране</span><input type="checkbox" id="set-pad"><span class="ku-switch"></span></label>
+    <h3>Прогресс</h3>
+    <button class="ku-btn danger" id="set-reset">Сбросить прогресс</button>
+  </div>
+</div></div>
+
+<script src="js/levels.js"></script>
+<script src="js/store.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/state.js"></script>
+<script src="js/game.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

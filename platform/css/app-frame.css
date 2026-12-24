@@ -1,0 +1,14 @@
+/* Открытое приложение, заставка и кнопка «←» (левый верхний угол 64×64 — её место во всех приложениях) */
+.app-view{position:fixed;inset:0;z-index:100;background:var(--bg1);display:none}
+.app-view.open{display:block}
+.app-view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg1)}
+.app-view iframe.retired{visibility:hidden;pointer-events:none}
+.app-view:not(.open):has(iframe.retired){display:block;visibility:hidden;pointer-events:none}
+#btn-float-back{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bar);border:1px solid var(--border-hi);color:var(--text)}
+.splash{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg1);transition:opacity .26s}
+.splash.hide{opacity:0;pointer-events:none}
+.splash-ico{width:112px;height:112px;border-radius:30px;display:grid;place-items:center;font-size:62px;line-height:1;background:linear-gradient(150deg,rgba(var(--c),.45),rgba(var(--c),.14));border:1px solid rgba(var(--c),.4)}
+.splash-name{font:400 22px/1.2 var(--display)}
+.splash i{width:120px;height:4px;border-radius:2px;background:rgba(var(--hi-rgb),.12);overflow:hidden;position:relative}
+.splash i::after{content:'';position:absolute;inset:0;width:40%;border-radius:2px;background:rgb(var(--c));animation:load 1s ease-in-out infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(260%)}}

@@ -1,169 +1,100 @@
-// ═══════════════════════════════════════════════════════════════════════════════
 // sw.js — Service Worker
-// Свои файлы: «кэш сразу, обновление в фоне» (stale-while-revalidate) — приложение
-// открывается мгновенно и работает офлайн, а свежая версия подтягивается к следующему запуску.
-// Внешние API (Google Apps Script и т.п.) не перехватываются.
-// ═══════════════════════════════════════════════════════════════════════════════
+// Свои файлы: «кэш сразу, обновление в фоне» — приложение открывается мгновенно и работает без сети,
+// свежая версия подтягивается к следующему запуску. Запросы к Supabase не перехватываются.
+// При сборке (scripts/build.mjs) VERSION заменяется отпечатком содержимого: новая выкладка — новый кэш.
 
-const CACHE_NAME = 'app-v22';
+const VERSION = 'dev-23';
+const CACHE_NAME = 'app-' + VERSION;
 
-// Оболочка и общие файлы игр — кэшируются при установке
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-256.png',
-  './icon-512.png',
-  './apps/index.json',
-  './apps/ku-arcade.css',
-  './apps/ku-arcade.js',
-  './apps/kunet.js',
-  './apps/fonts/rubik-cyrillic.woff2',
-  './apps/fonts/rubik-latin.woff2',
-  './apps/fonts/russo-one-cyrillic.woff2',
-  './apps/fonts/russo-one-latin.woff2',
+// Страницы, которые кэшируются при установке вместе со всеми своими скриптами, стилями и шрифтами
+const SHELL_PAGES = ['./'];
+const SHELL_FILES = [
+  './index.html', './manifest.json', './icon-256.png', './icon-512.png', './apps/index.json',
+  './shared/css/ku-arcade.css', './shared/js/ku-arcade.js', './shared/js/kunet.js',
+  './shared/fonts/rubik-cyrillic.woff2', './shared/fonts/rubik-latin.woff2',
+  './shared/fonts/russo-one-cyrillic.woff2', './shared/fonts/russo-one-latin.woff2',
 ];
 
 const OFFLINE_PAGE = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Нет сети</title></head>' +
   '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
-  'background:#070b24;color:#eef2ff;font-family:system-ui,sans-serif;text-align:center;padding:24px">' +
-  '<div><div style="font-size:48px">📡</div><h2 style="margin:12px 0 6px">Нет подключения</h2>' +
-  '<p style="color:#a8b1d8;margin:0">Эта страница ещё не сохранена для работы без сети.<br>Подключитесь к интернету и откройте её снова.</p></div></body></html>';
+  'background:#131417;color:#eceef2;font-family:system-ui,sans-serif;text-align:center;padding:24px">' +
+  '<div><h2 style="margin:12px 0 6px">Нет подключения</h2>' +
+  '<p style="color:#9aa0ac;margin:0">Эта страница ещё не сохранена для работы без сети.<br>Подключитесь к интернету и откройте её снова.</p></div></body></html>';
 
-// ─── Установка ────────────────────────────────────────────────────────────────
-// Ошибка загрузки не глотается: неполная установка хуже, чем повтор при следующем визите.
+const own = url => new URL(url, self.location.href).origin === self.location.origin;
+const cacheable = r => r && r.status === 200 && r.type === 'basic' && !r.redirected;
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
-});
-
-// ─── Активация ────────────────────────────────────────────────────────────────
-
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
-
-// ─── Перехват запросов ────────────────────────────────────────────────────────
-
-function cacheable(response) {
-  return response && response.status === 200 && response.type === 'basic';
+/** Файлы, на которые ссылается страница: src и href локальных скриптов, стилей, картинок. */
+function assetsOf(html, base) {
+  const out = [];
+  for (const m of html.matchAll(/<(?:script|link|img)\b[^>]*?\s(?:src|href)="([^"#]+)"/g)) {
+    if (/^(data|https?|mailto):/.test(m[1])) continue;
+    out.push(new URL(m[1], base).href);
+  }
+  return out;
 }
 
-async function staleWhileRevalidate(event) {
-  const request = event.request;
+/** Сохранить файл, если его ещё нет. fresh — мимо кэша браузера. Возвращает ответ. */
+async function keep(cache, url, fresh) {
+  const had = !fresh && await cache.match(url);
+  if (had) return had;
+  const r = await fetch(url, fresh ? { cache: 'reload' } : undefined);
+  if (!cacheable(r)) throw new Error(`${r.status} ${url}`);
+  await cache.put(url, r.clone());
+  return r;
+}
+async function keepPage(cache, page, fresh) {
+  const url = new URL(page, self.location.href).href;
+  const html = await (await keep(cache, url, fresh)).text();
+  await Promise.all(assetsOf(html, url).map(u => keep(cache, u, fresh)));
+}
+
+self.addEventListener('install', event => {
+  // Ошибка не глотается: неполная установка хуже, чем повтор при следующем визите
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all([...SHELL_PAGES.map(p => keepPage(cache, p, true)), ...SHELL_FILES.map(f => keep(cache, new URL(f, self.location.href).href, true))]);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('app-') && k !== CACHE_NAME).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+async function respond(event) {
+  const { request } = event;
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
-
-  const fromNetwork = fetch(request)
-    .then(response => {
-      // clone() до того, как тело будет прочитано
-      if (cacheable(response)) cache.put(request, response.clone()).catch(() => {});
-      return response;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    event.waitUntil(fromNetwork);          // обновление в фоне — к следующему запуску
-    return cached;
-  }
-
-  const response = await fromNetwork;
-  if (response) return response;
-
-  // Сети нет и в кэше пусто
+  const network = fetch(request).then(r => { if (cacheable(r)) cache.put(request, r.clone()).catch(() => {}); return r; }).catch(() => null);
+  if (cached) { event.waitUntil(network); return cached; }
+  const fresh = await network;
+  if (fresh) return fresh;
   if (request.mode === 'navigate') {
-    if (request.destination !== 'iframe') {
-      const shell = await cache.match('./index.html');
-      if (shell) return shell;
-    }
-    return new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const alt = request.destination === 'iframe' ? await cache.match(request, { ignoreSearch: true }) : await cache.match('./');
+    return alt || new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
-  return new Response('Offline', { status: 503, statusText: 'Offline' });
+  return await cache.match(request, { ignoreSearch: true }) || new Response('Offline', { status: 503, statusText: 'Offline' });
 }
 
 self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  // Только свои файлы; внешние адреса (GAS, Google API, CDN) браузер запрашивает напрямую
-  if (url.origin !== self.location.origin) return;
-  // Частичные запросы (медиа) кэш не обслуживает
-  if (request.headers.has('range')) return;
-
-  event.respondWith(staleWhileRevalidate(event));
+  const { request } = event;
+  if (request.method !== 'GET' || !own(request.url) || request.headers.has('range')) return;
+  event.respondWith(respond(event));
 });
 
-// ─── Сообщения от приложения ──────────────────────────────────────────────────
-
-/** Дозагрузить файлы, которых ещё нет в кэше (игры каталога — чтобы работали без сети). */
-async function precache(urls) {
-  const cache = await caches.open(CACHE_NAME);
-  let added = 0;
-  for (const raw of urls) {
-    try {
-      const url = new URL(raw, self.location.href);
-      if (url.origin !== self.location.origin) continue;
-      if (await cache.match(url.href)) continue;
-      const response = await fetch(url.href);
-      if (cacheable(response)) { await cache.put(url.href, response); added++; }
-    } catch (e) { /* нет сети — попробуем в следующий раз */ }
-  }
-  return added;
-}
-
 self.addEventListener('message', event => {
-  if (!event.data) return;
-
-  const reply = data => {
-    if (event.ports && event.ports[0]) event.ports[0].postMessage(data);
-  };
-
-  if (event.data.type === 'CLEAR_CACHE') {
-    event.waitUntil(
-      caches.keys()
-        .then(keys => Promise.all(keys.map(k => caches.delete(k))))
-        .then(() => reply({ ok: true, message: 'Кэш очищен' }))
-        .catch(err => reply({ ok: false, message: err.message }))
-    );
-    return;
-  }
-
-  if (event.data.type === 'GET_CACHE_INFO') {
-    event.waitUntil(
-      caches.open(CACHE_NAME)
-        .then(cache => cache.keys())
-        .then(keys => reply({
-          ok: true, cacheName: CACHE_NAME,
-          data: keys.map(r => r.url), count: keys.length,
-        }))
-        .catch(err => reply({ ok: false, message: err.message }))
-    );
-    return;
-  }
-
-  if (event.data.type === 'PRECACHE' && Array.isArray(event.data.urls)) {
-    event.waitUntil(
-      precache(event.data.urls.slice(0, 200))
-        .then(added => reply({ ok: true, added }))
-        .catch(err => reply({ ok: false, message: err.message }))
-    );
-    return;
-  }
-
-  if (event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-    return;
+  const { type, pages = [], files = [] } = event.data || {};
+  if (type === 'SKIP_WAITING') self.skipWaiting();
+  if (type === 'PRECACHE') {
+    event.waitUntil((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // по очереди: фоновая загрузка не должна мешать игре
+      for (const p of pages.slice(0, 200)) if (own(p)) await keepPage(cache, p).catch(() => {});
+      for (const f of files.slice(0, 200)) if (own(f)) await keep(cache, new URL(f, self.location.href).href).catch(() => {});
+    })());
   }
 });

@@ -1,0 +1,30 @@
+'use strict';
+/* ═══ Цикл: фиксированный шаг физики, отрисовка с интерполяцией ═══ */
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = last ? Math.min(250, now - last) : STEP_MS;
+  last = now;
+  if (curScreen !== 'game' || !S) return;
+  const W = S.world;
+  if (!paused) {
+    if (!S.ended) S.playT += dt / 1000;
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP_MS - 1e-6 && n < 12) {
+      applyKeys();
+      W.step();
+      handleEvents(W.drain());
+      acc -= STEP_MS; n++;
+      if (!S) return;          // из обработчика могли выйти в меню
+    }
+    if (n >= 12) acc = 0;      // после долгой задержки не догоняем
+    Render.update(dt / 1000);
+  }
+  serveHint();
+  const sc = W.score;
+  Render.draw(W, paused ? 1 : Math.min(1, acc / STEP_MS), {
+    scores: S.mode === 'survival' ? [sc.pts[0], ''] : sc.pts, duo: S.mode === 'duo', shakeOn: settings.shake && !reduceMotion(),
+    serveLabel: serveLabel()
+  });
+}
+requestAnimationFrame(frame);

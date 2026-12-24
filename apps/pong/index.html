@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Пинг-понг</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">ПИНГ-ПОНГ</h1>
+    <p class="ku-tagline">Матч • Турнир • Кампания • Вдвоём</p>
+    <div class="ku-pills"><span>🤖 ИИ · 4 уровня</span><span>🌀 Закрутка</span><span>🏆 7 соперников</span><span>👥 Вдвоём</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-match">🏓 Матч с ИИ<span class="best" id="best-match">Профи · до 11</span></button>
+      <button class="ku-btn big accent2" id="btn-tour">🏆 Турнир<span class="best" id="best-tour">7 соперников</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo green" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">10 уровней</span></button>
+        <button class="ku-btn duo gold" id="btn-endless">♾ Выживание<span class="best" id="best-endless">Рекорд: 0</span></button>
+      </div>
+      <button class="ku-btn big blue" id="btn-duo">👥 Вдвоём<span class="best" id="best-duo">на одном экране</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграй первый матч!</div>
+    <div class="ku-menu-hint">Палец, мышь или W S / ↑ ↓ — ракетка · тап, щелчок или пробел — подача · P — пауза<br>Вдвоём: каждый в своей половине экрана, клавиши W S и ↑ ↓</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">МАТЧ</div><div class="s" id="g-sub">ПАРТИЯ 1</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="stage">
+      <div class="ku-hud" id="hud">
+        <div class="ku-stat pl" id="hud-0"><i class="srv"></i><span id="hud-0-name">Вы</span><b id="hud-0-pts">0</b><div class="gm" id="hud-0-gm"></div></div>
+        <div class="ku-stat gold" id="hud-mid"><span id="hud-mid-l">Партии</span><b id="hud-mid-v">0 : 0</b></div>
+        <div class="ku-stat pl c2" id="hud-1"><i class="srv"></i><span id="hud-1-name">ИИ</span><b id="hud-1-pts">0</b><div class="gm" id="hud-1-gm"></div></div>
+      </div>
+      <div class="ku-board" id="board"><canvas id="cv" aria-label="Поле для пинг-понга"></canvas></div>
+    </div>
+    <div class="ku-hint" id="game-hint"></div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <div class="card-info">
+    <h2>⏸ ПАУЗА</h2>
+    <p id="pause-info">—</p>
+  </div>
+  <div class="card-btns">
+    <button class="ku-btn primary" id="p-resume">Продолжить</button>
+    <button class="ku-btn" id="p-restart">↻ Заново</button>
+    <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ИТОГ МАТЧА / УРОВНЯ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true">
+  <div class="card-info">
+    <h2 id="o-title" class="win">ПОБЕДА!</h2>
+    <div class="ku-new-best" id="o-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+    <div class="ku-big-score" id="o-score">0 : 0</div>
+    <div class="games-line" id="o-games"></div>
+    <p id="o-sub">—</p>
+    <div class="ku-over-stats" id="o-stats"></div>
+    <div class="new-ach" id="o-ach"></div>
+  </div>
+  <div class="card-btns">
+    <button class="ku-btn primary" id="o-next">Дальше ▶</button>
+    <button class="ku-btn" id="o-again">↻ Играть снова</button>
+    <button class="ku-btn" id="o-extra" hidden>Уровни</button>
+    <button class="ku-btn ghost" id="o-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКА МАТЧА (с ИИ / вдвоём) ═══ -->
+<div class="ku-overlay" id="ov-setup"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2 id="su-title">🏓 Матч с ИИ</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div id="su-ai">
+      <div class="ku-field"><div class="ku-label">Соперник</div>
+        <div class="ku-seg" id="su-level"><button data-v="0">Новичок</button><button data-v="1">Любитель</button><button data-v="2">Профи</button><button data-v="3">Мастер</button></div></div>
+      <div class="ku-field"><div class="ku-label">Характер</div>
+        <div class="ku-seg" id="su-char"><button data-v="even">Ровный</button><button data-v="wall">Стена</button><button data-v="attacker">Атака</button><button data-v="spinner">Винт</button></div></div>
+      <p class="char-note" id="su-char-note"></p>
+    </div>
+    <div class="ku-field"><div class="ku-label">Партия</div>
+      <div class="ku-seg" id="su-points"><button data-v="5">До 5</button><button data-v="11">До 11</button><button data-v="21">До 21</button></div></div>
+    <div class="ku-field"><div class="ku-label">Матч</div>
+      <div class="ku-seg" id="su-games"><button data-v="1">1 партия</button><button data-v="2">До 2 побед</button><button data-v="3">До 3 побед</button></div></div>
+    <label class="ku-switch-row">Выигрыш с разницей в 2 очка<input type="checkbox" id="su-win2"><span class="ku-switch"></span></label>
+    <p class="set-note" id="su-note"></p>
+  </div>
+  <footer><button class="ku-btn primary" id="su-play">▶ Играть</button></footer>
+</div></div>
+
+<!-- ═══ ТУРНИР ═══ -->
+<div class="ku-overlay" id="ov-tour"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏆 Турнир <span class="ku-muted" id="tour-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <p class="set-note">Обыграйте всех по очереди. Проигрыш — не беда: можно переиграть того же соперника. Партии — с разницей в 2 очка.</p>
+    <div class="ladder" id="ladder"></div>
+    <div class="tour-cur" id="tour-cur"></div>
+  </div>
+  <footer><button class="ku-btn ghost" id="tour-reset">Начать заново</button><button class="ku-btn primary" id="tour-play">▶ Играть</button></footer>
+</div></div>
+
+<!-- ═══ КАМПАНИЯ ═══ -->
+<div class="ku-overlay" id="ov-levels"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🎮 Кампания <span class="ku-muted" id="lv-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="lv-grid" id="lv-grid"></div>
+    <div class="lv-info" id="lv-info"></div>
+  </div>
+  <footer><button class="ku-btn primary" id="lv-play">▶ Играть</button></footer>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Отбивайте мяч своей ракеткой и забивайте за спину соперника. Мяч, ушедший за вашу ракетку, — очко сопернику.</li>
+      <li>Ваша ракетка — <b class="ku-accent">бирюзовая</b> (на телефоне стоя — внизу, лёжа и на компьютере — слева), соперника — <b class="ku-accent2">розовая</b>.</li>
+    </ul>
+    <h3>Счёт и подача (как в настольном теннисе)</h3>
+    <ul class="ku-rules">
+      <li><b>Партия</b> — до 5, 11 или 21 очка. С правилом «разница в 2» при 10:10 (4:4, 20:20) играют «больше-меньше», пока кто-то не уйдёт вперёд на 2 очка (12:10, 15:13…).</li>
+      <li><b>Подача</b> переходит каждые 2 очка (в партии до 21 — каждые 5), а при «больше-меньше» — каждое очко. Первого подающего определяет жребий, в следующей партии первым подаёт тот, кто первым принимал.</li>
+      <li><b>Матч</b> — 1 партия, до 2 или до 3 побед в партиях.</li>
+      <li>Мяч лежит на ракетке подающего: подайте тапом по полю, щелчком или пробелом (через 3 с мяч уйдёт сам). С края поля подача идёт по диагонали к центру, а движение ракетки в момент подачи закручивает мяч.</li>
+    </ul>
+    <h3>Удары</h3>
+    <ul class="ku-rules">
+      <li><b>Место удара</b>: серединой ракетки мяч летит почти прямо, краем — под острым углом (до 42°). Вдоль поля мяч летит с одной и той же скоростью, поэтому удар краем — ещё и самый быстрый: к скорости вдоль поля добавляется боковая.</li>
+      <li><b>Закрутка</b>: если ракетка в момент удара движется, мяч уходит в сторону движения и дугой загибается обратно (вокруг мяча вращаются дуги). Закрученный мяч и от вашей ракетки чуть «соскальзывает».</li>
+      <li><b>Скорость</b> растёт с каждым ударом (+4,5 %): с 33 км/ч на подаче до предела 80 км/ч — длинный розыгрыш становится всё быстрее. Новый розыгрыш снова начинается с подачи.</li>
+      <li>Мяч никогда не летит почти вдоль ракеток и не ходит строго прямо — бесконечных розыгрышей не бывает.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>Матч с ИИ</b> — соперник 4 уровней (Новичок, Любитель, Профи, Мастер) и характера; длина партии и матча — на выбор.</li>
+      <li><b>Турнир</b> — 7 соперников по нарастающей: у каждого своё имя, характер и формат матча. Прогресс сохраняется; победа над последним — титул чемпиона.</li>
+      <li><b>Кампания</b> — 10 уровней с преградами и кирпичами: наберите 3–5 очков раньше ИИ. Открытые уровни можно переигрывать.</li>
+      <li><b>Выживание</b> — до первого пропущенного мяча: с каждым голом соперник сильнее, а подача быстрее. Рекорд — число голов.</li>
+      <li><b>Вдвоём</b> на одном экране: на телефоне каждый ведёт пальцем в своей половине (стоя — низ и верх, лёжа — лево и право).</li>
+    </ul>
+    <h3>Соперники</h3>
+    <ul class="ku-rules">
+      <li>ИИ играет «по-человечески»: замечает удар не сразу, ошибается в расчёте траектории (особенно после бортов и с закруткой), устаёт в длинных розыгрышах и чаще ошибается на высокой скорости.</li>
+      <li><b>Характеры</b>: Ровный — без затей; Стена — надёжно отбивает в центр; Атака — бьёт углами подальше от вас, но рискует; Винт — закручивает мяч. В турнире есть ещё Тихоня, Торопыга, Снайпер и Мастер.</li>
+    </ul>
+    <h3>Кирпичи и бонусы (кампания)</h3>
+    <ul class="ku-rules">
+      <li>Яркие кирпичи разбиваются от удара мяча, контурные преграды — нет. Из кирпича иногда падает бонус — поймайте его своей ракеткой: <b class="ku-accent">↔</b> — ракетка шире на 10 с, <b class="ku-gold">●●●</b> — ещё два мяча.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Телефон</b>: ведите пальцем в любом месте экрана — ракетка повторяет движение; быстрый тап — подача. Чувствительность — в настройках.</li>
+      <li><b>Компьютер</b>: мышь; клавиши W S или ↑ ↓ (поле лёжа), A D или ← → (поле стоя); пробел / Enter / щелчок — подача; P или Esc — пауза.</li>
+      <li><b>Вдвоём</b>: игрок 1 — W S (A D), игрок 2 — ↑ ↓ (← →); подаёт пробелом или Enter тот, чья подача.</li>
+    </ul>
+    <h3>Достижения и очки</h3>
+    <ul class="ku-rules">
+      <li>Статистика, история матчей и 15 достижений хранятся на этом устройстве. Очки в рейтинг платформы игра не отправляет.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body" id="stats-body"></div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История матчей</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="hist-list"></div></div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Звук и эффекты</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Тряска экрана<input type="checkbox" data-opt="shake"><span class="ku-switch"></span></label>
+    <h3>Управление</h3>
+    <div class="ku-set-row" style="padding-bottom:0">Чувствительность</div>
+    <div class="range-row"><input type="range" id="set-sens" min="50" max="200" step="10" aria-label="Чувствительность"><b id="set-sens-v">100%</b></div>
+    <p class="set-note">Палец и мышь: при 100 % ракетка точно под пальцем, выше — достаёт до краёв меньшим движением. Клавиши: скорость ракетки.</p>
+    <div class="ku-field"><div class="ku-label">Поле</div>
+      <div class="ku-seg" id="set-orient"><button data-v="auto">Авто</button><button data-v="v">Стоя</button><button data-v="h">Лёжа</button></div></div>
+    <h3>Партия по умолчанию</h3>
+    <div class="ku-field"><div class="ku-seg" id="set-points"><button data-v="5">До 5</button><button data-v="11">До 11</button><button data-v="21">До 21</button></div></div>
+    <div class="ku-field"><div class="ku-seg" id="set-games"><button data-v="1">1 партия</button><button data-v="2">До 2 побед</button><button data-v="3">До 3 побед</button></div></div>
+    <label class="ku-switch-row">Разница в 2 очка<input type="checkbox" data-opt="winBy2"><span class="ku-switch"></span></label>
+    <h3>Данные</h3>
+    <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить статистику и прогресс</button></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/render.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/game.js"></script>
+<script src="js/input.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/dialogs.js"></script>
+</body>
+</html>

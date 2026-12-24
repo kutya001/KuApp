@@ -1,0 +1,174 @@
+html,body{height:100%;overflow:hidden}
+
+/* ═══ МЕНЮ ═══ */
+#screen-menu .ku-field{margin-top:14px}
+#seg-mode button{font-size:12.5px;padding-left:4px;padding-right:4px}
+@media (max-width:380px){ #seg-mode .em{display:none} }   /* на узком экране — без значков, чтобы «Без отмены» не обрезалось */
+#seg-target button{font-variant-numeric:tabular-nums}
+/* точка на кнопке размера/режима — есть сохранённая партия */
+.ku-seg button.has-save{position:relative}
+.ku-seg button.has-save::after{content:'';position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.mode-note{font-size:12px;color:var(--muted);text-align:center;margin:10px auto 0;max-width:340px;line-height:1.45;min-height:2.9em}
+.mode-note b{color:var(--text);font-weight:600}
+#btn-continue .best,#btn-new .best{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ═══ ИГРА: шапка · HUD · поле (зона свайпов) · подсказка ═══ */
+#screen-game{padding-left:10px;padding-right:10px}
+#play{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
+#hud{flex-wrap:nowrap}
+#hud .ku-stat{position:relative;min-width:86px}
+#hud-third.low{color:var(--bad);animation:kuPulse .8s ease-in-out infinite}
+#zone{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;touch-action:none;cursor:grab}
+#zone:active{cursor:grabbing}
+#zone::before{content:'';flex:1 1 0}   /* свободное место: 1 часть над полем, 1,4 — под ним */
+#zone::after{content:'';flex:1.4 1 0}
+#board{flex:none;line-height:1;padding:7px}
+#board.veil #tiles{opacity:0}          /* «На время»: на паузе поле скрыто */
+#grid{position:relative;display:grid;grid-template-columns:repeat(var(--n,4),var(--cs,70px));grid-auto-rows:var(--cs,70px);
+  gap:var(--gap,8px);padding:var(--gap,8px);border-radius:11px;background:rgba(var(--lo-rgb),.55)}
+.cell{border-radius:var(--rad,10px);background:rgba(var(--hi-rgb),.045);border:1px solid rgba(var(--hi-rgb),.07)}
+#tiles{position:absolute;inset:7px;pointer-events:none;transition:opacity .2s}
+#tiles.nudge{animation:tNudge .17s ease-out}
+@keyframes tNudge{40%{transform:translate(var(--nx,0),var(--ny,0))}}
+#goal{flex:none;display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--muted);white-space:nowrap}
+#goal b{font-family:var(--font-display);font-weight:400;color:var(--text)}
+#goal-r{font-family:var(--font-display);color:var(--accent2)}
+#goal .ku-pbar{flex:1;min-width:40px}
+#goal-bar{transition:width .25s}
+#goal.done #goal-bar{background:linear-gradient(90deg,var(--green),var(--gold));box-shadow:0 0 8px var(--gold)}
+#goal.done #goal-r{color:var(--gold)}
+#goal.time #goal-bar{transition:none}
+#goal.low #goal-bar{background:linear-gradient(90deg,var(--red),var(--accent2));box-shadow:0 0 8px var(--red)}
+#g-hint{margin-top:6px;flex:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* одна строка: смена текста не двигает поле */
+.plus{position:absolute;left:50%;top:26%;font-family:var(--font-display);font-size:15px;color:var(--accent);pointer-events:none;white-space:nowrap;
+  text-shadow:0 0 10px rgba(var(--a1-rgb),.7);animation:plusUp .75s ease-out forwards;z-index:3}
+@keyframes plusUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-30px)}}
+/* значок оставшихся отмен */
+#btn-undo{position:relative;overflow:visible}
+#undo-badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;font:400 11px/19px var(--font-display);
+  background:linear-gradient(135deg,#ff4dd2,#c77dff);color:#1a0412;box-shadow:0 0 8px rgba(var(--a2-rgb),.6);pointer-events:none}
+#undo-badge.zero{background:rgba(var(--hi-rgb),.18);color:var(--muted);box-shadow:none}
+
+/* Альбомная ориентация телефона: показатели — колонкой справа от поля */
+body.land #play{flex-direction:row;justify-content:center;align-items:stretch;gap:14px}
+body.land #hud{order:2;flex-direction:column;justify-content:center;margin:0}
+body.land #zone{order:1;flex:0 1 auto;flex-direction:row;justify-content:center;align-items:center;width:auto}
+body.land #zone::before,body.land #zone::after{display:none}
+body.land #g-hint,body.land #goal{display:none}
+
+/* ═══ Плитки: внешний слой едет (transform из JS), внутренний — появление/слияние (scale, CSS) ═══ */
+.tile{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);z-index:2;will-change:transform}
+.tile.merged{z-index:3}
+.tile.gone{z-index:1}
+.tile.gone .tile-in{animation:tGone var(--pop-ms,190ms) ease-out forwards}
+@keyframes tGone{to{opacity:0;transform:scale(.9)}}
+.tile-in{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:var(--rad,10px);
+  font-family:var(--font-display);font-weight:400;font-size:calc(var(--cs) * .5);line-height:1;font-variant-numeric:tabular-nums;
+  color:var(--tx,var(--text));background:var(--tb,rgba(var(--hi-rgb),.08));border:1px solid var(--bd,transparent);
+  box-shadow:0 0 var(--gl,0px) color-mix(in srgb,var(--tc,var(--accent)) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+.d2 .tile-in{font-size:calc(var(--cs) * .46)}
+.d3 .tile-in{font-size:calc(var(--cs) * .38)}
+.d4 .tile-in{font-size:calc(var(--cs) * .3)}
+.d5 .tile-in{font-size:calc(var(--cs) * .245)}
+.d6 .tile-in{font-size:calc(var(--cs) * .205)}
+.d7 .tile-in{font-size:calc(var(--cs) * .18)}
+.tile.new .tile-in{animation:tAppear var(--app-ms,170ms) ease-out backwards}
+.tile.merged .tile-in{animation:tPop var(--pop-ms,190ms) ease-out}
+body.anim-off .tile .tile-in{animation:none!important}
+@keyframes tAppear{from{opacity:0;transform:scale(.15)}}
+@keyframes tPop{0%{transform:scale(.78)}55%{transform:scale(1.14)}100%{transform:none}}
+@keyframes tSuper{50%{box-shadow:0 0 36px color-mix(in srgb,var(--gold) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}}
+
+/* Палитра «Неон» (по умолчанию): низкие — приглушённое стекло, дальше — цвета набора со свечением */
+.v2{--tb:color-mix(in srgb,var(--cyan) 11%,rgba(var(--hi-rgb),.03));--bd:color-mix(in srgb,var(--cyan) 30%,transparent);--tx:#bff6ff}
+.v4{--tb:color-mix(in srgb,var(--purple) 15%,rgba(var(--hi-rgb),.03));--bd:color-mix(in srgb,var(--purple) 40%,transparent);--tx:#ead9ff}
+.v8{--tb:linear-gradient(160deg,#82a8ff,var(--blue));--tx:#060a24;--tc:var(--blue);--gl:6px}
+.v16{--tb:linear-gradient(160deg,#dba3ff,var(--purple));--tx:#1a0630;--tc:var(--purple);--gl:8px}
+.v32{--tb:linear-gradient(160deg,#8fffb6,var(--green));--tx:#03210f;--tc:var(--green);--gl:9px}
+.v64{--tb:linear-gradient(160deg,#78f3ff,var(--cyan));--tx:#041018;--tc:var(--cyan);--gl:11px}
+.v128{--tb:linear-gradient(160deg,#ff8ce4,var(--accent2));--tx:#1a0412;--tc:var(--accent2);--gl:13px}
+.v256{--tb:linear-gradient(160deg,#ff96ab,var(--red));--tx:#25030c;--tc:var(--red);--gl:15px}
+.v512{--tb:linear-gradient(160deg,#ffc383,var(--orange));--tx:#241200;--tc:var(--orange);--gl:17px}
+.v1024{--tb:linear-gradient(135deg,var(--cyan),var(--purple) 55%,var(--accent2));--tx:#0b0626;--tc:var(--accent2);--gl:20px}
+.v2048{--tb:linear-gradient(135deg,#fff1a8,var(--gold) 45%,var(--orange));--tx:#241500;--tc:var(--gold);--gl:24px}
+.v4096{--tb:linear-gradient(135deg,#ffc2ef,var(--accent2) 45%,var(--purple));--tx:#1a0412;--tc:var(--accent2);--gl:26px}
+.v8192{--tb:linear-gradient(135deg,#c4fff0,var(--green) 40%,var(--cyan));--tx:#03210f;--tc:var(--green);--gl:27px}
+.vsuper{--tb:linear-gradient(135deg,#fffbe0,var(--gold) 35%,var(--orange) 70%,var(--accent2));--tx:#241500;--tc:var(--gold);--gl:28px}
+.tile.vsuper:not(.merged) .tile-in{animation:tSuper 1.8s ease-in-out infinite}
+
+/* Палитра «Классика» — цвета оригинальной 2048 (меняет только плитки) */
+body[data-tiles=classic] .tile,body[data-tiles=classic] .dchip{--bd:transparent;--gl:0px}
+body[data-tiles=classic] .v2{--tb:#eee4da;--tx:#776e65}
+body[data-tiles=classic] .v4{--tb:#ede0c8;--tx:#776e65}
+body[data-tiles=classic] .v8{--tb:#f2b179;--tx:#f9f6f2}
+body[data-tiles=classic] .v16{--tb:#f59563;--tx:#f9f6f2}
+body[data-tiles=classic] .v32{--tb:#f67c5f;--tx:#f9f6f2}
+body[data-tiles=classic] .v64{--tb:#f65e3b;--tx:#f9f6f2}
+body[data-tiles=classic] .v128{--tb:#edcf72;--tx:#f9f6f2;--tc:#f3d774;--gl:12px}
+body[data-tiles=classic] .v256{--tb:#edcc61;--tx:#f9f6f2;--tc:#f3d774;--gl:15px}
+body[data-tiles=classic] .v512{--tb:#edc850;--tx:#f9f6f2;--tc:#f3d774;--gl:18px}
+body[data-tiles=classic] .v1024{--tb:#edc53f;--tx:#f9f6f2;--tc:#f3d774;--gl:21px}
+body[data-tiles=classic] .v2048{--tb:#edc22e;--tx:#f9f6f2;--tc:#f3d774;--gl:24px}
+body[data-tiles=classic] .v4096,body[data-tiles=classic] .v8192,body[data-tiles=classic] .vsuper{--tb:#3c3a32;--tx:#f9f6f2}
+body[data-tiles=classic] .tile.vsuper .tile-in{animation:none}
+
+/* ═══ ОКНА ═══ */
+#ov-over .ku-card,#ov-win .ku-card{gap:10px}
+.over-sub{font-size:13.5px}
+.ov-btns{display:flex;flex-direction:column;gap:10px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.st-card{background:var(--glass-panel,rgba(var(--hi-rgb),.06));border:1px solid var(--panel-border);border-radius:14px;padding:10px 6px;text-align:center}
+.st-card .sv{font-family:var(--font-display);font-size:17px;color:var(--accent);margin-top:2px;white-space:nowrap}
+.st-card .sl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.st-tabs{margin-bottom:8px}
+.ku-modal .ku-seg{width:100%}
+.st-tabs button{font-size:12px}
+.dist{display:flex;flex-direction:column;gap:6px}
+.dist-row{display:grid;grid-template-columns:62px 1fr 44px 54px;align-items:center;gap:8px;font-size:12.5px}
+.dchip{display:flex;align-items:center;justify-content:center;height:26px;border-radius:8px;font:400 12px/1 var(--font-display);
+  background:var(--tb,rgba(var(--hi-rgb),.08));color:var(--tx,var(--text));border:1px solid var(--bd,transparent)}
+.dbar{height:10px;border-radius:5px;background:rgba(var(--hi-rgb),.07);overflow:hidden}
+.dbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 8px rgba(var(--a1-rgb),.5)}
+.dist-row b{font-family:var(--font-display);font-weight:400;color:var(--text);text-align:right}
+.dist-row .pct{color:var(--muted);text-align:right;font-size:11.5px}
+.list{display:flex;flex-direction:column;gap:8px}
+.ach-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.ach-item.unlocked{border-color:rgba(var(--y-rgb),.45);background:rgba(var(--y-rgb),.07)}
+.ach-item.unlocked h4{color:var(--gold)}
+.ach-icon{font-size:22px;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(var(--hi-rgb),.05);border-radius:12px}
+.ach-info{min-width:0;flex:1}
+.ach-info h4{margin:0 0 2px;font-family:var(--font-display);font-weight:400;font-size:13px;letter-spacing:.5px}
+.ach-info p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.4}
+.ach-prog{height:5px;border-radius:3px;background:rgba(var(--hi-rgb),.08);overflow:hidden;margin-top:5px}
+.ach-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.h-tile{flex:none;min-width:46px;height:32px;padding:0 6px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:400 12px/1 var(--font-display)}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.set-btns{display:flex;gap:8px;flex-wrap:wrap}
+#set-data h3{margin-top:18px}
+#ov-settings .ku-field{width:100%;align-items:stretch;margin-top:6px}
+#ov-settings .ku-seg{width:100%}
+.ku-rules .ex{font-family:var(--font-display);font-weight:400;color:var(--accent);white-space:nowrap}
+@media (max-height:560px){
+  .ku-overlay .ku-card{padding:12px 18px;gap:5px}
+  #ov-over .ku-card,#ov-win .ku-card{gap:5px}
+  .ku-overlay .ku-card h2{font-size:19px}
+  .ku-overlay .ku-card p{font-size:12.5px;line-height:1.35}
+  .ku-overlay .ku-big-score{font-size:26px}
+  .ku-overlay .ku-over-stats{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:3px;margin:2px 0}
+  .ku-overlay .ku-over-stats div{font-size:13px}
+  .ku-overlay .ku-card .ku-btn{min-height:38px;padding-top:6px;padding-bottom:6px;font-size:14px}
+  #ov-pause .ov-btns .ku-btn.primary{grid-column:1 / -1}
+  #ov-over .ku-card,#ov-win .ku-card,#ov-pause .ku-card{width:min(560px,92vw)}
+  /* низкое окно (альбом телефона): кнопки итогов — в две колонки, строка «Поле» есть в шапке */
+  .ov-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #over-stats div:first-child{display:none}
+  .ku-overlay .ku-new-best{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){ .plus{animation-duration:.01s} }
+
+/* Светлые темы: низким плиткам нужен тёмный текст */
+html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) :is(.v2,.v4){--tx:var(--text);--gl:0px}
+html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) .v2{--tb:color-mix(in srgb,var(--cyan) 24%,var(--surface))}
+html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) .v4{--tb:color-mix(in srgb,var(--purple) 26%,var(--surface))}
+html:is([data-theme=light],[data-theme=warm]) body:not([data-tiles=classic]) :is(.v8,.v16,.v32,.v64,.v128,.v256,.v512){--tb:var(--tc);--tx:#fff}

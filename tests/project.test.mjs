@@ -1,21 +1,25 @@
-/* Целостность проекта: каталог, синтаксис, отсутствие внешних зависимостей, офлайн-набор. */
+/* Целостность проекта: каталог, архитектура приложений, синтаксис, внешние зависимости, темы, работа без сети. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const has = f => fs.existsSync(path.join(ROOT, f));
 const catalog = JSON.parse(read('apps/index.json')).categories.flatMap(c => c.games);
-const pages = ['index.html', ...fs.readdirSync(path.join(ROOT, 'apps')).filter(f => f.endsWith('.html')).map(f => 'apps/' + f)];
+const apps = fs.readdirSync(path.join(ROOT, 'apps'), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name);
+const pages = ['index.html', ...apps.map(id => `apps/${id}/index.html`)];
+/** Локальные файлы, которые подключает страница. */
+const linked = p => [...read(p).matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^":#]+)"/g)].map(m => path.join(path.dirname(p), m[1]));
 
-test('каталог: файлы на месте, id не повторяются, лишних страниц нет', () => {
+test('каталог: у каждого приложения своя папка, id не повторяются, лишних папок нет', () => {
   assert.equal(new Set(catalog.map(g => g.id)).size, catalog.length);
-  for (const g of catalog) assert.ok(has('apps/' + g.file), g.file);
-  const listed = new Set(catalog.map(g => 'apps/' + g.file));
-  assert.deepEqual(pages.filter(p => p !== 'index.html' && !listed.has(p)), []);
+  for (const g of catalog) { assert.equal(g.file, g.id + '/index.html'); assert.ok(has('apps/' + g.file), g.file); }
+  assert.deepEqual(apps.filter(id => !catalog.some(g => g.id === id)), []);
 });
 
 test('программы Тренера: каталог и файлы читаются', () => {
@@ -24,32 +28,49 @@ test('программы Тренера: каталог и файлы читаю
 
 for (const p of pages) {
   test('страница ' + p, () => {
-    const html = read(p);
-    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
-      if (/type="(?!text\/javascript|module)/.test(m[1])) continue;
-      assert.doesNotThrow(() => new Function(m[2]), 'синтаксис скрипта');
-    }
+    const html = read(p), dir = path.dirname(p), files = linked(p);
+    for (const f of files) assert.ok(has(f), 'нет файла ' + f);
     const ext = [...html.matchAll(/(?:<script[^>]*\bsrc=|<link[^>]*\bhref=|@import\s+url\()\s*["']?(https?:\/\/[^"')\s>]+)/g)].map(m => m[1]);
     assert.deepEqual(ext, [], 'внешние скрипты, стили и шрифты не работают без сети');
-    for (const m of html.matchAll(/<(?:script[^>]*\bsrc|link[^>]*\brel="stylesheet"[^>]*\bhref)="([^":]+)"/g)) {
-      assert.ok(has(path.join(path.dirname(p), m[1])), 'нет файла ' + m[1]);
-    }
-    if (p !== 'index.html') {
-      const code = html.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-      assert.doesNotMatch(code, /localStorage\.clear\(/, 'стирает вход и сохранения других игр');
-      assert.doesNotMatch(code, /(^|[^.\w$])(alert|confirm|prompt)\(/m, 'системные окна: нужен KuArcade.confirm / alert');
-    }
+    // обычные скрипты живут в общей области видимости: вместе они тоже должны разбираться, без повторных объявлений
+    const own = files.filter(f => f.endsWith('.js') && (p === 'index.html' ? f.startsWith('platform/') : f.startsWith(dir + '/')));
+    assert.ok(own.length, 'код вынесен в отдельные файлы');
+    for (const f of own) assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }));
+    assert.doesNotThrow(() => new vm.Script(own.map(read).join('\n;\n')), 'скрипты страницы вместе');
+    assert.ok(files.includes('shared/js/theme.js') && files.includes('shared/css/themes.css'), 'подключены темы');
+    if (p === 'index.html') return;
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, dir, 'js')).filter(f => !own.includes(path.join(dir, 'js', f))), [], 'неподключённые скрипты');
+    const code = (html + own.map(read).join('\n')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /localStorage\.clear\(/, 'стирает вход и сохранения других игр');
+    assert.doesNotMatch(code, /(^|[^.\w$])(alert|confirm|prompt)\(/m, 'системные окна: нужен KuArcade.confirm / alert');
+    assert.doesNotMatch(code, /script\.google\.com|api\.github\.com/, 'данные идут только через KuCloud');
   });
 }
 
-test('Service Worker: файлы оболочки существуют; предзагрузка Конструктора — тоже', () => {
-  const shell = read('sw.js').match(/const SHELL = \[([\s\S]*?)\];/)[1];
-  for (const m of shell.matchAll(/'\.\/([^']+)'/g)) assert.ok(has(m[1]), m[1]);
-  const vendor = read('index.html').match(/urls\.push\(\.\.\.\[([^\]]+)\]\.map\(f => '\.\/apps\/vendor\/'/)[1];
-  for (const m of vendor.matchAll(/'([^']+)'/g)) assert.ok(has('apps/vendor/' + m[1]), m[1]);
+test('облачные сохранения: у каждого приложения с сохранениями есть префиксы, ключи входа не попадают', () => {
+  const src = read('platform/js/saves.js').match(/const SAVE_KEYS = (\{[\s\S]*?\n\});/)[1];
+  const keys = new Function('LS', 'return ' + src)({ favs: 'kuapp_favs' });
+  assert.deepEqual(Object.keys(keys).filter(id => id && !apps.includes(id)), []);
+  const all = Object.values(keys).flat();
+  for (const secret of ['kuapp_auth', 'kuapp_secret', 'kuapp_user', 'kuapp_pid', 'cms_cfg', 'mcg_guest_scores']) assert.ok(!all.some(p => secret.startsWith(p)), secret);
 });
 
-test('адрес сервера одинаков в index.html и kunet.js', () => {
-  const url = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/;
-  assert.equal(read('index.html').match(url)[0], read('apps/kunet.js').match(url)[0]);
+test('Service Worker: файлы оболочки существуют', () => {
+  const list = read('sw.js').match(/const SHELL_FILES = \[([\s\S]*?)\];/)[1];
+  for (const m of list.matchAll(/'\.\/([^']+)'/g)) assert.ok(has(m[1]), m[1]);
+});
+
+test('сборка для Vercel: адрес сервера подставляется, секретный ключ не принимается', () => {
+  const build = env => execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, env: { PATH: process.env.PATH, ...env }, stdio: 'pipe' }).toString();
+  assert.throws(() => build({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_secret_123' }));
+  assert.throws(() => build({ SUPABASE_URL: 'https://x.supabase.co' }));
+  build({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123' });
+  assert.match(read('dist/shared/js/config.js'), /https:\/\/x\.supabase\.co.*sb_publishable_123/);
+  assert.match(read('dist/sw.js'), /const VERSION = '[0-9a-f]{12}'/);
+  for (const g of catalog) assert.ok(has('dist/apps/' + g.file));
+  fs.rmSync(path.join(ROOT, 'dist'), { recursive: true });
+});
+
+test('в репозитории нет секретных ключей', () => {
+  assert.doesNotMatch(read('shared/js/config.js'), /sb_secret_|service_role/);
 });

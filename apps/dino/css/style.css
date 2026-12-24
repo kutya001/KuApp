@@ -1,0 +1,172 @@
+html,body{height:100%;overflow:hidden}
+
+/* ═══ МЕНЮ ═══ */
+#menu-dino-wrap{margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#menu-dino{width:230px;height:66px;display:block}
+#menu-dino-name{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+#menu-dino-name b{color:var(--text);font-weight:600}
+#screen-menu .ku-menu-btns{margin-top:16px}
+.ku-btn .best{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btn-daily .best,#btn-hardcore .best{font-size:11px}
+.ku-menu-row .ku-btn{padding:10px 14px}
+
+/* ═══ ИГРА ═══ */
+#screen-game{position:relative;padding-left:10px;padding-right:10px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#screen-game>.ku-top,#screen-game>.ku-hud,#stage{position:relative;z-index:2}
+#stage{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
+#stage>*{pointer-events:auto}
+body.zones-pad #stage{justify-content:flex-start}
+/* телефон стоя: мир 600 ед. вписывается по ширине — поля и рамка тоньше, чтобы поле было крупнее */
+body.portrait #screen-game{padding-left:5px;padding-right:5px}
+body.portrait #board{padding:4px;border-radius:14px}
+body.portrait #board>canvas{border-radius:10px}
+body.portrait #center{left:4px;right:4px;top:4px;bottom:4px}
+#pbar{flex:none;width:240px;height:5px}
+#board{flex:none;line-height:0}
+#cv{display:block}
+#g-hint{margin:0;flex:none;max-width:100%}
+body.zones-pad #g-hint{display:none}
+#banner{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-family:var(--font-display);font-size:13px;letter-spacing:1.5px;line-height:1.2;
+  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .45s;color:var(--accent);text-shadow:0 0 12px currentColor;z-index:3}
+#banner.show{opacity:1}
+#center{position:absolute;left:7px;right:7px;top:7px;bottom:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  pointer-events:none;text-align:center;line-height:1.25;z-index:3}
+#center .big{font-family:var(--font-display);font-size:44px;color:var(--gold);text-shadow:0 0 22px rgba(var(--y-rgb),.6)}
+#center .msg{font-family:var(--font-display);font-size:15px;letter-spacing:1.5px;color:var(--text);text-shadow:0 0 14px rgba(var(--a1-rgb),.6);animation:kuPulse 1.4s ease-in-out infinite}
+#center .sub{font-size:12px;color:var(--muted);max-width:90%}
+#center .chip{font-family:var(--font-display);font-size:11px;letter-spacing:1px;padding:4px 10px;border-radius:10px;border:1px solid rgba(var(--y-rgb),.45);color:var(--gold);background:rgba(var(--y-rgb),.08)}
+#center .chip.pr{border-color:var(--panel-border);color:var(--muted);background:var(--panel)}
+#center .rot{font-size:11px;color:var(--muted);opacity:.85}
+.float{position:absolute;font-family:var(--font-display);font-size:14px;line-height:1;pointer-events:none;z-index:3;white-space:nowrap;
+  text-shadow:0 0 10px currentColor;animation:dnFloat .9s ease-out forwards}
+@keyframes dnFloat{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1.25)}}
+#hud .ku-stat{min-width:86px}
+#hud-speed.max{color:var(--gold)}
+
+/* Зоны касания: выше середины экрана — прыжок, ниже — присед */
+#zones{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .35s}
+#zones .zu,#zones .zd{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+#zones .zu{top:0;height:50%;justify-content:flex-end;padding-bottom:10px}
+#zones .zd{bottom:0;height:50%;justify-content:center;border-top:1px dashed rgba(var(--hi-rgb),.22)}
+#zones b{font-family:var(--font-display);font-weight:400;font-size:14px;letter-spacing:1.5px;color:var(--text)}
+#zones small{font-size:11px;color:var(--muted)}
+body.zones-show #zones{opacity:1}
+/* телефон стоя: под полем — большая зона приседа (видна всегда, во время забега — тусклее) */
+body.zones-pad #zones{opacity:1}
+body.zones-pad #zones .zd{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));height:calc(50% - 16px);border:1px dashed rgba(var(--hi-rgb),.16);
+  border-radius:22px;background:rgba(var(--hi-rgb),.025);transition:background .12s,border-color .12s,opacity .3s}
+body.zones-pad.running #zones .zd{opacity:.55}
+body.zones-pad.running #zones .zu{opacity:0}
+#zones .zd.press{background:rgba(var(--a2-rgb),.12)!important;border-color:rgba(var(--a2-rgb),.55)!important;opacity:1!important}
+#zones .zd .ico{font-size:30px;line-height:1;opacity:.8}
+body.zu-hide #zones .zu{display:none}            /* поле доходит почти до середины — подпись прыжка не помещается */
+/* лёжа: пунктир середины поверх поля, подписи справа над и под ним */
+body.zones-show:not(.zones-pad) #zones{z-index:3}
+body.zones-show:not(.zones-pad) #zones .zu{align-items:flex-end;padding:0 22px 6px}
+body.zones-show:not(.zones-pad) #zones .zd{justify-content:flex-start;align-items:flex-end;padding:6px 22px 0;border-top-color:rgba(var(--hi-rgb),.35)}
+body.zones-show:not(.zones-pad) #zones .ico,body.zones-show:not(.zones-pad) #zones small{display:none}
+body.zones-show:not(.zones-pad) #zones b{font-size:12px;text-shadow:0 0 8px rgba(var(--sh-rgb),.9)}
+body.zones-show:not(.zones-pad) #zones .zd b::before{content:'⬇ '}
+
+/* Низкое окно (телефон лёжа): компактная шапка и показатели */
+body.short #pbar{display:none}
+body.short #g-hint{display:none}
+body.short #screen-game .ku-top{margin-bottom:4px}
+body.short #hud{margin:0 0 6px}
+body.short #hud .ku-stat{flex-direction:row;gap:6px;padding:4px 10px;min-width:0}
+body.short #hud .ku-stat b{font-size:15px}
+
+/* ═══ ОКНА ═══ */
+.ku-card{gap:10px}
+.ov-btns{display:flex;flex-direction:column;gap:10px}
+.ku-btn.locked{opacity:.45;pointer-events:none}
+#pause-info,#over-note{font-size:13px}
+#over-note:empty,#over-unlock:empty{display:none}
+#over-unlock{font-size:13px;color:var(--gold);line-height:1.45}
+.dn-medals{display:flex;gap:10px;justify-content:center;margin:2px 0}
+.dn-medal{--mc:205,127,50;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;
+  border:2px solid rgba(var(--mc),.6);background:rgba(var(--hi-rgb),.04);opacity:.3;transform:scale(.82);
+  transition:opacity .4s,transform .4s cubic-bezier(.34,1.56,.64,1),box-shadow .4s}
+.dn-medal.earned{opacity:1;transform:none;background:rgba(var(--mc),.18);box-shadow:0 0 14px rgba(var(--mc),.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.dn-medal.silver{--mc:201,210,230} .dn-medal.gold{--mc:255,214,10} .dn-medal.platinum{--mc:0,229,255}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.st-card{background:var(--glass-panel);border:1px solid var(--panel-border);border-radius:14px;padding:10px 6px;text-align:center}
+.st-card .sv{font-family:var(--font-display);font-size:17px;color:var(--accent);margin-top:2px;white-space:nowrap}
+.st-card .sl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.st-card.gold .sv{color:var(--gold)}
+.ku-modal .ku-seg{width:100%}
+.st-tabs{margin-bottom:10px}
+.st-tabs button{font-size:12px}
+.st-note{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+.list{display:flex;flex-direction:column;gap:8px}
+.ach-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.ach-item.unlocked{border-color:rgba(var(--y-rgb),.45);background:rgba(var(--y-rgb),.07)}
+.ach-item.unlocked h4{color:var(--gold)}
+.ach-icon{font-size:22px;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(var(--hi-rgb),.05);border-radius:12px}
+.ach-item:not(.unlocked) .ach-icon{filter:grayscale(1);opacity:.55}
+.ach-info{min-width:0;flex:1}
+.ach-info h4{margin:0 0 2px;font-family:var(--font-display);font-weight:400;font-size:13px;letter-spacing:.5px}
+.ach-info p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.4}
+.ach-prog{height:5px;border-radius:3px;background:rgba(var(--hi-rgb),.08);overflow:hidden;margin-top:5px}
+.ach-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.h-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.h-item .hm{font-size:20px;width:30px;text-align:center;flex:none}
+.h-item .hs{font-family:var(--font-display);font-size:17px;color:var(--accent);min-width:64px;text-align:right;flex:none}
+.h-item .hi{min-width:0;flex:1;font-size:12px;color:var(--muted);line-height:1.35}
+.h-item .hi b{color:var(--text);font-weight:600}
+.h-item .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid var(--panel-border);margin-left:4px;color:var(--muted)}
+.h-item .tag.g{border-color:rgba(var(--y-rgb),.5);color:var(--gold)}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.skin{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--panel-border);cursor:pointer;font:inherit;color:var(--text);text-align:center}
+.skin canvas{width:100px;height:56px;display:block}
+.skin .sn{font-family:var(--font-display);font-size:13px;letter-spacing:.5px}
+.skin .sd{font-size:10.5px;color:var(--muted);line-height:1.3;min-height:2.6em}
+.skin.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--a1-rgb),.35),0 0 16px rgba(var(--a1-rgb),.25)}
+.skin.lock .sn{color:var(--muted)}
+.skin.lock::after{content:'🔒';position:absolute;top:6px;right:8px;font-size:13px;opacity:.8}
+#ov-settings .ku-field,#ov-practice .ku-field{width:100%;align-items:stretch;margin-top:8px}
+.set-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.set-note{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.45}
+.ku-rules .k{font-family:var(--font-display);font-weight:400;color:var(--accent);white-space:nowrap}
+@media (max-height:700px) and (min-height:561px){
+  #ov-over .ku-card{gap:7px;padding:18px 22px}
+  #ov-over .ku-big-score{font-size:30px}
+  #ov-over .ku-over-stats{gap:4px;margin:2px 0}
+  #ov-over .dn-medal{width:38px;height:38px;font-size:17px}
+}
+@media (max-height:560px){
+  .ku-overlay .ku-card{padding:12px 18px;gap:6px}
+  .ku-overlay .ku-card h2{font-size:19px}
+  .ku-overlay .ku-big-score{font-size:26px}
+  .ku-overlay .ku-over-stats{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:3px;margin:2px 0}
+  .ku-overlay .ku-over-stats div{font-size:13px}
+  .ku-overlay .ku-card .ku-btn{min-height:38px;padding-top:6px;padding-bottom:6px;font-size:14px}
+  .ku-overlay .ku-card{width:min(560px,92vw)}
+  .ov-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ov-btns .ku-btn.primary{grid-column:1 / -1}
+  .dn-medal{width:34px;height:34px;font-size:15px}
+  /* окно итогов лёжа: показатели в 3 колонки, кнопки в ряд — всё помещается без прокрутки */
+  #ov-over .ku-over-stats{grid-template-columns:1fr 1fr 1fr}
+  #ov-over .ku-over-stats div{gap:8px}
+  #ov-over .ov-btns .ku-btn.primary{grid-column:auto}
+  #over-unlock,#over-note{font-size:12px;line-height:1.35}
+  .ku-overlay .ku-new-best{font-size:15px}
+}
+/* совсем низкий экран (телефон 640×360 лёжа) */
+@media (max-height:420px){
+  #ov-over .ku-card,#ov-pause .ku-card{padding:8px 16px;gap:4px}
+  .ku-overlay .ku-card h2{font-size:17px}
+  #ov-over .ku-new-best{font-size:13px}
+  #ov-over .ku-big-score{font-size:24px}
+  #ov-over .dn-medal{width:28px;height:28px;font-size:13px;border-width:1.5px}
+  #ov-over .ku-over-stats div{font-size:12px}
+  #ov-over .ku-over-stats b{font-size:13px}
+  #over-unlock,#over-note{font-size:11.5px}
+  .ku-overlay .ku-card .ku-btn{min-height:36px;padding-top:5px;padding-bottom:5px}
+}
+/* «Меньше движения»: без парящих букв, пульсаций и вылетающих надписей */
+body.rm .ku-logo .ch,body.rm .ku-new-best,body.rm #center .msg{animation:none}
+body.rm .float{display:none}
+body.rm::before,body.rm::after{animation-play-state:paused}

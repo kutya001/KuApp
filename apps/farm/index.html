@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ферма</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<canvas id="gl" class="fm-cv" aria-hidden="true"></canvas><canvas id="c2" class="fm-cv" aria-hidden="true"></canvas>
+<canvas id="over" class="fm-cv" tabindex="0" aria-label="Ферма: нажмите на грядку или постройку"></canvas>
+<main class="ku-app">
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">ФЕРМА</h1>
+    <p class="ku-tagline">Сажай • производи • торгуй • расти</p>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big green" id="btn-play"><span id="play-t">▶ Играть</span><span class="best" id="play-s"></span></button>
+      <div class="fm-views row" role="group" aria-label="Вид"><button data-view="3d">3D</button><button data-view="iso">2.5D</button><button data-view="2d">2D</button></div>
+    </div>
+    <div class="ku-menu-row"><button class="ku-btn ghost" id="btn-rules">📖 Правила</button><button class="ku-btn ghost" id="btn-set">⚙️ Настройки</button></div>
+    <div class="ku-menu-hint">Ферма растёт, даже когда игра закрыта</div>
+  </section>
+  <div id="game" hidden>
+    <div class="fm-hud">
+      <div class="fm-chip fm-lvl" title="Уровень"><b id="h-lvl">1</b><div class="ku-pbar"><i id="h-xp"></i></div></div>
+      <button class="fm-chip" id="h-coins-b" title="Доходы и расходы"><span class="mon"><span id="h-coins">0</span></span></button>
+      <button class="fm-chip" id="h-barn-b" title="Амбар">📦 <span id="h-barn"></span></button>
+      <div class="fm-chip" id="h-time"></div>
+    </div>
+    <button class="fm-quest" id="quest"><b id="q-n"></b><span id="q-t"></span></button>
+    <div class="fm-side">
+      <button class="ku-btn icon" id="btn-menu" aria-label="Меню" title="Меню"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+      <div class="fm-views" role="group" aria-label="Вид"><button data-view="3d">3D</button><button data-view="iso">2.5D</button><button data-view="2d">2D</button></div>
+      <button class="ku-btn icon" id="btn-rot" aria-label="Повернуть вид" title="Повернуть (Q / E)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+    </div>
+    <button class="ku-btn sm" id="btn-all" hidden>🧺 Собрать всё · <span id="all-n"></span></button>
+    <section class="fm-panel" id="panel" aria-labelledby="p-title"><header><h2 id="p-title"></h2><button class="ku-btn icon ghost" id="p-x" aria-label="Закрыть">✕</button></header><div id="p-body"></div></section>
+    <nav class="fm-dock" id="dock">
+      <button data-p="shop" id="dock-shop"><span>🛒</span>Магазин</button><button data-p="orders" id="dock-orders"><span>📋</span>Заказы<em hidden></em></button><button data-p="market"><span>⚖️</span>Рынок</button><button data-p="barn"><span>📦</span>Амбар</button><button data-p="quests" id="dock-quests"><span>⭐</span>Задания<em hidden></em></button>
+    </nav>
+    <div class="fm-tool" id="toolbar" hidden><div id="tool-t"></div><button class="ku-btn sm green" id="tool-ok" aria-label="Поставить здесь">✓</button><button class="ku-btn sm" id="tool-x">Готово</button></div>
+  </div>
+</main>
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Меню"><h2>ФЕРМА</h2><p>Всё сохранено. Урожай растёт и без вас.</p><button class="ku-btn primary" id="ps-go">▶ Продолжить</button><button class="ku-btn" id="ps-rules">📖 Правила</button><button class="ku-btn" id="ps-set">⚙️ Настройки</button><button class="ku-btn ghost" id="ps-exit">В главное меню</button></div></div>
+<div class="ku-overlay" id="ov-level" data-keep="1"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="lvl-n"><h2 class="win" id="lvl-n"></h2><p id="lvl-c"></p><div id="lvl-l"></div><button class="ku-btn green" id="lvl-ok">Отлично!</button></div></div>
+<div class="ku-overlay" id="ov-away"><div class="ku-card" role="dialog" aria-modal="true"><h2>С ВОЗВРАЩЕНИЕМ!</h2><p id="away-t"></p><button class="ku-btn green" id="away-ok">За работу</button></div></div>
+<div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Настройки"><header><h2>⚙️ Настройки</h2><button class="ku-btn icon ghost" data-close aria-label="Закрыть">✕</button></header><div class="ku-body">
+  <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="set-snd"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Смена дня и ночи</span><input type="checkbox" id="set-night"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Тени (3D и 2.5D)</span><input type="checkbox" id="set-shadow"><span class="ku-switch"></span></label>
+  <label class="ku-switch-row"><span>Экономный режим: чётче не будет, зато плавнее</span><input type="checkbox" id="set-low"><span class="ku-switch"></span></label>
+  <button class="ku-btn danger wide" id="btn-reset" style="margin-top:14px">Начать ферму заново</button></div></div></div>
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Правила"><header><h2>📖 Правила</h2><button class="ku-btn icon ghost" data-close aria-label="Закрыть">✕</button></header><div class="ku-body">
+  <h3>Хозяйство</h3><ul class="ku-rules">
+    <li><b>Грядки.</b> Нажми на пустую, выбери семена и веди пальцем по остальным. Спелое собирай так же, одним движением.</li>
+    <li><b>Полив</b> ускоряет рост на 28 %, дождь и дождеватель поливают сами. <b>Компост</b> от животных даёт +1 к урожаю.</li>
+    <li><b>Животным</b> нужен корм с мельницы. <b>Деревья и ульи</b> плодоносят сами, снова и снова.</li>
+    <li><b>Мастерские</b> делают из сырья дорогие товары: пшеница → мука → хлеб. Готовое ждёт, пока не заберёшь.</li></ul>
+  <h3>Экономика</h3><ul class="ku-rules">
+    <li><b>Заказы</b> платят больше рынка. Красивая ферма прибавляет к ним до 25 %.</li>
+    <li><b>Рынок:</b> цена падает, если продавать много одного товара, и потом восстанавливается. 🔥 — повышенный спрос.</li>
+    <li><b>Амбар</b> не бесконечный: полный не примет урожай. Доходы и расходы — в доме или по нажатию на монеты.</li>
+    <li>За уровни открываются культуры, постройки и земля. Ничего не вянет и не умирает: спешить не нужно.</li></ul>
+  <h3>Управление</h3><ul class="ku-rules">
+    <li>Палец — двигать ферму, два пальца — масштаб и поворот (3D). Кнопки 3D / 2.5D / 2D меняют вид на ходу.</li>
+    <li>Компьютер: колесо — масштаб, правая кнопка — поворот, WASD или стрелки — движение, Q / E — поворот, 1–3 — вид, Esc — закрыть.</li></ul></div></div></div>
+<script src="js/engine.js"></script>
+<script src="js/models.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

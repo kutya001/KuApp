@@ -9,7 +9,7 @@
           "name": "Ферма",
           "icon": "🚜",
           "desc": "Грядки, животные, мастерские, рынок и заказы. Три вида: 3D, 2.5D и 2D. Растёт, пока вас нет.",
-          "file": "farm.html",
+          "file": "farm/index.html",
           "color": "#7ed957",
           "tags": [
             "daily"
@@ -20,7 +20,7 @@
           "name": "Тетрис",
           "icon": "🟦",
           "desc": "Марафон, спринт, ультра, копатель, дзен и Block Blast — по современным правилам.",
-          "file": "tetris.html",
+          "file": "tetris/index.html",
           "color": "#00e5ff"
         },
         {
@@ -28,7 +28,7 @@
           "name": "Змейка",
           "icon": "🐍",
           "desc": "24 лабиринта, классика как на Nokia, на время и дуэль с ИИ.",
-          "file": "snake.html",
+          "file": "snake/index.html",
           "color": "#51f58b"
         },
         {
@@ -36,7 +36,7 @@
           "name": "Арканоид",
           "icon": "🧱",
           "desc": "32 уровня, 4 босса, капсулы как в классике, аркада и бесконечный режим.",
-          "file": "breakout.html",
+          "file": "breakout/index.html",
           "color": "#ff9f43"
         },
         {
@@ -44,7 +44,7 @@
           "name": "Bounce Classic",
           "icon": "🔴",
           "desc": "Ремейк Bounce с Nokia: 11 уровней, кольца, вода и насос, джеки, супер-прыжок.",
-          "file": "bounce.html",
+          "file": "bounce/index.html",
           "color": "#ff5d7d"
         },
         {
@@ -52,7 +52,7 @@
           "name": "Pac-Man",
           "icon": "🟡",
           "desc": "Правила аркады 1980: характеры привидений, фрукты, уровни; 3 своих лабиринта.",
-          "file": "pacman.html",
+          "file": "pacman/index.html",
           "color": "#ffd60a"
         },
         {
@@ -60,7 +60,7 @@
           "name": "Флаппи",
           "icon": "🐦",
           "desc": "Один тап — лети: классика, хардкор с ветром, испытание дня, 8 птиц.",
-          "file": "flappy.html",
+          "file": "flappy/index.html",
           "color": "#5bd1ff",
           "tags": [
             "daily"
@@ -71,7 +71,7 @@
           "name": "Дино",
           "icon": "🦕",
           "desc": "Раннер как Chrome Dino: испытание дня, хардкор, тренировка, 9 скинов.",
-          "file": "dino.html",
+          "file": "dino/index.html",
           "color": "#b6f25c",
           "tags": [
             "daily"
@@ -82,7 +82,7 @@
           "name": "КуКрафт",
           "icon": "⛏️",
           "desc": "Творческий режим в 3D: строй из 95 блоков, миры до 1024×1024 с настройкой рельефа, животные.",
-          "file": "kucraft.html",
+          "file": "kucraft/index.html",
           "color": "#8bd450"
         }
       ]
@@ -96,7 +96,7 @@
           "name": "Пинг-понг",
           "icon": "🏓",
           "desc": "Матч с ИИ по правилам подачи, турнир из 7 соперников, кампания и игра вдвоём.",
-          "file": "pong.html",
+          "file": "pong/index.html",
           "color": "#ff4dd2",
           "tags": [
             "duo"
@@ -107,7 +107,7 @@
           "name": "Баскетбол",
           "icon": "🏀",
           "desc": "Честная физика броска: 30 уровней, на время, конкурс трёхочковых.",
-          "file": "basketball.html",
+          "file": "basketball/index.html",
           "color": "#ff8a3d"
         },
         {
@@ -115,7 +115,7 @@
           "name": "Русский Бильярд",
           "icon": "🎱",
           "desc": "Свободная и московская пирамида: биток с руки, реалистичная физика, винт, 2D и 3D. С компьютером, вдвоём, по сети или тренировка.",
-          "file": "billiard.html",
+          "file": "billiard/index.html",
           "color": "#2dd4a7",
           "tags": [
             "online",
@@ -127,7 +127,7 @@
           "name": "Атлет",
           "icon": "💪",
           "desc": "Кликер: качай атлета, сезоны и медали, турниры, офлайн-доход.",
-          "file": "clicker.html",
+          "file": "clicker/index.html",
           "color": "#ffb020"
         }
       ]
@@ -141,7 +141,7 @@
           "name": "Block Blast",
           "icon": "🟦",
           "desc": "Ставь фигуры на поле 8×8, взрывай линии и держи комбо. Классика, 40 уровней приключения, игра дня.",
-          "file": "blockblast.html",
+          "file": "blockblast/index.html",
           "color": "#5b8cff",
           "tags": [
             "daily"
@@ -152,7 +152,7 @@
           "name": "Математический кроссворд",
           "icon": "➗",
           "desc": "Расставь числа так, чтобы сошлись все примеры. 4 сложности, аркада с тремя попытками, игра дня.",
-          "file": "mathcross.html",
+          "file": "mathcross/index.html",
           "color": "#ffd60a",
           "tags": [
             "daily"
@@ -163,7 +163,7 @@
           "name": "2048",
           "icon": "🔢",
           "desc": "Поля 3×3–6×6, на время и без отмены, рекорды по полю.",
-          "file": "2048.html",
+          "file": "2048/index.html",
           "color": "#f6c453"
         },
         {
@@ -171,7 +171,7 @@
           "name": "Пятнашки",
           "icon": "🔀",
           "desc": "Поля 3×3–6×6, числа и картинки, пятнашки дня и подсказки.",
-          "file": "fifteen.html",
+          "file": "fifteen/index.html",
           "color": "#5b8cff",
           "tags": [
             "daily"
@@ -182,7 +182,7 @@
           "name": "Судоку",
           "icon": "🔲",
           "desc": "6 версий, судоку дня, кампания и дуэль.",
-          "file": "sudoku.html",
+          "file": "sudoku/index.html",
           "color": "#c77dff",
           "tags": [
             "online",
@@ -195,7 +195,7 @@
           "name": "Сапёр",
           "icon": "💣",
           "desc": "Классика по всем правилам: 3 уровня и своё поле, без угадывания, сапёр дня, подсказки.",
-          "file": "minesweeper.html",
+          "file": "minesweeper/index.html",
           "color": "#9aa7ff",
           "tags": [
             "daily"
@@ -206,7 +206,7 @@
           "name": "Сортировка цветов",
           "icon": "🧪",
           "desc": "200 уровней, звёзды за минимум ходов, головоломка дня, скрытые слои.",
-          "file": "watersort.html",
+          "file": "watersort/index.html",
           "color": "#38e1c6",
           "tags": [
             "daily"
@@ -217,7 +217,7 @@
           "name": "Найди пару",
           "icon": "🃏",
           "desc": "5 полей, 7 наборов карт: на время, лимит ходов, вдвоём, испытание дня.",
-          "file": "memory.html",
+          "file": "memory/index.html",
           "color": "#ff7ac8",
           "tags": [
             "duo",
@@ -229,7 +229,7 @@
           "name": "Змейка-головоломка",
           "icon": "🍎",
           "desc": "Пошаговая головоломка: ешь яблоки, расти и доползи до портала. Гравитация, камни, шипы и пилы — 24 уровня.",
-          "file": "snakepuzzle.html",
+          "file": "snakepuzzle/index.html",
           "color": "#ff6b81"
         }
       ]
@@ -243,7 +243,7 @@
           "name": "Крестики-нолики",
           "icon": "✕○",
           "desc": "3×3, 4×4, 5×5, гомоку и ультимативные: против ИИ, вдвоём, по сети.",
-          "file": "tictac.html",
+          "file": "tictac/index.html",
           "color": "#6ee7ff",
           "tags": [
             "online",
@@ -255,7 +255,7 @@
           "name": "Реверси",
           "icon": "⚫",
           "desc": "Отелло: 5 уровней ИИ, поля 6×6–10×10, вдвоём и по сети, разбор партий.",
-          "file": "reversi.html",
+          "file": "reversi/index.html",
           "color": "#7ef29d",
           "tags": [
             "online",
@@ -267,7 +267,7 @@
           "name": "Wall Rush",
           "icon": "🚧",
           "desc": "Дойди до края, до центра или обгони соперника в гонке к финишу — перекрывай путь стенами. Против ИИ, вдвоём или по сети.",
-          "file": "wallrush.html",
+          "file": "wallrush/index.html",
           "color": "#ffa94d",
           "tags": [
             "online",
@@ -279,7 +279,7 @@
           "name": "Слово",
           "icon": "🔤",
           "desc": "Угадай слово из 4–7 букв за 6 попыток: слово дня, сложный режим.",
-          "file": "wordle.html",
+          "file": "wordle/index.html",
           "color": "#6ddf7a",
           "tags": [
             "daily"
@@ -296,7 +296,7 @@
           "name": "Тренер",
           "icon": "🏋️",
           "desc": "Таймер тренировок по программам: McGill Big 3, HIIT, реабилитация плеча.",
-          "file": "trainer.html",
+          "file": "trainer/index.html",
           "color": "#51f58b"
         },
         {
@@ -304,7 +304,7 @@
           "name": "Словарь",
           "icon": "📖",
           "desc": "Учи иностранные слова: карточки, тесты и рейтинг.",
-          "file": "dictionary.html",
+          "file": "dictionary/index.html",
           "color": "#5b8cff"
         },
         {
@@ -312,7 +312,7 @@
           "name": "Конструктор тренировок",
           "icon": "🤾",
           "desc": "Редактор программ тренировок для «Тренера»: упражнения перетаскиванием, экспорт в JSON.",
-          "file": "TrainingProgramBuilder.html",
+          "file": "tpb/index.html",
           "color": "#c77dff"
         },
         {
@@ -320,7 +320,7 @@
           "name": "СтройМаркет",
           "icon": "🏗️",
           "desc": "Маркетплейс стройматериалов и услуг.",
-          "file": "marketplace.html",
+          "file": "marketplace/index.html",
           "color": "#ffb020"
         }
       ]

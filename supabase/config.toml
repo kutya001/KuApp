@@ -1,0 +1,28 @@
+# Настройки проекта Supabase (Supabase CLI: supabase start / supabase config push)
+project_id = "kuapp"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 10000
+
+[db]
+major_version = 17
+
+[realtime]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+jwt_expiry = 3600
+enable_signup = true
+# Обязательно: вход по коду начинается с анонимного входа в Supabase
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+anonymous_users = 60
+
+[auth.email]
+enable_signup = false

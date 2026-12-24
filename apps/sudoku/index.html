@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Судоку</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">СУДОКУ</h1>
+    <p class="ku-tagline">6 версий&nbsp;• 4 сложности&nbsp;• Судоку дня&nbsp;• Дуэль</p>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big green" id="btn-continue" hidden>▶ Продолжить<span class="best" id="best-continue"></span></button>
+      <button class="ku-btn big gold" id="btn-daily">📅 Судоку дня<span class="best" id="best-daily"></span></button>
+      <button class="ku-btn big primary" id="btn-new">🧩 Новая игра<span class="best" id="best-new"></span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-camp">🏆 Кампания<span class="best" id="best-camp"></span></button>
+        <button class="ku-btn duo blue" id="btn-duel">⚔️ Дуэль<span class="best">вдвоём · по сети</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost sm" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost sm" id="btn-settings">⚙️ Настройки</button>
+      <button class="ku-btn ghost sm" id="btn-rules">📖 Правила</button>
+    </div>
+    <div class="sd-week" id="week" aria-label="Судоку дня за неделю"></div>
+    <div class="ku-menu-stats" id="menu-stats"></div>
+    <div class="ku-menu-hint">Клавиши: 1–9 — цифра · Shift+цифра — заметка · стрелки — клетка · Backspace — стереть · N — заметки · A — автозаметки · Z / U — отмена · H — подсказка · P — пауза</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="game-title">КЛАССИКА</div><div class="s" id="game-sub">СРЕДНИЙ · 0%</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="play">
+      <div class="ku-hud" id="hud"></div>
+      <div class="ku-board" id="board"><div id="grid" role="grid" aria-label="Поле судоку"></div></div>
+      <div id="controls">
+        <div class="sd-turn" id="turn-line"></div>
+        <div class="tools">
+          <button class="ku-key tool" id="btn-undo" aria-label="Отменить ход"><svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg><span>Отмена</span></button>
+          <button class="ku-key tool" id="btn-erase" aria-label="Стереть"><svg viewBox="0 0 24 24"><path d="M20 20H8.5L3.6 15.1a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0l4.8 4.8a2 2 0 0 1 0 2.8L12 19"/><line x1="7.5" y1="9.5" x2="14.5" y2="16.5"/></svg><span>Стереть</span></button>
+          <button class="ku-key tool" id="btn-notes" aria-label="Заметки" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Заметки</span></button>
+          <button class="ku-key tool" id="btn-auto" aria-label="Автозаметки: все кандидаты"><svg viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.1 5.4L21 10l-5.9 1.6L13 17l-2.1-5.4L5 10l5.9-1.6z"/></svg><span>Авто</span></button>
+          <button class="ku-key tool" id="btn-hint" aria-label="Подсказка"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74c.62.47 1 1.2 1 1.98V17h6v-.28c0-.78.38-1.51 1-1.98A7 7 0 0 0 12 2z"/></svg><span>Подсказка</span><i class="badge" id="hint-count" hidden>0</i></button>
+        </div>
+        <div class="digits" id="digits"></div>
+        <div class="sd-hint" id="hint-panel" hidden role="dialog" aria-label="Подсказка">
+          <div class="sd-hint-head"><div><b id="hint-title">Подсказка</b><span class="sd-hint-tier" id="hint-tier"></span></div><button class="ku-btn icon" id="hint-x" aria-label="Закрыть подсказку">✕</button></div>
+          <div class="sd-hint-body" id="hint-body"></div>
+          <div class="sd-hint-btns"><button class="ku-btn primary" id="hint-apply">Поставить</button><button class="ku-btn" id="hint-close">Сам поставлю</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ НОВАЯ ИГРА / ДУЭЛЬ: версия и сложность ═══ -->
+<div class="ku-overlay" id="ov-new">
+  <div class="ku-modal sd-pick">
+    <header><h2 id="new-title">🧩 Новая игра</h2><button class="ku-btn icon" id="new-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Версия</h3>
+      <div class="sd-vars" id="new-vars"></div>
+      <h3>Сложность</h3>
+      <div class="ku-seg" id="new-diff"><button data-d="0">Лёгкий</button><button data-d="1">Средний</button><button data-d="2">Сложный</button><button data-d="3">Эксперт</button></div>
+      <p class="sd-note" id="new-desc"></p>
+      <p class="sd-note" id="duel-desc" hidden><b>Вдвоём</b> — на одном устройстве, <b>по сети</b> — в комнате с кодом. Ходите по очереди: каждый ход — одна цифра в общее поле. Верная цифра — <b>+10</b>, за каждую заполненную строку, столбец или блок — ещё <b>+5</b>, неверная — <b>−5</b>, и ход переходит. Поле заполнено — у кого больше очков, тот победил.</p>
+    </div>
+    <footer id="new-foot"><button class="ku-btn primary" id="new-go">Играть</button></footer>
+    <footer id="duel-foot" hidden><button class="ku-btn" id="duel-local" aria-label="Вдвоём на одном устройстве">👥 Вдвоём</button><button class="ku-btn primary" id="duel-net" aria-label="Дуэль по сети">🌐 По сети</button></footer>
+  </div>
+</div>
+
+<!-- ═══ КАМПАНИЯ ═══ -->
+<div class="ku-overlay" id="ov-camp">
+  <div class="ku-modal">
+    <header><h2>🏆 Кампания</h2><button class="ku-btn icon" id="camp-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <div class="sd-chaps" id="camp-chaps"></div>
+      <div class="lv-sum"><span id="camp-name"></span><span id="camp-progress"></span></div>
+      <div class="lv-grid" id="camp-grid"></div>
+      <p class="sd-note" id="camp-note"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats">
+  <div class="ku-modal">
+    <header><h2>📊 Статистика</h2><button class="ku-btn icon" id="stats-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <div class="sd-cards" id="stats-cards"></div>
+      <div class="sd-tabs" id="stats-tabs"></div>
+      <table class="sd-table" id="stats-table"></table>
+    </div>
+    <footer><button class="ku-btn ghost danger sm" id="stats-reset">Сбросить статистику</button><button class="ku-btn primary" id="stats-ok">Готово</button></footer>
+  </div>
+</div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings">
+  <div class="ku-modal">
+    <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" id="settings-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Ошибки</h3>
+      <div class="ku-seg" data-set="check"><button data-v="instant">Сразу показывать</button><button data-v="off">Не проверять</button></div>
+      <p class="sd-note">«Не проверять» — как на бумаге: неверная цифра не подсвечивается, проверка — когда поле заполнено.</p>
+      <div class="ku-set-row" data-limit-row><span>Лимит ошибок</span><div class="ku-seg sd-limit" data-set="limit"><button data-v="3">3</button><button data-v="5">5</button><button data-v="0">Нет</button></div></div>
+      <label class="ku-switch-row">Показывать повторы цифр<input type="checkbox" data-opt="conflicts"><span class="ku-switch"></span></label>
+      <h3>Подсветка</h3>
+      <label class="ku-switch-row">Строка, столбец и блок выбранной клетки<input type="checkbox" data-opt="peersHL"><span class="ku-switch"></span></label>
+      <label class="ku-switch-row">Такие же цифры<input type="checkbox" data-opt="sameHL"><span class="ku-switch"></span></label>
+      <h3>Ввод</h3>
+      <div class="ku-seg" data-set="input"><button data-v="cell">Сначала клетка</button><button data-v="digit">Сначала цифра</button></div>
+      <p class="sd-note">«Сначала цифра»: выберите цифру внизу — и ставьте её тапами по клеткам.</p>
+      <label class="ku-switch-row">Убирать заметки при вводе цифры<input type="checkbox" data-opt="autoClear"><span class="ku-switch"></span></label>
+      <label class="ku-switch-row">Прятать цифры, которые все поставлены<input type="checkbox" data-opt="hideDone"><span class="ku-switch"></span></label>
+      <h3>Прочее</h3>
+      <label class="ku-switch-row">Таймер<input type="checkbox" data-opt="timer"><span class="ku-switch"></span></label>
+      <label class="ku-switch-row">Звук<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    </div>
+    <footer><button class="ku-btn primary" id="settings-ok">Готово</button></footer>
+  </div>
+</div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules">
+  <div class="ku-modal">
+    <header><h2>📖 Правила</h2><button class="ku-btn icon" id="rules-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Цель</h3>
+      <ul class="ku-rules">
+        <li>Заполните поле цифрами так, чтобы в каждой <b>строке</b>, каждом <b>столбце</b> и каждом <b>блоке</b> все цифры были разными (на поле 9×9 — от 1 до 9, на 6×6 — от 1 до 6).</li>
+        <li>У каждой головоломки <b>ровно одно решение</b>, и его можно найти логикой — угадывать не нужно.</li>
+      </ul>
+      <h3>Версии</h3>
+      <ul class="ku-rules">
+        <li><b>Классика</b> — поле 9×9, блоки 3×3.</li>
+        <li><b>Мини 6×6</b> — цифры 1–6, блоки 2×3. Быстрые партии для разминки.</li>
+        <li><b>Диагональ</b> — ещё и на обеих <span class="ku-accent2">диагоналях</span> цифры 1–9 не повторяются.</li>
+        <li><b>Гипер</b> — четыре дополнительных <span class="ku-gold">окна</span> 3×3 тоже содержат все цифры.</li>
+        <li><b>Пазл</b> — вместо квадратов фигурные блоки из 9 клеток; правила те же.</li>
+        <li><b>Киллер</b> — пунктиром обведены <span class="ku-gold">клетки-суммы</span>: цифры в них не повторяются, а их сумма равна числу в углу. Помогает «правило 45»: сумма любой строки, столбца и блока — 45.</li>
+      </ul>
+      <h3>Сложность</h3>
+      <ul class="ku-rules">
+        <li><b>Лёгкий</b> — хватает одиночек; <b>Средний</b> — нужны указывающие группы; <b>Сложный</b> — пары и иногда приёмы посложнее; <b>Эксперт</b> — тройки, X-Wing, Y-Wing, рыба-меч. Сложность проверяется решателем, а не числом открытых цифр.</li>
+        <li>В <b>киллере</b> к этому добавляются приёмы с суммами: на среднем — комбинации и правило 45, на сложном и эксперте — правило 45 для полос и пары. Любую головоломку решатель проходит до конца без перебора.</li>
+      </ul>
+      <h3>Режимы</h3>
+      <ul class="ku-rules">
+        <li><b>Новая игра</b> — любая версия и сложность.</li>
+        <li><b>Судоку дня</b> — одна головоломка в день, одинаковая у всех; версия меняется по дням недели. Решайте каждый день — растёт 🔥 серия.</li>
+        <li><b>Кампания</b> — 6 глав по 8 уровней, от мини до киллера. ★ — решено, ★★ — не больше 1 ошибки и 1 подсказки, ★★★ — без ошибок и подсказок и не дольше норматива. Глава открывается, когда в предыдущей пройдено 3 уровня.</li>
+        <li><b>Дуэль</b> — вдвоём на одном устройстве или по сети: по очереди ставите цифры в общее поле. Верная цифра +10, заполненная строка, столбец или блок +5, ошибка −5.</li>
+      </ul>
+      <h3>Ввод</h3>
+      <ul class="ku-rules">
+        <li><b>Тап по клетке</b>, затем цифра внизу. В настройках можно включить «сначала цифра».</li>
+        <li><b>✏️ Заметки</b> — пометки-кандидаты; <b>✨ Авто</b> — расставить все возможные кандидаты; верная цифра сама убирает себя из заметок соседей.</li>
+        <li><b>💡 Подсказка</b> не просто открывает клетку, а показывает приём и объясняет его. Каждая подсказка снижает очки.</li>
+        <li><b>Клавиатура:</b> 1–9 — цифра, Shift+цифра — заметка, стрелки — клетка, Backspace / Delete — стереть, N — заметки, A — автозаметки, Z / U / Ctrl+Z — отмена, H — подсказка, P / Esc — пауза.</li>
+      </ul>
+      <h3>Приёмы</h3>
+      <dl class="sd-glossary">
+        <dt>Последний кандидат</dt><dd>В клетку подходит только одна цифра — остальные уже есть в её строке, столбце или блоке.</dd>
+        <dt>Скрытая одиночка</dt><dd>В строке, столбце или блоке цифре осталось только одно место.</dd>
+        <dt>Указывающая группа и «блок и линия»</dt><dd>Если в блоке цифра возможна только на одной линии, на остальной части этой линии её нет (и наоборот).</dd>
+        <dt>Голая и скрытая пара (тройка)</dt><dd>Две (три) клетки области делят между собой две (три) цифры — эти цифры убираются из других клеток, а лишние — из этих.</dd>
+        <dt>X-Wing и рыба-меч</dt><dd>Цифра в двух (трёх) строках возможна только в тех же двух (трёх) столбцах — в остальных клетках этих столбцов её нет.</dd>
+        <dt>Y-Wing</dt><dd>Клетка с двумя кандидатами и две «клешни»: общая цифра клешней исключается из клеток, которые видят обе.</dd>
+        <dt>Комбинации суммы</dt><dd>В киллере сумма и размер клетки-суммы ограничивают цифры: например, 3 из двух клеток — только 1+2.</dd>
+        <dt>Обязательная цифра суммы</dt><dd>Цифра входит в каждую подходящую комбинацию клетки-суммы, а все её места лежат в одной строке, столбце или блоке — в остальной части этой области её нет.</dd>
+        <dt>Правило 45</dt><dd>Сумма строки, столбца и блока — 45. Вычтите клетки-суммы, лежащие внутри целиком, — остаток приходится на «торчащие» клетки. Для полосы из 2–3 строк (столбцов) — 90 и 135.</dd>
+      </dl>
+      <h3>Очки и ошибки</h3>
+      <ul class="ku-rules">
+        <li>Очки зависят от версии и сложности, быстрое решение даёт бонус, ошибки и подсказки снижают результат. Очки отправляются в общий рейтинг платформы.</li>
+        <li>При «сразу показывать» неверная цифра подсвечивается <span class="ku-bad">красным</span>; лимит ошибок (3, 5 или без лимита) — в настройках.</li>
+        <li>Партия сохраняется автоматически — её можно продолжить из меню.</li>
+      </ul>
+    </div>
+    <footer><button class="ku-btn primary" id="rules-ok">Понятно</button></footer>
+  </div>
+</div>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause">
+  <div class="ku-card">
+    <h2>⏸ ПАУЗА</h2>
+    <p id="pause-sub"></p>
+    <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+    <button class="ku-btn" id="btn-restart">🧹 Очистить поле</button>
+    <button class="ku-btn" id="btn-newsame">🧩 Новая головоломка</button>
+    <button class="ku-btn" id="btn-pause-settings">⚙️ Настройки</button>
+    <button class="ku-btn" id="btn-pause-rules">📖 Правила</button>
+    <button class="ku-btn ghost" id="btn-quit">В меню</button>
+    <p class="note" id="pause-note">Партия сохраняется — её можно продолжить из меню</p>
+  </div>
+</div>
+
+<!-- ═══ ПОБЕДА ═══ -->
+<div class="ku-overlay" id="ov-win">
+  <div class="ku-card win-card">
+    <div class="wc">
+      <h2 class="win" id="win-title">РЕШЕНО!</h2>
+      <div class="stars" id="win-stars"><span>★</span><span>★</span><span>★</span></div>
+      <div class="ku-new-best" id="win-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+      <div class="ku-big-score" id="win-score">0</div>
+    </div>
+    <div class="wc">
+      <div class="ku-over-stats" id="win-stats"></div>
+      <p class="note" id="win-note" hidden></p>
+      <button class="ku-btn primary" id="win-next">Следующий уровень →</button>
+      <button class="ku-btn" id="win-again">🧩 Новая головоломка</button>
+      <button class="ku-btn ghost" id="win-menu">В меню</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ПОРАЖЕНИЕ ═══ -->
+<div class="ku-overlay" id="ov-lose">
+  <div class="ku-card">
+    <h2 class="lose" id="lose-title">ЛИМИТ ОШИБОК</h2>
+    <p id="lose-sub">Ошибок больше лимита</p>
+    <div class="ku-over-stats" id="lose-stats"></div>
+    <button class="ku-btn primary" id="lose-retry">↩ Продолжить</button>
+    <button class="ku-btn" id="lose-new">🧩 Новая головоломка</button>
+    <button class="ku-btn ghost" id="lose-menu">В меню</button>
+  </div>
+</div>
+
+<!-- ═══ ДУЭЛЬ: ИТОГ ═══ -->
+<div class="ku-overlay" id="ov-dend">
+  <div class="ku-card">
+    <h2 id="dend-title">ПОБЕДА</h2>
+    <div class="sd-duel-score" id="dend-score"></div>
+    <p id="dend-sub"></p>
+    <button class="ku-btn primary" id="dend-again">⚔️ Ещё партия</button>
+    <button class="ku-btn ghost" id="dend-menu">В меню</button>
+  </div>
+</div>
+
+<!-- ═══ ГЕНЕРАЦИЯ ═══ -->
+<div class="ku-overlay clear" id="ov-gen">
+  <div class="ku-card">
+    <h2>ГЕНЕРАЦИЯ…</h2>
+    <div class="spin"></div>
+    <p id="gen-sub">Подбираем головоломку с единственным решением</p>
+    <button class="ku-btn ghost" id="gen-cancel">Отмена</button>
+  </div>
+</div>
+
+<div class="ku-toast" id="toast"></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/generator.js"></script>
+<script src="js/game.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/duel.js"></script>
+</body>
+</html>

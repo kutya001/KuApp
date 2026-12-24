@@ -1,0 +1,153 @@
+html,body{height:100%;overflow:hidden}
+/* цвета плиток — палитра набора (--green #51f58b, --gold #ffd60a); высокая контрастность — оранжевый и синий */
+:root{
+  --w-hit:linear-gradient(160deg,#a8fac5 0%,#51f58b 48%,#3fbf6c 100%);
+  --w-near:linear-gradient(160deg,#ffeb85 0%,#ffd60a 48%,#ccab08 100%);
+  --w-hit-c:#51f58b;--w-near-c:#ffd60a;
+  --w-hit-ink:#041018;--w-near-ink:#1d1300;
+  --w-hit-glow:0 0 14px rgba(var(--g-rgb),.45),inset 0 1px 0 rgba(255,255,255,.35);
+  --w-near-glow:0 0 14px rgba(var(--y-rgb),.4),inset 0 1px 0 rgba(255,255,255,.35);
+}
+body.hc{
+  --w-hit:linear-gradient(160deg,#ffc48d 0%,#ff9f43 50%,#e07f1f 100%);
+  --w-near:linear-gradient(160deg,#aec6ff 0%,#5b8cff 50%,#3c68dd 100%);
+  --w-hit-c:#ff9f43;--w-near-c:#5b8cff;
+  --w-hit-ink:#1f0d00;--w-near-ink:#020a26;
+  --w-hit-glow:0 0 14px rgba(255,159,67,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  --w-near-glow:0 0 14px rgba(var(--b-rgb),.5),inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* ═══ МЕНЮ ═══ */
+#screen-menu .ku-field{margin-top:16px}
+#len-seg button{font-size:13.5px}
+.w-dict{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.35}
+.ku-menu-btns .best{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#daily-sub{white-space:pre-line;line-height:1.3}        /* «✓ Отгадано …» и «новое через …» — двумя строками */
+#menu-hard{margin-top:10px;font-size:12px;color:var(--gold)}
+
+/* ═══ ИГРА ═══ */
+#screen-game{padding-left:8px;padding-right:8px}
+#screen-game .ku-hud{margin-bottom:6px}
+#play{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
+#board-area{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#board-box{line-height:0;padding:9px}
+#board{--ts:56px;--tg:6px;--L:5;display:grid;grid-template-rows:repeat(6,var(--ts));gap:var(--tg)}
+.wrow{display:grid;grid-template-columns:repeat(var(--L),var(--ts));gap:var(--tg)}
+.wrow.shake{animation:kuShakeX .35s}
+.tile{width:var(--ts);height:var(--ts);border-radius:calc(var(--ts)*.2);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:calc(var(--ts)*.5);line-height:1;color:var(--text);
+  background:rgba(var(--hi-rgb),.035);border:1px solid rgba(var(--hi-rgb),.08);
+  transition:border-color .15s,background-color .15s,box-shadow .15s}
+.tile.caret{border-color:rgba(var(--a1-rgb),.35)}
+.tile.filled{background:rgba(var(--hi-rgb),.075);border-color:rgba(var(--a1-rgb),.6);
+  box-shadow:0 0 12px rgba(var(--a1-rgb),.22),inset 0 1px 0 rgba(255,255,255,.12)}
+.tile.hit{background:var(--w-hit);border-color:transparent;color:var(--w-hit-ink);box-shadow:var(--w-hit-glow)}
+.tile.near{background:var(--w-near);border-color:transparent;color:var(--w-near-ink);box-shadow:var(--w-near-glow)}
+.tile.miss{background:rgba(5,8,24,.55);border-color:rgba(var(--hi-rgb),.05);color:rgba(var(--hi-rgb),.42)}
+body.hc .tile.miss{background:#11142a;border-color:rgba(var(--hi-rgb),.16);color:rgba(var(--hi-rgb),.62)}
+.tile.pop{animation:wPop .12s ease}
+.tile.flip{animation:wFlip .36s ease}
+.tile.jump{animation:wJump .5s ease}
+@keyframes wPop{50%{transform:scale(1.1)}}
+@keyframes wFlip{50%{transform:rotateX(90deg)}}
+@keyframes wJump{30%{transform:translateY(-14px)}60%{transform:translateY(2px)}}
+
+/* экранная клавиатура (ЙЦУКЕН) */
+#kbd{--kh:clamp(40px,6.4vh,58px);width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px;margin-top:10px;flex:none}
+.krow{display:flex;gap:4px;justify-content:center}
+#kbd .ku-key{flex:1 1 0;min-width:0;max-width:46px;height:var(--kh);min-height:0;padding:0;border-radius:9px;
+  font-family:var(--font-display);font-weight:400;font-size:clamp(13px,4vw,18px)}
+#kbd .ku-key.wide{flex:1.55 1 0;max-width:74px;font-family:var(--font-body);font-weight:700;font-size:11px;letter-spacing:.5px}
+#kbd .ku-key svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#kbd .ku-key.hit{background:var(--w-hit);border-color:transparent;color:var(--w-hit-ink);box-shadow:var(--w-hit-glow)}
+#kbd .ku-key.near{background:var(--w-near);border-color:transparent;color:var(--w-near-ink);box-shadow:var(--w-near-glow)}
+#kbd .ku-key.miss{background:rgba(var(--sh-rgb),.28);border-color:rgba(var(--hi-rgb),.04);color:rgba(var(--mu-rgb),.5);box-shadow:none}
+body.hc #kbd .ku-key.miss{background:#0b0d1c;border-color:rgba(var(--hi-rgb),.12);color:rgba(var(--mu-rgb),.75)}
+#kbd.off{opacity:.55;pointer-events:none}
+
+/* альбомная ориентация телефона: поле слева, клавиатура справа */
+#screen-game.land #play{flex-direction:row;justify-content:center;align-items:center;gap:14px}
+#screen-game.land #board-area{flex:0 0 auto;width:auto;height:100%}
+#screen-game.land #kbd{flex:1 1 auto;margin-top:0;max-width:600px}
+#screen-game.land .ku-hud{display:none}
+/* тост набора стоит от середины экрана (left:50%) и ужимается до половины ширины — даём ему ширину по тексту */
+.ku-toast{width:max-content;max-width:min(92vw,440px)}
+.w-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ═══ ОКНА ═══ */
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat-grid .ku-stat{min-width:0;padding:8px 2px}
+.stat-grid .ku-stat span{font-size:9.5px;letter-spacing:.6px;white-space:normal;text-align:center}
+.dist{display:flex;flex-direction:column;gap:5px;text-align:left}
+.dist .dr{display:grid;grid-template-columns:14px 1fr;align-items:center;gap:8px}
+.dist .dr>b{font-family:var(--font-display);font-weight:400;font-size:13px;color:var(--muted);text-align:center}
+.dist .bar{height:19px;min-width:26px;border-radius:6px;background:rgba(var(--hi-rgb),.08);border:1px solid rgba(var(--hi-rgb),.06);
+  display:flex;align-items:center;justify-content:flex-end;padding:0 7px;font-family:var(--font-display);font-size:11.5px;color:var(--text)}
+.dist .dr.cur .bar{background:var(--w-hit);border-color:transparent;color:var(--w-hit-ink);box-shadow:var(--w-hit-glow)}
+.dist .dr.cur>b{color:var(--w-hit-c)}
+#over-word{letter-spacing:.12em}
+#ov-over .ku-over-stats{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:6px}
+#ov-over .ku-over-stats div{gap:10px}
+#over-next{font-size:12.5px;color:var(--muted)}
+#over-next b{font-family:var(--font-display);font-weight:400;color:var(--accent)}
+#over-ach{font-size:12.5px;color:var(--gold)}
+#over-ach b{color:var(--gold)}
+.w-duo{display:flex;gap:10px}
+.w-duo .ku-btn{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px}
+.ku-modal .ku-seg{width:100%}            /* у набора сегменты 340px — шире тела окна на телефоне */
+.ku-modal .ku-body{overflow-x:hidden}
+.st-tabs{margin:0 auto 8px}
+.st-tabs button{font-size:12.5px}
+.st-note{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.st-total{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.st-card{background:var(--glass-panel);border:1px solid var(--panel-border);border-radius:12px;padding:8px 6px;text-align:center}
+.st-card b{display:block;font-family:var(--font-display);font-weight:400;font-size:16px;color:var(--accent)}
+.st-card span{font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+.list{display:flex;flex-direction:column;gap:8px}
+.ach-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.ach-item.unlocked{border-color:rgba(var(--y-rgb),.45);background:rgba(var(--y-rgb),.07)}
+.ach-item.unlocked h4{color:var(--gold)}
+.ach-item:not(.unlocked) .ach-icon{filter:grayscale(1);opacity:.55}
+.ach-icon{font-size:22px;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(var(--hi-rgb),.05);border-radius:12px}
+.ach-info{min-width:0}
+.ach-info h4{margin:0 0 2px;font-family:var(--font-display);font-weight:400;font-size:13px;letter-spacing:.5px}
+.ach-info p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.4}
+.h-item{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.h-grid{display:grid;gap:2px;flex:none}
+.h-grid i{width:7px;height:7px;border-radius:2px;background:rgba(var(--hi-rgb),.12)}
+.h-grid i.hit{background:var(--w-hit-c)} .h-grid i.near{background:var(--w-near-c)}
+.h-info{min-width:0;flex:1}
+.h-info h4{margin:0;font-family:var(--font-display);font-weight:400;font-size:14px;letter-spacing:.08em}
+.h-info p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.35}
+.h-res{font-family:var(--font-display);font-size:15px;flex:none}
+.h-res.win{color:var(--good)} .h-res.lose{color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.ex{display:flex;gap:5px;margin:8px 0 4px;--ts:34px}
+.ex .tile{font-size:16px}
+.ex-note{margin:0 0 10px;color:var(--text-soft);font-size:13.5px}
+.set-btns{display:flex;gap:8px;flex-wrap:wrap}
+.set-note{font-size:12px;color:var(--muted);margin:-4px 0 6px;line-height:1.4}
+#share-text{width:100%;height:150px;resize:none;background:rgba(var(--sh-rgb),.3);color:var(--text);border:1px solid var(--panel-border);
+  border-radius:12px;padding:10px;font:15px/1.35 system-ui,sans-serif;user-select:text;-webkit-user-select:text}
+.ov-a,.ov-b,.w-pbtns{display:flex;flex-direction:column;gap:inherit;min-width:0}
+@media (max-height:700px){
+  #ov-over .ku-card{padding:18px 20px;gap:9px}
+  #ov-over .ku-big-score{font-size:28px}
+  .dist{gap:4px} .dist .bar{height:16px;font-size:10.5px}
+}
+@media (max-height:560px) and (min-width:560px){
+  #ov-over .ku-card{width:min(640px,94vw);flex-direction:row;align-items:center;gap:18px}
+  #ov-over .ov-a,#ov-over .ov-b{flex:1 1 0;gap:7px}
+  .w-pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #ov-pause .ku-card{width:min(520px,94vw)}
+}
+@media (max-height:740px){ #screen-game .ku-hud{display:none} }
+@media (max-height:560px){
+  .ku-overlay .ku-card{padding:14px 18px;gap:7px}
+  .ku-overlay .ku-card h2{font-size:20px}
+  #ov-over .ku-big-score{font-size:26px}
+  #ov-over .dist{display:none}
+  .ku-overlay .ku-card .ku-btn{min-height:36px;padding-top:7px;padding-bottom:7px}
+}
+@media (prefers-reduced-motion:reduce){ .tile.flip,.tile.jump,.tile.pop,.wrow.shake{animation:none} }
+body.noanim .tile.flip,body.noanim .tile.jump,body.noanim .tile.pop,body.noanim .wrow.shake{animation:none}

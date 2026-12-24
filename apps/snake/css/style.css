@@ -1,0 +1,150 @@
+html,body{height:100%;overflow:hidden}
+
+/* ═══ МЕНЮ ═══ */
+#screen-menu .ku-menu-row .ku-btn{padding:10px 16px}
+
+/* ═══ ИГРА ═══ */
+/* свайпы — по всему экрану игры; меню при этом прокручивается как обычно */
+#screen-game,#screen-game *{touch-action:none}
+#screen-game{padding-left:10px;padding-right:10px}
+#g-body{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
+#g-side{flex:none;display:flex;flex-direction:column;align-items:center;width:100%}
+#hud{margin:0 0 8px;flex-wrap:nowrap;gap:6px}
+#hud .ku-stat{min-width:60px;padding:5px 10px}
+#hud .ku-stat b{min-width:2ch;text-align:center}
+#hud .ku-stat.warn b{color:var(--bad);animation:kuPulse .8s infinite}
+#pbar{width:min(340px,88vw);margin:0 0 8px}
+#stage{flex:1 1 auto;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center}
+#board{line-height:0}
+#board.fx-slow{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 42px rgba(var(--b-rgb),.55),inset 0 1px 0 rgba(255,255,255,.1)}
+#board.fx-ghost{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 42px rgba(var(--p-rgb),.55),inset 0 1px 0 rgba(255,255,255,.1)}
+/* экранная крестовина: в портрете — компактно «◀ ▲▼ ▶» под полем */
+#pad-wrap{flex:none;display:flex;justify-content:center;padding:10px 0 0}
+#pad{grid-template-columns:repeat(3,74px);grid-template-rows:repeat(2,50px);gap:6px}
+#pad button{width:100%;height:100%;font-size:20px;user-select:none;-webkit-user-select:none}
+#pad .left{grid-area:1/1/3/2} #pad .up{grid-area:1/2} #pad .down{grid-area:2/2} #pad .right{grid-area:1/3/3/4}
+#g-hint{margin-top:6px;flex:none}
+@media (max-height:700px){#g-hint{display:none}}
+/* альбомная ориентация телефона: показатели — колонкой слева, крестовина — справа, поле не перекрыто */
+@media (orientation:landscape) and (max-height:560px){
+  #screen-game{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+  #screen-game .ku-top{margin-bottom:4px}
+  #g-body{flex-direction:row;align-items:center;gap:10px}
+  #g-side{width:auto;max-width:118px;align-self:stretch;justify-content:center}
+  #hud{flex-direction:column;margin:0;gap:6px}
+  #hud .ku-stat{min-width:92px;padding:4px 8px}
+  #pbar{width:100%;margin:8px 0 0}
+  #stage{align-self:stretch}
+  #pad-wrap{padding:0;align-self:center}
+  #pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px)}
+  #pad .left{grid-area:2/1} #pad .up{grid-area:1/2} #pad .down{grid-area:3/2} #pad .right{grid-area:2/3}
+}
+
+/* ═══ ОКНА ═══ */
+.ku-card .ku-label{margin-top:2px}
+.ku-card .ku-seg{width:100%}
+.sn-sum{font-size:12.5px;color:var(--muted);margin-top:-4px}
+.sn-sum b{color:var(--gold);font-family:var(--font-display);font-weight:400}
+/* выбор уровня */
+.lv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:2px 0 4px}
+/* сетка уровней прокручивается сама, «Назад» всегда на виду */
+#ov-levels .ku-card{overflow:hidden}
+#ov-levels .lv-grid{overflow-y:auto;min-height:72px;flex:0 1 auto;padding:2px;scrollbar-width:thin;overscroll-behavior:contain}
+.lv{height:64px;min-width:0;border-radius:12px;border:1px solid rgba(var(--hi-rgb),.08);background:rgba(var(--hi-rgb),.045);
+  color:var(--text);font-family:var(--font-body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:4px 2px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:transform .15s,border-color .2s,box-shadow .2s}
+.lv .n{font-family:var(--font-display);font-size:19px;line-height:1}
+.lv small{font-size:8.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv .st{font-size:10px;letter-spacing:1px;line-height:1;color:rgba(var(--hi-rgb),.16)}
+.lv .st i{font-style:normal;color:var(--gold);text-shadow:0 0 6px rgba(var(--y-rgb),.55)}
+.lv.done{border-color:rgba(var(--g-rgb),.4);background:rgba(var(--g-rgb),.07)}
+.lv.done .n{color:var(--green);text-shadow:0 0 12px rgba(var(--g-rgb),.5)}
+.lv.next{border-color:var(--accent);background:rgba(var(--a1-rgb),.1);box-shadow:0 0 16px rgba(var(--a1-rgb),.35)}
+.lv.next .n{color:var(--accent);text-shadow:0 0 12px rgba(var(--a1-rgb),.6)}
+.lv:disabled{opacity:.35;cursor:default}
+.lv:focus-visible,.mz:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lv:not(:disabled):active{transform:scale(.94)}
+@media (hover:hover){.lv:not(:disabled):hover{border-color:var(--accent);transform:translateY(-2px)}}
+/* классика: скорость и лабиринт */
+#cl-speed button{padding:8px 0;font-family:var(--font-display);font-weight:400;font-size:14px}
+.mz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+@media (orientation:landscape) and (max-height:560px){.mz-grid{gap:5px} .mz{font-size:10px;padding:5px 2px;gap:3px} .mz canvas{width:30px;height:46px}}
+.mz{border-radius:12px;border:1px solid rgba(var(--hi-rgb),.08);background:rgba(var(--hi-rgb),.04);color:var(--muted);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px 6px;font:600 11px var(--font-body);transition:.2s}
+.mz canvas{display:block;width:40px;height:61px;border-radius:5px}
+.mz.active{border-color:rgba(var(--a1-rgb),.6);color:var(--text);background:rgba(var(--a1-rgb),.1);box-shadow:0 0 12px rgba(var(--a1-rgb),.25)}
+/* Невысокие экраны: окна настройки «Классика» и «Против ИИ» помещаются без прокрутки */
+@media (orientation:portrait) and (max-height:700px){
+  #ov-classic .col-a>p:not(.sn-sum),#ov-vs .col-a>p:not(.sn-sum){display:none}
+  .mz canvas{width:34px;height:52px}
+}
+@media (orientation:portrait) and (max-height:600px){
+  #ov-classic .ku-card,#ov-vs .ku-card{padding:14px 16px;gap:7px}
+  .mz{padding:5px 2px} .mz canvas{width:28px;height:43px}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #ov-classic .col-a>p:not(.sn-sum),#ov-vs .col-a>p:not(.sn-sum){display:none}
+  .mz canvas{width:24px;height:37px}
+  #ov-classic .ku-card,#ov-vs .ku-card{padding-top:9px;padding-bottom:9px}
+}
+/* звёзды за уровень */
+.stars{display:flex;justify-content:center;gap:10px;font-size:34px;line-height:1;margin:2px 0}
+.stars span{display:inline-block;color:rgba(var(--hi-rgb),.12)}
+.stars span.lit{color:var(--gold);text-shadow:0 0 16px rgba(var(--y-rgb),.6);animation:snStar .4s ease}
+@keyframes snStar{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+.ku-over-stats{max-width:300px;width:100%;align-self:center}
+.ku-over-stats .aw b{color:var(--gold)}
+.vs-score{font-family:var(--font-display);font-size:34px;line-height:1.1}
+.vs-score .me{color:var(--green);text-shadow:0 0 16px rgba(var(--g-rgb),.45)} .vs-score .ai{color:var(--accent2);text-shadow:0 0 16px rgba(var(--a2-rgb),.45)}
+.vs-score .sep{color:var(--muted);margin:0 8px}
+/* модальные окна */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.st-card{background:var(--glass-panel);border:1px solid var(--panel-border);border-radius:14px;padding:10px 6px;text-align:center}
+.st-card .sv{font-family:var(--font-display);font-size:17px;color:var(--accent);margin-top:2px;white-space:nowrap}
+.st-card .sl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.st-tabs{margin-bottom:12px;flex-wrap:wrap;width:100%}
+.st-tabs button{flex:1 1 30%;font-size:12px}
+.vs-rows{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.vs-rows div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--panel-border)}
+.vs-rows b{font-family:var(--font-display);font-weight:400}
+.list{display:flex;flex-direction:column;gap:8px}
+.ach-item,.h-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.ach-item.unlocked{border-color:rgba(var(--y-rgb),.45);background:rgba(var(--y-rgb),.07)}
+.ach-item.unlocked h4{color:var(--gold)}
+.ach-item:not(.unlocked) .ach-icon{filter:grayscale(1);opacity:.45}
+.ach-icon,.h-icon{font-size:22px;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(var(--hi-rgb),.05);border-radius:12px}
+.ach-info,.h-info{min-width:0;flex:1}
+.ach-info h4,.h-info h4{margin:0 0 2px;font-family:var(--font-display);font-weight:400;font-size:13px;letter-spacing:.5px}
+.ach-info p,.h-info p{margin:0;font-size:11.5px;color:var(--muted);line-height:1.4}
+.h-score{text-align:right;flex:none}
+.h-score b{display:block;font-family:var(--font-display);font-weight:400;font-size:16px;color:var(--accent)}
+.h-score span{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase}
+.r-win{color:var(--good)} .r-lose{color:var(--bad)} .r-draw,.r-quit{color:var(--muted)} .r-time,.r-done{color:var(--gold)}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.set-note{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
+.ku-modal .ku-field{width:100%;align-items:stretch;margin-top:6px}
+.ku-modal .ku-seg{width:100%}
+/* окна в две колонки в альбомной ориентации; в портрете обёртки «прозрачны» (display:contents) */
+.two > .col-a,.two > .col-b{display:contents}
+@media (max-width:380px){ .ku-menu-duo .ku-btn.duo{font-size:14.5px;padding-left:4px;padding-right:4px} }
+@media (orientation:landscape) and (max-height:560px){
+  .ku-overlay .ku-card{padding:16px 20px;gap:8px}
+  .ku-overlay .ku-card h2{font-size:20px}
+  .ku-overlay .ku-card .ku-btn{padding:10px 16px}
+  .two{width:min(680px,96vw);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
+  .two > .col-a,.two > .col-b{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .ku-big-score,.vs-score{font-size:28px}
+  .stars{font-size:28px}
+  .ku-over-stats{gap:2px;margin:0}
+  .ku-over-stats div{font-size:12.5px}
+  .ku-over-stats b{font-size:13.5px}
+  /* настройка режима: «Играть» и «Назад» — в одну строку */
+  #ov-classic .col-b,#ov-vs .col-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #ov-classic .col-b > :not(.ku-btn),#ov-vs .col-b > :not(.ku-btn){grid-column:1/-1}
+  #ov-levels .ku-card{width:min(680px,96vw)}
+  .lv-grid{grid-template-columns:repeat(8,minmax(0,1fr));margin:0}
+  .lv{height:49px;gap:1px;padding:2px} .lv .n{font-size:17px} .lv small{font-size:8px;line-height:1.1}
+}
+/* цветные пометки в правилах */
+.ku-rules .c-gold{color:var(--gold)} .ku-rules .c-blue{color:var(--blue)} .ku-rules .c-orange{color:var(--orange)}
+.ku-rules .c-purple{color:var(--purple)} .ku-rules .c-green{color:var(--green)} .ku-rules .c-pink{color:var(--accent2)}

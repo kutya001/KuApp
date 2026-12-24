@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>СтройМаркет</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ TOAST ============ -->
+<div id="toast"></div>
+
+<!-- ============ AUTH: PHONE ENTRY ============ -->
+<div class="view active" id="v-login">
+<div class="auth-scroll">
+<div class="auth-card" id="auth-card">
+  <div class="auth-logo">
+    <div class="ico">🏗️</div>
+    <h1>СтройМаркет</h1>
+    <p>Маркетплейс стройматериалов</p>
+    <p class="demo-note">Демо: товары и заявки остаются на этом устройстве. Общий рынок откроется после входа в KuApp по коду.</p>
+  </div>
+  <div class="inp-group">
+    <span class="inp-label">Номер телефона</span>
+    <input class="inp-field" id="auth-phone" placeholder="+996 555 123 456" autocomplete="off" inputmode="tel">
+  </div>
+  <div class="auth-err" id="auth-err"></div>
+  <button class="btn btn-blue" onclick="startAuth()">Получить код →</button>
+  <div class="auth-sep">или</div>
+  <button class="btn btn-ghost" onclick="quickGoogleAuth()">📧 Войти через Google</button>
+</div>
+</div>
+</div>
+
+<!-- ============ AUTH: REGISTER (merged into login) ============ -->
+<div class="view" id="v-register"></div>
+
+<!-- ============ AUTH: OTP ============ -->
+<div class="view" id="v-otp">
+<div class="auth-scroll">
+<div class="auth-card">
+  <div class="auth-logo">
+    <div class="ico">🔐</div>
+    <h1>Подтверждение</h1>
+    <p id="otp-hint">Код отправлен на ваш номер</p>
+  </div>
+  <div class="otp-inputs">
+    <input class="otp-inp" maxlength="1" data-idx="0">
+    <input class="otp-inp" maxlength="1" data-idx="1">
+    <input class="otp-inp" maxlength="1" data-idx="2">
+    <input class="otp-inp" maxlength="1" data-idx="3">
+  </div>
+  <div class="auth-err" id="otp-err"></div>
+  <button class="btn btn-blue" onclick="verifyOTP()">Подтвердить</button>
+  <button class="auth-link" onclick="resendOTP()">Отправить повторно</button>
+  <div class="auth-sep">или подтвердить через</div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost btn-sm" style="flex:1" onclick="verifyVia('whatsapp')">WhatsApp</button>
+    <button class="btn btn-ghost btn-sm" style="flex:1" onclick="verifyVia('telegram')">Telegram</button>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ============ PLATFORM ============ -->
+<div class="view" id="v-platform">
+<div class="plat">
+
+  <!-- SIDEBAR (desktop) -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="plat-main">
+    <!-- HEADER -->
+    <div class="plat-header">
+      <button class="btn-back" id="hdr-back" style="display:none" onclick="goBack()">←</button>
+      <div class="plat-title" id="hdr-title">Каталог</div>
+      <button class="btn-icon" onclick="openNotifications()" id="btn-notif">🔔<span class="notif-dot" id="notif-dot" style="display:none"></span></button>
+      <button class="btn-icon" onclick="switchTab('chat')">💬</button>
+    </div>
+
+    <!-- ======== BUYER: CATALOG TAB ======== -->
+    <div class="tab-panel" id="tab-catalog">
+      <div class="search-bar">
+        <input class="search-inp" id="catalog-search" placeholder="Поиск товаров и услуг..." oninput="filterCatalog()">
+      </div>
+      <div class="tab-scroll" id="catalog-scroll">
+        <div class="cat-hero">
+          <h2>Что вы ищете?</h2>
+          <p>Стройматериалы, инструменты, оборудование и услуги</p>
+          <div class="cat-btns">
+            <div class="cat-big-btn goods" onclick="filterByCategory('goods')">
+              <div class="ico">📦</div>
+              <div class="ttl">Товары</div>
+              <div class="sub">Материалы, инструменты, оборудование</div>
+            </div>
+            <div class="cat-big-btn services" onclick="filterByCategory('services')">
+              <div class="ico">👷</div>
+              <div class="ttl">Услуги</div>
+              <div class="sub">Строители, аренда, проектирование</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage filters -->
+        <div class="section" style="border-bottom:none;padding-bottom:4px">
+          <h3>Этапы строительства</h3>
+        </div>
+        <div class="stage-chips" id="stage-chips"></div>
+
+        <!-- Filter chips -->
+        <div class="filter-row" id="filter-chips"></div>
+
+        <!-- Recommended sellers -->
+        <div class="section">
+          <div class="section-hdr">
+            <h3>⭐ Рекомендуемые поставщики</h3>
+          </div>
+          <div class="rec-scroll" id="rec-sellers"></div>
+        </div>
+
+        <!-- Product grid -->
+        <div class="section" style="border-bottom:none">
+          <div class="section-hdr">
+            <h3>Все товары</h3>
+            <span style="font-size:.68rem;color:var(--tx3)" id="product-count"></span>
+          </div>
+        </div>
+        <div class="product-grid" id="product-grid"></div>
+      </div>
+    </div>
+
+    <!-- ======== PRODUCT DETAIL ======== -->
+    <div class="tab-panel" id="tab-detail">
+      <div class="detail-scroll" id="detail-content"></div>
+    </div>
+
+    <!-- ======== SELLER: DASHBOARD ======== -->
+    <div class="tab-panel" id="tab-dashboard">
+      <div class="tab-scroll" id="dashboard-scroll">
+        <div class="stat-row" id="dash-stats"></div>
+        <div class="chart-box">
+          <div class="chart-title">📊 Заказы и выручка (последние 7 дней)</div>
+          <div class="bar-chart" id="dash-chart"></div>
+        </div>
+        <div class="section">
+          <h3>Последние заявки</h3>
+        </div>
+        <div id="dash-recent-reqs"></div>
+      </div>
+    </div>
+
+    <!-- ======== SELLER: PRODUCTS MANAGEMENT ======== -->
+    <div class="tab-panel" id="tab-products">
+      <div class="search-bar" style="display:flex;gap:8px;align-items:center">
+        <input class="search-inp" id="pm-search" placeholder="Поиск в моих товарах..." style="flex:1" oninput="filterMyProducts()">
+        <button class="btn btn-blue btn-sm" onclick="openProductForm()">+ Добавить</button>
+      </div>
+      <div class="tab-scroll" id="pm-list"></div>
+    </div>
+
+    <!-- ======== PRODUCT FORM ======== -->
+    <div class="tab-panel" id="tab-product-form">
+      <div class="form-scroll" id="pf-scroll">
+        <div class="form-group">
+          <label>Категория</label>
+          <select class="inp-field" id="pf-category" onchange="onCategoryChange()">
+            <option value="goods">Товар</option>
+            <option value="services">Услуга</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Вид</label>
+          <select class="inp-field" id="pf-type" onchange="onTypeChange()"></select>
+        </div>
+        <div class="form-group">
+          <label>Группа</label>
+          <select class="inp-field" id="pf-group"></select>
+        </div>
+        <div class="form-group">
+          <label>Наименование</label>
+          <input class="inp-field" id="pf-name" placeholder="Название товара/услуги">
+        </div>
+        <div class="form-group">
+          <label>Описание</label>
+          <textarea class="inp-field" id="pf-desc" placeholder="Подробное описание..." style="min-height:80px"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Цена</label>
+            <input class="inp-field" id="pf-price" type="number" placeholder="0" min="0">
+          </div>
+          <div class="form-group">
+            <label>Ед. изм.</label>
+            <select class="inp-field" id="pf-unit">
+              <option>шт</option><option>кг</option><option>м</option><option>м²</option><option>м³</option><option>тонна</option><option>литр</option><option>услуга</option><option>час</option><option>смена</option>
+            </select>
+          </div>
+        </div>
+        <div id="pf-chars"></div>
+        <div class="form-group">
+          <label class="form-check"><input type="checkbox" id="pf-published" checked> Опубликовать на доску</label>
+        </div>
+        <div class="form-group">
+          <label class="form-check"><input type="checkbox" id="pf-promo" onchange="togglePromo()"> Продвигать (реклама)</label>
+        </div>
+        <div class="form-group" id="pf-promo-budget" style="display:none">
+          <label>Бюджет продвижения (сом/день)</label>
+          <div class="promo-slider">
+            <input type="range" min="1" max="20" value="5" id="pf-budget-range" oninput="document.getElementById('pf-budget-val').textContent=this.value+' сом'">
+            <div class="promo-val" id="pf-budget-val">5 сом</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;padding-bottom:20px">
+          <button class="btn btn-ghost" onclick="goBack()">Отмена</button>
+          <button class="btn btn-blue" onclick="saveProduct()">💾 Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== REQUESTS ======== -->
+    <div class="tab-panel" id="tab-requests">
+      <div class="filter-row" id="req-filters"></div>
+      <div class="tab-scroll">
+        <div class="req-list" id="req-list"></div>
+      </div>
+    </div>
+
+    <!-- ======== REQUEST DETAIL ======== -->
+    <div class="tab-panel" id="tab-req-detail">
+      <div class="tab-scroll" id="req-detail-content"></div>
+    </div>
+
+    <!-- ======== CHAT LIST ======== -->
+    <div class="tab-panel" id="tab-chat">
+      <div class="search-bar">
+        <input class="search-inp" id="chat-search" placeholder="Поиск чатов..." oninput="filterChats()">
+      </div>
+      <div class="tab-scroll">
+        <div class="chat-list" id="chat-list"></div>
+      </div>
+    </div>
+
+    <!-- ======== CHAT CONVERSATION ======== -->
+    <div class="tab-panel" id="tab-chat-conv">
+      <div class="chat-view" id="chat-conv"></div>
+    </div>
+
+    <!-- ======== NOTIFICATIONS ======== -->
+    <div class="tab-panel" id="tab-notifications">
+      <div class="tab-scroll" id="notif-list"></div>
+    </div>
+
+    <!-- ======== PROFILE ======== -->
+    <div class="tab-panel" id="tab-profile">
+      <div class="tab-scroll" id="profile-content"></div>
+    </div>
+
+    <!-- ======== PROFILE EDIT ======== -->
+    <div class="tab-panel" id="tab-profile-edit">
+      <div class="form-scroll" id="profile-edit-form"></div>
+    </div>
+
+    <!-- ======== VERIFICATION ======== -->
+    <div class="tab-panel" id="tab-verification">
+      <div class="tab-scroll" id="verif-content"></div>
+    </div>
+
+    <!-- ======== SUBSCRIPTION (seller) ======== -->
+    <div class="tab-panel" id="tab-subscription">
+      <div class="tab-scroll" id="sub-content"></div>
+    </div>
+
+    <!-- ======== CREATE REQUEST (buyer) ======== -->
+    <div class="tab-panel" id="tab-create-request">
+      <div class="form-scroll" id="cr-form"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV (mobile) -->
+<nav class="bnav" id="bnav"></nav>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/store.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/product.js"></script>
+<script src="js/requests.js"></script>
+<script src="js/seller.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/account.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

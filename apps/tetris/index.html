@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ТЕТРИС • Неоновая Аркада PRO</title>
+<!-- общий стиль игр KuApp (шрифты Russo One + Rubik локально, латиница + кириллица) -->
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku ku-nobg">
+<canvas id="bgFx"></canvas>
+<main id="app">
+
+  <!-- ================= MENU ================= -->
+  <section id="screen-menu" class="screen active">
+    <h1 class="logo"><span style="--i:0">Т</span><span style="--i:1">Е</span><span style="--i:2">Т</span><span style="--i:3">Р</span><span style="--i:4">И</span><span style="--i:5">С</span></h1>
+    <p class="tagline">Неоновая аркада • 7 режимов • Темы • Рекорды</p>
+    <div class="pills"><span>SRS + T-Spin</span><span>Perfect Clear</span><span>🎵 Коробейники</span><span>Марафон 150</span><span>Копатель</span><span>Дзен</span><span>Свайпы и кнопки</span></div>
+    <div class="menu-btns">
+      <div class="mara-opts">
+        <div class="ku-seg" id="segMarathon" role="group" aria-label="Марафон">
+          <button type="button" data-v="150">🏁 150 линий</button><button type="button" data-v="endless">♾️ Без конца</button>
+        </div>
+        <div class="lvl-row"><span>Начальный уровень</span>
+          <div class="stepper" id="stLevel"><button type="button" aria-label="Уровень меньше">−</button><b>1</b><button type="button" aria-label="Уровень больше">+</button></div></div>
+      </div>
+      <button class="btn big primary" id="btnPlayMarathon">🎮 Марафон<span class="best" id="menuBestMarathon">150 линий · Рекорд: 0</span></button>
+      <div class="menu-duo">
+        <button class="btn duo sprint" id="btnPlaySprint">🏃 Спринт<span class="best" id="menuBestSprint">40 линий на время</span></button>
+        <button class="btn duo ultra" id="btnPlayUltra">⏱️ Ультра<span class="best" id="menuBestUltra">2 минуты на очки</span></button>
+      </div>
+      <div class="menu-duo">
+        <button class="btn duo dig" id="btnPlayDig">⛏️ Копатель<span class="best" id="menuBestDig">10 линий мусора</span></button>
+        <button class="btn duo zen" id="btnPlayZen">🧘 Дзен<span class="best" id="menuBestZen">Без проигрыша</span></button>
+      </div>
+      <button class="btn big accent2" id="btnPlayBlast">🧩 Block Blast<span class="best" id="menuBestBlast">Рекорд: 0</span></button>
+    </div>
+    <div class="menu-row">
+      <button class="btn ghost" id="btnRules">📖 Правила</button>
+      <button class="btn ghost" id="btnHistory">📜 История</button>
+      <button class="btn ghost" id="btnAch">🏅 Достижения</button>
+      <button class="btn ghost" id="btnStats">📊 Статистика</button>
+      <button class="btn ghost" id="btnSettings">⚙️ Настройки</button>
+    </div>
+    <div class="menu-stats" id="menuStats">Сыграно игр: 0 • Суммарно очков: 0</div>
+    <div class="menu-hint">Клавиши: ← → ↓ движение · ↑/X поворот ↻ · Z/Ctrl поворот ↺ · Пробел — сброс · C/Shift — удержание · P — пауза<br>
+    На телефоне: тап — поворот · свайп в стороны — движение · вниз — сброс · вверх — удержание · экранные кнопки — в настройках</div>
+  </section>
+
+  <!-- ================= CLASSIC ================= -->
+  <section id="screen-classic" class="screen">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title">
+        <div class="t" id="classicTitle">МАРАФОН</div>
+        <div class="s">СЧЁТ: <b id="cScoreTop">0</b></div>
+      </div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btnClassicPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="game-layout" id="classicLayout">
+      <aside class="side left">
+        <div class="panel" id="holdPanel"><h3>HOLD</h3><canvas id="holdCanvas"></canvas></div>
+        <div class="panel stats">
+          <div class="stat" id="cScoreStat"><span>Очки</span><b id="cScore">0</b></div>
+          <div class="stat" id="cLevelWrap"><span>Уровень</span><b id="cLevel">1</b></div>
+          <div class="stat"><span>Линии</span><b id="cLines">0</b></div>
+          <div class="stat" id="cGarbageWrap" hidden><span>Мусор</span><b id="cGarbage">10</b></div>
+          <div class="stat"><span>Рекорд</span><b id="cBest">0</b></div>
+          <div class="stat" id="cTimerWrap" hidden><span id="cTimerLabel">Время</span><b id="cTimer">0:00</b></div>
+          <div class="stat" id="cProgWrap"><span id="cProgLabel">До уровня</span><div class="pbar"><i id="cProg"></i></div></div>
+          <div class="chip b2b" id="cB2B" hidden>⚡ BACK-TO-BACK</div>
+        </div>
+        <div class="combo-panel" id="cComboPanel" hidden>🔥 КОМБО ×<span id="cCombo">1</span></div>
+      </aside>
+      <div class="board-wrap ku-night" id="classicBoardWrap"><canvas id="playCanvas"></canvas></div>
+      <aside class="side right">
+        <div class="panel"><h3>NEXT</h3><canvas id="nextCanvas"></canvas></div>
+        <div class="panel keys">
+          <h3>Управление</h3>
+          <p>← → — движение</p><p>↑ / X — поворот ↻</p><p>Z / Ctrl — поворот ↺</p><p id="key180" hidden>A — поворот 180°</p>
+          <p>↓ — мягкий сброс</p><p>Пробел — жёсткий сброс</p><p>C / Shift — удержание</p><p>P / Esc — пауза</p>
+        </div>
+      </aside>
+    </div>
+    <div class="touch-pad" id="touchPad" hidden>
+      <div class="tp-cluster tp-left">
+        <button class="tp-btn tp-drop" data-act="hard" aria-label="Жёсткий сброс"><svg viewBox="0 0 24 24"><polyline points="6 5 12 11 18 5"/><polyline points="6 11 12 17 18 11"/><line x1="5" y1="21" x2="19" y2="21"/></svg></button>
+        <button class="tp-btn tp-l" data-act="left" aria-label="Влево"><svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>
+        <button class="tp-btn tp-d" data-act="soft" aria-label="Мягкий сброс"><svg viewBox="0 0 24 24"><polyline points="5 9 12 16 19 9"/></svg></button>
+        <button class="tp-btn tp-r" data-act="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19"/></svg></button>
+      </div>
+      <div class="tp-cluster tp-right">
+        <button class="tp-btn tp-hold" data-act="hold" aria-label="Удержание">HOLD</button>
+        <button class="tp-btn tp-180" data-act="r180" aria-label="Поворот на 180°" hidden>180°</button>
+        <button class="tp-btn tp-ccw" data-act="ccw" aria-label="Поворот против часовой"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.34-5.66"/><polyline points="4 4 4 9 9 9"/></svg></button>
+        <button class="tp-btn tp-cw" data-act="cw" aria-label="Поворот по часовой"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+      </div>
+    </div>
+    <div class="gesture-hint-bar">👆 Тап — поворот · ✌️ два пальца — ↺ · 👈👉 свайп — движение · 👇 вниз — спуск, рывком — сброс · ☝️ вверх — удержание</div>
+  </section>
+
+  <!-- ================= BLAST ================= -->
+  <section id="screen-blast" class="screen">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t">BLOCK BLAST</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btnBlastRestart" aria-label="Заново"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><polyline points="20 4 20 9 15 9"/></svg></button>
+        <button class="ku-btn icon" id="btnBlastPause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="blast-hud">
+      <div class="stat"><span>Очки</span><b id="bScore">0</b></div>
+      <div class="stat"><span>Рекорд</span><b id="bBest">0</b></div>
+      <div class="stat"><span>Линии</span><b id="bLines">0</b></div>
+      <div class="stat combo" id="bComboWrap" hidden><span>Комбо</span><b id="bCombo">×2</b></div>
+    </div>
+    <div class="blast-board-wrap ku-night"><canvas id="blastCanvas"></canvas></div>
+    <div class="blast-tray" id="blastTray">
+      <div class="tray-slot" data-i="0"><canvas width="96" height="96"></canvas></div>
+      <div class="tray-slot" data-i="1"><canvas width="96" height="96"></canvas></div>
+      <div class="tray-slot" data-i="2"><canvas width="96" height="96"></canvas></div>
+    </div>
+    <p class="hint-line">Перетаскивайте фигуры на поле. Заполняйте ряды и столбцы, чтобы очищать их и собирать комбо!</p>
+  </section>
+</main>
+
+<canvas id="dragLayer"></canvas>
+
+<!-- ================= RULES ================= -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <header><h2>📖 Правила</h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
+    <div class="rules-body">
+      <h3>Цель</h3>
+      <p>Складывайте падающие фигуры так, чтобы заполнять горизонтальные линии — полная линия исчезает. Партия заканчивается, когда новой фигуре негде появиться или фигура целиком фиксируется выше поля.</p>
+      <h3>Режимы</h3>
+      <ul>
+        <li><b>🏁 Марафон</b> — 150 линий и победа. Уровень растёт каждые 10 линий (до 15-го), скорость — по формуле Guideline. Можно начать с уровня 1–15.</li>
+        <li><b>♾️ Без конца</b> — тот же марафон без финиша (прежний «Классический», рекорд сохранён).</li>
+        <li><b>🏃 Спринт</b> — 40 линий на время; время останавливается на 40-й линии.</li>
+        <li><b>⏱️ Ультра</b> — больше всего очков за 2 минуты.</li>
+        <li><b>⛏️ Копатель</b> — внизу 10 линий мусора с одной дыркой в каждой; расчистите их на время.</li>
+        <li><b>🧘 Дзен</b> — без проигрыша и спешки: скорость не растёт, а когда стопка дойдёт до верха, нижние ряды уберутся сами. Сессию можно завершить в паузе.</li>
+        <li><b>🧩 Block Blast</b> — другая игра: перетаскивайте фигуры на поле, заполняйте ряды и столбцы.</li>
+      </ul>
+      <h3>Очки (× уровень)</h3>
+      <table class="pts-table">
+        <tr><td>1 / 2 / 3 / 4 линии</td><td>100 / 300 / 500 / 800</td></tr>
+        <tr><td>T-Spin: без линий / 1 / 2 / 3</td><td>400 / 800 / 1200 / 1600</td></tr>
+        <tr><td>Mini T-Spin: без линий / 1 / 2</td><td>100 / 200 / 400</td></tr>
+        <tr><td>Back-to-Back (тетрис или T-Spin с линиями подряд)</td><td>×1,5</td></tr>
+        <tr><td>Комбо (линии несколькими фигурами подряд)</td><td>50 × комбо</td></tr>
+        <tr><td>Perfect Clear (поле пустое): 1 / 2 / 3 / 4 линии</td><td>+800 / 1200 / 1800 / 2000</td></tr>
+        <tr><td>Perfect Clear тетрисом в серии Back-to-Back</td><td>+3200</td></tr>
+        <tr><td>Мягкий / жёсткий сброс, за клетку</td><td>1 / 2</td></tr>
+      </table>
+      <p class="rules-note">Уровень берётся до очистки. Одиночная, двойная и тройная прерывают серию Back-to-Back, T-Spin без линий — нет. Фигура без линий обнуляет комбо.</p>
+      <h3>Фигуры и повороты</h3>
+      <ul>
+        <li><b>SRS</b>: если поворот упирается в стену или блоки, фигура пробует 5 сдвигов («отталкивается»); у палки I своя таблица.</li>
+        <li><b>T-Spin</b>: последний ход T-фигуры — поворот, и 3 из 4 углов вокруг её центра заняты. Заняты оба угла со стороны выступа — полный T-Spin, иначе Mini (кроме поворота с 5-м сдвигом — он всегда полный).</li>
+        <li><b>Мешок 7</b>: каждые 7 фигур — все 7 разных. Видно 5 следующих.</li>
+        <li><b>Удержание</b>: одна фигура в запасе; снова — только после фиксации следующей.</li>
+        <li><b>Фиксация</b>: коснувшись опоры, фигура ждёт 0,5 с. Сдвиг или поворот продлевает время, но не больше 15 раз (счёт обнуляется, если фигура опустится ниже).</li>
+        <li><b>Поворот на 180°</b> — не по Guideline, включается в настройках.</li>
+      </ul>
+      <h3>Управление</h3>
+      <ul>
+        <li><b>Клавиатура</b>: ← → движение · ↓ мягкий сброс · Пробел — жёсткий · ↑/X ↻ · Z/Ctrl ↺ · A 180° · C/Shift удержание · P/Esc пауза.</li>
+        <li><b>Жесты</b>: тап — ↻ · тап двумя пальцами — ↺ (или 180°) · свайп в стороны — движение · вниз — спуск, рывком — сброс · вверх — удержание · тап по HOLD — удержание.</li>
+        <li><b>Экранные кнопки</b> и скорость автоповтора (DAS, ARR, мягкий сброс) — в настройках.</li>
+      </ul>
+    </div>
+    <footer><button class="btn primary modal-close" style="width:100%">Понятно</button></footer>
+  </div>
+</div>
+
+<!-- ================= HISTORY ================= -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal">
+    <header><h2>📜 История игр</h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
+    <div class="history-list" id="historyList"></div>
+    <footer><button class="btn danger" id="btnClearHistory">🗑 Очистить историю</button></footer>
+  </div>
+</div>
+
+<!-- ================= ACHIEVEMENTS ================= -->
+<div class="modal-backdrop" id="achModal">
+  <div class="modal">
+    <header><h2>🏅 Достижения <span class="cnt" id="achCount"></span></h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
+    <div class="ach-body"><div class="ach-grid" id="achGrid"></div></div>
+  </div>
+</div>
+
+<!-- ================= STATS ================= -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal">
+    <header><h2>📊 Статистика</h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
+    <div class="stats-body"><div class="stats-grid" id="statsGrid"></div></div>
+  </div>
+</div>
+
+<!-- ================= SETTINGS ================= -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <header><h2>⚙️ Настройки</h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
+    <div class="settings-body">
+      <h3>🎨 Тема оформления</h3>
+      <div class="theme-grid" id="themeGrid"></div>
+      <h3>🎮 Управление</h3>
+      <div class="set-row"><label>Задержка автоповтора<small>DAS: сколько держать ← →, пока фигура не поедет сама</small></label>
+        <div class="stepper wide" id="stDas"><button type="button" aria-label="Меньше">−</button><b>167 мс</b><button type="button" aria-label="Больше">+</button></div></div>
+      <div class="set-row"><label>Скорость автоповтора<small>ARR: пауза между шагами; 0 — сразу к стенке</small></label>
+        <div class="stepper wide" id="stArr"><button type="button" aria-label="Меньше">−</button><b>33 мс</b><button type="button" aria-label="Больше">+</button></div></div>
+      <div class="set-row"><label>Мягкий сброс<small>во сколько раз быстрее обычного падения (Guideline — ×20)</small></label>
+        <div class="stepper wide" id="stSdf"><button type="button" aria-label="Медленнее">−</button><b>×20</b><button type="button" aria-label="Быстрее">+</button></div></div>
+      <label class="switch-row"><span>Поворот на 180°<small>клавиша A, тап двумя пальцами, кнопка «180°»</small></span><input type="checkbox" id="opt180"><span class="switch"></span></label>
+      <label class="switch-row"><span>Экранные кнопки<small>← → ↓, повороты, сброс и удержание — вместо жестов</small></span><input type="checkbox" id="optPad"><span class="switch"></span></label>
+      <div class="data-btns"><button class="btn sm ghost" id="btnHandlingReset">↺ Управление по умолчанию</button></div>
+      <h3>📐 Размер игрового поля</h3>
+      <div class="set-row"><label>Ширина · Тетрис</label>
+        <div class="stepper" id="stW"><button type="button">−</button><b>10</b><button type="button">+</button></div></div>
+      <div class="set-row"><label>Высота · Тетрис</label>
+        <div class="stepper" id="stH"><button type="button">−</button><b>20</b><button type="button">+</button></div></div>
+      <div class="set-row"><label>Поле · Block Blast</label>
+        <div class="stepper" id="stB"><button type="button">−</button><b>8</b><button type="button">+</button></div></div>
+      <h3>🔍 Масштаб поля</h3>
+      <div class="set-row"><label>Размер на экране</label>
+        <div class="scale-wrap"><input type="range" id="optScale" min="60" max="140" step="5" value="100"><b id="scaleVal">100%</b></div></div>
+      <h3>🔊 Звук и музыка</h3>
+      <label class="switch-row">Звуковые эффекты<input type="checkbox" id="optSound"><span class="switch"></span></label>
+      <label class="switch-row">🎵 Музыка «Коробейники»<input type="checkbox" id="optMusic"><span class="switch"></span></label>
+      <div class="set-row"><label>Громкость музыки</label>
+        <div class="scale-wrap"><input type="range" id="optMusicVol" min="0" max="100" value="55"><b id="musicVolVal">55%</b></div></div>
+      <div class="set-row"><label>Громкость эффектов</label>
+        <div class="scale-wrap"><input type="range" id="optSfxVol" min="0" max="100" value="70"><b id="sfxVolVal">70%</b></div></div>
+      <label class="switch-row">📳 Вибрация<input type="checkbox" id="optVibro"><span class="switch"></span></label>
+      <h3>👻 Опции игры</h3>
+      <label class="switch-row">Призрачная фигура (ghost)<input type="checkbox" id="optGhost"><span class="switch"></span></label>
+      <h3>💾 Данные и кэш</h3>
+      <div class="storage-info" id="storageInfo">…</div>
+      <div class="data-btns">
+        <button class="btn" id="btnExport">⬇ Экспорт JSON</button>
+        <button class="btn" id="btnImport">⬆ Импорт</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button class="btn warn" id="btnResetBest">Сбросить рекорды</button>
+        <button class="btn danger" id="btnWipe">Полный сброс</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div class="overlay" id="pauseOverlay" hidden>
+  <div class="overlay-card">
+    <h2>⏸ ПАУЗА</h2>
+    <button class="btn primary" id="btnResume">Продолжить</button>
+    <button class="btn" id="btnPauseRestart">Заново</button>
+    <button class="btn" id="btnPauseFinish" hidden>🏁 Завершить сессию</button>
+    <button class="btn" id="btnPauseRules">📖 Правила</button>
+    <button class="btn" id="btnPauseSettings">⚙️ Настройки</button>
+    <button class="btn ghost" id="btnPauseMenu">В меню</button>
+  </div>
+</div>
+
+<!-- ================= GAME OVER ================= -->
+<div class="overlay" id="overOverlay" hidden>
+  <div class="overlay-card">
+    <h2 id="overTitle">ИГРА ОКОНЧЕНА</h2>
+    <p class="over-reason" id="overReason" hidden></p>
+    <div class="new-best" id="overNewBest" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+    <div class="over-stats" id="overStats"></div>
+    <p class="over-ach" id="overAch" hidden></p>
+    <button class="btn primary" id="btnAgain">Играть снова</button>
+    <button class="btn ghost" id="btnOverMenu">В меню</button>
+  </div>
+</div>
+
+<!-- ================= ПОДТВЕРЖДЕНИЕ ================= -->
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="overlay-card">
+    <h2 id="confirmTitle">Вы уверены?</h2>
+    <p class="confirm-text" id="confirmText"></p>
+    <button class="btn danger" id="btnConfirmOk">Удалить</button>
+    <button class="btn ghost" id="btnConfirmCancel">Отмена</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/game.js"></script>
+<script src="js/block-blast.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

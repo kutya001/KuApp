@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Тренер KuApp</title>
+    <link rel="manifest" href="../../manifest.json">
+    <meta name="theme-color" content="#0a0a0f">
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script>/* внутри платформы левый верхний угол занят её кнопкой «←» — шапка сдвигается */
+try{if(window.self!==window.top)document.documentElement.classList.add('in-platform')}catch(e){document.documentElement.classList.add('in-platform')}</script>
+
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<header>
+    <div class="header-left">
+        <div id="ex-title-header"></div>
+        <!-- select скрыт, используется только для value -->
+        <select id="workout-select" style="display:none;"></select>
+        <button id="btn-select-program" title="Выбрать программу" style="display:none;">
+            <span id="workout-name-display" style="font-size:1rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;"></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0;opacity:0.5;"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="ph-title">Ожидание</div>
+    </div>
+    <div id="offline-badge">офлайн</div>
+    <button id="btn-update" title="Обновить приложение">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        <span class="update-dot"></span>
+    </button>
+    <button id="btn-menu" aria-label="Меню">
+        <span></span><span></span><span></span>
+    </button>
+</header>
+
+<div id="sidebar-backdrop"></div>
+<div id="sidebar">
+    <div class="sb-header">
+        <div class="sb-logo">
+            <div class="sb-logo-icon">🏋️</div>
+            <div><div class="sb-logo-name">KuApp Тренер</div><div class="sb-logo-sub">Протокол Большой тройки</div></div>
+        </div>
+        <button id="btn-sb-close">×</button>
+    </div>
+    <div id="sidebar-body">
+        <div class="sb-group">
+            <div class="sb-group-label">Тренировка</div>
+            <div class="sb-item" data-modal="modal-programs">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10"/></svg></div>
+                <span class="sb-item-label">Выбрать программу</span>
+            </div>
+            <div class="sb-item" data-modal="modal-desc">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                <span class="sb-item-label">Схема тренировки</span>
+            </div>
+            <div class="sb-item" data-modal="modal-history">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-5.27"/></svg></div>
+                <span class="sb-item-label">История</span>
+            </div>
+            <div class="sb-item" data-modal="modal-ai">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg></div>
+                <span class="sb-item-label">Программы (JSON)</span>
+            </div>
+        </div>
+        <div class="sb-divider"></div>
+        <div class="sb-group">
+            <div class="sb-group-label">Настройки</div>
+            <div class="sb-item" data-modal="modal-sound">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+                <span class="sb-item-label">Звук и интенсивность</span>
+            </div>
+            <div class="sb-item" data-modal="modal-cache">
+                <div class="sb-item-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+                <span class="sb-item-label">Кэш и данные</span>
+            </div>
+            <div class="sb-divider"></div>
+            <div class="sb-item" id="sb-update-app" style="color:var(--c-prep)">
+                <div class="sb-item-icon" style="background:rgba(91,140,255,0.15);border-color:rgba(91,140,255,0.3)"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg></div>
+                <span class="sb-item-label">Обновить приложение</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-body">
+    <div id="left-panel">
+        <div class="desktop-logo">
+            <div class="desktop-logo-icon">🏋️</div>
+            <div>
+                <div class="desktop-logo-name">KuApp Тренер</div>
+                <div class="desktop-logo-sub">Протокол Большой тройки</div>
+            </div>
+        </div>
+        <nav class="desktop-nav">
+            <div class="dn-section">
+                <div class="dn-label">Тренировка</div>
+                <div class="dn-item" data-modal="modal-programs">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h10"/></svg></div>
+                    <span class="dn-item-label">Выбрать программу</span>
+                </div>
+                <div class="dn-item" data-modal="modal-desc">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+                    <span class="dn-item-label">Схема тренировки</span>
+                </div>
+                <div class="dn-item" data-modal="modal-history">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-5.27"/></svg></div>
+                    <span class="dn-item-label">История</span>
+                </div>
+                <div class="dn-item" data-modal="modal-ai">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83"/></svg></div>
+                    <span class="dn-item-label">Программы (JSON)</span>
+                </div>
+            </div>
+            <div class="dn-divider"></div>
+            <div class="dn-section">
+                <div class="dn-label">Настройки</div>
+                <div class="dn-item" data-modal="modal-sound">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+                    <span class="dn-item-label">Звук и интенсивность</span>
+                </div>
+                <div class="dn-item" data-modal="modal-cache">
+                    <div class="dn-item-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+                    <span class="dn-item-label">Кэш и данные</span>
+                </div>
+                <div class="dn-divider"></div>
+                <div class="dn-item" id="dn-update-app" style="color:var(--c-prep)">
+                    <div class="dn-item-icon" style="background:rgba(91,140,255,0.15);border-color:rgba(91,140,255,0.3)"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg></div>
+                    <span class="dn-item-label">Обновить приложение</span>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <div id="center-panel">
+        <!-- tab-bar removed: trainer only shows workout -->
+
+        <div id="tab-workout" class="tab-pane active">
+            <main class="workout-main">
+                <div class="timer-wrap" id="timer-wrap">
+                    <svg class="ring-svg" viewBox="0 0 190 190">
+                        <circle class="ring-bg" cx="95" cy="95" r="85"/>
+                        <circle class="ring-fg" id="ring-fg" cx="95" cy="95" r="85"/>
+                    </svg>
+                    <div class="timer-inner">
+                        <div id="time-display">00</div>
+                        <div id="time-label">ГОТОВ</div>
+                        <div id="total-time-display"></div>
+                        <div id="step-counter"></div>
+                        <div id="set-counter"></div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button class="btn-ctrl" id="btn-prev" disabled>Назад</button>
+                    <button class="btn-ctrl" id="btn-main">Старт</button>
+                    <button class="btn-ctrl" id="btn-next" disabled>Пропуск</button>
+                    <button class="btn-ctrl" id="btn-reset" title="Начать заново">↺</button>
+                </div>
+                <div class="info-card" id="info-card">
+                    <div style="color:var(--text-2)">Нажмите «Старт» для начала тренировки.</div>
+                </div>
+                <div class="timeline" id="timeline"></div>
+            </main>
+        </div>
+
+        <!-- games tab removed -->
+    </div>
+</div>
+
+<!-- game-frame-wrap removed: platform handles app launching -->
+
+<!-- ═══ МОДАЛ: ВЫБОР ПРОГРАММЫ (КАТЕГОРИИ) ═══ -->
+<div class="modal-backdrop" id="modal-programs">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+            <h2 id="programs-modal-title">Выбрать программу</h2>
+            <button class="btn-close" data-close="modal-programs">×</button>
+        </div>
+        <div class="modal-body" id="programs-body">
+            <div style="color:var(--text-3);font-size:0.82rem;text-align:center;padding:24px 0">Загрузка…</div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Схема ═══ -->
+<div class="modal-backdrop" id="modal-desc">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header"><h2>Схема тренировки</h2><button class="btn-close" data-close="modal-desc">×</button></div>
+        <div class="modal-body" id="desc-body"></div>
+    </div>
+</div>
+
+<!-- ═══ История ═══ -->
+<div class="modal-backdrop" id="modal-history">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header"><h2>История тренировок</h2><button class="btn-close" data-close="modal-history">×</button></div>
+        <div class="modal-body" id="history-body"></div>
+    </div>
+</div>
+
+<!-- ═══ Звук ═══ -->
+<div class="modal-backdrop" id="modal-sound">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header"><h2>Настройки звука</h2><button class="btn-close" data-close="modal-sound">×</button></div>
+        <div class="modal-body">
+            <div class="msec">
+                <div class="msec-title">Интенсивность тренировки</div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Масштаб времени<span>Все тайминги протокола</span></div>
+                    <input type="range" id="intensity-slider" min="50" max="150" step="5" value="100" style="flex:1;accent-color:var(--c-work)">
+                    <div class="sound-val"><span id="intensity-val">100%</span></div>
+                </div>
+                <div class="intensity-labels"><span>50% быстро</span><span>100% оригинал</span><span>150% медленно</span></div>
+            </div>
+            <div class="msec">
+                <div class="msec-title">Голосовые подсказки</div>
+                <div class="toggle-row">
+                    <div class="toggle-label">Синтез речи (TTS)<span>Озвучка шагов</span></div>
+                    <label class="toggle-switch"><input type="checkbox" id="tts-enabled" checked><span class="toggle-track"></span></label>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Громкость TTS<span>Голосовые подсказки</span></div>
+                    <input type="range" id="vol-tts" min="0" max="1" step="0.05" value="0.85">
+                    <div class="sound-val" id="lbl-tts">85%</div>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Скорость речи<span>0.5 — 2.0</span></div>
+                    <input type="range" id="vol-tts-rate" min="0.5" max="2" step="0.1" value="1.1">
+                    <div class="sound-val" id="lbl-tts-rate">1.1</div>
+                </div>
+            </div>
+            <div class="msec">
+                <div class="msec-title">Тональные сигналы</div>
+                <div class="toggle-row">
+                    <div class="toggle-label">Тональные сигналы<span>Звуковые маркеры фаз</span></div>
+                    <label class="toggle-switch"><input type="checkbox" id="tone-enabled" checked><span class="toggle-track"></span></label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-label">Вибрация<span>Haptic при смене фазы</span></div>
+                    <label class="toggle-switch"><input type="checkbox" id="haptic-enabled" checked><span class="toggle-track"></span></label>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Работа / Финиш<span>Сигнал подхода</span></div>
+                    <input type="range" id="vol-work" min="0" max="1" step="0.05" value="0.8">
+                    <div class="sound-val" id="lbl-work">80%</div>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Отдых<span>Сигнал паузы</span></div>
+                    <input type="range" id="vol-rest" min="0" max="1" step="0.05" value="0.8">
+                    <div class="sound-val" id="lbl-rest">80%</div>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Подготовка<span>Двойной бип</span></div>
+                    <input type="range" id="vol-prep" min="0" max="1" step="0.05" value="0.6">
+                    <div class="sound-val" id="lbl-prep">60%</div>
+                </div>
+                <div class="sound-row">
+                    <div class="sound-row-label">Отсчёт<span>Тик последние 3 сек</span></div>
+                    <input type="range" id="vol-tick" min="0" max="1" step="0.05" value="0.4">
+                    <div class="sound-val" id="lbl-tick">40%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Кэш ═══ -->
+<div class="modal-backdrop" id="modal-cache">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header"><h2>Настройки кэша</h2><button class="btn-close" data-close="modal-cache">×</button></div>
+        <div class="modal-body">
+            <div class="msec">
+                <div class="msec-title">Статус</div>
+                <div class="cache-stat-grid">
+                    <div class="cache-stat"><div class="cache-stat-val" id="cs-count">—</div><div class="cache-stat-lbl">Файлов в кэше</div></div>
+                    <div class="cache-stat"><div class="cache-stat-val" id="cs-size">—</div><div class="cache-stat-lbl">Размер</div></div>
+                </div>
+            </div>
+            <div class="msec">
+                <div class="msec-title">Просмотр и редактирование</div>
+                <div id="cache-file-list" class="cache-file-list"></div>
+                <div class="cache-editor-wrap" id="cache-editor">
+                    <div class="cache-editor-label" id="cache-editor-label">Редактирование</div>
+                    <textarea class="cache-editor-ta" id="cache-editor-ta" spellcheck="false"></textarea>
+                    <div style="font-size:0.7rem;color:var(--c-danger);min-height:16px" id="cache-editor-err"></div>
+                    <div class="cache-editor-btns">
+                        <button class="btn-action sm green" id="btn-save-cache">Сохранить</button>
+                        <button class="btn-action sm danger" id="btn-delete-cache">Удалить</button>
+                        <button class="btn-action sm outline" id="btn-cancel-edit">Отмена</button>
+                    </div>
+                </div>
+            </div>
+            <div class="msec">
+                <div class="msec-title">Управление</div>
+                <button class="btn-action outline" id="btn-cache-refresh">↻ Обновить список</button>
+
+                <div class="cache-status" id="cache-status"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Программы / ИИ ═══ -->
+<div class="modal-backdrop" id="modal-ai">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-header"><h2>Программы (JSON)</h2><button class="btn-close" data-close="modal-ai">×</button></div>
+        <div class="modal-body">
+            <div class="msec">
+                <div class="msec-title">Экспорт / Импорт</div>
+                <button class="btn-action green" id="btn-export-prog">↓ Экспортировать текущую программу</button>
+                <label class="btn-action outline" style="cursor:pointer">
+                    ↑ Импортировать программу (.json)
+                    <input type="file" id="import-file" accept=".json" style="display:none">
+                </label>
+                <div class="cache-status" id="import-status"></div>
+            </div>
+            <div class="msec">
+                <div class="msec-title">Генерация через ИИ</div>
+                <div class="ai-steps">
+                    1. Скопируйте промпт и отправьте в ChatGPT / Claude / Gemini.<br>
+                    2. Сохраните вывод как <code>my_workout.json</code> в папку <code>workouts/</code>.<br>
+                    3. Или нажмите «Импортировать» выше.
+                </div>
+                <div class="prompt-box" id="ai-prompt-text">Я разрабатываю веб-приложение — фитнес-таймер. Сгенерируй новую программу тренировки строго в формате JSON.
+
+Требования к структуре JSON:
+Корневой объект должен содержать массив "programs", внутри которого находится один объект новой тренировки.
+Объект тренировки должен содержать поля: id, name, description, estimatedTime (строка, например "15 минут"), exercisesDetails (объект с описанием биомеханики каждого упражнения) и protocol (массив шагов таймера).
+
+Правила для exercisesDetails:
+Ключ — название упражнения. Значение — объект с полями:
+- goal: Цель упражнения (строка).
+- start: Исходное положение (строка).
+- move: Описание движения (строка).
+*Обязательно включи упражнения "Переход" и "Финиш".*
+
+Правила для массива protocol:
+Каждый элемент — объект шага таймера. Поля:
+- ex: Название упражнения (совпадает с ключом из exercisesDetails).
+- phase: Название фазы.
+- type: Строго одно из: work, rest, prep, finish.
+- time: Длительность в секундах (число).
+- voiceTxt: Текст для TTS. Коротко.
+- toneType: Строго одно из: prep, work, rest, tick, finish.
+- stepDesc: Текстовое описание шага.
+
+Особенности:
+Всегда начинай с шага "Подготовка" (type: prep, time: 10).
+Между сменой упражнений вставляй шаг с ex: "Переход" и type: "rest".
+Завершай массив шагом с ex: "Финиш" (type: finish, toneType: finish).
+
+Задание:
+Сгенерируй программу тренировки: [ВВЕДИТЕ ОПИСАНИЕ ТРЕНИРОВКИ].
+Выведи только валидный JSON без markdown-разметки и дополнительного текста.</div>
+                <button class="btn-action" id="btn-copy-prompt">Скопировать промпт</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="adj-toast"></div>
+
+<script src="js/state.js"></script>
+<script src="js/programs.js"></script>
+<script src="js/program-picker.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/history.js"></script>
+<script src="js/cache.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

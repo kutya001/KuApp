@@ -1,0 +1,402 @@
+html,body{height:100%;overflow:hidden}
+#screen-game,#screen-game *{touch-action:none}
+.ku-top-title .s{max-width:100%;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;font-size:13px}
+
+/* ── Панели игроков (счёт, забитые шары, чей ход) ── */
+.bl-hud{display:flex;gap:8px;width:100%;max-width:560px;margin:0 auto 8px;flex:none}
+.bl-player{--pc:var(--accent);--pg:0,229,255;flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  column-gap:8px;row-gap:5px;padding:7px 10px 7px 12px;border-radius:14px;background:var(--glass-panel);border:1px solid var(--panel-border);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.55;transition:opacity .25s,border-color .25s,box-shadow .25s}
+#player2-panel{--pc:var(--accent2);--pg:255,77,210}
+.bl-player.on{opacity:1;border-color:rgba(var(--pg),.65);box-shadow:0 0 18px rgba(var(--pg),.28)}
+.bl-pname{font-family:var(--font-display);font-size:10px;letter-spacing:1.3px;line-height:1.2;text-transform:uppercase;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-player.on .bl-pname{color:var(--text)}
+.bl-pname{grid-column:1;grid-row:1}
+.bl-score{grid-column:2;grid-row:1;font-family:var(--font-display);font-weight:400;font-size:22px;line-height:1;color:var(--pc);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.bl-score small{font-size:12px;color:var(--muted)}
+.bl-score.pop span{display:inline-block;animation:kuScorePop .35s ease}
+.bl-balls{grid-column:1/3;grid-row:2;display:flex;gap:3px;min-width:0;overflow:hidden}
+.bl-ball{width:14px;height:14px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:700 8px/1 var(--font-body);color:#16181f;background:radial-gradient(circle at 35% 30%,#fff,#f3efd9 55%,#b7b196);
+  box-shadow:inset -1px -1px 2px rgba(var(--sh-rgb),.35)}
+.bl-ball.cue{background:radial-gradient(circle at 35% 30%,#fff6bf,#facc15 55%,#9a7400)}
+/* штрафной шар (снят за фол соперника) — красное кольцо; снятый за свояк — зелёное */
+.bl-ball.pen{box-shadow:0 0 0 1.5px var(--red),0 0 6px rgba(var(--r-rgb),.7),inset -1px -1px 2px rgba(var(--sh-rgb),.35)}
+.bl-ball.svk{box-shadow:0 0 0 1.5px var(--green),0 0 6px rgba(var(--g-rgb),.6),inset -1px -1px 2px rgba(var(--sh-rgb),.35)}
+.bl-ball.empty{background:rgba(var(--hi-rgb),.04);border:1px dashed rgba(var(--hi-rgb),.16);box-shadow:none}
+.bl-more{font-size:10px;color:var(--muted);align-self:center}
+
+/* ── Игровая зона: сила · стол · (винт + микро-прицел). Ориентацию стола выбирает JS ── */
+#play{flex:1;min-height:0;width:100%;display:grid;gap:10px;justify-content:center;align-content:center;align-items:center}
+#play.vert{grid-template-columns:auto auto;grid-template-areas:"power board" "dock dock"}
+#play.horz{grid-template-columns:auto auto auto;grid-template-areas:"power board dock"}
+#power-box{grid-area:power} #board-box{grid-area:board;line-height:0;justify-self:center} #dock{grid-area:dock}
+#dock{display:flex;gap:12px;align-items:center;justify-content:center;min-width:0}
+#play.vert #dock{width:100%}
+#play.horz #dock{flex-direction:column;width:176px}
+#board-box>canvas{cursor:crosshair}
+.bl-ctl{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;min-width:0}
+.bl-cap{font-size:10.5px;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+
+/* Шкала силы: потянуть вниз и отпустить — удар */
+.power-track{position:relative;width:34px;height:200px;border-radius:17px;background:rgba(var(--lo-rgb),.6);border:1px solid var(--panel-border);
+  box-shadow:inset 0 6px 16px rgba(var(--sh-rgb),.55);overflow:hidden;cursor:ns-resize}
+.power-fill{position:absolute;top:0;left:0;right:0;height:0;pointer-events:none;
+  background:linear-gradient(to bottom,var(--green),var(--gold) 55%,var(--red));box-shadow:0 0 12px rgba(var(--r-rgb),.45)}
+.power-handle{position:absolute;left:50%;top:0;width:28px;height:8px;border-radius:4px;background:#fff;transform:translate(-50%,-50%);
+  box-shadow:0 0 10px var(--accent);pointer-events:none}
+.power-ticks{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,transparent 0 9%,rgba(var(--hi-rgb),.07) 9% 10%)}
+.power-inner{position:absolute;inset:0;pointer-events:none}
+/* «−» и «+» на концах шкалы (телефон, удар кнопкой): тап — 1 %, удержание — повтор; шкала между ними — 0…100 % */
+.power-end{display:none}
+.power-track.ends .power-end{display:flex;position:absolute;align-items:center;justify-content:center;pointer-events:none;z-index:3;
+  font:700 21px/1 var(--font-body);color:var(--text);background:rgba(var(--hi-rgb),.06)}
+.power-track.ends.h .power-end{top:0;bottom:0;width:36px}
+.power-track.ends.h .power-end.m{left:0;border-right:1px solid rgba(var(--hi-rgb),.13)}
+.power-track.ends.h .power-end.p{right:0;border-left:1px solid rgba(var(--hi-rgb),.13)}
+.power-track.ends:not(.h) .power-end{left:0;right:0;height:36px}
+.power-track.ends:not(.h) .power-end.m{top:0;border-bottom:1px solid rgba(var(--hi-rgb),.13)}
+.power-track.ends:not(.h) .power-end.p{bottom:0;border-top:1px solid rgba(var(--hi-rgb),.13)}
+.power-track.ends.h .power-inner{left:36px;right:36px}
+.power-track.ends:not(.h) .power-inner{top:36px;bottom:36px}
+.power-track.ends .power-end.hit{background:rgba(var(--a1-rgb),.22);color:var(--accent)}
+
+/* Винт */
+.bl-spin-head{display:flex;align-items:center;gap:6px;height:24px}
+#btn-spin-reset{width:28px;height:28px;border-radius:9px;font-size:12px}
+#btn-spin-reset svg{width:14px;height:14px}
+.ku-board::after{display:none}   /* у деревянного стола неоновой кромки набора нет */
+/* Мелкие кнопки: невидимое расширение зоны нажатия до ~40 px (вёрстка не меняется) */
+#btn-spin-reset,#power-minus,#power-plus,#act-chip-ok{position:relative}
+#btn-spin-reset::after,#power-minus::after,#power-plus::after,#act-chip-ok::after{content:'';position:absolute;inset:-7px}
+#power-minus::after,#power-plus::after{inset:-6px -3px}
+#act-chip-ok::after{inset:-6px -4px}
+#spin-control{position:relative;width:60px;height:60px;border-radius:50%;cursor:crosshair;
+  background:radial-gradient(circle at 38% 32%,#fff,#e5e8f4 45%,#98a1c2);border:2px solid rgba(var(--a1-rgb),.45);
+  box-shadow:0 0 14px rgba(var(--a1-rgb),.22),inset -4px -5px 9px rgba(var(--sh-rgb),.3)}
+#spin-control::before,#spin-control::after{content:'';position:absolute;background:rgba(var(--lo-rgb),.22);pointer-events:none}
+#spin-control::before{left:0;right:0;top:50%;height:1px}
+#spin-control::after{top:0;bottom:0;left:50%;width:1px}
+#spin-dot{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid #fff;
+  box-shadow:0 0 8px var(--red);transform:translate(-50%,-50%);pointer-events:none;transition:transform .08s}
+
+/* Микро-прицел */
+#aim-box{flex:1 1 auto}
+#play.horz #aim-box{width:100%;flex:none}
+.micro-aim-track{position:relative;width:100%;min-width:150px;height:40px;border-radius:12px;background:rgba(var(--lo-rgb),.6);
+  border:1px solid var(--panel-border);overflow:hidden;cursor:ew-resize}
+.micro-aim-ruler{position:absolute;top:0;bottom:0;left:-40px;right:-40px;pointer-events:none;
+  background:repeating-linear-gradient(to right,rgba(var(--hi-rgb),.22) 0 2px,transparent 2px 20px)}
+.micro-aim-center{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);pointer-events:none;
+  background:var(--accent);box-shadow:0 0 8px var(--accent)}
+/* края линейки: тап — один шаг прицела, удержание — повтор */
+.aim-arrow{position:absolute;top:0;bottom:0;width:26px;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font:700 22px/1 var(--font-body);color:var(--text);opacity:.8;background:linear-gradient(to right,rgba(var(--lo-rgb),.85),rgba(var(--lo-rgb),0))}
+.aim-arrow.l{left:0} .aim-arrow.r{right:0;background:linear-gradient(to left,rgba(var(--lo-rgb),.85),rgba(var(--lo-rgb),0))}
+.micro-aim-track.step-l .aim-arrow.l,.micro-aim-track.step-r .aim-arrow.r{color:var(--accent);opacity:1}
+
+/* Настройки: цвет сукна */
+.bl-swatches{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 8px}
+.bl-swatch{width:42px;height:42px;border-radius:12px;cursor:pointer;border:2px solid rgba(var(--hi-rgb),.14);
+  background:radial-gradient(circle at 40% 35%,var(--hi),var(--cl));box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:.2s}
+.bl-swatch.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--a1-rgb),.45),0 0 14px rgba(var(--a1-rgb),.35)}
+#modal-desc{white-space:pre-line}
+#spin-box{grid-area:spin} #aim-box{grid-area:aim}   /* действует, только когда #dock «растворён» (компактный режим) */
+.power-hint,.aim-hint{display:none}
+
+/* ── Меню партии (пауза): счёт, сукно, настройки стола, действия ── */
+.bl-menu .bl-menu-head{min-width:0}
+.bl-menu-sub{font-size:12px;letter-spacing:.5px;color:var(--accent);margin-top:3px;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-menu .bl-hud{margin:0 0 4px}
+.bl-menu-actions{display:grid!important;grid-template-columns:1fr 1fr}
+.bl-menu-actions .ku-btn{width:100%}
+.bl-menu-actions.net #btn-resume{grid-column:1/-1}
+#hud-slot:empty{display:none}
+.bl-menu-set h3:first-child{margin-top:4px}
+#hud-slot+.bl-menu-set{margin-top:14px}
+#hud-slot:empty+.bl-menu-set{margin-top:0}
+/* низкий экран (телефон боком): меню шире и в две колонки, кнопки в один ряд, окно не уходит под «←» по вертикали */
+@media (max-height:500px) and (orientation:landscape){
+  html.ku-embedded #menu-pause{padding:10px 10px 10px 72px}
+  #menu-pause .bl-menu{width:min(760px,100%);max-height:calc(100dvh - 20px)}
+  #menu-pause .bl-menu>header{padding:10px 18px}
+  .bl-menu-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;padding:12px 18px}
+  .bl-menu .bl-hud{flex-direction:column}
+  #hud-slot+.bl-menu-set{margin-top:0}
+  .bl-menu .bl-swatch{width:34px;height:34px}
+  .bl-menu-actions{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 18px!important}
+  .bl-menu-actions.net #btn-resume{grid-column:auto}
+}
+
+/* ── Компактный режим (телефон): стол почти на весь экран; на экране только управление,
+      счёт одной строкой и кнопка меню — остальное в меню партии ── */
+.bl-mini{display:none}
+#screen-game.compact{padding:0 6px 6px}
+#screen-game.compact .ku-top{display:none}
+#screen-game.compact #play{gap:6px}
+/* стоя: счёт | стол | винт · точный прицел · «Ударить» / винт · сила (с − и + на концах) · «Ударить» */
+#play.cv{grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"bar bar bar" "board board board" "spin aim shoot" "spin power shoot";
+  justify-content:stretch;align-content:center}
+#play.cv:not(.btnmode){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"bar bar" "board board" "spin aim" "spin power"}
+/* боком: сила слева (под кнопкой «←» платформы) | стол | счёт и кнопки, винт, точный прицел, «Ударить» */
+#play.ch{grid-template-columns:58px auto 104px;grid-template-rows:auto auto minmax(44px,1fr) auto;
+  grid-template-areas:"power board bar" "power board spin" "power board aim" "power board shoot";justify-content:center;align-content:center}
+#play.cv #dock,#play.ch #dock{display:contents}
+#screen-game.compact .ku-board{padding:0;border:0;border-radius:12px}
+#screen-game.compact .ku-board>canvas{border-radius:12px}
+#play.ch #board-box{align-self:center}
+
+/* строка счёта и кнопка меню */
+#play.cv .bl-mini,#play.ch .bl-mini{display:flex}
+.bl-mini{grid-area:bar;align-items:center;gap:8px;min-width:0}
+#play.cv .bl-mini{height:58px;padding:4px 0 0 var(--ku-safe-left)}
+.bl-mini-score{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bl-mini-row{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%;min-width:0}
+.bl-mini-p{--pc:var(--accent);display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"dot name score" "pips pips pips";
+  align-items:center;gap:3px 6px;min-width:0;opacity:.45;transition:opacity .25s}
+#mini-p2{grid-template-areas:"score name dot" "pips pips pips"}
+.bl-mini-p i{grid-area:dot} .bl-mini-p b{grid-area:name} .bl-mini-p em{grid-area:score}
+/* забитые шары — восемь меток под счётом */
+.bl-pips{grid-area:pips;display:flex;gap:3px;height:6px}
+#mini-p2 .bl-pips{justify-content:flex-end}
+.bl-pips span{width:6px;height:6px;border-radius:50%;background:rgba(var(--hi-rgb),.16)}
+.bl-pips span.on{background:var(--pc);box-shadow:0 0 6px var(--pc)}
+.bl-mini-btns{display:flex;gap:8px;flex:none}
+#mini-p2{--pc:var(--accent2)}
+.bl-mini-p.on{opacity:1}
+.bl-mini-p b{font-family:var(--font-display);font-weight:400;font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px;color:var(--text)}
+.bl-mini-p em{font-style:normal;font-family:var(--font-display);font-size:20px;line-height:1;color:var(--pc);font-variant-numeric:tabular-nums}
+.bl-mini-p i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--pc);box-shadow:0 0 8px var(--pc);visibility:hidden}
+.bl-mini-p.on i{visibility:visible}
+.bl-mini-p em.pop{animation:kuScorePop .35s ease}
+.bl-mini-sep{font-family:var(--font-display);color:var(--muted);font-size:16px}
+.bl-mini-status{font-family:var(--font-display);font-size:11px;letter-spacing:.5px;color:var(--accent);text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#btn-menu{flex:none}
+#play.ch .bl-mini{flex-direction:column;align-items:stretch;gap:6px}
+#play.ch .bl-mini-btns{order:-1;justify-content:space-between}
+#play.ch #mini-p2 .bl-pips{justify-content:flex-start}
+@media (max-width:400px){     /* телефон стоя: без двоеточия и с меньшими отступами имена помещаются целиком */
+  #play.cv .bl-mini-row{gap:6px} #play.cv .bl-mini-sep{display:none}
+  #play.cv .bl-mini-p{gap:3px 4px} #play.cv .bl-mini-p b{font-size:10.5px;letter-spacing:.4px}
+}
+#play.ch .bl-mini-row{flex-direction:column;align-items:stretch;gap:5px}
+#play.ch .bl-mini-sep{display:none}
+#play.ch .bl-mini-p,#play.ch #mini-p2{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"dot name score" "pips pips pips"}
+#play.ch .bl-mini-p em{font-size:18px}
+#play.ch .bl-mini-p b{max-width:66px;font-size:10.5px;letter-spacing:.6px}
+#play.ch .bl-mini-status{white-space:normal;text-align:center;font-size:10.5px;line-height:1.3}
+
+/* управление в компактном режиме: без подписей, винт с кнопкой сброса на краю */
+#screen-game.compact .bl-ctl>.ku-label,#screen-game.compact .bl-ctl>.bl-cap,#screen-game.compact .bl-spin-head .ku-label{display:none}
+#screen-game.compact #spin-box{position:relative;gap:0}
+#screen-game.compact .bl-spin-head{position:absolute;top:-6px;right:-10px;z-index:2;height:auto}
+#screen-game.compact #spin-control{width:62px;height:62px}
+#play.cv #spin-box{align-self:center;margin:0 8px 0 2px}
+#play.ch #spin-box{justify-self:center;margin-top:6px}
+#screen-game.compact #aim-box{gap:0;min-width:0;width:100%}
+#screen-game.compact .micro-aim-track{height:40px;min-width:0}
+#play.ch #aim-box{align-self:center;height:100%;max-height:92px;justify-content:center}
+#play.ch .micro-aim-track{height:100%;min-height:44px}
+#screen-game.compact .aim-hint,.power-track.h .power-hint{display:block;position:absolute;left:10px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-display);font-size:10.5px;letter-spacing:1.3px;color:var(--muted);opacity:.8;pointer-events:none;white-space:nowrap}
+#play.ch .aim-hint{left:50%;top:auto;bottom:5px;transform:translateX(-50%);z-index:1;font-size:10px;letter-spacing:1px;opacity:1;
+  padding:2px 7px;border-radius:7px;background:rgba(var(--lo-rgb),.92)}
+#play.ch .power-hint{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);
+  font-family:var(--font-display);font-size:10.5px;letter-spacing:1.3px;color:var(--muted);opacity:.8;pointer-events:none;white-space:nowrap}
+#play.cv #power-box{grid-area:power;width:100%}
+#play.ch #power-box{align-self:end;justify-self:center}
+.power-track.h{width:100%;height:40px;border-radius:13px;cursor:ew-resize}
+.power-track.h .power-fill{top:0;bottom:0;left:0;right:auto;width:0;height:auto;
+  background:linear-gradient(to right,var(--green),var(--gold) 55%,var(--red))}
+.power-track.h .power-handle{top:50%;left:0;width:8px;height:24px;transform:translate(-50%,-50%)}
+.power-track.h .power-ticks{background:repeating-linear-gradient(to right,transparent 0 9%,rgba(var(--hi-rgb),.07) 9% 10%)}
+
+/* ── Сила в процентах, ±1 %, кнопка «Ударить» ── */
+.power-val{position:absolute;left:0;right:0;bottom:7px;text-align:center;pointer-events:none;z-index:2;
+  font-family:var(--font-display);font-weight:400;font-size:11px;letter-spacing:.5px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+.power-track.h .power-val{left:auto;right:9px;bottom:auto;top:50%;transform:translateY(-50%);font-size:13px}
+.power-track.ends.h .power-val{right:44px}
+.power-track.ends:not(.h) .power-val{bottom:42px}
+.power-track.ends.h .power-hint{left:46px}
+#play.cv .aim-hint{left:30px}
+@media (max-width:400px){#play.cv .aim-hint{font-size:10px;letter-spacing:.5px}}   /* подпись не доходит до средней метки линейки */
+.power-track.ends .power-hint i{display:none}
+.bl-power-adj{display:flex;gap:6px;flex:none}
+.bl-power-adj .ku-btn{font-size:20px;line-height:1}
+.bl-shoot{flex:none;letter-spacing:.5px;flex-direction:column;gap:2px;line-height:1.1}
+.bl-shoot b{font-weight:700}
+.bl-shoot small{font-size:10.5px;font-weight:500;letter-spacing:.1px;opacity:.88;white-space:nowrap}
+.bl-shoot:disabled{opacity:.55;filter:saturate(.3);cursor:default}
+#play:not(.btnmode) #power-adj,#play:not(.btnmode) #btn-shoot{display:none}
+#power-minus{grid-area:pminus} #power-plus{grid-area:pplus} #btn-shoot{grid-area:shoot}
+#play.vert #btn-shoot,#play.horz #btn-shoot{height:46px;padding:0 18px}
+#play.horz #power-adj{width:100%;justify-content:center}
+#play.horz #btn-shoot{width:100%}
+#play.cv #power-adj{display:contents}
+#play.cv #power-adj .ku-btn{width:34px;height:30px;border-radius:9px;align-self:center}
+#play.cv #btn-shoot{width:88px;height:auto;align-self:stretch;padding:0 4px;font-size:14px;border-radius:14px}
+#play.ch #btn-shoot{height:50px;padding:0;font-size:14px}
+/* на телефоне «−» и «+» — на концах самой шкалы силы */
+#screen-game.compact #power-adj{display:none!important}
+@media (max-width:340px){      /* самый узкий телефон стоя: шкале силы и линейке — побольше места */
+  #play.cv #btn-shoot{width:74px;font-size:13px}
+  #play.cv #spin-box{margin:0 4px 0 0}
+  #screen-game.compact #spin-control{width:54px;height:54px}
+  #play.cv .bl-mini{gap:6px} #play.cv .bl-mini-btns{gap:6px} #play.cv .bl-mini-row{gap:4px}
+  #play.cv .bl-mini-p{gap:3px} #play.cv .bl-mini-p b{font-size:10px;letter-spacing:0}
+  #play.cv .aim-hint{left:26px;letter-spacing:.2px}
+}
+@media (orientation:landscape) and (max-height:340px){
+  #screen-game.compact #spin-control{width:52px;height:52px}
+  #play.ch #btn-shoot{height:44px}
+  #play.ch .bl-mini-status{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+#play:not(.btnmode) #power-adj{display:none}
+
+/* ── Вид стола 2D/3D ── */
+.bl-view-btn{font-family:var(--font-display);font-weight:400;font-size:13px;letter-spacing:1px}
+.bl-view-btn.on{color:var(--accent2);border-color:rgba(var(--a2-rgb),.6);box-shadow:0 0 12px rgba(var(--a2-rgb),.35)}
+.bl-layer{position:absolute;left:7px;top:7px;display:block;touch-action:none;border-radius:11px}
+#screen-game.compact .bl-layer{left:0;top:0;border-radius:12px}
+#board-box.v3>#billiardCanvas{visibility:hidden}
+.bl-cam-btn{position:absolute;right:14px;top:14px;z-index:3;height:32px;padding:0 12px;font-size:12px;border-radius:10px;
+  background:rgba(var(--lo-rgb),.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#screen-game.compact .bl-cam-btn{right:8px;top:8px}
+
+/* ── Подсказка над столом: биток с руки («Готово» / «Переставить»), выбор шара на полку («Снять») ── */
+#board-box{position:relative}
+.bl-chip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:8px;
+  width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;padding:5px 5px 5px 12px;border-radius:14px;line-height:1.25;
+  background:rgba(var(--lo-rgb),.78);border:1px solid rgba(var(--a1-rgb),.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 4px 18px rgba(var(--sh-rgb),.45);font:500 12px/1.25 var(--font-body);color:var(--text);animation:kuFade .2s ease}
+.bl-chip[hidden]{display:none!important}
+.bl-chip{pointer-events:none} .bl-chip .ku-btn{pointer-events:auto}   /* тап по тексту проходит на стол */
+.bl-chip.low{top:auto!important;bottom:10px}
+/* разовая подсказка по управлению: не закрывает ни пирамиду, ни биток (стоя — середина стола, лёжа — нижний край) */
+.bl-tip{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 28px);
+  padding:8px 13px;border-radius:12px;background:rgba(6,10,28,.88);border:1px solid var(--panel-border);box-shadow:0 6px 20px rgba(var(--sh-rgb),.45);
+  font-size:12.5px;line-height:1.4;color:var(--text);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
+.bl-tip.show{opacity:1}
+#play.cv .bl-tip{top:50%;transform:translate(-50%,-50%)}
+#play.ch .bl-tip{top:auto;bottom:12px}
+.bl-tip b{color:var(--accent);font-weight:600}
+.bl-chip-txt{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bl-chip.bad{border-color:rgba(var(--r-rgb),.75)} .bl-chip.bad .bl-chip-txt{color:var(--bad-soft)}
+.bl-chip .ku-btn{flex:none;height:36px;min-height:36px;padding:0 13px;font-size:12.5px;border-radius:11px;width:auto}
+.bl-chip .bl-chip-x{width:36px;padding:0}
+.bl-chip-txt[hidden]+.ku-btn{margin-left:-7px}
+#board-box.v3 .bl-chip{left:10px;transform:none;max-width:calc(100% - 130px)}
+#screen-game.compact #board-box.v3 .bl-chip{left:8px;top:8px}
+#screen-game.compact .bl-chip{top:8px}
+
+/* ── Окно выбора после фола ── */
+.bl-choice-btns{display:flex;flex-direction:column;gap:9px;width:100%}
+.bl-choice-btns .ku-btn{width:100%;flex-direction:column;gap:2px;padding:10px 14px;line-height:1.2}
+#choice-desc{white-space:pre-line}
+
+/* ── Меню: вид пирамиды ── */
+.bl-kind{width:100%;max-width:340px}
+.bl-level{margin-top:12px}
+#screen-menu .ku-menu-btns{margin-top:18px;gap:11px}
+#btn-train{padding:11px}
+/* телефон боком: слева выбор партии, справа кнопки — всё видно без прокрутки */
+@media (max-height:500px) and (orientation:landscape){
+  #screen-menu.active{display:grid;grid-template-columns:minmax(0,340px) minmax(0,340px);gap:0 28px;justify-content:center;align-content:center;align-items:center;padding-top:10px;padding-bottom:10px}
+  #screen-menu>*{grid-column:1;margin-top:0;min-width:0}
+  #screen-menu .ku-logo{font-size:38px!important;margin:0!important;text-align:center}
+  #screen-menu .ku-tagline{margin:4px 0 10px;font-size:10px;letter-spacing:1.5px;text-align:center}
+  #screen-menu .bl-level{margin-top:6px} #screen-menu .bl-kind-note{margin-top:5px}
+  #screen-menu .ku-menu-btns{grid-column:2;grid-row:1/span 4;margin-top:0;gap:8px}
+  #screen-menu .ku-menu-btns .ku-btn{padding-top:8px;padding-bottom:8px}
+  #screen-menu .ku-menu-row{grid-column:2;grid-row:5;margin-top:8px}
+  #screen-menu .ku-menu-hint{display:none}
+}
+/* тренировка: вместо второго игрока — «вернуть удар» и «биток с руки» */
+.bl-tr{display:none;gap:8px;align-items:center}
+.solo-train .bl-tr{display:flex}
+.solo-train #player2-panel,.solo-train #mini-p2,.solo-train .bl-mini-sep,.solo-train .bl-score small,.solo-train .bl-pips,.solo-train #pocketed1{display:none!important}
+.bl-mini .bl-tr .ku-btn{width:40px;height:40px}
+#play.ch .bl-tr{justify-content:center}
+.bl-think{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;border:2px solid var(--accent2);border-right-color:transparent;vertical-align:-2px;animation:blSpin .8s linear infinite}
+@keyframes blSpin{to{transform:rotate(360deg)}}
+.bl-kind .ku-seg{width:100%}
+.bl-kind .ku-seg button{flex:1 1 0}
+.bl-kind-note{font-size:12px;line-height:1.4;color:var(--muted);margin-top:7px;min-height:2.8em;text-align:center}
+
+/* ── Винт: значок наклона на маленьком шаре ── */
+.bl-elev-badge{position:absolute;right:-8px;bottom:-6px;z-index:2;pointer-events:none;padding:3px 5px;border-radius:8px;
+  font:400 10px/1 var(--font-display);color:#fff;background:var(--accent2);box-shadow:0 0 8px rgba(var(--a2-rgb),.6)}
+
+/* ── Настройки: заметки, глубина траектории ── */
+.bl-opt-note{font-size:12px;color:var(--muted);line-height:1.45;margin:2px 2px 8px}
+.bl-depth{margin-top:10px}
+.bl-depth.off{opacity:.4;pointer-events:none}
+.ku-seg[data-seg]{margin-bottom:4px;width:100%;max-width:420px;box-sizing:border-box}
+
+/* ── Окно «Винт и наклон кия» ── */
+.bl-spin-modal{width:min(660px,94vw)}
+.bl-spinp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.bl-spinp-ball{display:flex;flex-direction:column;align-items:center;gap:12px}
+.bl-bigball{position:relative;width:min(220px,62vw);aspect-ratio:1/1;border-radius:50%;touch-action:none;cursor:crosshair;flex:none;
+  background:radial-gradient(circle at 38% 32%,#fff,#e9ebf3 42%,#a7aec8 100%);border:2px solid rgba(var(--a1-rgb),.45);
+  box-shadow:inset -10px -12px 24px rgba(var(--sh-rgb),.28),0 0 22px rgba(var(--a1-rgb),.18)}
+.bl-bigball::before,.bl-bigball::after{content:'';position:absolute;background:rgba(var(--lo-rgb),.22);pointer-events:none}
+.bl-bigball::before{left:0;right:0;top:50%;height:1px}
+.bl-bigball::after{top:0;bottom:0;left:50%;width:1px}
+.bl-ring{position:absolute;left:50%;top:50%;border:1px dashed rgba(var(--lo-rgb),.28);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.bl-ring.r1{width:25%;height:25%} .bl-ring.r2{width:50%;height:50%} .bl-ring.r3{width:75%;height:75%}
+.bl-bigdot{position:absolute;left:50%;top:50%;width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;
+  box-shadow:0 0 10px var(--red);transform:translate(-50%,-50%);pointer-events:none}
+.bl-nudge{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:6px;
+  grid-template-areas:". up ." "left mid right" ". down ."}
+.bl-nudge .n-up{grid-area:up} .bl-nudge .n-left{grid-area:left} .bl-nudge .n-mid{grid-area:mid} .bl-nudge .n-right{grid-area:right} .bl-nudge .n-down{grid-area:down}
+.bl-nudge .ku-btn{font-size:14px}
+.bl-read{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 6px}
+.bl-read span{width:100%;font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.bl-read b{font-family:var(--font-display);font-weight:400;font-size:18px;color:var(--accent)}
+.bl-elev-read{margin-top:14px}
+#spin-control:focus,.bl-bigball:focus{outline:none}
+#spin-control:focus-visible,.bl-bigball:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bl-elev-svg{display:block;width:100%;max-width:250px;height:auto;margin:2px 0 6px}
+.bl-elev-svg .cloth{stroke:#2c8a55;stroke-width:4}
+.bl-elev-svg .ball{fill:#f1ead8;stroke:rgba(var(--sh-rgb),.35)}
+.bl-elev-svg .cue{stroke:#e2c58e;stroke-width:6;stroke-linecap:round}
+.bl-elev-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+@media (max-width:560px){
+  .bl-spinp{grid-template-columns:1fr;gap:10px}
+  .bl-spinp-ball{flex-direction:row;justify-content:center;gap:16px}
+  .bl-bigball{width:min(170px,44vw)}
+  .bl-elev-read{margin-top:8px}
+}
+@media (max-width:400px){
+  .bl-spinp-ball{gap:12px}
+  .bl-bigball{width:min(150px,40vw)}
+  .bl-nudge{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,36px);gap:5px}
+  .bl-nudge .ku-btn{width:36px;height:36px}
+}
+@media (max-height:740px){#menu-spin .bl-opt-note{display:none} .bl-elev-svg{max-width:180px}}
+@media (max-height:500px) and (orientation:landscape){
+  html.ku-embedded #menu-spin{padding:10px 10px 10px 72px}
+  #menu-spin .bl-spin-modal{max-height:calc(100dvh - 20px);width:min(700px,100%)}
+  .bl-spinp{gap:16px}
+  .bl-spinp-ball{flex-direction:row;align-items:center}
+  .bl-bigball{width:min(150px,38vh)}
+  .bl-nudge{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:4px}
+  .bl-nudge .ku-btn{width:34px;height:34px}
+  .bl-spinp-info{display:grid;grid-template-columns:minmax(0,1fr) 140px;column-gap:12px;align-items:center}
+  .bl-spinp-info>*{grid-column:1}
+  .bl-spinp-info .bl-elev-svg{grid-column:2;grid-row:2 / span 2;max-width:140px;margin:0}
+  .bl-elev-read{margin-top:4px}
+}
+@media (max-height:700px){
+  .bl-player{padding:5px 9px 5px 11px;row-gap:3px}
+  .bl-score{font-size:19px}
+  #spin-control{width:52px;height:52px}
+}

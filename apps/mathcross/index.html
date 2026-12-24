@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Математический кроссворд</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo sm">МАТЕМАТИЧЕСКИЙ КРОССВОРД</h1>
+    <p class="ku-tagline">Расставь числа — сойдутся все примеры</p>
+    <div class="mc-hero" id="hero" aria-hidden="true"></div>
+    <div class="ku-field"><div class="ku-seg" id="seg-diff" role="group" aria-label="Сложность"></div></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-classic">▶ Классика<span class="best" id="classic-sub"></span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-arcade">❤️ Аркада<span class="best" id="arcade-sub"></span></button>
+        <button class="ku-btn duo gold" id="btn-daily">📅 Игра дня<span class="best" id="daily-sub"></span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-hint">Уровни не повторяются, решение всегда одно<br>Стрелки — клетка · цифры — число · Backspace — убрать · Z — отмена · H — подсказка</div>
+  </section>
+
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">—</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="mc-main">
+      <div class="ku-hud mc-hud">
+        <div class="ku-stat"><span>Время</span><b id="h-time">0:00</b></div>
+        <div class="ku-stat gold"><span>Осталось</span><b id="h-left">0</b></div>
+        <div class="ku-stat bad"><span id="h-err-l">Ошибки</span><b id="h-err">0</b></div>
+      </div>
+      <div class="mc-stage" id="stage"><div class="ku-board" id="board"><div class="mc-grid" id="grid" role="grid" aria-label="Кроссворд"></div></div></div>
+      <div class="mc-ctrl">
+        <div class="mc-pool" id="pool" aria-label="Числа"></div>
+        <div class="mc-acts">
+          <button class="ku-btn" id="btn-undo" title="Отменить (Z)">↶ Отмена</button>
+          <button class="ku-btn" id="btn-hint" title="Подсказка (H)">💡 <span id="hint-n">3</span></button>
+          <button class="ku-btn" id="btn-clear" title="Убрать все числа">🧹 Очистить</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">ПАУЗА</h2><p id="pause-info"></p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-restart">↻ Начать заново</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-win"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="win-h">
+  <h2 class="win" id="win-h">КРОССВОРД РЕШЁН!</h2>
+  <div class="ku-new-best" id="win-best" hidden>🏆 Лучшее время!</div>
+  <div class="ku-over-stats" id="win-stats"></div>
+  <button class="ku-btn primary" id="w-next">Следующий →</button>
+  <button class="ku-btn ghost" id="w-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-lose"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="lose-h">
+  <h2 class="lose" id="lose-h">ПОПЫТКИ КОНЧИЛИСЬ</h2>
+  <p>В аркаде проверка идёт только по заполненному полю, и каждая неудачная отнимает сердце.</p>
+  <button class="ku-btn primary" id="l-again">↻ Этот же кроссворд</button>
+  <button class="ku-btn ghost" id="l-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><ol class="ku-rules">
+    <li><b>Цель:</b> расставить все числа по пустым клеткам, чтобы сошёлся каждый пример — слева направо и сверху вниз.</li>
+    <li><b>Ход:</b> перетащите число в клетку. Или нажмите клетку, потом число. Повторное нажатие на клетку убирает число.</li>
+    <li><b>Перекрёстки:</b> число на пересечении входит сразу в два примера.</li>
+    <li><b>Решение одно.</b> Используются все числа. Значок в углу плитки — сколько таких чисел осталось.</li>
+    <li><b>Классика:</b> ошибаться можно сколько угодно. Пример проверяется, как только заполнен: зелёный — верно, красный — нет.</li>
+    <li><b>Аркада:</b> три сердца. Проверка — только когда заполнено всё поле, неудачная отнимает сердце.</li>
+    <li><b>Игра дня:</b> один кроссворд на всех, новый каждый день; к выходным труднее. Правила классики.</li>
+    <li><b>Подсказка</b> ставит верное число: три в классике и игре дня, одна в аркаде.</li>
+  </ol></div>
+</div></div>
+
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="st-h">
+  <header><h2 id="st-h">📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="ku-over-stats" id="st-list"></div></div>
+</div></div>
+
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="set-sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="set-vibro"><span class="ku-switch"></span></label>
+    <h3>Прогресс</h3>
+    <button class="ku-btn danger" id="set-reset">Сбросить прогресс</button>
+  </div>
+</div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/game.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

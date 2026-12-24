@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Пятнашки</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">ПЯТНАШКИ</h1>
+    <p class="ku-tagline">Головоломка • 4&nbsp;поля • 2&nbsp;режима</p>
+    <div class="ku-pills"><span>🧩 3×3 – 6×6</span><span>🖼 Картинки</span><span>💡 Подсказки</span><span>📅 Пятнашки дня</span></div>
+
+    <div class="ku-field">
+      <div class="ku-label">Поле</div>
+      <div class="ku-seg" id="seg-size" aria-label="Размер поля">
+        <button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button><button data-n="6">6×6</button>
+      </div>
+    </div>
+    <div class="ku-field">
+      <div class="ku-label">Режим</div>
+      <div class="ku-seg" id="seg-mode" aria-label="Режим">
+        <button data-m="num">🔢 Числа</button><button data-m="pic">🖼 Картинка</button>
+      </div>
+    </div>
+    <div class="ku-field" id="f-art" hidden>
+      <div class="ku-label">Картинка</div>
+      <div id="art-pick" role="radiogroup" aria-label="Картинка"></div>
+      <div id="art-name"></div>
+    </div>
+    <p class="mode-note" id="mode-note"></p>
+
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub">—</span></button>
+      <button class="ku-btn big accent2" id="btn-new">🎮 Новая игра<span class="best" id="new-sub">—</span></button>
+      <button class="ku-btn big gold" id="btn-daily">📅 Пятнашки дня<span class="best" id="daily-sub">—</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Собрано: 0</div>
+    <div class="ku-menu-hint" id="menu-hint">Клавиши: стрелки / WASD — ход · H — подсказка · P / Esc — пауза<br>На телефоне: тап по плитке или свайп</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">ЧИСЛА · 4×4</div><div class="s">НА МЕСТЕ <b id="g-place">0</b>/<b id="g-total">15</b></div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-new2" aria-label="Перемешать заново (R)" title="Перемешать заново (R)"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="play">
+      <div class="ku-hud" id="hud">
+        <div class="ku-stat"><span>Ходы</span><b id="hud-moves">0</b></div>
+        <div class="ku-stat c2"><span>Время</span><b id="hud-time">0:00</b></div>
+        <div class="ku-stat gold" id="st-best"><span>Рекорд</span><b id="hud-best">—</b></div>
+      </div>
+      <div id="zone">
+        <div class="ku-board" id="board" role="group" aria-label="Поле пятнашек">
+          <div id="grid"></div>
+          <div id="tiles"></div>
+          <canvas id="peek"></canvas>
+          <div id="peek-tag">ОБРАЗЕЦ</div>
+          <div id="veil"><b>⏸</b>ПАУЗА</div>
+        </div>
+        <div id="tools">
+          <button class="ku-btn sm" id="t-hint" title="Подсказка (H)"><span class="ico">💡</span><span class="lbl">Подсказка</span></button>
+          <button class="ku-btn sm" id="t-solve" title="Показать решение"><span class="ico">🤖</span><span class="lbl">Решение</span></button>
+          <button class="ku-btn sm ic" id="t-peek" title="Образец — удерживайте (V)" aria-label="Образец картинки" hidden><span class="ico">👁</span></button>
+          <button class="ku-btn sm ic" id="t-nums" title="Номера на плитках (N)" aria-label="Номера на плитках" aria-pressed="false" hidden><span class="ico">#</span></button>
+        </div>
+        <p class="ku-hint" id="g-hint">Тап по плитке в ряду с пустой клеткой · свайп · стрелки</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <div class="ov-btns">
+    <button class="ku-btn primary" id="p-resume">Продолжить</button>
+    <button class="ku-btn" id="p-new">🔄 Новая раскладка</button>
+    <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ СОБРАНО ═══ -->
+<div class="ku-overlay" id="ov-win"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 class="win" id="win-title">СОБРАНО!</h2>
+  <div class="badges" id="win-badges"></div>
+  <div class="ku-big-score" id="win-moves">0</div>
+  <p class="win-sub" id="win-sub">ходов</p>
+  <div class="ku-over-stats" id="win-stats"></div>
+  <div class="ov-btns">
+    <button class="ku-btn primary" id="w-again">🔄 Играть снова</button>
+    <button class="ku-btn" id="w-view">👁 Посмотреть поле</button>
+    <button class="ku-btn ghost" id="w-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Расставьте плитки по порядку — <b>1, 2, 3…</b> слева направо и сверху вниз; пустая клетка — в правом нижнем углу. В режиме «Картинка» — соберите рисунок.</li>
+      <li>Каждая раскладка <b>гарантированно решаема</b> (проверяется чётность перестановки с учётом ряда пустой клетки) и хорошо перемешана.</li>
+    </ul>
+    <h3>Ход</h3>
+    <ul class="ku-rules">
+      <li><b>Тап по плитке</b> в одном ряду или столбце с пустой клеткой сдвигает к ней сразу все плитки между ними — как пальцем на настоящих пятнашках.</li>
+      <li><b>Свайп по полю</b> сдвигает в сторону свайпа плитку, соседнюю с пустой клеткой. <b>Стрелки / WASD</b> — то же с клавиатуры.</li>
+      <li>Ходы считаются <b>по плиткам</b>: сдвиг трёх плиток одним тапом — <span class="ex">3</span> хода.</li>
+      <li>Плитка на своём месте загорается цветом своего ряда (на картинке с номерами — зелёный номер).</li>
+    </ul>
+    <h3>Поля и режимы</h3>
+    <ul class="ku-rules">
+      <li><b>3×3</b> (8 плиток) — разминка, <b>4×4</b> — классические пятнашки, <b>5×5</b> и <b>6×6</b> — для терпеливых.</li>
+      <li><b>🔢 Числа</b> — классика. <b>🖼 Картинка</b> — неоновый рисунок, нарезанный на плитки; номера-подсказки в углу включаются кнопкой <b>#</b>, а <b>👁 Образец</b> (удерживайте) показывает целый рисунок.</li>
+      <li><b>📅 Пятнашки дня</b> — одна раскладка 4×4 в день, одинаковая у всех. Засчитывается первая сборка дня, серия 🔥 растёт, если собирать каждый день.</li>
+    </ul>
+    <h3>Помощь</h3>
+    <ul class="ku-rules">
+      <li><b>💡 Подсказка</b> (H) — следующий ход из текущей позиции: на 3×3 — по кратчайшему решению, на 4×4 — по кратчайшему, если решатель успеет его найти (иначе по близкому к нему), на 5×5 и 6×6 — по решению «ряд за рядом». Идите по подсказкам — дойдёте до сборки.</li>
+      <li>Партия с подсказкой засчитывается в статистику <b>с пометкой 💡, но без рекорда</b>.</li>
+      <li><b>🤖 Решение</b> — компьютер собирает головоломку у вас на глазах (остановить можно в любой момент). Такая партия <b>не засчитывается</b>.</li>
+    </ul>
+    <h3>Рекорды</h3>
+    <ul class="ku-rules">
+      <li>Время идёт с первого хода, на паузе стоит, а поле скрыто.</li>
+      <li>Рекорды — <b>отдельно для каждого поля и режима</b>: наименьшее число ходов и лучшее время (это могут быть разные партии).</li>
+      <li>Незаконченная партия сохраняется сама — для каждого поля и режима своя.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Стрелки / WASD</b> — ход, <b>H</b> — подсказка, <b>V</b> (удерживать) — образец, <b>N</b> — номера на картинке, <b>P / Esc</b> — пауза, <b>R</b> — новая раскладка.</li>
+      <li>Быстрые ходы подряд не теряются — анимация догоняет.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg st-tabs" id="st-size"><button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button><button data-n="6">6×6</button></div>
+    <div class="ku-seg st-tabs" id="st-mode"><button data-m="num">🔢 Числа</button><button data-m="pic">🖼 Картинка</button></div>
+    <div class="stats-grid" id="st-grid"></div>
+    <h3>Лучшее время</h3>
+    <div class="top-list" id="st-top"></div>
+    <h3>📅 Пятнашки дня</h3>
+    <div class="stats-grid" id="st-daily"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
+    <h3>Вид</h3>
+    <div class="ku-field"><div class="ku-label">Анимации</div>
+      <div class="ku-seg" id="set-anim"><button data-v="smooth">Плавные</button><button data-v="fast">Быстрые</button><button data-v="off">Выкл</button></div></div>
+    <label class="ku-switch-row">Номера на картинке<input type="checkbox" data-opt="nums"><span class="ku-switch"></span></label>
+    <div id="set-data">
+      <h3>Данные</h3>
+      <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить прогресс</button></div>
+    </div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/game.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/board.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/input.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

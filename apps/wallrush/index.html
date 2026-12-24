@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Wall Rush</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">WALL RUSH</h1>
+    <p class="ku-tagline">Стратегия • Стены • 3 цели</p>
+    <div class="ku-pills"><span>🧱 10 стен</span><span>🤖 ИИ · 3 уровня</span><span>👥 Вдвоём</span><span>🌐 По сети</span></div>
+
+    <div class="ku-field">
+      <div class="ku-label">Цель игры</div>
+      <div class="ku-seg" id="mode-selectors">
+        <button class="active" data-m="edge">К краю</button>
+        <button data-m="center">В центр</button>
+        <button data-m="race">🏁 Гонка</button>
+      </div>
+      <p class="ku-hint" id="menu-sub" style="margin-top:2px">Доведи фишку до своего ряда. Строй стены.</p>
+    </div>
+
+    <div class="ku-menu-btns" id="main-btns" style="margin-top:14px">
+      <button class="ku-btn big primary" id="btn-1p">🤖 Против ИИ<span class="best" id="best-1p">Побед: 0</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo blue" id="btn-2p">👥 Вдвоём<span class="best">на одном экране</span></button>
+        <button class="ku-btn duo green" id="btn-net">🌐 По сети<span class="best">с другом</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-btns" id="diff-btns" style="display:none;margin-top:14px">
+      <div class="ku-field" style="margin-top:0">
+        <div class="ku-label">Сложность ИИ</div>
+        <div class="ku-seg" id="diff-selectors">
+          <button data-d="easy">Легко</button>
+          <button class="active" data-d="medium">Средне</button>
+          <button data-d="hard">Сложно</button>
+        </div>
+      </div>
+      <button class="ku-btn big primary" id="btn-start-ai">▶ Старт</button>
+      <button class="ku-btn ghost" id="btn-back-main">← Назад</button>
+    </div>
+
+    <div class="ku-menu-row"><button class="ku-btn ghost" id="btn-rules">📖 Правила</button></div>
+    <div class="ku-menu-stats" id="menu-stats"></div>
+    <div class="ku-menu-hint">Ход — щелчок или тап по подсвеченной клетке<br>Стена мышью — наведите на паз между клетками и щёлкните (R, колесо или правая кнопка — повернуть)<br>На телефоне — тап по пазу, ещё тап (или ✓) — поставить, ⟳ — повернуть</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="game-title">WALL RUSH</div><div class="s" id="game-sub"></div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-undo" aria-label="Отменить ход"><svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="wrap">
+      <!-- Верхний игрок: синий (ИИ или второй игрок) -->
+      <div class="pside" id="panel-1">
+        <div class="prow">
+          <button class="ku-btn icon gbtn off" id="rot-1" aria-label="Повернуть стену"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+          <button class="wbtn blue" id="wbtn-1" aria-label="Стены"><span class="bar"></span><span id="wcount-1">10</span></button>
+          <button class="ku-btn icon gbtn ok off" id="put-1" aria-label="Поставить стену"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
+        </div>
+        <div class="plabel" id="plabel-1"></div>
+      </div>
+      <div id="board-box" class="ku-board"><canvas id="cv"></canvas></div>
+      <!-- Нижний игрок: красный (вы / первый игрок) -->
+      <div class="pside" id="panel-0">
+        <div class="plabel" id="plabel-0"></div>
+        <div class="prow">
+          <button class="ku-btn icon gbtn off" id="rot-0" aria-label="Повернуть стену"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+          <button class="wbtn red" id="wbtn-0" aria-label="Стены"><span class="bar"></span><span id="wcount-0">10</span></button>
+          <button class="ku-btn icon gbtn ok off" id="put-0" aria-label="Поставить стену"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="menu-rules">
+  <div class="ku-modal">
+    <header><h2>📖 Правила</h2><button class="ku-btn icon" id="btn-rules-x" aria-label="Закрыть">✕</button></header>
+    <div class="ku-body">
+      <h3>Цели игры</h3>
+      <ul class="ku-rules">
+        <li><b>«К краю»:</b> первым довести фишку до дальнего ряда своего цвета. <span class="r">Красный</span> идёт вверх, <span class="b">синий</span> — вниз.</li>
+        <li><b>«В центр»:</b> <span class="r">красный</span> стартует с левого края, <span class="b">синий</span> — с правого. Побеждает тот, кто первым встанет на <b>золотую клетку</b> в центре поля.</li>
+        <li><b>«Гонка»:</b> вытянутая трасса 7×11. Обе фишки стартуют с <b>одной линии старта</b> внизу, финиш общий — <b>клетчатый ряд</b> наверху. Кто первым пересечёт финиш — победил. Стены тормозят и соперника, и вас: перекрывайте его полосу, не загоняя себя в тупик.</li>
+      </ul>
+      <h3>Ход и стены</h3>
+      <ul class="ku-rules">
+        <li><b>Ход:</b> шаг фишкой на 1 клетку <b>или</b> одна стена.</li>
+        <li><b>Стена</b> перекрывает 2 клетки. У каждого игрока по <b>10</b> стен (в гонке — <span class="r">8</span> и <span class="b">9</span>: синий ходит вторым и получает стену в запас). Стены нельзя накладывать и пересекать.</li>
+        <li>Нельзя полностью замуровать соперника — путь к цели должен оставаться у обоих.</li>
+        <li><b>Прыжок:</b> соперника рядом можно перепрыгнуть. Если за ним стена — шаг по диагонали.</li>
+      </ul>
+      <h3>Управление</h3>
+      <ul class="ku-rules">
+        <li><b>Ход:</b> щелчок или тап по подсвеченной клетке (под курсором она подсвечивается целиком).</li>
+        <li><b>Стена мышью:</b> наведите курсор на паз между клетками — появится призрак стены вашего цвета. Серый призрак с ✕ — сюда нельзя (причина — в подписи у кнопки стен). Щелчок ставит стену. Стена закрывает две клетки: её середина — на ближайшем пересечении пазов; если там нельзя, а через тот же участок паза проходит стена, которую можно, — призрак сдвигается на неё (удобно ставить встык).</li>
+        <li><b>Поворот:</b> на пересечении пазов призрак сохраняет направление, с которого вы пришли; повернуть его — клавиша <b>R</b>, правая кнопка мыши или колесо.</li>
+        <li><b>Стена пальцем:</b> тап по пазу — призрак (ход не тратится), ещё тап по призраку или <b>✓</b> — поставить, <b>⟳</b> — повернуть. Ведите пальцем по доске — призрак едет по пазам. Тап по пустой клетке — убрать призрак. Ход фишкой — по-прежнему один тап.</li>
+        <li><b>Кнопка стен</b> показывает, сколько стен осталось. Тап по ней включает прежний способ: проведите по доске и отпустите — направление движения задаёт ориентацию.</li>
+        <li><b>Клавиши:</b> стрелки — шаг фишкой (и прыжок через соседа), R — повернуть, Enter — поставить призрак, Esc — убрать призрак / пауза, U — отменить ход, P — пауза.</li>
+        <li>↶ — отменить свой ход (кроме игры по сети).</li>
+      </ul>
+    </div>
+    <footer><button class="ku-btn primary" id="btn-rules-close">Понятно</button></footer>
+  </div>
+</div>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="menu-pause">
+  <div class="ku-card">
+    <h2>⏸ ПАУЗА</h2>
+    <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+    <button class="ku-btn" id="btn-restart">Начать заново</button>
+    <button class="ku-btn" id="btn-rules2">📖 Правила</button>
+    <button class="ku-btn ghost" id="btn-quit">В меню</button>
+  </div>
+</div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="menu-end">
+  <div class="ku-card">
+    <h2 id="end-title">ПОБЕДА!</h2>
+    <p id="end-sub"></p>
+    <div class="ku-big-score" id="end-score"></div>
+    <p id="end-stats"></p>
+    <button class="ku-btn primary" id="btn-again">Играть снова</button>
+    <button class="ku-btn ghost" id="btn-end-menu">В меню</button>
+  </div>
+</div>
+
+<div class="ku-toast" id="toast"></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/state.js"></script>
+<script src="js/online.js"></script>
+<script src="js/input.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

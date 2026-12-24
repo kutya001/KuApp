@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Неоновые Крестики-нолики</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">TIC TAC TOE</h1>
+    <p class="ku-tagline">Крестики-нолики • 5 вариантов</p>
+
+    <div class="ku-menu-btns" id="continue-wrap" hidden>
+      <button class="ku-btn big gold" id="btn-continue">▶ Продолжить<span class="best" id="continue-sub">—</span></button>
+    </div>
+
+    <div class="ku-field">
+      <div class="ku-label">Вариант</div>
+      <div class="ku-seg tt-vars" id="var-seg" role="group" aria-label="Вариант">
+        <button data-v="c3"><b>3×3</b><small>3 в ряд</small></button>
+        <button data-v="c4"><b>4×4</b><small>4 в ряд</small></button>
+        <button data-v="c5"><b>5×5</b><small>4 в ряд</small></button>
+        <button data-v="g15"><b>15×15</b><small>гомоку</small></button>
+        <button data-v="u9"><b>9×9</b><small>ультимат.</small></button>
+      </div>
+      <div class="tt-var-desc" id="var-desc"></div>
+    </div>
+    <div class="ku-field">
+      <div class="ku-label">Сложность ИИ</div>
+      <div class="ku-seg" id="lvl-seg" role="group" aria-label="Сложность ИИ">
+        <button data-l="easy">🌱 Лёгкий</button><button data-l="medium">⚔️ Средний</button><button data-l="hard">🔥 Сложный</button>
+      </div>
+    </div>
+    <div class="ku-field">
+      <div class="ku-label">Кто играет ✕ (✕ ходит первым)</div>
+      <div class="ku-seg" id="first-seg" role="group" aria-label="Кто ходит первым">
+        <button data-f="me">✕ — я</button><button data-f="opp">✕ — соперник</button><button data-f="alt">⇄ по очереди</button>
+      </div>
+    </div>
+
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-ai">🤖 Против ИИ<span class="best" id="best-ai">—</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo blue" id="btn-2p">👥 Вдвоём<span class="best">на одном экране</span></button>
+        <button class="ku-btn duo green" id="btn-net">🌐 По сети<span class="best">с другом</span></button>
+      </div>
+    </div>
+
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграно партий: 0</div>
+    <div class="ku-menu-hint">Тап / клик — ход · стрелки и Enter — ход с клавиатуры<br>U — отменить ход · H — подсказка · P / Esc — пауза</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <div id="g-side">
+      <header class="ku-top">
+        <div class="ku-top-left"></div>
+        <div class="ku-top-title"><div class="t" id="g-title">3×3 · ПРОТИВ ИИ</div><div class="s" id="g-sub">ПАРТИЯ 1</div></div>
+        <div class="ku-top-actions">
+          <button class="ku-btn icon" id="btn-undo" aria-label="Отменить ход (U)" title="Отменить ход (U)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+        </div>
+      </header>
+      <div class="ku-hud" id="hud">
+        <div class="ku-stat sx" id="st-a"><span id="lbl-a">Вы ✕</span><b id="sc-a">0</b></div>
+        <div class="ku-stat dim"><span>Ничьи</span><b id="sc-d">0</b></div>
+        <div class="ku-stat so" id="st-b"><span id="lbl-b">ИИ ○</span><b id="sc-b">0</b></div>
+      </div>
+      <div id="status" role="status" aria-live="polite">Ваш ход</div>
+      <div id="ctl-row">
+        <div class="tt-zoom" id="zoom" hidden><button class="ku-btn icon" id="z-out" aria-label="Клетки мельче (−)" title="Мельче (−)">−</button></div>
+        <button class="ku-btn sm ghost" id="btn-hint" title="Подсказка (H)">💡 Подсказка</button>
+        <button class="ku-btn sm primary" id="btn-next" hidden>↻ Ещё партия</button>
+        <button class="ku-btn sm ghost" id="btn-results" hidden>📋 Итоги</button>
+        <div class="tt-zoom" id="zoom2" hidden><button class="ku-btn icon" id="z-in" aria-label="Клетки крупнее (+)" title="Крупнее (+)">+</button></div>
+      </div>
+      <p class="ku-hint" id="game-hint"></p>
+    </div>
+    <div id="board-area">
+      <div id="board-scroll">
+        <div class="ku-board" id="board-wrap"><div id="board" class="tt-board" role="group" aria-label="Игровое поле"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Пауза">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-info"></p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-restart">↻ Новая партия</button>
+  <button class="ku-btn" id="p-reset">↺ Сбросить счёт серии</button>
+  <div class="tt-duo"><button class="ku-btn" id="p-rules">📖 Правила</button><button class="ku-btn" id="p-settings">⚙️ Настройки</button></div>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay clear" id="ov-end"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Итоги партии">
+  <h2 id="end-title">ПОБЕДА!</h2>
+  <p id="end-sub"></p>
+  <div class="ku-new-best" id="end-badge" hidden></div>
+  <div class="ku-over-stats" id="end-stats"></div>
+  <div class="tt-end-ach" id="end-ach" hidden></div>
+  <button class="ku-btn primary" id="btn-again">Играть снова</button>
+  <button class="ku-btn" id="btn-view">👁 Посмотреть поле</button>
+  <button class="ku-btn ghost" id="btn-end-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Правила">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Как ходить</h3>
+    <ul class="ku-rules">
+      <li>Игроки по очереди ставят <b class="ku-accent">✕</b> и <b class="ku-accent2">○</b> в пустые клетки. <b>✕ всегда ходит первым.</b></li>
+      <li>Ряд считается по горизонтали, вертикали и обеим диагоналям. Все клетки заняты, а ряда нет — <b>ничья</b>.</li>
+      <li><b class="ku-gold">Золотая рамка</b> — последний ход; выигрышный ряд подсвечивается линией.</li>
+    </ul>
+    <h3>Варианты</h3>
+    <ul class="ku-rules">
+      <li><b>3×3</b> — классика: три в ряд. При лучшей игре обеих сторон — ничья.</li>
+      <li><b>4×4</b> — нужно четыре в ряд: целиком строка, столбец или диагональ.</li>
+      <li><b>5×5</b> — четыре в ряд (пять подряд тоже победа).</li>
+      <li><b>Гомоку 15×15</b> — пять в ряд. Правило <b>«пять и больше»</b>: длинный ряд из шести и более знаков тоже побеждает (так проще и привычнее). Ряд из четырёх с двумя свободными концами («открытая четвёрка») уже не остановить — закрывайте открытые тройки заранее.</li>
+      <li><b>Ультимативные</b> — 9 малых полей 3×3 в большом поле 3×3.
+        Клетка, в которую вы поставили знак, <b>отправляет соперника в малое поле с тем же положением</b> (ход в правую верхнюю клетку → соперник ходит в правом верхнем поле; подсвечено цветом).
+        Собрали три в ряд в малом поле — оно ваше (большой знак). Малое поле заполнено без ряда — <b>ничья в поле</b>, оно не засчитывается никому.
+        В выигранные и заполненные поля ходить нельзя; если ход отправляет туда — <b>свободный выбор</b>: любое открытое поле. Первый ход партии — в любую клетку.
+        <b>Победа — три выигранных малых поля в ряд.</b> Все поля закрыты без такого ряда — ничья.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>Против ИИ</b> — 3 уровня. 🌱 Лёгкий часто ошибается; ⚔️ Средний всегда забирает свой ряд и обычно закрывает ваш, но иногда ошибается и не видит «вилок»; 🔥 Сложный: в 3×3 непобедим (полный перебор) и выбирает ходы, где вам легче ошибиться; на больших полях ищет форсированные атаки и «вилки», в ультимативных считает тысячи партий наперёд (метод Монте-Карло).</li>
+      <li><b>Кто играет ✕</b> — вы, соперник или по очереди (стороны меняются каждую партию).</li>
+      <li><b>Вдвоём</b> — на одном устройстве по очереди.</li>
+      <li><b>По сети</b> — с другом по коду комнаты (нужен вход по коду на платформе KuApp). В 3×3 создатель комнаты играет ✕ (так игра совместима с прежней версией приложения); в остальных вариантах стороны меняются каждую партию.</li>
+    </ul>
+    <h3>Отмена хода и подсказка</h3>
+    <ul class="ku-rules">
+      <li><b>↶ Отмена</b> (против ИИ и вдвоём) возвращает позицию до вашего последнего хода; <b>💡 Подсказка</b> показывает ход сильного ИИ.</li>
+      <li>Партия против ИИ с отменой или подсказкой — <b>«с помощью»</b>: победа в ней не идёт в победы, серии и достижения (видна отдельной строкой), а ничья и поражение засчитываются как обычно.</li>
+      <li>Незаконченная партия сохраняется (кнопка «Продолжить» в меню). Если начать новую, не доиграв партию против ИИ (или нажать «Сдаться»), она засчитывается поражением.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li>Тап / клик по клетке — ход. Стрелки — выбор клетки, Enter / пробел — ход. U — отмена, H — подсказка, P / Esc — пауза, N — следующая партия.</li>
+      <li>Гомоку на телефоне: первый тап ставит отметку и подсвечивает строку и столбец, второй тап по той же клетке — ход (настраивается). Кнопки − / + меняют размер клеток, поле прокручивается пальцем.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Статистика">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg tt-tabs" id="st-var">
+      <button data-v="c3">3×3</button><button data-v="c4">4×4</button><button data-v="c5">5×5</button><button data-v="g15">Гомоку</button><button data-v="u9">Ультим.</button>
+    </div>
+    <div class="ku-seg tt-tabs" id="st-opp">
+      <button data-o="easy">Лёгкий</button><button data-o="medium">Средний</button><button data-o="hard">Сложный</button><button data-o="2p">Вдвоём</button><button data-o="net">По сети</button>
+    </div>
+    <div class="stats-grid" id="st-grid"></div>
+    <div class="st-note" id="st-note"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Достижения">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="История">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ ПРОСМОТР ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-replay"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Просмотр партии">
+  <header><h2 id="rp-title">▶ Просмотр партии</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div id="rp-wrap"><div class="ku-board"><div id="rp-board" class="tt-board"></div></div></div>
+    <div class="rp-ctl">
+      <button class="ku-btn icon" id="rp-first" aria-label="В начало">⏮</button>
+      <button class="ku-btn icon" id="rp-prev" aria-label="Ход назад">◀</button>
+      <input type="range" id="rp-range" min="0" max="0" value="0" aria-label="Ход">
+      <button class="ku-btn icon" id="rp-next" aria-label="Ход вперёд">▶</button>
+      <button class="ku-btn icon" id="rp-last" aria-label="В конец">⏭</button>
+    </div>
+    <div id="rp-cap"></div>
+  </div>
+  <footer><button class="ku-btn ghost" id="rp-back">← К истории</button><button class="ku-btn primary" data-close>Закрыть</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Настройки">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <label class="ku-switch-row">🔊 Звук<input type="checkbox" id="set-sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">📳 Вибрация<input type="checkbox" id="set-vib"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">🟨 Подсветка последнего хода<input type="checkbox" id="set-last"><span class="ku-switch"></span></label>
+    <div class="set-block">Кто играет ✕ (✕ ходит первым)
+      <div class="ku-seg" id="set-first"><button data-f="me">Я</button><button data-f="opp">Соперник</button><button data-f="alt">По очереди</button></div></div>
+    <div class="set-note">«По очереди» — стороны меняются каждую партию (против ИИ и вдвоём). Вдвоём «я» — это Игрок 1.</div>
+    <div class="set-block">Подтверждение хода
+      <div class="ku-seg" id="set-confirm"><button data-c="auto">Авто</button><button data-c="on">Всегда</button><button data-c="off">Нет</button></div></div>
+    <div class="set-note">Первый тап отмечает клетку, второй по той же клетке — ход. «Авто» — только в гомоку на сенсорном экране.</div>
+    <h3>Данные</h3>
+    <button class="ku-btn danger" id="set-reset">🗑 Сбросить статистику, историю и достижения</button>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/board.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/game.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/online.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

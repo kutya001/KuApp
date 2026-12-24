@@ -1,0 +1,91 @@
+'use strict';
+/* Запуск и закрытие приложений. Каждый запуск — новый iframe (а не смена src): так он не добавляет записей
+ * в историю браузера, и «Назад» на телефоне закрывает игру, а не всю платформу. */
+const SANDBOX = 'allow-scripts allow-same-origin allow-modals allow-downloads allow-pointer-lock';
+const CLOSE_WAIT_MS = 20000;
+const closing = new Map();                  // id → Promise: прошлый запуск ещё сохраняет данные
+let session = null;                         // { appId, startTime }
+let splashAt = 0, skipPop = false;
+
+const appOpen = () => $('app-view').classList.contains('open');
+
+function mountFrame(src) {
+  const fr = document.createElement('iframe');
+  fr.id = 'app-iframe';
+  fr.title = session ? appName(session.appId) : 'Приложение';
+  if (src) {
+    fr.setAttribute('sandbox', SANDBOX);
+    fr.allowFullscreen = true;
+    fr.addEventListener('load', () => {
+      hideSplash();
+      try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
+    }, { once: true });
+    fr.src = src;
+  }
+  $('app-iframe').replaceWith(fr);
+}
+
+/** Приложение может объявить window.kuBeforeClose() → Promise: прячем его сразу, выгружаем после записи данных. */
+function retireFrame(appId) {
+  const old = $('app-iframe');
+  let job = null;
+  try { const f = old.contentWindow.kuBeforeClose; if (typeof f === 'function') job = f(); } catch {}
+  if (!job || typeof job.then !== 'function') { mountFrame(''); return Promise.resolve(); }
+  old.removeAttribute('id'); old.className = 'retired'; old.inert = true;        // переносить iframe нельзя — перезагрузится
+  const fr = document.createElement('iframe'); fr.id = 'app-iframe'; old.after(fr);
+  const done = Promise.race([Promise.resolve(job).catch(() => {}), new Promise(r => setTimeout(r, CLOSE_WAIT_MS))])
+    .then(() => { old.remove(); if (closing.get(appId) === done) closing.delete(appId); });
+  closing.set(appId, done);
+  return done;
+}
+window.addEventListener('beforeunload', e => { if (closing.size) { e.preventDefault(); e.returnValue = ''; } });
+
+function showSplash(g) {
+  const s = $('app-splash'), ico = $('splash-ico');
+  s.setAttribute('style', cardVars(g));
+  ico.textContent = g.icon || '🎮';
+  $('splash-name').textContent = g.name || '';
+  clearTimeout(s._t);
+  s.classList.remove('hide'); s.hidden = false; splashAt = Date.now();
+  s._t = setTimeout(hideSplash, 8000);
+}
+function hideSplash(now) {
+  const s = $('app-splash');
+  clearTimeout(s._t);
+  if (now === true || s.hidden) { s.hidden = true; return; }
+  s._t = setTimeout(() => { s.classList.add('hide'); s._t = setTimeout(() => { s.hidden = true; }, 280); }, Math.max(0, 380 - (Date.now() - splashAt)));   // не мигать на быстрых загрузках
+}
+
+function launchApp(appId) {
+  const g = appMeta[appId];
+  if (!g) return;
+  if (appOpen()) closeApp(true);
+  const mine = session = { appId, startTime: Date.now() };
+  const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
+  $('update-bar').classList.remove('show');
+  showSplash(g);
+  $('app-view').classList.add('open');
+  const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, prev = closing.get(appId);
+  if (prev) prev.then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска
+  else mountFrame(src);
+  try { history.pushState({ kuApp: appId }, '', '#' + encodeURIComponent(appId)); } catch {}
+}
+
+/** fromHistory — вызвано переходом «Назад»: запись истории уже снята. */
+function closeApp(fromHistory) {
+  if (!appOpen()) return;
+  const { appId, startTime } = session;
+  const sec = Math.round((Date.now() - startTime) / 1000);
+  if (sec > 5) window.PlatformAPI.system.logSession(appId, sec);
+  session = null;
+  $('app-view').classList.remove('open');
+  hideSplash(true);
+  retireFrame(appId).then(() => Saves.push());
+  if (fromHistory !== true && history.state?.kuApp) { skipPop = true; history.back(); }
+  if (page === 'apps') renderCatalog();
+}
+$('btn-float-back').addEventListener('click', () => closeApp());
+window.addEventListener('popstate', () => {
+  if (skipPop) { skipPop = false; return; }
+  if (appOpen()) closeApp(true);
+});

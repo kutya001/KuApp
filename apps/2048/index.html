@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>2048 • Неоновая аркада</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku" data-tiles="neon">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">2048</h1>
+    <p class="ku-tagline">Головоломка • 4&nbsp;поля • 3&nbsp;режима</p>
+    <div class="ku-pills"><span>🧩 3×3 – 6×6</span><span>⏱ На время</span><span>🔥 Без отмены</span><span>🏅 Достижения</span></div>
+
+    <div class="ku-field">
+      <div class="ku-label">Поле</div>
+      <div class="ku-seg" id="seg-size" aria-label="Размер поля">
+        <button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button><button data-n="6">6×6</button>
+      </div>
+    </div>
+    <div class="ku-field">
+      <div class="ku-label">Режим</div>
+      <div class="ku-seg" id="seg-mode" aria-label="Режим">
+        <button data-m="classic"><span class="em">🧩 </span>Классика</button><button data-m="timed"><span class="em">⏱️ </span>На время</button><button data-m="hard"><span class="em">🔥 </span>Без отмены</button>
+      </div>
+    </div>
+    <div class="ku-field" id="f-target">
+      <div class="ku-label">Цель</div>
+      <div class="ku-seg" id="seg-target" aria-label="Цель"></div>
+    </div>
+    <p class="mode-note" id="mode-note"></p>
+
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub">—</span></button>
+      <button class="ku-btn big accent2" id="btn-new">🎮 Новая игра<span class="best" id="new-sub">—</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграно партий: 0</div>
+    <div class="ku-menu-hint" id="menu-hint">Клавиши: стрелки / WASD — ход · Z — отмена · P / Esc — пауза<br>На телефоне: свайп по полю</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КЛАССИКА · 4×4</div><div class="s" id="g-sub">ХОД <b id="g-moves">0</b></div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-undo" aria-label="Отменить ход (Z)" title="Отменить ход (Z)"><svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg><span id="undo-badge">3</span></button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div id="play">
+      <div class="ku-hud" id="hud">
+        <div class="ku-stat" id="st-score"><span>Счёт</span><b id="hud-score">0</b></div>
+        <div class="ku-stat gold"><span>Рекорд</span><b id="hud-best">0</b></div>
+        <div class="ku-stat c2"><span id="hud-third-label">Цель</span><b id="hud-third">2048</b></div>
+      </div>
+      <div id="zone">
+        <div class="ku-board" id="board" role="group" aria-label="Поле 2048">
+          <div id="grid"></div>
+          <div id="tiles"></div>
+        </div>
+        <div id="goal"><span id="goal-l">Лучшая плитка <b id="goal-tile">2</b></span><div class="ku-pbar"><i id="goal-bar"></i></div><span id="goal-r">2048</span></div>
+        <p class="ku-hint" id="g-hint">Свайп по полю, стрелки или WASD</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <div class="ov-btns">
+    <button class="ku-btn primary" id="p-resume">Продолжить</button>
+    <button class="ku-btn" id="p-new">🔄 Новая игра</button>
+    <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ЦЕЛЬ СОБРАНА ═══ -->
+<div class="ku-overlay" id="ov-win"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 class="win">ПОБЕДА!</h2>
+  <p id="win-sub">Плитка 2048 собрана</p>
+  <div class="ku-big-score" id="win-score">0</div>
+  <div class="ov-btns">
+    <button class="ku-btn primary" id="w-continue">▶ Играть дальше</button>
+    <button class="ku-btn" id="w-new">🔄 Новая игра</button>
+    <button class="ku-btn ghost" id="w-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 class="lose" id="over-title">ИГРА ОКОНЧЕНА</h2>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="over-score">0</div>
+  <p class="over-sub" id="over-sub">Ходов больше нет</p>
+  <div class="ku-over-stats" id="over-stats"></div>
+  <div class="ov-btns">
+    <button class="ku-btn primary" id="o-again">🔄 Играть снова</button>
+    <button class="ku-btn" id="o-undo" hidden>↶ Отменить ход</button>
+    <button class="ku-btn" id="o-view">👁 Посмотреть поле</button>
+    <button class="ku-btn ghost" id="o-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Сдвигайте плитки: две одинаковые при встрече <b>сливаются в одну</b> — 2&nbsp;+&nbsp;2&nbsp;=&nbsp;4, 4&nbsp;+&nbsp;4&nbsp;=&nbsp;8… Соберите плитку-цель (на 4×4 по умолчанию <b>2048</b>).</li>
+      <li>После победы можно нажать <b>«Играть дальше»</b> и продолжать сколько угодно — до конца ходов.</li>
+    </ul>
+    <h3>Ход</h3>
+    <ul class="ku-rules">
+      <li>Свайп или стрелка двигает <b>все плитки</b> в эту сторону до упора.</li>
+      <li>Каждая плитка сливается <b>не больше одного раза за ход</b>: <span class="ex">2 2 2 2</span> влево → <span class="ex">4 4</span>, а не 8.</li>
+      <li>Пары сливаются <b>начиная от стены</b>, к которой идёт ход: <span class="ex">2 2 2 ·</span> влево → <span class="ex">4 2 · ·</span>, вправо → <span class="ex">· · 2 4</span>; <span class="ex">4 2 2 ·</span> влево → <span class="ex">4 4 · ·</span>.</li>
+      <li>После каждого хода, который что-то сдвинул, в случайной пустой клетке появляется новая плитка: <b>2</b> (90&nbsp;%) или <b>4</b> (10&nbsp;%). Ход, который ничего не меняет, не считается.</li>
+      <li>Игра окончена, когда <b>ходов нет</b>: все клетки заняты и рядом нет одинаковых плиток.</li>
+    </ul>
+    <h3>Очки</h3>
+    <ul class="ku-rules">
+      <li>За каждое слияние — значение новой плитки: 2&nbsp;+&nbsp;2&nbsp;→&nbsp;<b>+4</b>, 8&nbsp;+&nbsp;8&nbsp;→&nbsp;<b>+16</b>. Ход <span class="ex">2 2 4 4</span> влево → <span class="ex">4 8</span>: +4&nbsp;+8&nbsp;=&nbsp;<b>+12</b>.</li>
+      <li>Рекорды (лучший счёт и лучшая плитка), статистика и сохранённая партия — <b>отдельно для каждого поля и режима</b>.</li>
+    </ul>
+    <h3>Поля</h3>
+    <ul class="ku-rules">
+      <li><b>3×3</b> — тесно и трудно (больше 1024 собрать нельзя), <b>4×4</b> — классика, <b>5×5</b> и <b>6×6</b> — просторнее и длиннее. Цели: 3×3 — 128…1024, 4×4 — 512…8192, 5×5 — 1024…16384, 6×6 — 2048…32768.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>🧩 Классика</b> — <b>3 отмены хода</b> за партию, рекорд засчитывается. Отменить можно и больше, но тогда партия становится <b>тренировкой</b>: без рекордов, статистики и достижений.</li>
+      <li>Отмена не перебрасывает случайность: отмените ход и сделайте его снова — появится та же плитка в той же клетке.</li>
+      <li><b>⏱ На время</b> — <b>3 минуты</b> на очки. Время пойдёт с первого хода; на паузе оно стоит, а поле скрыто. Отмены и цели нет; если ходы кончатся раньше — партия окончена.</li>
+      <li><b>🔥 Без отмены</b> — классика без единой отмены, свой рекорд.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Свайп по полю</b> — пальцем или мышью (перетаскивание); <b>стрелки</b> или <b>WASD</b>. Быстрые ходы подряд не теряются — анимация догоняет.</li>
+      <li><b>Z / U / Backspace</b> — отмена хода, <b>P / Esc</b> — пауза, <b>R</b> — новая игра.</li>
+      <li>Партия сохраняется сама после каждого хода — для каждого поля и режима своя; при сворачивании игра встаёт на паузу.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg st-tabs" id="st-size"><button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button><button data-n="6">6×6</button></div>
+    <div class="ku-seg st-tabs" id="st-mode"><button data-m="classic">Классика</button><button data-m="timed">На время</button><button data-m="hard">Без отмены</button></div>
+    <div class="stats-grid" id="st-grid"></div>
+    <h3>Лучшая плитка партии</h3>
+    <div class="dist" id="st-dist"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
+    <h3>Вид</h3>
+    <div class="ku-field"><div class="ku-label">Анимации</div>
+      <div class="ku-seg" id="set-anim"><button data-v="smooth">Плавные</button><button data-v="fast">Быстрые</button><button data-v="off">Выкл</button></div></div>
+    <div class="ku-field"><div class="ku-label">Плитки</div>
+      <div class="ku-seg" id="set-tiles"><button data-v="neon">✨ Неон</button><button data-v="classic">🟫 Классика</button></div></div>
+    <div id="set-data">
+      <h3>Данные</h3>
+      <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить прогресс</button></div>
+    </div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/game.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/board.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/input.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Сапёр</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">САПЁР</h1>
+    <p class="ku-tagline">Классика • Без угадывания</p>
+    <div class="ku-pills"><span>🧠 Без угадывания</span><span>📅 Сапёр дня</span><span>💡 Подсказки</span><span>⚡ Забег</span></div>
+
+    <div class="ku-field">
+      <div class="ku-seg" id="mode-seg" aria-label="Поля"><button data-ng="0">🎲 Классика</button><button data-ng="1">🧠 Без угадывания</button></div>
+    </div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-continue" hidden>▶ Продолжить<span class="best" id="continue-sub">—</span></button>
+      <button class="ku-btn big primary" id="btn-easy">🌱 Новичок · 9×9<span class="best" id="best-easy">10 мин</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo gold" id="btn-medium">🌿 Любитель<span class="best" id="best-medium">16×16 · 40 мин</span></button>
+        <button class="ku-btn duo red" id="btn-hard">🔥 Профи<span class="best" id="best-hard">30×16 · 99 мин</span></button>
+      </div>
+      <button class="ku-btn big blue" id="btn-custom">🛠 Своё поле<span class="best" id="best-custom">Ширина, высота, мины</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo accent2" id="btn-daily">📅 Сапёр дня<span class="best" id="best-daily">16×16 · одно на день</span></button>
+        <button class="ku-btn duo green" id="btn-sprint">⚡ Забег<span class="best" id="best-sprint">3 поля подряд</span></button>
+      </div>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграно игр: 0</div>
+    <div class="ku-menu-hint" id="menu-hint">Клик — открыть · ПКМ — флаг · клик по числу — открыть соседей · H — подсказка · P — пауза</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">НОВИЧОК</div><div class="s" id="g-sub">РЕКОРД: —</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-hint" aria-label="Подсказка (H)" title="Подсказка (H)">💡</button>
+        <button class="ku-btn icon" id="btn-new" aria-label="Новое поле (R)" title="Новое поле (R)">😄</button>
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="ku-hud">
+      <div class="ku-stat c2"><span>💣 Мины</span><b id="hud-mines">010</b></div>
+      <button class="ku-btn mode-btn" id="btn-mode" aria-pressed="false" title="Режим касания: открыть или флаг (M)"><span class="mi" id="mode-icon">⛏</span><span id="mode-text">ОТКРЫТЬ</span></button>
+      <div class="ku-stat"><span>⏱ Время</span><b id="hud-time">0:00</b></div>
+    </div>
+    <div id="board-area">
+      <div class="ku-board" id="board-wrap"><canvas id="cv" aria-label="Минное поле" tabindex="0"></canvas></div>
+      <div class="ms-zoom" id="zoom" hidden>
+        <button class="ku-btn icon" id="z-out" aria-label="Уменьшить">−</button>
+        <button class="ku-btn icon" id="z-fit" aria-label="Всё поле">⤢</button>
+        <button class="ku-btn icon" id="z-in" aria-label="Увеличить">+</button>
+      </div>
+      <div class="ms-gen" id="gen" hidden><span>Создаю поле без угадывания…</span></div>
+    </div>
+    <div id="hint-bar" hidden><p id="hint-text"></p><button class="ku-btn sm gold" id="hint-do">Открыть</button><button class="ku-btn icon" id="hint-x" aria-label="Закрыть подсказку">✕</button></div>
+    <div class="ku-hint" id="game-hint">Тап — открыть · удержание — флаг · тап по числу — открыть соседей</div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <button class="ku-btn primary" id="p-resume">Продолжить</button>
+  <button class="ku-btn" id="p-new">🔄 Новое поле</button>
+  <button class="ku-btn" id="p-rules">📖 Правила</button>
+  <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="p-menu">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 id="over-title" class="lose">МИНА!</h2>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="over-time">0:00.0</div>
+  <p id="over-sub">—</p>
+  <div class="ku-over-stats" id="over-stats"></div>
+  <button class="ku-btn primary" id="o-again">🔄 Новое поле</button>
+  <button class="ku-btn" id="o-undo" hidden>↶ Отменить ход</button>
+  <button class="ku-btn" id="o-replay">♻ Это поле ещё раз</button>
+  <button class="ku-btn" id="o-view">👁 Посмотреть поле</button>
+  <button class="ku-btn ghost" id="o-menu">В меню</button>
+</div></div>
+
+<!-- ═══ СВОЁ ПОЛЕ ═══ -->
+<div class="ku-overlay" id="ov-custom"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🛠 Своё поле</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="cu-presets">
+      <button class="ku-btn sm ghost" data-preset="9,9,10">Новичок</button>
+      <button class="ku-btn sm ghost" data-preset="16,16,40">Любитель</button>
+      <button class="ku-btn sm ghost" data-preset="30,16,99">Профи</button>
+      <button class="ku-btn sm ghost" data-preset="24,24,99">24×24</button>
+      <button class="ku-btn sm ghost" data-preset="40,30,240">Огромное</button>
+      <button class="ku-btn sm ghost" data-preset="10,10,25">Плотное</button>
+    </div>
+    <div class="ku-set-row">Ширина<div class="ku-stepper"><button data-cu="w" data-d="-1" aria-label="Уже">−</button><b id="cu-w">20</b><button data-cu="w" data-d="1" aria-label="Шире">+</button></div></div>
+    <div class="ku-set-row">Высота<div class="ku-stepper"><button data-cu="h" data-d="-1" aria-label="Ниже">−</button><b id="cu-h">12</b><button data-cu="h" data-d="1" aria-label="Выше">+</button></div></div>
+    <div class="ku-set-row">Мины<div class="ku-stepper"><button data-cu="n" data-d="-5" aria-label="Минус 5">−5</button><button data-cu="n" data-d="-1" aria-label="Меньше">−</button><b id="cu-n">40</b><button data-cu="n" data-d="1" aria-label="Больше">+</button><button data-cu="n" data-d="5" aria-label="Плюс 5">+5</button></div></div>
+    <div id="cu-info">—</div>
+  </div>
+  <footer><button class="ku-btn primary" id="cu-play">▶ Играть</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg ms-tabs" id="st-tabs">
+      <button data-k="easy">Новичок</button><button data-k="medium">Любитель</button><button data-k="hard">Профи</button>
+      <button data-k="custom">Своё</button><button data-k="daily">Дня</button><button data-k="sprint">Забег</button>
+    </div>
+    <div class="ku-seg" id="st-mode" style="margin-bottom:10px"><button data-ng="0">🎲 Классика</button><button data-ng="1">🧠 Без угадывания</button></div>
+    <div class="stats-grid" id="st-grid"></div>
+    <div class="ms-times" id="st-times"></div>
+    <h3>Всего</h3>
+    <div class="stats-grid" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Открыть <b>все клетки без мин</b>. Открыл мину — партия проиграна. Мины ставить флагами не обязательно: когда открыты все пустые клетки, оставшиеся помечаются сами.</li>
+      <li><b>Число</b> в открытой клетке — сколько мин среди 8 соседних клеток. Пустая клетка (0) открывает соседей сама — открывается целая область.</li>
+      <li><b>Первый ход безопасен</b>: мины расставляются после первого щелчка (в настройках: первый ход открывает область или просто не попадает на мину).</li>
+    </ul>
+    <h3>Ходы</h3>
+    <ul class="ku-rules">
+      <li><b>Открыть</b> — щелчок / тап по закрытой клетке.</li>
+      <li><b>Флаг 🚩</b> — правая кнопка мыши или удержание пальцем. Кнопка «ОТКРЫТЬ / ФЛАГ» над полем меняет местами тап и удержание. Счётчик мин = мины − флаги (может уйти в минус, если флагов лишние).</li>
+      <li><b>Знак «?»</b> (включается в настройках) — пометка «не уверен»: флаг → ? → пусто. Клетку с «?» можно открыть.</li>
+      <li><b>Открыть соседей (аккорд)</b> — щелчок по открытому числу, рядом с которым стоит столько же флагов: открываются все остальные соседи. Также — средняя кнопка или обе кнопки мыши. Если флаг стоит неверно — откроется мина.</li>
+    </ul>
+    <h3>Уровни</h3>
+    <ul class="ku-rules">
+      <li><b>Новичок</b> 9×9, 10 мин · <b>Любитель</b> 16×16, 40 мин · <b>Профи</b> 30×16, 99 мин (на узком экране — поле стоя, 16×30; большие поля можно приближать: щипок, колесо мыши или кнопки − ⤢ +).</li>
+      <li><b>Своё поле</b> — ширина и высота 5–40, мин — до «клетки минус 10».</li>
+      <li><b>Классика</b> — мины случайные: иногда без угадывания не обойтись (например, 50/50 в углу). <b>Без угадывания</b> — каждое поле проверено решателем: от первого хода всё выводится логикой.</li>
+      <li><b>Сапёр дня</b> — одно поле в день, одинаковое для всех (16×16, 40 мин, без угадывания); начните с отмеченной клетки ✦. <b>Забег</b> — три поля «Новичка» подряд на общее время.</li>
+    </ul>
+    <h3>Подсказка 💡</h3>
+    <ul class="ku-rules">
+      <li>Показывает следующий логический шаг и объясняет его: какие числа смотреть и почему клетка безопасна или заминирована. Кнопка в подсказке («Открыть», «Поставить», «Снять флаг») выполняет шаг; второе нажатие 💡 — тоже.</li>
+      <li>Если флаг стоит неверно и это можно вывести — подсказка скажет. Если логикой дальше не пройти (бывает в классике) — предложит открыть безопасную клетку.</li>
+      <li>С подсказками партия засчитывается, но без рекорда, а очки меньше.</li>
+    </ul>
+    <h3>Очки и рекорды</h3>
+    <ul class="ku-rules">
+      <li><b>3BV</b> — сколько щелчков минимум нужно, чтобы открыть это поле; <b>3BV/с</b> — скорость; <b>эффективность</b> — 3BV ÷ ваши щелчки.</li>
+      <li>Очки за победу: база уровня (Новичок 60, Любитель 250, Профи 700, своё — по числу и плотности мин) × скорость относительно норматива поля (3BV × 1,6 с + 10 с), от ×0,4 до ×2; каждая подсказка −30 %; Сапёр дня — ×1,5 (первая победа за день).</li>
+      <li>Повтор того же поля и «отменить ход» — тренировка: без рекорда и очков.</li>
+    </ul>
+    <h3>Клавиши</h3>
+    <ul class="ku-rules">
+      <li>Стрелки / WASD — курсор, пробел / Enter — открыть (или соседей у числа), F — флаг, H — подсказка, M — режим касания (открыть / флаг), + / − / 0 — масштаб, R — новое поле, P / Esc — пауза.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Игра</h3>
+    <div class="ku-field"><div class="ku-label">Первый ход</div>
+      <div class="ku-seg" id="set-first"><button data-v="open">Открывает область</button><button data-v="cell">Только не мина</button></div></div>
+    <label class="ku-switch-row">Знаки «?» (флаг → ? → пусто)<input type="checkbox" data-opt="marks"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Открывать соседей щелчком по числу<input type="checkbox" data-opt="chordClick"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Подсвечивать соседей при нажатии на число<input type="checkbox" data-opt="chordPreview"><span class="ku-switch"></span></label>
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
+    <h3>Тема</h3>
+    <div class="theme-grid" id="theme-grid"></div>
+    <h3>Данные</h3>
+    <div class="set-btns">
+      <button class="ku-btn sm ghost" id="btn-export">📥 Экспорт (JSON)</button>
+      <button class="ku-btn sm danger" id="btn-reset">💣 Сбросить прогресс</button>
+    </div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ЭКСПОРТ ═══ -->
+<div class="ku-overlay" id="ov-export"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📥 Экспорт данных</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <p class="ku-muted" style="margin:0 0 8px">Рекорды, статистика, история и достижения Сапёра в формате JSON.</p>
+    <textarea id="export-text" readonly spellcheck="false"></textarea>
+  </div>
+  <footer><button class="ku-btn ghost" id="export-file">💾 Скачать файл</button><button class="ku-btn primary" id="export-copy">📋 Скопировать</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/game.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/board.js"></script>
+<script src="js/input.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

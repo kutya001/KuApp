@@ -1,0 +1,55 @@
+/* Каталог: фильтры, «Продолжить», ряды, плитки и список */
+.chips-bar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;margin:0 -16px;padding:4px 10px 8px 16px;background:linear-gradient(var(--chips-bg,var(--bg1)) 78%,transparent)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px 0;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:7px 14px;border-radius:19px;background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:14px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.chip .n{margin-left:6px;opacity:.7;font-size:12px}
+
+.now{display:grid;gap:10px;margin:2px 0 20px}
+.cont{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border-radius:18px;text-align:left;border:1px solid var(--border);background:linear-gradient(100deg,rgba(var(--c),.30),rgba(var(--c),.08) 62%),var(--surface)}
+.cont .art{width:60px;height:60px;font-size:34px;border-radius:15px}
+.cont div{min-width:0;flex:1}.cont small{display:block;color:var(--text-2);font-size:13px}.cont b{font:400 19px/1.25 var(--display)}
+.cont .play{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.cont .play svg{fill:currentColor;width:18px;height:18px}
+.hint{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:14px;border:1px solid var(--border);font-size:14px;color:var(--text-2)}
+.hint p{flex:1}
+
+.sec{margin:0 0 22px}
+.sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font:600 16px/1.3 var(--font)}
+.sec-h .n{font-size:13px;font-weight:400;color:var(--text-3)}
+.row{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+.row::-webkit-scrollbar{display:none}
+.mini{flex:none;width:72px;text-align:center;font-size:12.5px;line-height:1.25;color:var(--text-2)}
+.mini .art{width:64px;height:64px;margin:0 auto 6px;font-size:34px;border-radius:17px}
+.mini span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.art{display:grid;place-items:center;border-radius:20px;background:linear-gradient(150deg,rgba(var(--c),.42),rgba(var(--c),.14)),var(--surface);border:1px solid rgba(var(--c),.34);line-height:1;flex:none;user-select:none}
+.art.txt{font-family:var(--display);color:rgb(var(--c))}
+html:is([data-theme=light],[data-theme=warm]) .art.txt{color:color-mix(in srgb,rgb(var(--c)) 55%,#101830)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 12px}
+.tile{position:relative;cursor:pointer;border-radius:20px;min-width:0}
+.tile .art{width:100%;aspect-ratio:1;font-size:clamp(40px,12vw,54px);transition:transform .15s}
+.tile .name{margin-top:7px;font-size:14px;font-weight:500;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.tile .desc,.tile .tags{display:none}
+.tile .net{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:8px;background:rgba(var(--lo-rgb),.62);display:grid;place-items:center;color:var(--text)}
+.tile .net svg{width:14px;height:14px}
+.fav{position:absolute;right:0;top:0;width:40px;height:40px;display:grid;place-items:center;color:var(--text);opacity:.5}
+.fav svg{width:17px;height:17px}
+.fav[aria-pressed=true]{opacity:1;color:var(--gold)}.fav[aria-pressed=true] svg{fill:currentColor}
+.tile:active .art{transform:scale(.96)}
+@media(hover:hover){.tile:hover .art{transform:translateY(-3px)}.fav:hover{opacity:1}.cont:hover .play{filter:brightness(1.1)}.chip:hover{color:var(--text)}.chip[aria-pressed=true]:hover{color:var(--on-accent)}}
+
+/* Вид «список»: с описаниями */
+.catalog.list .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:8px}
+.catalog.list .tile{display:grid;grid-template-columns:56px 1fr 40px;column-gap:14px;align-items:center;padding:10px 4px 10px 10px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.catalog.list .tile .art{width:56px;font-size:32px;border-radius:15px;grid-row:1/4}
+.catalog.list .tile .name{grid-column:2;margin:0;text-align:left;font-size:16px;font-weight:600}
+.catalog.list .tile .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;grid-column:2;font-size:13px;line-height:1.35;color:var(--muted)}
+.catalog.list .tile .tags{display:block;grid-column:2;font-size:12px;color:var(--accent);margin-top:2px}
+.catalog.list .tile .net{display:none}
+.catalog.list .fav{position:static;grid-column:3;grid-row:1/4}
+@media(min-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:20px 16px}.tile .art{font-size:54px}.now.two{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){.chips-bar{margin:0 -28px;padding:0 28px 10px}.row{margin:0;padding:2px 0}.chips .chip.cat{display:none}}
+@media(max-height:480px){.cont .art{width:48px;height:48px;font-size:28px}.now{margin-bottom:14px}}

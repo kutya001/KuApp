@@ -1,0 +1,99 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * themes.css — четыре темы платформы и приложений: neon, light, dark, warm.
+ * Тему ставит shared/js/theme.js (атрибут data-theme у <html>).
+ *
+ * Правило для новых стилей: не писать rgba(255,255,255,…) и #hex напрямую, а брать токены —
+ * тогда приложение само перекрашивается во все темы:
+ *   --bg1…3 фон, --surface/-2/-3 поверхности, --text/--muted/--text-soft текст, --accent/--accent2,
+ *   --good/--bad/--gold статусы; для полупрозрачного — тройки: rgba(var(--hi-rgb),.08).
+ *   --hi-rgb «поверх фона» (белый в тёмных темах, чернила в светлых), --lo-rgb подложка, --sh-rgb тень.
+ * ═════════════════════════════════════════════════════════════════════════ */
+:root{
+  --hi-rgb:255,255,255;--lo-rgb:5,8,24;--sh-rgb:0,0,0;--mu-rgb:143,154,194;
+  --a1-rgb:0,229,255;--a2-rgb:255,77,210;--y-rgb:255,214,10;--g-rgb:81,245,139;--r-rgb:255,93,125;--b-rgb:91,140,255;--p-rgb:199,125,255;
+  --on-accent:#041018;--text-soft:#d6dcf5;--gold-soft:#ffe38a;--bad-soft:#ff9fb1;--good-soft:#a6ffc4;--accent-soft:#bdf4ff;
+}
+
+/* ── Светлая: белые поверхности, синий акцент ── */
+html[data-theme=light]{
+  --hi-rgb:30,48,96;--lo-rgb:232,238,248;--sh-rgb:98,116,160;--mu-rgb:91,104,136;
+  --a1-rgb:21,101,216;--a2-rgb:190,40,126;--y-rgb:186,128,0;--g-rgb:20,140,82;--r-rgb:208,44,74;--b-rgb:52,98,214;--p-rgb:126,64,204;
+  --bg1:#f3f6fb;--bg2:#eaf0f9;--bg3:#e4edf8;
+  --surface:#ffffff;--surface-2:#f1f4fa;--surface-3:#e2e9f4;
+  --text:#17223f;--text-soft:#33415f;--muted:#5b6888;--text-2:#4a587a;--text-3:#667394;
+  --border:rgba(30,48,96,.10);--border-hi:rgba(30,48,96,.18);--panel:#ffffff;--panel-border:rgba(30,48,96,.14);
+  --accent:#1565d8;--accent2:#be287e;--on-accent:#ffffff;--accent-soft:#0d4fae;
+  --cyan:#0a84c6;--yellow:#c78a00;--purple:#7e40cc;--green:#148c52;--red:#d02c4a;--blue:#3462d6;--orange:#cf5f0c;
+  --gold:#8f6200;--good:#0f7a45;--bad:#c32443;--gold-soft:#7a5400;--bad-soft:#ab1c39;--good-soft:#0b6438;
+  --glass:linear-gradient(180deg,#ffffff,#f6f8fd);--glass-panel:linear-gradient(180deg,#ffffff,#f8fafd);
+  --shadow-btn:0 1px 2px rgba(30,48,96,.10),0 4px 12px rgba(30,48,96,.07);--shadow-panel:0 1px 2px rgba(30,48,96,.08),0 8px 24px rgba(30,48,96,.08);
+  --bar:rgba(255,255,255,.88);--logo-glow:none;color-scheme:light;
+}
+/* ── Тёмная: спокойный графит без свечения ── */
+html[data-theme=dark]{
+  --hi-rgb:255,255,255;--lo-rgb:15,16,19;--sh-rgb:0,0,0;--mu-rgb:154,160,172;
+  --a1-rgb:122,176,255;--a2-rgb:224,150,214;--y-rgb:240,200,92;--g-rgb:112,206,142;--r-rgb:244,120,132;--b-rgb:130,160,250;--p-rgb:190,156,246;
+  --bg1:#131417;--bg2:#17181c;--bg3:#1a1c21;
+  --surface:#1c1e23;--surface-2:#25282e;--surface-3:#31353d;
+  --text:#eceef2;--text-soft:#d2d6de;--muted:#9aa0ac;--text-2:#b0b6c2;--text-3:#8b92a0;
+  --border:rgba(255,255,255,.08);--border-hi:rgba(255,255,255,.15);--panel:rgba(255,255,255,.05);--panel-border:rgba(255,255,255,.12);
+  --accent:#7ab0ff;--accent2:#e096d6;--on-accent:#0b1424;--accent-soft:#cfe1ff;
+  --cyan:#6cc5de;--yellow:#f0c85c;--purple:#be9cf6;--green:#70ce8e;--red:#f47884;--blue:#82a0fa;--orange:#f0a05c;
+  --gold:#f0c85c;--good:#70ce8e;--bad:#f47884;--gold-soft:#f5dc9a;--bad-soft:#f8aab2;--good-soft:#a9e2bb;
+  --glass:linear-gradient(180deg,#282b32,#22252b);--glass-panel:linear-gradient(180deg,#202329,#1c1e23);
+  --shadow-btn:0 2px 8px rgba(0,0,0,.28);--shadow-panel:0 8px 24px rgba(0,0,0,.3);
+  --bar:rgba(23,24,28,.9);--logo-glow:none;color-scheme:dark;
+}
+/* ── Тёплая: светлая, для вечера — песок, кирпич и охра ── */
+html[data-theme=warm]{
+  --hi-rgb:84,48,20;--lo-rgb:246,232,212;--sh-rgb:150,108,66;--mu-rgb:122,94,66;
+  --a1-rgb:172,62,40;--a2-rgb:138,98,8;--y-rgb:178,116,6;--g-rgb:92,118,38;--r-rgb:186,40,48;--b-rgb:58,98,128;--p-rgb:134,68,110;
+  --bg1:#f8ecd9;--bg2:#f4e4cc;--bg3:#f0dbbd;
+  --surface:#fff8ec;--surface-2:#f7e9d2;--surface-3:#ecd8b8;
+  --text:#3a2716;--text-soft:#533a24;--muted:#765a3e;--text-2:#6a4e34;--text-3:#7d6146;
+  --border:rgba(84,48,20,.13);--border-hi:rgba(84,48,20,.22);--panel:#fff8ec;--panel-border:rgba(84,48,20,.17);
+  --accent:#ac3e28;--accent2:#8a6208;--on-accent:#fff8ec;--accent-soft:#8a2e1c;
+  --cyan:#2f7f86;--yellow:#c07d06;--purple:#86446e;--green:#5c7626;--red:#ba2830;--blue:#3a6280;--orange:#c65a12;
+  --gold:#8a5a00;--good:#4c661b;--bad:#a8222b;--gold-soft:#744b00;--bad-soft:#931b24;--good-soft:#3f5614;
+  --glass:linear-gradient(180deg,#fffaf0,#fbefdb);--glass-panel:linear-gradient(180deg,#fffaf0,#fdf3e2);
+  --shadow-btn:0 1px 2px rgba(84,48,20,.12),0 4px 12px rgba(84,48,20,.08);--shadow-panel:0 1px 2px rgba(84,48,20,.08),0 8px 24px rgba(84,48,20,.10);
+  --bar:rgba(253,243,226,.9);--logo-glow:none;color-scheme:light;
+}
+
+/* Имена токенов, которые приложения завели раньше общего набора (Словарь, СтройМаркет, Тренер, Конструктор) */
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]){
+  --bg:var(--bg1);--sf:var(--surface);--sf2:var(--surface-2);--sf3:var(--surface-3);--bd:var(--border);--bdh:var(--border-hi);
+  --tx:var(--text);--tx2:var(--text-2);--tx3:var(--text-3);--bg4:var(--surface-3);--border2:var(--border-hi);--text2:var(--text-2);--text3:var(--text-3);
+  --c-work:var(--good);--c-rest:var(--orange);--c-prep:var(--blue);--c-finish:var(--gold);--c-danger:var(--bad);
+}
+
+/* Неоновые эффекты набора — только в неоновой теме */
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) body.ku::before,
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) body.ku::after{display:none}
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) .ku-logo .ch{text-shadow:none}
+html:is([data-theme=light],[data-theme=warm]) .ku-overlay{background:rgba(var(--hi-rgb),.42)}
+html:is([data-theme=light],[data-theme=warm]) .ku-overlay.clear{background:rgba(var(--hi-rgb),.22)}
+html:is([data-theme=light],[data-theme=warm]) .ku-toast{background:var(--surface)}
+/* Разноцветные кнопки набора написаны под тёмный текст: на светлых темах тон плотнее, текст белый */
+html:is([data-theme=light],[data-theme=warm]) .ku-btn.accent2{color:#fff}
+html:is([data-theme=light],[data-theme=warm]) .ku-btn.green{background:linear-gradient(135deg,var(--good),var(--green));color:#fff}
+html:is([data-theme=light],[data-theme=warm]) .ku-btn.gold{background:linear-gradient(135deg,#ffcf33,#f5a02e);color:#3a2300}
+html:is([data-theme=light],[data-theme=warm]) .ku-btn.red{background:linear-gradient(135deg,var(--bad),var(--red));color:#fff}
+html:is([data-theme=light],[data-theme=warm]) .ku-btn.blue{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff}
+
+/* Поля из обычной разметки (2048, крестики-нолики, память…) — на поверхности темы */
+html:is([data-theme=light],[data-theme=warm]) .ku-board{background:var(--surface);box-shadow:var(--shadow-panel)}
+html[data-theme=dark] .ku-board{background:var(--surface);box-shadow:var(--shadow-panel)}
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) .ku-board::after{opacity:.35}
+
+/* Игровой мир на холсте остаётся ночным во всех темах: спрайты и свечение нарисованы под тёмный фон.
+ * Подписи поверх холста (подсказки, «Приготовьтесь») берут тёмный набор токенов. */
+html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) :is(.ku-board:not(.ku-day):has(>canvas),.ku-night){
+  background:#0a0e28;color:#eef2ff;
+  --hi-rgb:255,255,255;--lo-rgb:5,8,24;--sh-rgb:0,0,0;--mu-rgb:143,154,194;
+  --a1-rgb:0,229,255;--a2-rgb:255,77,210;--y-rgb:255,214,10;--g-rgb:81,245,139;--r-rgb:255,93,125;
+  --text:#eef2ff;--text-soft:#d6dcf5;--muted:#a3add4;--accent:#00e5ff;--accent2:#ff4dd2;--on-accent:#041018;
+  --panel:rgba(255,255,255,.08);--panel-border:rgba(255,255,255,.16);--gold:#ffd60a;--good:#51f58b;--bad:#ff7d97;
+  --gold-soft:#ffe38a;--bad-soft:#ff9fb1;--good-soft:#a6ffc4;--accent-soft:#bdf4ff;
+  --glass:linear-gradient(180deg,#232b5c,#1a2150);--glass-panel:linear-gradient(180deg,#1b2350,#141a40);
+}

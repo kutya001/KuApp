@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pac-Man</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">PAC-MAN</h1>
+    <p class="ku-tagline">Аркада 1980 • Фрукты • Рекорды</p>
+    <canvas id="hero" aria-hidden="true"></canvas>
+    <div class="ku-pills"><span>👻 4 характера</span><span>🍒 Фрукты</span><span>⚡ Энерджайзеры</span><span>🌀 4 лабиринта</span></div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-classic">🎮 Классика<span class="best" id="best-classic">Рекорд: 0</span></button>
+      <button class="ku-btn big accent2" id="btn-mazes">🌀 Лабиринты<span class="best" id="best-mazes">3 новых лабиринта</span></button>
+    </div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграно игр: 0 • Лучший уровень: 1</div>
+    <div class="ku-menu-hint">Клавиши: ← ↑ → ↓ / WASD — движение · P / Esc — пауза · M — звук<br>На телефоне: свайпы по полю или крестовина · поворот можно нажать заранее</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t">PAC-MAN</div><div class="s" id="g-sub">КЛАССИКА</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+      </div>
+    </header>
+    <div class="ku-hud">
+      <div class="ku-stat"><span>Очки</span><b id="score">0</b></div>
+      <div class="ku-stat gold"><span>Рекорд</span><b id="best">0</b></div>
+      <div class="ku-stat c2"><span>Уровень</span><b id="level">1</b></div>
+    </div>
+    <div id="stage">
+      <div id="board" class="ku-board"><canvas id="gameCanvas" aria-label="Лабиринт Pac-Man"></canvas></div>
+      <div id="pad" class="ku-pad">
+        <button class="up" data-d="up" aria-label="Вверх"><svg viewBox="0 0 24 24"><path d="M12 5l8 12H4z"/></svg></button>
+        <button class="left" data-d="left" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M5 12l12-8v16z"/></svg></button>
+        <button class="mid" id="pad-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><line x1="9" y1="6" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="18"/></svg></button>
+        <button class="right" data-d="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M19 12L7 20V4z"/></svg></button>
+        <button class="down" data-d="down" aria-label="Вниз"><svg viewBox="0 0 24 24"><path d="M12 19L4 7h16z"/></svg></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="pause"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2>⏸ ПАУЗА</h2>
+  <p id="pause-info">—</p>
+  <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+  <button class="ku-btn" id="btn-restart">🔄 Заново</button>
+  <button class="ku-btn" id="btn-rules2">📖 Правила</button>
+  <button class="ku-btn" id="btn-settings2">⚙️ Настройки</button>
+  <button class="ku-btn ghost" id="btn-quit">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ИГРЫ ═══ -->
+<div class="ku-overlay" id="over"><div class="ku-card" role="dialog" aria-modal="true">
+  <h2 class="lose">ИГРА ОКОНЧЕНА</h2>
+  <div class="ku-new-best" id="over-best" hidden>🏆 НОВЫЙ РЕКОРД!</div>
+  <div class="ku-big-score" id="over-score">0</div>
+  <div class="ku-over-stats">
+    <div>Уровень<b id="over-level">1</b></div>
+    <div>Привидения<b id="over-ghosts">0</b></div>
+    <div>Фрукты<b id="over-fruits">0</b></div>
+    <div>Время<b id="over-time">0:00</b></div>
+    <div>Рекорд<b id="over-record">0</b></div>
+  </div>
+  <div class="over-ach" id="over-ach" hidden></div>
+  <button class="ku-btn primary" id="btn-again">Играть снова</button>
+  <button class="ku-btn ghost" id="btn-over-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="rules"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li><b>Съешьте все точки</b> в лабиринте — откроется следующий уровень. С каждым уровнем всё быстрее, а испуг короче.</li>
+      <li>Жизней <b>3</b>: одна в игре, запасные — значки внизу слева. Касание привидения стоит жизни.</li>
+      <li>Одна <b>дополнительная жизнь</b> — за 10 000 очков.</li>
+    </ul>
+    <h3>Привидения</h3>
+    <div class="ghost-list" id="rules-ghosts"></div>
+    <ul class="ku-rules">
+      <li>Привидения то <b>разбегаются</b> по своим углам, то <b>охотятся</b> (на 1 уровне: 7 с разбег → 20 с охота → 7 → 20 → 5 → 20 → 5 → охота до конца; дальше разбег короче). При каждой смене они разворачиваются.</li>
+      <li>Сначала в лабиринте только Блинки; остальные выходят из домика, когда вы съедите нужное число точек (на 1 уровне Инки — после 30, Клайд — ещё после 60) или если долго не едите точки.</li>
+      <li>Когда точек остаётся мало, <b>Блинки ускоряется</b> («Круиз Элрой») и гонится за вами даже во время разбега.</li>
+      <li>В туннелях привидения медленнее. В двух местах над домиком и над стартом Pac-Man они не сворачивают вверх.</li>
+    </ul>
+    <h3>Энерджайзер</h3>
+    <ul class="ku-rules">
+      <li>Большая точка разворачивает привидений и делает их <b>синими</b>: их можно съесть — <b>200 → 400 → 800 → 1600</b> очков подряд за один энерджайзер.</li>
+      <li>Белое мигание — испуг скоро кончится. Испуг короче с каждым уровнем (6 с на 1-м), на 17-м и с 19-го привидения уже не синеют — только разворачиваются.</li>
+      <li>Съеденное привидение улетает глазами в домик и выходит снова.</li>
+    </ul>
+    <h3>Фрукты</h3>
+    <ul class="ku-rules">
+      <li>Дважды за уровень — после 70 и 170 съеденных точек — под домиком появляется фрукт на 9–10 секунд.</li>
+    </ul>
+    <div class="fruit-table" id="rules-fruits"></div>
+    <ul class="ku-rules">
+      <li>Фрукты пройденных уровней показаны внизу справа.</li>
+    </ul>
+    <h3>Очки</h3>
+    <ul class="ku-rules">
+      <li>Точка — <b>10</b>, энерджайзер — <b>50</b>, привидения — <b>200…1600</b>, фрукты — <b>100…5000</b>.</li>
+      <li>Pac-Man на мгновение замедляется, когда ест точки, и быстрее на пустых коридорах; углы он «срезает» — привидения нет.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>Классика</b> — лабиринт аркады 1980 года. <b>Лабиринты</b> — три своих лабиринта («Сетка», «Лесенка», «Сквозняк»), каждый на 2 уровня, правила те же. Рекорды — отдельно.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li>Стрелки или WASD, свайпы по полю, экранная крестовина. Поворот можно нажать заранее — Pac-Man свернёт в первом же проходе.</li>
+      <li>P или Esc — пауза, M — звук. Игра встаёт на паузу, если свернуть вкладку.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="stats"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg pm-tabs" id="st-tabs"><button data-k="classic">Классика</button><button data-k="mazes">Лабиринты</button><button data-k="all">Всего</button></div>
+    <div class="stats-grid" id="st-grid"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ach"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="history"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="settings"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Звук и вибрация</h3>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
+    <h3>Управление</h3>
+    <div class="ku-field"><div class="ku-label">Экранная крестовина</div>
+      <div class="ku-seg" id="set-pad"><button data-v="auto">Авто</button><button data-v="on">Всегда</button><button data-v="off">Скрыть</button></div></div>
+    <label class="ku-switch-row">Свайпы по полю<input type="checkbox" data-opt="swipe"><span class="ku-switch"></span></label>
+    <h3>Данные</h3>
+    <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить статистику</button></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/engine.js"></script>
+<script src="js/mazes.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

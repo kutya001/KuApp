@@ -1,0 +1,55 @@
+html,body{height:100%;overflow:hidden}
+.mc-hero{position:relative;margin-top:16px;width:210px;height:210px;flex:none}
+.mc-hero i{position:absolute;width:42px;height:42px;font-style:normal}
+@media (max-height:720px){.mc-hero{width:150px;height:150px}.mc-hero i{width:30px;height:30px;font-size:14px!important}}
+#screen-menu .ku-field{margin-top:18px}
+#screen-menu .ku-menu-btns{margin-top:16px}
+@media (orientation:landscape) and (max-height:500px){.mc-hero{display:none}#screen-menu .ku-logo{font-size:clamp(17px,3.6vw,31px)!important;margin-top:14px!important}#screen-menu .ku-tagline{margin-top:6px}#screen-menu .ku-menu-btns{margin-top:14px;gap:10px}#screen-menu .ku-field{margin-top:12px}}
+#screen-game{padding-left:8px;padding-right:8px}
+#screen-game .ku-top{margin-bottom:4px}
+.mc-main{flex:1 1 auto;min-height:0;width:100%;max-width:1040px;display:grid;gap:8px;
+  grid-template:"hud" auto "stage" minmax(0,1fr) "ctrl" auto / minmax(0,1fr)}
+.mc-hud{grid-area:hud;margin:0;flex-wrap:nowrap}
+.mc-stage{grid-area:stage;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+.mc-ctrl{grid-area:ctrl;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:4px;min-width:0}
+.mc-grid{position:relative;touch-action:none;cursor:pointer;user-select:none}
+.mc-c,.mc-hero i{display:flex;align-items:center;justify-content:center;font-family:var(--font-display);border-radius:18%;box-sizing:border-box;
+  background:linear-gradient(160deg,#25386f,#1a2753);border:1px solid rgba(140,170,255,.3);color:var(--text-soft);line-height:1;letter-spacing:-.02em;font-size:19px}
+.mc-c{position:absolute;transition:background .2s,border-color .2s,color .2s}
+.mc-c.o,.mc-hero .o{background:rgba(var(--hi-rgb),.045);border-color:rgba(var(--hi-rgb),.08);color:var(--muted)}
+.mc-c.b,.mc-hero .b{background:rgba(var(--a1-rgb),.13);border:1.5px dashed rgba(var(--a1-rgb),.85)}
+.mc-c.f{background:linear-gradient(160deg,#ffe27a,#f2b32c);border:1px solid #ffeeb0;color:#2a1b00}
+.mc-c.hint{background:linear-gradient(160deg,#d8b4ff,#a06bf0);border-color:#ecd9ff;color:#1c0638}
+.mc-c.ok{border-color:#51f58b;color:var(--good-soft);background:linear-gradient(160deg,#1d6b46,#124a32)}
+.mc-c.f.ok,.mc-c.hint.ok{background:linear-gradient(160deg,#7dffab,#34cf72);color:#02240f;border-color:#c9ffdc}
+.mc-c.bad{border-color:#ff5d7d;color:var(--bad-soft);background:linear-gradient(160deg,#7a2440,#54162c)}
+.mc-c.f.bad{background:linear-gradient(160deg,#ff8ea3,#ef4467);color:#2d030d;border-color:#ffd0d8}
+.mc-c.sel{border:2px solid #fff;box-shadow:0 0 0 2px var(--accent),0 0 16px rgba(var(--a1-rgb),.7);z-index:2}
+.mc-c.over{box-shadow:0 0 0 3px var(--gold);z-index:3}
+.mc-c.pop{animation:kuPopIn .22s ease}
+.mc-c.shake{animation:kuShakeX .35s}
+.mc-pool{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:620px;min-height:44px;touch-action:none}
+.mc-t{position:relative;min-width:44px;height:42px;padding:0 7px;border-radius:12px;font-family:var(--font-display);font-size:18px;color:#2a1b00;cursor:grab;touch-action:none;
+  background:linear-gradient(160deg,#ffe27a,#f2b32c);border:1px solid #ffeeb0;box-shadow:0 4px 12px rgba(var(--sh-rgb),.35),inset 0 -2px 0 rgba(var(--sh-rgb),.18)}
+.mc-t:active{transform:scale(.95)} .mc-t.lift{opacity:.4}
+.mc-t:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mc-t small{position:absolute;right:-5px;top:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#1b2350;border:1px solid var(--accent);color:var(--text);
+  font:600 11px/17px var(--font-body);text-align:center}
+.mc-ghost{position:fixed;z-index:70;pointer-events:none;left:0;top:0;min-width:52px;height:50px;padding:0 8px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:22px;color:#2a1b00;background:linear-gradient(160deg,#ffe27a,#f2b32c);border:1px solid #fff;box-shadow:0 12px 30px rgba(var(--sh-rgb),.6)}
+.mc-acts{display:flex;gap:8px;justify-content:center}
+.mc-acts .ku-btn{padding:8px 13px;min-height:42px;font-size:13.5px}
+@media (max-height:700px) and (orientation:portrait){.mc-t{min-width:38px;height:37px;font-size:16px;padding:0 5px}.mc-pool{gap:6px 5px}.mc-main{gap:6px}.mc-acts .ku-btn{min-height:38px;padding:6px 11px}}
+@media (orientation:landscape) and (max-height:560px){
+  .mc-main{grid-template:"stage hud" auto "stage ctrl" minmax(0,1fr) / minmax(0,1fr) minmax(230px,36%)}
+  .mc-hud{gap:5px} .mc-hud .ku-stat{padding:3px 8px;min-width:52px}
+  .mc-ctrl{justify-content:center} .mc-t{min-width:38px;height:36px;font-size:16px;padding:0 5px}
+  .mc-acts .ku-btn{min-height:38px;padding:6px 10px}
+  #screen-game .ku-top{margin-bottom:0;min-height:40px}
+}
+
+/* Темы кроме неоновой: данные числа на поверхности темы, решённые и ошибочные — цветом статуса */
+html:not([data-theme=neon]) :is(.mc-c,.mc-hero i):not(.o,.b,.f,.hint,.ok,.bad){background:var(--surface-3);border-color:var(--border-hi);color:var(--text)}
+html:not([data-theme=neon]) .mc-c.ok:not(.f,.hint){background:color-mix(in srgb,var(--good) 20%,var(--surface));border-color:var(--good)}
+html:not([data-theme=neon]) .mc-c.bad:not(.f){background:color-mix(in srgb,var(--bad) 20%,var(--surface));border-color:var(--bad)}
+html:not([data-theme=neon]) .mc-t small{background:var(--surface)}

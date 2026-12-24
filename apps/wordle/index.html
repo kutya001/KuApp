@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Слово</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku">
+<main class="ku-app">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section id="screen-menu" class="ku-screen menu active">
+    <h1 class="ku-logo">СЛОВО</h1>
+    <p class="ku-tagline">Угадай слово • 4–7 букв • 6 попыток</p>
+    <div class="ku-pills"><span id="pill-hit">🟩 На месте</span><span id="pill-near">🟨 Есть в слове</span><span>⬛ Нет в слове</span></div>
+    <div class="ku-field">
+      <div class="ku-label" id="len-label">Длина слова</div>
+      <div class="ku-seg" id="len-seg" role="radiogroup" aria-labelledby="len-label">
+        <button data-len="4" role="radio">4 буквы</button><button data-len="5" role="radio">5 букв</button><button data-len="6" role="radio">6 букв</button><button data-len="7" role="radio">7 букв</button>
+      </div>
+      <div class="w-dict" id="dict-info">—</div>
+    </div>
+    <div class="ku-menu-btns">
+      <button class="ku-btn big primary" id="btn-daily">📅 Слово дня<span class="best" id="daily-sub">—</span></button>
+      <button class="ku-btn big accent2" id="btn-free">🎲 Свободная игра<span class="best" id="free-sub">—</span></button>
+    </div>
+    <div id="menu-hard" hidden>🧠 Сложный режим включён</div>
+    <div class="ku-menu-row">
+      <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
+      <button class="ku-btn ghost" id="btn-stats">📊 Статистика</button>
+      <button class="ku-btn ghost" id="btn-ach">🏅 Достижения</button>
+      <button class="ku-btn ghost" id="btn-history">📜 История</button>
+      <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
+    </div>
+    <div class="ku-menu-stats" id="menu-stats">Сыграйте первую партию</div>
+    <div class="ku-menu-hint">Клавиатура: буквы (русская раскладка или латинская — по местам ЙЦУКЕН) · Enter — проверить · Backspace — стереть · Esc — пауза<br>На телефоне: экранная клавиатура</div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section id="screen-game" class="ku-screen fit">
+    <header class="ku-top">
+      <div class="ku-top-left"></div>
+      <div class="ku-top-title"><div class="t" id="g-title">СВОБОДНАЯ ИГРА</div><div class="s" id="g-sub">5 БУКВ · 1/6</div></div>
+      <div class="ku-top-actions">
+        <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (Esc)" title="Пауза (Esc)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
+        <button class="ku-btn icon" id="btn-result" aria-label="Итоги партии" title="Итоги партии" hidden>📊</button>
+      </div>
+    </header>
+    <div class="ku-hud" id="hud">
+      <div class="ku-stat"><span>Серия</span><b id="hud-streak">0</b></div>
+      <div class="ku-stat gold"><span>Лучшая</span><b id="hud-best">0</b></div>
+      <div class="ku-stat c2"><span>Побед</span><b id="hud-rate">0%</b></div>
+    </div>
+    <div id="play">
+      <div id="board-area"><div class="ku-board" id="board-box"><div id="board" role="group" aria-label="Поле: попытки"></div></div></div>
+      <div id="kbd" role="group" aria-label="Экранная клавиатура"></div>
+    </div>
+    <div class="w-sr" id="live" aria-live="polite" aria-atomic="true"></div>
+  </section>
+</main>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">⏸ ПАУЗА</h2>
+  <p id="pause-info">Попытка 1 из 6</p>
+  <div class="w-pbtns">
+    <button class="ku-btn primary" id="p-resume">Продолжить</button>
+    <button class="ku-btn" id="p-new">🔄 Другое слово</button>
+    <button class="ku-btn danger" id="p-giveup">🏳 Сдаться</button>
+    <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
+    <button class="ku-btn ghost" id="p-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="over-title">
+  <div class="ov-a">
+    <h2 id="over-title" class="win">ПОБЕДА!</h2>
+    <div class="ku-new-best" id="over-best" hidden>🔥 НОВАЯ ЛУЧШАЯ СЕРИЯ!</div>
+    <p id="over-sub">Загаданное слово</p>
+    <div class="ku-big-score" id="over-word"></div>
+    <div class="ku-over-stats" id="over-stats"></div>
+    <div class="dist" id="over-dist" aria-label="Распределение попыток"></div>
+  </div>
+  <div class="ov-b">
+    <p id="over-ach" hidden></p>
+    <p id="over-next" hidden></p>
+    <button class="ku-btn primary" id="o-main">🎲 Новое слово</button>
+    <div class="w-duo"><button class="ku-btn" id="o-share">📤 Поделиться</button><button class="ku-btn" id="o-view">👁 Поле</button></div>
+    <button class="ku-btn ghost" id="o-menu">В меню</button>
+  </div>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Цель</h3>
+    <ul class="ku-rules">
+      <li>Угадайте <b>загаданное слово</b> за <b>6 попыток</b>. Длина слова — <b>4, 5, 6 или 7 букв</b>, выбирается в меню.</li>
+      <li>Попытка — существительное в начальной форме (им. п., ед. ч.) из словаря игры. Слово, которого нет в словаре, попыткой не считается: строка дрогнет, попытка не потратится.</li>
+      <li>Буква <b>Ё</b> вводится и показывается как <b>Е</b>.</li>
+    </ul>
+    <h3>Подсказки цветом</h3>
+    <div class="ex"><div class="tile hit">К</div><div class="tile">Н</div><div class="tile">И</div><div class="tile">Г</div><div class="tile">А</div></div>
+    <p class="ex-note"><b>К</b> есть в слове и стоит на своём месте.</p>
+    <div class="ex"><div class="tile">П</div><div class="tile near">А</div><div class="tile">Р</div><div class="tile">У</div><div class="tile">С</div></div>
+    <p class="ex-note"><b>А</b> есть в слове, но в другом месте.</p>
+    <div class="ex"><div class="tile">В</div><div class="tile">Е</div><div class="tile miss">Т</div><div class="tile">Е</div><div class="tile">Р</div></div>
+    <p class="ex-note">Буквы <b>Т</b> в слове нет.</p>
+    <div class="ex"><div class="tile miss">К</div><div class="tile hit">А</div><div class="tile miss">Б</div><div class="tile miss">А</div><div class="tile hit">Н</div></div>
+    <p class="ex-note">Повторы считаются честно. Загадано <b>ВАГОН</b>: первая <b>А</b> на месте — зелёная, а вторая серая — буква <b>А</b> в слове одна. Сначала отмечаются зелёные, потом жёлтые — не больше, чем таких букв осталось в слове.</p>
+    <ul class="ku-rules">
+      <li>Экранная клавиатура показывает лучший цвет каждой буквы.</li>
+    </ul>
+    <h3>Режимы</h3>
+    <ul class="ku-rules">
+      <li><b>📅 Слово дня</b> — одно слово на день для каждой длины, одинаковое у всех (меняется в полночь по часам устройства). Сыграть можно <b>один раз</b>: после перезагрузки партия продолжится с того же места, законченную не переиграть. Не доигранное до полуночи слово засчитывается как поражение.</li>
+      <li><b>Серия дней</b> — сколько дней подряд слово дня отгадано; пропуск дня или проигрыш обнуляют серию.</li>
+      <li><b>🎲 Свободная игра</b> — сколько угодно слов, недавние не повторяются. «Другое слово» до первой попытки — без последствий; сдаться после попыток — поражение, серия прервётся.</li>
+      <li>Незаконченная партия сохраняется — «▶ Продолжить» в меню (отдельно для каждой длины и режима).</li>
+    </ul>
+    <h3>Сложный режим</h3>
+    <ul class="ku-rules">
+      <li>Открытые подсказки обязательны: <b>зелёные</b> буквы остаются на своих местах, <b>жёлтые</b> должны быть в следующих попытках (открыты две жёлтые «А» — нужны обе). Серые буквы использовать можно.</li>
+      <li>Включается в настройках; действует с начала партии. В «Поделиться» результат отмечается звёздочкой.</li>
+    </ul>
+    <h3>Статистика и «Поделиться»</h3>
+    <ul class="ku-rules">
+      <li>Отдельно для каждой длины и режима: сыграно, % побед, текущая и лучшая серия, распределение попыток (последняя партия подсвечена).</li>
+      <li><b>📤 Поделиться</b> копирует результат цветными квадратами — без букв, слово не раскрывается.</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li>Экранная клавиатура или обычная: русская раскладка, а при латинской — буквы по местам ЙЦУКЕН (Q → Й, W → Ц …). <b>Enter</b> — проверить, <b>Backspace</b> — стереть, <b>Esc</b> — пауза.</li>
+    </ul>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
+</div></div>
+
+<!-- ═══ СТАТИСТИКА ═══ -->
+<div class="ku-overlay" id="ov-stats"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="stats-h">
+  <header><h2 id="stats-h">📊 Статистика</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div class="ku-seg st-tabs" id="st-len"><button data-len="4">4 буквы</button><button data-len="5">5 букв</button><button data-len="6">6 букв</button><button data-len="7">7 букв</button></div>
+    <div class="ku-seg st-tabs" id="st-mode"><button data-mode="daily">📅 Слово дня</button><button data-mode="free">🎲 Свободная</button></div>
+    <div class="stat-grid" id="st-grid"></div>
+    <p class="st-note" id="st-note"></p>
+    <h3 style="margin-top:14px">Распределение попыток</h3>
+    <div class="dist" id="st-dist"></div>
+    <h3 style="margin-top:16px">Всего</h3>
+    <div class="st-total" id="st-total"></div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ДОСТИЖЕНИЯ ═══ -->
+<div class="ku-overlay" id="ov-ach"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="ach-h">
+  <header><h2 id="ach-h">🏅 Достижения <span class="ku-muted" id="ach-count"></span></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="ach-list"></div></div>
+</div></div>
+
+<!-- ═══ ИСТОРИЯ ═══ -->
+<div class="ku-overlay" id="ov-history"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="hist-h">
+  <header><h2 id="hist-h">📜 История</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body"><div class="list" id="history-list"></div></div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <h3>Игра</h3>
+    <label class="ku-switch-row">Сложный режим<input type="checkbox" data-opt="hard"><span class="ku-switch"></span></label>
+    <p class="set-note">Открытые подсказки обязательны. Включается до первой попытки — иначе со следующего слова.</p>
+    <h3>Вид и звук</h3>
+    <label class="ku-switch-row">Высокая контрастность<input type="checkbox" data-opt="contrast"><span class="ku-switch"></span></label>
+    <p class="set-note">Оранжевый и синий вместо зелёного и жёлтого — легче различать.</p>
+    <label class="ku-switch-row">Анимации<input type="checkbox" data-opt="anim"><span class="ku-switch"></span></label>
+    <p class="set-note" id="set-motion" hidden>В системе включено «уменьшить движение» — анимации выключены.</p>
+    <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vib"><span class="ku-switch"></span></label>
+    <div id="set-data">
+      <h3>Данные</h3>
+      <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить статистику</button></div>
+    </div>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<!-- ═══ ПОДЕЛИТЬСЯ (если буфер обмена недоступен) ═══ -->
+<div class="ku-overlay" id="ov-share"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="share-h">
+  <header><h2 id="share-h">📤 Поделиться</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <p class="ku-muted" style="margin:0 0 8px">Буфер обмена недоступен — выделите текст и скопируйте вручную.</p>
+    <textarea id="share-text" readonly spellcheck="false" aria-label="Результат"></textarea>
+  </div>
+  <footer><button class="ku-btn primary" data-close>Готово</button></footer>
+</div></div>
+
+<div class="ku-toast" id="toast"></div>
+<script src="js/words.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/game.js"></script>
+<script src="js/input.js"></script>
+<script src="js/results.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/share.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
