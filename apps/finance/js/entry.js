@@ -57,7 +57,7 @@ function drawEntry() {
     h += `<label class="fld"><span class="lbl">За какой месяц</span><select id="en-m">${months.map(m => `<option value="${m}" ${m === En.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>`; }
   if (big !== 'm') h += `<div class="fld"><span class="lbl">Контрагент</span><button type="button" class="field-btn" data-act="enParty"><span>${esc(nameOf('parties', En.p) || 'Не указан')}</span>${ic('down')}</button></div>`;
   h += `<label class="fld"><span class="lbl">Примечание</span><input id="en-n" maxlength="500" autocomplete="off" value="${esc(En.n)}" placeholder="Необязательно"></label>`;
-  if (En.edit) h += `<button type="button" class="btn danger" data-act="enDelete">${ic('trash')}Удалить операцию</button>`;
+  if (En.edit) h += `<button type="button" class="btn danger" data-act="enDelete">${ic('trash')}Удалить операцию</button>${En.ts ? `<p class="hint">Записана ${FinCore.stampRu(En.ts)}</p>` : ''}`;
   const box = s.$('#en-fields'), top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
   s.$('#en-date').onchange = e => { if (FinCore.isDate(e.target.value)) { const same = En.m === En.d.slice(0, 7); En.d = e.target.value; if (same && !En.edit) En.m = En.d.slice(0, 7); drawEntry(); } };
   s.$('#en-n').oninput = e => { En.n = e.target.value; };
@@ -87,6 +87,7 @@ function saveEntry() {
   const a = sumOf(En.sum), bad = !a ? 'Введите сумму' : a > FinCore.MAX_SUM ? 'Сумма слишком большая' : En.t === 'm' && (!En.w || !En.w2) ? 'Выберите, откуда и куда перевод' : En.t === 'm' && En.w === En.w2 ? 'Кошельки должны быть разными' : 'ei'.includes(En.t) && !En.w && !En.edit ? 'Выберите кошелёк' : '';
   if (bad) { toast(bad); if (!a) En.sheet.$('#en-sum').focus(); return; }
   const x = { id: En.edit || FinCore.newId(), t: En.t, d: En.d, a: En.neg ? -a : a, w: 'ah'.includes(En.t) && !En.edit ? '' : En.w, w2: En.t === 'm' ? En.w2 : '', k: En.t === 'e' ? En.k : '', i: En.t === 'm' ? '' : En.i, p: En.t === 'm' ? '' : En.p, n: En.n.trim(), m: 'iah'.includes(En.t) ? En.m || En.d.slice(0, 7) : '' };
+  const ts = En.edit ? En.ts : FinCore.nowStamp(); if (ts) x.ts = ts;
   const old = En.edit && Store.data.tx.find(y => y.id === En.edit);
   const put = (from, to) => Store.change(D => { const i = from ? D.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return; if (from && to) D.tx[i] = to; else if (from) D.tx.splice(i, 1); else D.tx.push(to); });
   if (!put(old || null, x)) return;

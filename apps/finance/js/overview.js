@@ -15,7 +15,8 @@ Pages.home = {
     const diff = prev > 0 ? Math.round((mt.exp - prev) / prev * 100) : null;
     const top = FinCore.byKind(list, m).flatMap(k => k.items.map(i => ({ ...i, k: k.id }))).sort((a, b) => b.a - a.a).slice(0, 5);
     const spent = new Map(FinCore.byKind(list, m).map(k => [k.id, k.a])), lim = D.ref.kinds.filter(k => k.b > 0);
-    main.innerHTML = `<div class="cols"><div>
+    const alarms = autoAlarms();
+    main.innerHTML = `<div class="cols"><div>${alarms.length ? `<button type="button" class="card row nav-row" data-act="go" data-page="auto">${ic('bell')}<span><b>${esc(alarms[0].n)}</b><small>${alarms.length > 1 ? `и ещё ${alarms.length - 1} по пробегу` : 'пора по пробегу'}</small></span>${ic('next')}</button>` : ''}
       <section class="card hero"><p class="lbl">Всего в кошельках</p><p class="big">${fmt(total)} <small>${esc(cur())}</small></p>
         <div class="rows">${wallets.map(([id, a]) => `<button type="button" class="row" data-act="openOps" data-w="${esc(id || '-')}"><span>${esc(walletName(id))}</span><span class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</span></button>`).join('')}</div></section>
       <section class="card"><div class="card-head">${stepper('homeMonth', monthName(m), m < cm)}</div>

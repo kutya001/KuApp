@@ -126,6 +126,18 @@ html:is([data-theme=dark],[data-theme=neon]) .seg button[aria-pressed=true]{back
 .tx .sum{font-weight:500}
 #ops-end{height:1px}
 
+/* ── Закупки, просмотры ── */
+.buys-sum{margin:10px 0 8px}
+.buy{display:flex;align-items:center;gap:12px}
+.buy .tx{flex:1;min-width:0}
+.buy.off b{color:var(--muted);text-decoration:line-through}
+.tick{flex:none;width:44px;height:44px;display:grid;place-items:center;margin-left:-8px;color:transparent}
+.tick .ic{width:26px;height:26px;padding:4px;border:2px solid var(--border-hi);border-radius:50%}
+.tick:is(:hover,:active,:focus-visible) .ic{color:var(--good);border-color:var(--good)}
+.card.nav-row{width:100%;padding:10px var(--pad)}
+.facts td{white-space:normal;overflow-wrap:anywhere}
+.facts th{white-space:normal;min-width:110px}
+
 /* ── Таблицы и график ── */
 .scroll{overflow-x:auto;margin:0 calc(-1*var(--pad));padding:0 var(--pad)}
 table{width:100%;border-collapse:collapse;font-size:14px}

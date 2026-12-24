@@ -12,6 +12,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', filter: 'M4 6h16M7 12h10M10 18h4', close: 'M6 6l12 12M18 6 6 18',
   down: 'M6 9l6 6 6-6', swap: 'M4 8h14l-4-4M20 16H6l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', erase: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4', check: 'M5 13l5 5L19 7', wallet: 'M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01',
   tag: 'M4 12V4h8l8 8-8 8zM8 8h.01', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', income: 'M12 4v12M7 11l5 5 5-5M5 20h14', file: 'M6 3h8l5 5v13H6zM14 3v5h5', save: 'M12 4v11M7 11l5 5 5-5M4 19h16',
+  cart: 'M3 4h3l2 11h10l2-8H7M9.5 19.5h.01M16.5 19.5h.01', eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10.5 21h3',
   car: 'M4 16v-4l2-5h12l2 5v4zM4 16v3M20 16v3M7.5 13h.01M16.5 13h.01', undo: 'M9 8H4V3M4 8a9 9 0 1 1-1 6', goal: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -19,7 +20,7 @@ const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d=
 /* Записи справочников по ID: пересобираются, когда данные изменились */
 let idxRev = -1, idx = {};
 function refs() {
-  if (idxRev !== Store.rev) { idxRev = Store.rev; idx = {}; for (const l of FinCore.LISTS) idx[l] = new Map(Store.data.ref[l].map(x => [x.id, x])); }
+  if (idxRev !== Store.rev) { idxRev = Store.rev; idx = {}; for (const l of FinCore.ALL) idx[l] = new Map(Store.data.ref[l].map(x => [x.id, x])); }
   return idx;
 }
 const nameOf = (list, id) => !id ? '' : refs()[list].get(id)?.n ?? 'Не найдено';

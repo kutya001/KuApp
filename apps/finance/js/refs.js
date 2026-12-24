@@ -3,15 +3,16 @@
 const LIST_INFO = {
   wallets: { n: 'Кошельки', one: 'кошелёк', add: 'Новый кошелёк', ic: 'wallet' }, kinds: { n: 'Виды и статьи расходов', one: 'вид расхода', add: 'Новый вид расхода', ic: 'tag' },
   items: { n: 'Статьи расходов', one: 'статью расхода', add: 'Новая статья расхода' }, srcs: { n: 'Статьи доходов', one: 'статью дохода', add: 'Новая статья дохода', ic: 'income' },
-  parties: { n: 'Контрагенты', one: 'контрагента', add: 'Новый контрагент', ic: 'people' }, pkinds: { n: 'Виды контрагентов', one: 'вид контрагента', add: 'Новый вид контрагента', ic: 'list' }
+  parties: { n: 'Контрагенты', one: 'контрагента', add: 'Новый контрагент', ic: 'people' }, pkinds: { n: 'Виды контрагентов', one: 'вид контрагента', add: 'Новый вид контрагента', ic: 'list' },
+  pcats: { n: 'Продукты и категории', one: 'категорию', add: 'Новая категория' }, prods: { n: 'Продукты', one: 'продукт', add: 'Новый продукт' }
 };
 Pages.more = {
   title: 'Ещё',
   draw(main) {
     const row = (page, arg, icon, n, sub) => `<button type="button" class="row nav-row" data-act="go" data-page="${page}" data-arg="${arg}">${ic(icon)}<span><b>${n}</b><small>${sub}</small></span>${ic('next')}</button>`;
-    const c = l => Store.data.ref[l].filter(x => !x.off).length;
+    const c = l => Store.data.ref[l].filter(x => !x.off).length, open = Store.data.buys.filter(x => x.s === 'o').length, alarms = autoAlarms().length;
     main.innerHTML = `<div class="narrow"><section class="card"><h3>Справочники</h3><div class="rows">${['wallets', 'kinds', 'srcs', 'parties', 'pkinds'].map(l => row('list', l, LIST_INFO[l].ic, LIST_INFO[l].n, l === 'kinds' ? `${c('kinds')} ${plural(c('kinds'), 'вид', 'вида', 'видов')}, ${c('items')} ${plural(c('items'), 'статья', 'статьи', 'статей')}` : `${c(l)} в списке`)).join('')}</div></section>
-    <section class="card"><h3>Учёт</h3><div class="rows">${row('auto', '', 'car', 'Авто', 'Пробег и расход по месяцам')}${row('data', '', 'save', 'Данные', 'Импорт, выгрузка, резервная копия')}</div>
+    <section class="card"><h3>Учёт</h3><div class="rows">${row('buys', '', 'cart', 'Закупки', open ? `${open} ${plural(open, 'открытая', 'открытые', 'открытых')}` : 'Список покупок и продукты')}${row('auto', '', 'car', 'Авто', alarms ? `Пора по пробегу: ${alarms}` : 'Пробег и напоминания')}${Store.data.views.rows.length ? row('views', '', 'eye', 'Просмотры резюме', Store.data.views.rows.length.toLocaleString('ru-RU') + ' в журнале') : ''}${row('data', '', 'save', 'Данные', 'Импорт, выгрузка, резервная копия')}</div>
     <label class="fld"><span class="lbl">Валюта в подписях</span><select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label></section></div>`;
     $('cur').onchange = e => { if (Store.change(D => { D.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
   }
@@ -22,19 +23,23 @@ function usage() {
   const m = new Map(), add = (l, id) => { if (id) m.set(l + id, (m.get(l + id) || 0) + 1); };
   for (const x of Store.data.tx) { add('wallets', x.w); add('wallets', x.w2); add('kinds', x.k); add(x.t === 'e' ? 'items' : 'srcs', x.i); add('parties', x.p); }
   for (const x of Store.data.ref.parties) add('pkinds', x.k);
+  for (const x of Store.data.buys) add('prods', x.p);
+  for (const x of Store.data.ref.prods) add('pcats', x.k);
   usage.rev = Store.rev; return (usage.map = m);
 }
+const CHILD = { kinds: 'items', pcats: 'prods' };
 Pages.list = {
-  get title() { return LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', up: 'more',
+  get title() { return LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', get up() { return pageArg === 'pcats' ? 'buys' : 'more'; },
   head: () => `<button type="button" class="icon-btn boxed" data-act="addRef" data-l="${pageArg}" aria-label="${LIST_INFO[pageArg].add}">${ic('plus')}</button>`,
   draw(main) {
     const l = pageArg, U = usage(), D = Store.data, sort = a => [...a].sort((x, y) => (x.off || 0) - (y.off || 0) || x.n.localeCompare(y.n, 'ru')), bal = l === 'wallets' ? FinCore.balances(D) : null;
-    const row = (list, x) => { const n = U.get(list + x.id) || 0, sub = [x.off && 'скрыт', x.def && 'по умолчанию', x.b && `лимит ${fmtShort(x.b)} в месяц`, list === 'srcs' && FinCore.TYPES[x.t], list === 'parties' && nameOf('pkinds', x.k), list === 'pkinds' ? `${n} в списке` : opsWord(n)].filter(Boolean).join(' · ');
+    const row = (list, x) => { const n = U.get(list + x.id) || 0, sub = [x.off && 'скрыт', x.def && 'по умолчанию', x.b && `лимит ${fmtShort(x.b)} в месяц`, list === 'srcs' && FinCore.TYPES[x.t], list === 'parties' && nameOf('pkinds', x.k), list === 'pkinds' || list === 'pcats' ? `${n} в списке` : list === 'prods' ? (n ? `закупок: ${n}` : '') : opsWord(n)].filter(Boolean).join(' · ');
       return `<button type="button" class="row ref ${x.off ? 'off' : ''}" data-act="editRef" data-l="${list}" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(sub)}</small></span>${bal ? `<span class="sum ${bal.get(x.id) < 0 ? 'bad' : ''}">${fmt(bal.get(x.id) || 0)}</span>` : ''}</button>`; };
     let h;
-    if (l === 'kinds') {
-      const loose = D.ref.items.filter(x => !refs().kinds.has(x.k));
-      h = sort(D.ref.kinds).map(k => `<section class="card">${row('kinds', k)}<div class="sub rows">${sort(D.ref.items.filter(x => x.k === k.id)).map(x => row('items', x)).join('')}<button type="button" class="link" data-act="addRef" data-l="items" data-k="${esc(k.id)}">Добавить статью</button></div></section>`).join('') + (loose.length ? `<section class="card"><h3>Без вида</h3><div class="rows">${loose.map(x => row('items', x)).join('')}</div></section>` : '');
+    const kid = CHILD[l];
+    if (kid) {
+      const loose = D.ref[kid].filter(x => !refs()[l].has(x.k));
+      h = sort(D.ref[l]).map(k => `<section class="card">${row(l, k)}<div class="sub rows">${sort(D.ref[kid].filter(x => x.k === k.id)).map(x => row(kid, x)).join('')}<button type="button" class="link" data-act="addRef" data-l="${kid}" data-k="${esc(k.id)}">${kid === 'items' ? 'Добавить статью' : 'Добавить продукт'}</button></div></section>`).join('') + (loose.length ? `<section class="card"><h3>${l === 'kinds' ? 'Без вида' : 'Без категории'}</h3><div class="rows">${loose.map(x => row(kid, x)).join('')}</div></section>` : '');
     } else h = D.ref[l].length ? `<section class="card"><div class="rows">${sort(D.ref[l]).map(x => row(l, x)).join('')}</div></section>` : '';
     main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}<button type="button" class="btn" data-act="addRef" data-l="${l}">${ic('plus')}${LIST_INFO[l].add}</button></div>`;
   }
@@ -45,19 +50,19 @@ Acts.editRef = d => editRef(d.l, d.id);
 function editRef(l, id, preset = {}, done) {
   const x = id ? refs()[l].get(id) : preset, I = LIST_INFO[l], n = id ? usage().get(l + id) || 0 : 0; if (!x) return;
   const opt = (list, sel, none) => (none ? `<option value="">${none}</option>` : '') + visible(list, sel).map(o => `<option value="${esc(o.id)}" ${o.id === sel ? 'selected' : ''}>${esc(o.n)}</option>`).join('');
-  const nested = l === 'kinds' && id ? Store.data.ref.items.filter(i => i.k === id).length : 0;
+  const kid = CHILD[l], up = FinCore.NEST[l], nested = kid && id ? Store.data.ref[kid].filter(i => i.k === id).length : 0;
   const s = openSheet({ title: id ? 'Изменить ' + I.one : I.add, cls: 'small', focus: '#r-n', body: `<form class="form"><label>Название<input id="r-n" maxlength="80" autocomplete="off" value="${esc(x.n || '')}"></label>
-    ${l === 'items' ? `<label>Вид расхода<select id="r-k">${opt('kinds', x.k, 'Без вида')}</select></label>` : ''}${l === 'parties' ? `<label>Вид контрагента<select id="r-k">${opt('pkinds', x.k, 'Не указан')}</select></label>` : ''}
+    ${up ? `<label>${l === 'items' ? 'Вид расхода' : 'Категория'}<select id="r-k">${opt(up, x.k, l === 'items' ? 'Без вида' : 'Без категории')}</select></label>` : ''}${l === 'parties' ? `<label>Вид контрагента<select id="r-k">${opt('pkinds', x.k, 'Не указан')}</select></label>` : ''}
     ${l === 'srcs' ? `<label>Вид операции<select id="r-t">${[['i', 'Выплата'], ['a', 'Начисление'], ['h', 'Удержание']].map(([v, t]) => `<option value="${v}" ${v === (x.t || 'i') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
     ${l === 'kinds' ? `<label>Лимит в месяц, ${esc(cur())}<input id="r-b" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${x.b ? fmtShort(x.b) : ''}"></label>` : ''}
     ${l === 'wallets' ? `<label>Сальдо на начало учёта, ${esc(cur())}<input id="r-open" inputmode="text" autocomplete="off" placeholder="0" value="${x.open ? fmtShort(x.open) : ''}"></label><label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}
-    ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>Скрыть из выбора (операции останутся)</label>` : ''}<button hidden></button></form>`,
+    ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>Скрыть из выбора (записи останутся)</label>` : ''}<button hidden></button></form>`,
     foot: (id ? `<button type="button" class="btn danger" id="r-del" ${n || nested ? 'disabled' : ''}>Удалить</button>` : '') + '<button type="button" class="btn main" id="r-ok">Сохранить</button>' + (id && (n || nested) ? '<p class="hint">Удалить нельзя: запись используется. Её можно скрыть.</p>' : '') });
   const v = q => s.$(q)?.value.trim() ?? '', save = () => {
     const name = v('#r-n'), money = q => v(q) ? FinCore.parseMoney(v(q)) : 0, b = money('#r-b'), open = money('#r-open');
     if (!name) { toast('Введите название'); return s.$('#r-n').focus(); }
     const k = s.$('#r-k') ? v('#r-k') : undefined;
-    if (Store.data.ref[l].some(o => o.id !== id && FinCore.norm(o.n) === FinCore.norm(name) && (l !== 'items' || (o.k || '') === k))) return toast('Такое название уже есть');
+    if (Store.data.ref[l].some(o => o.id !== id && FinCore.norm(o.n) === FinCore.norm(name) && (!up || (o.k || '') === k))) return toast('Такое название уже есть');
     if (b === null || b < 0 || open === null) return toast('Сумма не распознана');
     const nid = id || FinCore.newId();
     if (!Store.change(D => {

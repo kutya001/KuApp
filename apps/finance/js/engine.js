@@ -2,10 +2,10 @@
 /* Логика «Моего учёта» без DOM: деньги, даты, хранение, остатки, отчёты, выгрузка. Проверяется в node.
  *
  * Деньги — целые тыйыны. Даты — строки «ГГГГ-ММ-ДД», месяцы — «ГГГГ-ММ»: они сравниваются и сортируются как текст.
- * Операция: { id, t, d, a, w, w2, k, i, p, n, m }
+ * Операция: { id, t, d, a, w, w2, k, i, p, n, m, ts }
  *   t — вид: e расход, i выплата (доход в кошелёк), a начисление, h удержание, m перевод;
  *   d дата, a сумма, w кошелёк (у перевода — откуда), w2 куда, k вид расхода, i статья (расхода или дохода),
- *   p контрагент, n примечание, m месяц начисления.
+ *   p контрагент, n примечание, m месяц начисления, ts когда записана (секунды, местное время; может не быть).
  * Деньги кошелька = сальдо на начало + выплаты − расходы ± переводы. Начисление и удержание — расчёты с работодателем:
  * в остаток не входят, начислено − удержано − выплачено = долг контрагента. */
 const FinCore = (() => {
@@ -88,6 +88,14 @@ const FinCore = (() => {
   const addMonths = (ym, n) => { const i = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return Math.floor(i / 12) + '-' + pad(i % 12 + 1); };
   const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const today = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+  /** Дата со временем → секунды по местным часам (без часового пояса) или null. */
+  function parseStamp(v, o) {
+    if (typeof v === 'number') return v >= 25569 && v < 110000 ? Math.round((v + (o?.d1904 ? 1462 : 0) - 25569) * 86400) : null;
+    const d = parseDate(v, o), t = /(\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(v ?? '')); if (!d) return null;
+    return Date.parse(d + 'T00:00:00Z') / 1000 + (t && +t[1] < 24 ? +t[1] * 3600 + +t[2] * 60 + +(t[3] || 0) : 0);
+  }
+  const nowStamp = () => { const t = new Date(); return Math.floor((+t - t.getTimezoneOffset() * 6e4) / 1000); };
+  const stampRu = s => { const t = new Date(s * 1000).toISOString(); return dateRu(t.slice(0, 10)) + ' в ' + t.slice(11, 16); };
   const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
   const monthShort = ym => MONTHS[+ym.slice(5, 7) - 1].slice(0, 3).toLowerCase();
   const dateRu = d => d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
@@ -98,10 +106,14 @@ const FinCore = (() => {
 
   /* ── Данные ──
    * Справочники: { id, n название, off скрыт, … }: кошельки open сальдо, def по умолчанию; статьи расхода k вид; статьи дохода t вид операции;
-   * контрагенты k вид, inc вид дохода; виды расхода b лимит в месяц. src — прежний ID из таблицы, если запись совмещена с местной. */
-  const LISTS = ['wallets', 'kinds', 'items', 'srcs', 'parties', 'pkinds', 'ikinds'];
-  const emptyRef = () => ({ wallets: [], kinds: [], items: [], srcs: [], parties: [], pkinds: [], ikinds: [], dead: [], cur: 'сом' });
-  const emptyData = () => ({ ref: emptyRef(), tx: [], auto: { cars: [], log: [] } });
+   * контрагенты k вид, inc вид дохода; виды расхода b лимит в месяц. src — прежний ID из таблицы, если запись совмещена с местной.
+   * pcats категории продуктов, prods продукты (k категория) — хранятся вместе с закупками. dead — удалённое из перенесённого: импорт его не вернёт.
+   * Закупка: { id, s: o открыта | d выполнена | x отменена, d дата, p продукт, q количество, a цена, d2, q2, a2 — то же по факту, n примечание }.
+   * Авто: cars { id, n, buy дата покупки, off }, log { id, d, c машина, km, n }, ev напоминания { id, n что сделать, km на каком пробеге, b напомнить за, c, x примечание, ts, ok сделано }.
+   * views — просмотры резюме как есть: { cols, rows }, ячейки строки идут по cols. */
+  const LISTS = ['wallets', 'kinds', 'items', 'srcs', 'parties', 'pkinds', 'ikinds'], ALL = [...LISTS, 'pcats', 'prods'], NEST = { items: 'kinds', prods: 'pcats' };
+  const emptyRef = () => ({ wallets: [], kinds: [], items: [], srcs: [], parties: [], pkinds: [], ikinds: [], pcats: [], prods: [], dead: [], cur: 'сом' });
+  const emptyData = () => ({ ref: emptyRef(), tx: [], auto: { cars: [], log: [], ev: [] }, buys: [], views: { cols: [], rows: [] } });
   let seq = 0;
   const newId = () => 'L' + Date.now().toString(36) + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
   const starter = () => {
@@ -110,19 +122,20 @@ const FinCore = (() => {
     for (const [k, items] of [['Питание', ['Продукты', 'Кафе и обеды']], ['Транспорт', ['Проезд', 'Такси', 'Топливо']], ['Жильё', ['Аренда', 'Коммунальные услуги', 'Связь и интернет']],
       ['Здоровье', ['Аптека', 'Врачи']], ['Личное', ['Одежда', 'Подарки', 'Развлечения']], ['Прочее', ['Разное']]]) { const id = add('kinds', { n: k }); for (const n of items) add('items', { n, k: id }); }
     add('srcs', { n: 'Зарплата', t: 'a' }); add('srcs', { n: 'Аванс', t: 'i' }); add('srcs', { n: 'Выплата зарплаты', t: 'i' }); add('srcs', { n: 'Налоги', t: 'h' }); add('srcs', { n: 'Прочий доход', t: 'i' });
-    return { ref, tx: [], auto: { cars: [], log: [] } };
+    return { ...emptyData(), ref };
   };
   /** По дате; внутри дня порядок не меняется. */
   const sortTx = list => list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 
   /* ── Хранение ──
    * finance_ref  {v, ref}; finance_auto {v, cars, log}; finance_tx_2026 (и finance_tx_2026_2, если год не поместился) {v, y, r, t}:
-   *   r — встреченные в файле ID справочников, t — строки [вид, id, ММДД, сумма, w, w2|k, i, p, примечание, ГГГГММ];
+   * finance_extra {v, pcats, prods, buys, ev}; finance_views (и _2, …) {v, cols, r, t} — r значения, t строки из их номеров.
+   *   r — встреченные в файле ID справочников, t — строки [вид, id, ММДД, сумма, w, w2|k, i, p, примечание, ГГГГММ, ts];
    *   ссылка — номер в r, начиная с 1 (0 — нет); пустой хвост строки отброшен; месяц пишется, только если не совпал с датой. */
   function packYear(y, list) {
     const r = [], at = new Map(), ref = id => { if (!id) return 0; let n = at.get(id); if (!n) { r.push(id); at.set(id, n = r.length); } return n; };
     const t = list.map(x => {
-      const row = [ORDER.indexOf(x.t), x.id, +(x.d.slice(5, 7) + x.d.slice(8)), x.a, ref(x.w), ref(x.t === 'm' ? x.w2 : x.k), ref(x.i), ref(x.p), x.n || '', x.m && x.m !== x.d.slice(0, 7) ? +x.m.replace('-', '') : 0];
+      const row = [ORDER.indexOf(x.t), x.id, +(x.d.slice(5, 7) + x.d.slice(8)), x.a, ref(x.w), ref(x.t === 'm' ? x.w2 : x.k), ref(x.i), ref(x.p), x.n || '', x.m && x.m !== x.d.slice(0, 7) ? +x.m.replace('-', '') : 0, x.ts || 0];
       while (!row[row.length - 1] && row.length > 4) row.pop();
       return row;
     });
@@ -139,23 +152,47 @@ const FinCore = (() => {
       const x = { id: row[1], t, d, a: row[3], w: ref(row[4]), w2: '', k: '', i: ref(row[6]), p: ref(row[7]), n: String(row[8] || ''), m: '' };
       x[t === 'm' ? 'w2' : 'k'] = ref(row[5]);
       if ('iah'.includes(t)) x.m = row[9] ? String(row[9]).slice(0, 4) + '-' + String(row[9]).slice(4) : d.slice(0, 7);
+      if (Number.isSafeInteger(row[10]) && row[10] > 0) x.ts = row[10];
       return x;
     });
   }
-  const PFX = 'finance_tx_';
+  /* Просмотры: значения повторяются, поэтому каждое пишется один раз. Столбцы сводятся по названиям. */
+  function packViews(cols, rows) {
+    const r = [], at = new Map(), num = v => { if (v === null || v === undefined || v === '') return 0; const k = typeof v + v; let n = at.get(k); if (!n) { r.push(v); at.set(k, n = r.length); } return n; };
+    return { v: VERSION, cols, r, t: rows.map(row => { const o = row.map(num); while (o.length && !o[o.length - 1]) o.pop(); return o; }) };
+  }
+  const viewKey = (cols, row) => cols.map((c, i) => row[i] === null || row[i] === undefined || row[i] === '' ? '' : c + '=' + row[i]).filter(Boolean).sort().join('\u0001');
+  /** Дописать строки в views; once — только те, которых там ещё нет (одинаковые строки считаются). Возвращает, сколько добавлено. */
+  function addViews(views, cols, rows, once) {
+    const at = cols.map(c => { let i = views.cols.indexOf(c); if (i < 0) i = views.cols.push(c) - 1; return i; }), have = new Map(); let n = 0;
+    if (once) for (const row of views.rows) { const k = viewKey(views.cols, row); have.set(k, (have.get(k) || 0) + 1); }
+    for (const row of rows) {
+      const o = []; row.forEach((v, i) => { if (v !== null && v !== undefined && v !== '' && at[i] !== undefined) { while (o.length < at[i]) o.push(null); o[at[i]] = v; } });
+      if (!o.length) continue;
+      if (once) { const k = viewKey(views.cols, o), c = have.get(k) || 0; if (c) { have.set(k, c - 1); continue; } }
+      views.rows.push(o); n++;
+    }
+    return n;
+  }
+  const PFX = 'finance_tx_', VIEWS = 'finance_views';
+  /** Список → куски JSON, каждый помещается в один ключ. */
+  function split(list, pack) {
+    let parts = 1, json = [JSON.stringify(pack(list))];
+    while (json.some(s => s.length > PART) && parts < list.length) {
+      const size = Math.ceil(list.length / ++parts); json = [];
+      for (let i = 0; i < list.length; i += size) json.push(JSON.stringify(pack(list.slice(i, i + size))));
+    }
+    return json;
+  }
   /** Все данные → { ключ: строка }. */
   function serialize(data) {
-    const out = { finance_ref: JSON.stringify({ v: VERSION, ref: data.ref }) }, years = new Map();
+    const { pcats, prods, ...ref } = data.ref, { buys, views } = data, { ev } = data.auto;
+    const out = { finance_ref: JSON.stringify({ v: VERSION, ref }) }, years = new Map(), put = (key, json) => json.forEach((s, i) => { out[key + (i ? '_' + (i + 1) : '')] = s; });
+    if (pcats.length || prods.length || buys.length || ev.length) out.finance_extra = JSON.stringify({ v: VERSION, pcats, prods, buys, ev });
+    if (views.rows.length) put(VIEWS, split(views.rows, rows => packViews(views.cols, rows)));
     if (data.auto.cars.length || data.auto.log.length) out.finance_auto = JSON.stringify({ v: VERSION, cars: data.auto.cars, log: data.auto.log });
     for (const x of data.tx) { const y = x.d.slice(0, 4); if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
-    for (const [y, list] of years) {
-      let parts = [list], json = [JSON.stringify(packYear(+y, list))];
-      while (json.some(s => s.length > PART)) {
-        const size = Math.ceil(list.length / (parts.length + 1)); parts = Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
-        json = parts.map(p => JSON.stringify(packYear(+y, p)));
-      }
-      json.forEach((s, i) => { out[PFX + y + (i ? '_' + (i + 1) : '')] = s; });
-    }
+    for (const [y, list] of years) put(PFX + y, split(list, part => packYear(+y, part)));
     return out;
   }
   function checkRef(o) {
@@ -167,14 +204,28 @@ const FinCore = (() => {
     if (!o || o.v > VERSION || !Array.isArray(o.cars) || !Array.isArray(o.log) || o.log.some(x => !x || !isDate(x.d) || !Number.isFinite(x.km))) throw unpackErr('Незнакомый формат');
     return { cars: o.cars, log: o.log };
   }
+  function checkExtra(o) {
+    if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
+    const named = x => x && typeof x.id === 'string' && typeof x.n === 'string';
+    if (['pcats', 'prods', 'buys', 'ev'].some(k => !Array.isArray(o[k])) || !o.pcats.every(named) || !o.prods.every(named) || !o.ev.every(x => named(x) && Number.isFinite(x.km))
+      || !o.buys.every(x => x && typeof x.id === 'string' && isDate(x.d) && Number.isFinite(x.q) && Number.isSafeInteger(x.a))) throw unpackErr('Незнакомый формат');
+    return o;
+  }
+  function unpackViews(o) {
+    if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
+    if (![o.cols, o.r, o.t].every(Array.isArray) || !o.t.every(Array.isArray)) throw unpackErr('Незнакомый формат');
+    return o.t.map(row => row.map(n => n ? o.r[n - 1] ?? null : null));
+  }
   /** { ключ: строка } → { data, bad: { ключ: причина } }. Нечитаемое не выбрасывается: ключ попадает в bad и дальше не перезаписывается. */
   function deserialize(raw) {
     const data = emptyData(), bad = {}, seen = new Set();
     for (const key of Object.keys(raw).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))) {
       try {
         const o = JSON.parse(raw[key]);
-        if (key === 'finance_ref') data.ref = checkRef(o);
-        else if (key === 'finance_auto') data.auto = checkAuto(o);
+        if (key === 'finance_ref') { const { pcats, prods } = data.ref; data.ref = Object.assign(checkRef(o), { pcats, prods }); }
+        else if (key === 'finance_auto') Object.assign(data.auto, checkAuto(o));
+        else if (key === 'finance_extra') { const x = checkExtra(o); data.ref.pcats = x.pcats; data.ref.prods = x.prods; data.buys = x.buys; data.auto.ev = x.ev; }
+        else if (key.startsWith(VIEWS)) { const rows = unpackViews(o); addViews(data.views, o.cols, rows); }
         else if (key.startsWith(PFX)) for (const x of unpackYear(o)) if (!seen.has(x.id)) { seen.add(x.id); data.tx.push(x); }
       } catch (e) { bad[key] = e.code === 'BAD_DATA' ? e.message : 'Запись повреждена'; }
     }
@@ -232,6 +283,18 @@ const FinCore = (() => {
   }
   const totals = list => { const r = { inc: 0, exp: 0 }; for (const x of list) if (x.t === 'i') r.inc += x.a; else if (x.t === 'e') r.exp += x.a; return r; };
 
+  /* ── Закупки и напоминания ── */
+  /** Количество: до тысячных, запятая или точка. */
+  function parseQty(v) { const n = typeof v === 'number' ? v : /^\d+([.,]\d+)?$/.test(String(v ?? '').replace(/\s/g, '')) ? Number(String(v).replace(/\s/g, '').replace(',', '.')) : NaN; return n >= 0 && n < 1e7 ? Math.round(n * 1000) / 1000 : null; }
+  /** Сумма закупки: выполненной — по факту, остальных — по плану. */
+  const buySum = x => x.s === 'd' ? Math.round((x.q2 ?? x.q) * (x.a2 ?? x.a)) : Math.round(x.q * x.a);
+  const lastKm = (auto, c) => { let km = null; for (const x of auto.log) if (x.c === c) km = x.km; return km; };
+  /** Состояние напоминания: ok сделано, late пора, soon скоро, wait ещё рано; left — сколько километров осталось. */
+  function due(auto, x) {
+    const km = lastKm(auto, x.c), left = km === null ? null : x.km - km;
+    return { left, st: x.ok ? 'ok' : left === null ? 'wait' : left <= 0 ? 'late' : left <= (x.b || 0) ? 'soon' : 'wait' };
+  }
+
   /* ── Выгрузка ── */
   const CSV_HEAD = ['Дата', 'Тип', 'Сумма', 'Кошелёк', 'Кошелёк на', 'Вид расхода', 'Статья', 'Контрагент', 'Месяц начисления', 'Примечание', 'ID'];
   function toCsv(tx, name) {
@@ -250,6 +313,6 @@ const FinCore = (() => {
     return { data: r.data, at: o.at };
   }
 
-  return { TYPES, MONTHS, LISTS, VERSION, MAX_VALUE, MAX_SUM, PFX, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
+  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
     emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();

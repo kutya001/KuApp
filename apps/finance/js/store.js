@@ -3,7 +3,7 @@
  * Пишем только изменившиеся ключи и все сразу: не поместилось — возвращаем прежнее. Нечитаемые ключи не трогаем.
  * Копия перед импортом — в IndexedDB «finance_undo»: в облако не уходит и не занимает место localStorage. */
 const Store = (() => {
-  const OWN = k => k === 'finance_ref' || k === 'finance_auto' || k.startsWith(FinCore.PFX);
+  const OWN = k => k === 'finance_ref' || k === 'finance_auto' || k === 'finance_extra' || k.startsWith(FinCore.VIEWS) || k.startsWith(FinCore.PFX);
   let raw = {}, data = FinCore.emptyData(), bad = {}, rev = 0;
   function read() {
     const out = {};
@@ -18,7 +18,7 @@ const Store = (() => {
   function put(next) {
     const keys = [...new Set([...Object.keys(raw), ...Object.keys(next)])].filter(k => raw[k] !== next[k]);
     for (const k of keys) if (bad[k] !== undefined) throw new Error(`Запись «${k}» повреждена, поверх неё не пишем. Откройте «Ещё → Данные», чтобы восстановить её`);
-    if (Object.values(next).some(v => v.length > FinCore.MAX_VALUE)) throw new Error('Справочники слишком большие и не поместятся в облако');
+    if (Object.values(next).some(v => v.length > FinCore.MAX_VALUE)) throw new Error('Записей слишком много: один из разделов не поместится в облако');
     const done = [];
     try {
       keys.sort((a, b) => (next[a]?.length || 0) - (raw[a]?.length || 0) - (next[b]?.length || 0) + (raw[b]?.length || 0));     // сначала освобождаем место
@@ -63,5 +63,5 @@ const Store = (() => {
 
   load();
   return { load, save, change, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
-    get empty() { return !data.tx.length && !data.ref.wallets.length && !Object.keys(bad).length; }, own: OWN };
+    get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
 })();

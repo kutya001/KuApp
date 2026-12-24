@@ -685,6 +685,12 @@ async def t_finance(b):
                                ['e1', None, 'w1', 46001, 'k1', 'i1', 250.5, 'обед'], ['e2', None, 'w2', '11.12.2025', 'k1', 'i1', 100, None], ['e3', None, 'w1', None, 'k1', 'i1', None, 'без суммы']],
         'ДОХОДЫ': [['ID', 'Отметка Времени', 'Месяц начисления', 'Дата', 'Контр.Агент', 'Вид операции', 'Статья', 'Сумма', 'Кошелёк'], ['d1', None, None, 46000, None, 'Выплата', 's1', 5000, 'w1']],
         'Переводы': [['ID', 'Дата', 'Отметка Времени', 'Сумма', 'Кошелёк с', 'Кошелёк на', 'Примечание'], ['m1', 46001, None, 500, 'w1', 'w2', None]],
+        'Категории Продуктов': [['ID', 'Категория продукта'], [1, 'Овощи'], [2, 'Молочное']], 'Продукты': [['ID', 'Категория продукта', 'Продукт'], [1, 1, 'Морковь'], [2, 2, 'Кефир']],
+        'Закупки': [['ID', 'Дата Запроса', 'Дата Факт', 'Категория продукта', 'Продукт', 'Кол-во Запрос', 'Кол-во Факт', 'Цена Запрос', 'Цена Факт', 'Сумма Запрос', 'Сумма Факт', 'Примечание', 'Статус'],
+                    ['b1', 46001, 46002, 1, 1, 3, 2, 40, 45, 120, 90, None, '2.Выполнен'], ['b2', 46001, None, 2, 2, 1.5, None, 60, None, 90, 0, None, '1.Открыт']],
+        'Машины': [['ID', 'Название', 'Дата покупки', 'Активность'], ['c1', 'Тестовая', 45000, 'true']], 'Пробег': [['ID', 'Дата', 'Пробег', 'Машина'], [1, 46000, 99700, 'c1']],
+        'События по пробегу': [['UID', 'Дата и время', 'Напомнить за', 'Пробег', 'Описание', 'Примечание', 'Машина'], ['v1', 46000.5, 500, 100000, 'Замена масла', None, 'c1']],
+        'Просмотры Резюме': [['Дата записи', 'Время (клиент)', 'Страна', 'Город', 'IP-адрес', 'Источник (Ref)'], ['2026-01-02 10:00:00', 0.5, 'Страна', 'Город', '192.0.2.1', 'https://example.com/a'], ['2026-01-02 10:00:00', 0.5, 'Страна', 'Город', '192.0.2.1', 'https://example.com/a']],
         'Касса': [['Дата', 'Кошелёк', 'СНН', 'Выплата', 'Расход', 'Перевод с', 'Перевод на', 'СНК'], [46002, 'w1', 0, 5000, 250.5, 500, 0, 4249.5], [46002, 'w2', 0, 0, 100, 0, 500, 400]],
     }
     file = {'name': 'uchet.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'buffer': make_xlsx(book)}
@@ -697,6 +703,16 @@ async def t_finance(b):
     bal = await f.evaluate("[...FinCore.balances(Store.data).values()]"); check(sorted(bal) == [40000, 424950], 'Учёт: перенос из .xlsx, остатки', bal)
     r = await f.evaluate("(async()=>{const p=FinImport.plan(await FinXlsx.readBook([{name:'a.xlsx',buf:new Uint8Array(%s).buffer}]),Store.data,'merge');return [p.added,p.dup]})()" % list(file['buffer']))
     check(r == [0, 4], 'Учёт: повторный перенос без дублей', r)
+    got = await f.evaluate("(D=>[D.ref.prods.length,D.ref.pcats.length,D.buys.map(FinCore.buySum),D.auto.cars[0].buy,D.auto.log.length,D.auto.ev.length,D.views.rows.length])(Store.data)")
+    check(got == [2, 2, [9000, 9000], '2023-03-15', 1, 1, 2], 'Учёт: закупки, продукты, авто и просмотры перенесены', got)
+    await f.evaluate("go('home')"); check('Замена масла' in await f.locator('main').inner_text(), 'Учёт: напоминание по пробегу на Обзоре')
+    await f.evaluate("go('buys')"); await f.locator('[data-act=buyDone]').click(); await f.wait_for_function("Store.data.buys.every(x=>x.s==='d')"); await f.locator('#toast button').click()
+    check(await f.evaluate("Store.data.buys.filter(x=>x.s==='o').length") == 1, 'Учёт: «Куплено» одним касанием и отмена')
+    await f.evaluate("Acts.addBuy()"); await f.locator('#b-p').click(); await f.locator('.opt', has_text='Морковь').click(); await f.locator('#b-q').fill('2,5'); await f.locator('#b-a').fill('30'); await f.locator('#b-ok').click()
+    check(await f.evaluate("Store.data.buys.some(x=>x.q===2.5&&x.a===3000&&x.p==='1')"), 'Учёт: новая закупка')
+    await f.evaluate("go('auto')"); await f.locator('[data-act=addEv]').click(); await f.locator('#e-n').fill('Тормоза'); await f.locator('#e-km').fill('120000'); await f.locator('#e-ok2').click(); check(await f.evaluate("Store.data.auto.ev.length") == 2, 'Учёт: новое напоминание')
+    await f.evaluate("go('views')"); await f.locator('[data-act=openView]').first.click(); check('192.0.2.1' in await f.locator('.sheet').inner_text(), 'Учёт: карточка просмотра'); await f.locator('.sheet header button').click()
+    same = await f.evaluate("(()=>{const a=JSON.stringify(Store.data);Store.load();return a===JSON.stringify(Store.data)})()"); check(same, 'Учёт: записано и прочитано без потерь')
     await f.evaluate("openEntry()"); await pg.wait_for_timeout(300);
     check(await f.locator('[role=dialog]:visible, dialog[open]').count() > 0, 'Учёт: окно новой записи')
     await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); await pg.evaluate('Saves.sync()')
