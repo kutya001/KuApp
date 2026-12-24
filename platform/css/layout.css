@@ -70,3 +70,5 @@
 .user-card{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;text-align:left;width:100%;border:1px solid var(--border)}
 .user-card div{min-width:0}.user-card b,.user-card small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-card b{font-weight:600}.user-card small{color:var(--muted);font-size:12.5px}
+/* узкий телефон: кнопок в шапке много — остаётся только знак платформы */
+@media(max-width:399px){.top:has(#btn-install:not([hidden])) .brand b{display:none}}

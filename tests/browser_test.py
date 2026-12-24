@@ -358,6 +358,25 @@ async def t_themes(b):
     check(not pg.errs, 'Темы: без ошибок', pg.errs); await c.close()
 
 
+async def t_news(b):
+    """Кнопка «?»: точка о новой версии, окно помещается, история раскрывается, игра открывается."""
+    for label, size in SCREENS.items():
+        c = await context(b, size); await c.add_init_script("if (!localStorage.kuapp_news) { localStorage.kuapp_news = '4.1'; localStorage.mcg_launches = '{}'; }"); pg = await home(c); n = f'Новости {label}: '
+        await pg.evaluate("$('btn-install').hidden = false")
+        r = await pg.evaluate("""() => { const e = [...document.querySelectorAll('.top .brand, .top-actions > *')].map(e => e.getBoundingClientRect()).filter(r => r.width); return document.documentElement.scrollWidth <= innerWidth && e.every(r => r.left >= 0 && r.right <= innerWidth) && e.every((a, i) => e.every((b, j) => i >= j || a.right <= b.left + 1 || b.right <= a.left + 1)); }"""); check(r, n + 'кнопки шапки помещаются')
+        await pg.evaluate("$('btn-install').hidden = true"); check(await pg.evaluate("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.top .brand b')].every(e => !e.offsetWidth || e.getBoundingClientRect().right < $('btn-random').getBoundingClientRect().left)"), n + 'название не наезжает на кнопки')
+        check(await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка о новой версии'); await pg.click('#btn-news')
+        r = await pg.evaluate("""() => { const d = document.querySelector('.news').getBoundingClientRect(), l = document.querySelector('.news-list'); return [d.left >= 0 && d.right <= innerWidth && d.top >= 0 && d.bottom <= innerHeight, l.scrollWidth <= l.clientWidth, l.scrollHeight > l.clientHeight]; }"""); check(r == [True] * 3, n + 'окно помещается, список листается', r)
+        check(await pg.evaluate("CHANGELOG.filter(r => versionNewer(r.v, '4.1')).length === document.querySelectorAll('.ver[open]').length && versionNewer('4.10', '4.9')"), n + 'раскрыты непросмотренные версии')
+        await pg.locator('.ver').last.locator('summary').click(); check(await pg.locator('.ver').last.evaluate('e => e.open'), n + 'старая версия раскрывается')
+        await pg.click('[data-news-close]'); await pg.wait_for_timeout(200); check(await pg.evaluate("!document.querySelector('.news') && !$('btn-news').classList.contains('dot')"), n + 'закрылось, точка пропала')
+        await pg.reload(); await pg.wait_for_selector('[data-id="tetris"]'); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка не возвращается')
+        await pg.click('#btn-news'); await pg.locator('[data-news-app=farm]').first.scroll_into_view_if_needed() if await pg.locator('.ver[open] [data-news-app=farm]').count() else await pg.locator('.ver').nth(await pg.evaluate("CHANGELOG.findIndex(r => r.v === '4.2')")).locator('summary').click()
+        await pg.locator('.ver[open] [data-news-app=farm]').first.click(); await pg.wait_for_timeout(200); check(await pg.evaluate("appOpen() && !document.querySelector('.news')"), n + 'игра открывается из новостей'); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
+    c = await context(b); pg = await home(c); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), 'Новости: у нового игрока точки нет')
+    await pg.evaluate("go('settings'); settTab = 'update'; renderSettings()"); await pg.click('[data-act=news]'); check(await pg.locator('.news').count() == 1, 'Новости: открываются из профиля'); await c.close()
+
+
 async def t_utils(b):
     c = await context(b, net=False); pg = await home(c)
     f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600)
@@ -646,7 +665,7 @@ async def t_offline(b, stop):
     await c.close()
 
 
-GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes,
+GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 

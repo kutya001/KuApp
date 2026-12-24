@@ -60,6 +60,16 @@ test('Service Worker: файлы оболочки существуют', () => {
   for (const m of list.matchAll(/'\.\/([^']+)'/g)) assert.ok(has(m[1]), m[1]);
 });
 
+test('версии: номера и даты по порядку, записи заполнены, ссылки ведут на приложения', () => {
+  const list = new Function(read('platform/js/changelog.js').match(/const CHANGELOG = \[[\s\S]*?\n\];/)[0] + 'return CHANGELOG')();
+  const num = v => v.split('.').reduce((s, p, i) => s + p * 1e6 / 1e3 ** i, 0);
+  list.forEach((r, i) => {
+    assert.match(r.v, /^\d+\.\d+(\.\d+)?$/); assert.match(r.date, /^\d{4}-\d\d-\d\d$/); assert.ok(r.title && r.items.length, r.v);
+    if (i) { assert.ok(num(list[i - 1].v) > num(r.v), 'порядок номеров: ' + r.v); assert.ok(list[i - 1].date >= r.date, 'порядок дат: ' + r.v); }
+    for (const [kind, text, app] of r.items) { assert.ok(['new', 'better', 'fix'].includes(kind) && text, r.v); if (app) assert.ok(apps.includes(app), app); }
+  });
+});
+
 test('сборка для Vercel: адрес сервера подставляется, секретный ключ не принимается', () => {
   const build = env => execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, env: { PATH: process.env.PATH, ...env }, stdio: 'pipe' }).toString();
   assert.throws(() => build({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_secret_123' }));

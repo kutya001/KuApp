@@ -1,7 +1,6 @@
 'use strict';
 /* «Профиль»: аккаунт, тема, сохранения, память устройства, обновление; администратору — памятка разработчика */
 let settTab = 'general';
-const APP_VERSION = '4.1';
 
 function themeButtons() {
   return KuTheme.list.map(t => `<button class="theme-opt" data-theme-id="${t.id}" aria-pressed="${KuTheme.get() === t.id}"><span class="swatch ${t.id}"></span><span>${t.name}</span>${icon('check')}</button>`).join('');
@@ -90,7 +89,7 @@ async function resetAll() {
 /* ── Обновление ── */
 function settUpdate(c) {
   c.innerHTML = `<div class="panel"><h3>Приложение</h3><div class="line"><span>Версия</span><span>KuApp ${APP_VERSION}</span></div><div class="line"><span>Работа без сети</span><span id="sw-state">…</span></div><div class="line"><span>Сервер</span><span>${KuCloud.configured ? 'Supabase' : 'не подключён'}</span></div>
-    <div class="btns"><button class="btn sm" data-act="update">Проверить обновление</button><button class="btn sm" data-act="reinstall">Скачать все файлы заново</button></div></div>`;
+    <div class="btns"><button class="btn sm" data-act="news">Что нового</button><button class="btn sm" data-act="update">Проверить обновление</button><button class="btn sm" data-act="reinstall">Скачать все файлы заново</button></div></div>`;
   navigator.serviceWorker?.getRegistration().then(r => { const el = $('sw-state'); if (el) el.textContent = r ? 'включена' : 'выключена'; });
   if (!navigator.serviceWorker) $('sw-state').textContent = 'недоступна';
 }
@@ -106,7 +105,7 @@ $('tab-settings').addEventListener('click', e => {
   if (d.sett) { settTab = d.sett; editKey = null; renderSettings(); }
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
   else ({
-    login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, reinstall: reinstall,
+    login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
     'key-close': () => { editKey = null; renderSettings(); },
     'key-save': () => { toast(store.set(editKey, $('key-val').value) ? 'Сохранено' : 'Не хватило места', 'ok'); editKey = null; renderSettings(); },
     'key-del': async () => { if (await ask({ title: 'Удалить запись?', text: editKey, ok: 'Удалить', danger: true })) { store.del(editKey); editKey = null; renderSettings(); } },

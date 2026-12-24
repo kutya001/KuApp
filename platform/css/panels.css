@@ -51,3 +51,24 @@ td[data-edit]{cursor:text}
 .keys button span:last-child{color:var(--muted);white-space:nowrap}
 textarea.raw{width:100%;min-height:260px;border-radius:12px;padding:12px;border:1px solid var(--border-hi);background:rgba(var(--hi-rgb),.04);font:13px/1.5 ui-monospace,Consolas,Menlo,monospace;resize:vertical}
 .guide{font-size:14px;display:grid;gap:10px;line-height:1.55}.guide h4{font-size:15px;margin-top:8px}.guide pre{overflow:auto;padding:12px;border-radius:12px;background:rgba(var(--hi-rgb),.06);font-size:12.5px;line-height:1.5}.guide code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.92em}
+
+/* «Что нового» — версии и история изменений */
+#btn-news{position:relative}
+#btn-news.dot::after{content:'';position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 2px var(--bg1)}
+.dlg.news{padding:0;overflow:hidden}.dlg.news[open]{display:flex;flex-direction:column}
+.news header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 14px 14px 24px;border-bottom:1px solid var(--border)}
+.news header h2{padding:0}.news header p{margin-top:4px}
+.news-list{overflow-y:auto;overscroll-behavior:contain;padding:4px 24px 20px;outline:0;scrollbar-width:thin}
+.ver+.ver{border-top:1px solid var(--border)}
+.ver summary{display:grid;grid-template-columns:52px 1fr 20px;align-items:center;min-height:60px;padding:8px 0;cursor:pointer;list-style:none}
+.ver summary::-webkit-details-marker{display:none}
+.ver summary::after{content:'';width:8px;height:8px;margin:-4px 5px 0;border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.ver[open] summary::after{transform:translateY(4px) rotate(225deg)}
+.ver summary b{font:400 18px/1 var(--display);color:var(--accent)}
+.ver summary>span{display:grid;gap:2px;font-weight:600;min-width:0}
+.ver time{font-size:13px;font-weight:400;color:var(--muted)}
+.ver-new{font:600 12px/1 var(--body,inherit);padding:3px 7px;border-radius:6px;background:var(--accent);color:var(--on-accent);margin-left:4px}
+.ver h4{margin:6px 0 4px 52px;font-size:13px;font-weight:600;color:var(--text-3)}.ver h4.new{color:var(--good)}.ver h4.better{color:var(--accent)}
+.ver ul{margin:0 0 12px 52px;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.45;color:var(--text-2)}
+.ver li button{display:inline;padding:4px 2px;margin:-4px 0;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){.news header{padding-left:18px}.news-list{padding:4px 18px 16px}.ver h4,.ver ul{margin-left:0}}
