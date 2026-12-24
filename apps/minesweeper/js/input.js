@@ -1,10 +1,18 @@
 'use strict';
 /* ═══ Ввод ═══ */
 const ptrs = new Map();
-let press = null, pinch = null, pan = null, longTimer = 0, lastPinchEnd = 0;
+let press = null, pinch = null, pan = null, fling = null, longTimer = 0, lastPinchEnd = 0;
+let lastNum = { i: -1, t: 0 };                    // двойной щелчок по числу
+// после броска пальцем увеличенное поле докатывается само
+function flingStep(dt) {
+  view.ox += fling.vx * dt; view.oy += fling.vy * dt; clampView(); dirty = true;
+  const k = Math.exp(-dt / 180); fling.vx *= k; fling.vy *= k;
+  if (Math.hypot(fling.vx, fling.vy) < .03) fling = null;
+}
 function cancelInput() {
   clearTimeout(longTimer); longTimer = 0;
-  press = null; pinch = null; pan = null; ptrs.clear();
+  press = null; pinch = null; pan = null; fling = null; ptrs.clear();
+  paintFace();
   if (pressCells) { pressCells = null; dirty = true; }
 }
 function cellAt(clientX, clientY) {
@@ -21,9 +29,10 @@ function pressSet(i, chordOnly) {
     const out = []; for (const j of G.B.nb[i]) if (!G.open[j] && G.mark[j] !== 1) out.push(j);
     return out;
   }
-  return chordOnly ? null : [i];
+  if (chordOnly) { const out = G.mark[i] !== 1 ? [i] : []; for (const j of MSE.nbs(G.w, G.h)[i]) if (!G.open[j] && G.mark[j] !== 1) out.push(j); return out; }
+  return [i];
 }
-function setPress(list) { pressCells = list; dirty = true; }
+function setPress(list) { pressCells = list; dirty = true; paintFace(); }
 
 // действие по клетке: open — тап/левая кнопка, flag — удержание/правая, chord — средняя/обе кнопки
 function act(kind, i) {
@@ -35,6 +44,7 @@ function act(kind, i) {
     firstMove(i); return;
   }
   if (G.open[i]) {
+    if (kind === 'open' && !settings.chordClick) { if (lastNum.i === i && now() - lastNum.t < 400) { lastNum.i = -1; chord(i); } else lastNum = { i, t: now() }; return; }
     if (kind === 'chord' || (kind === 'open' && settings.chordClick) || kind === 'longnum') { if (!chord(i) && kind !== 'longnum') { /* число без нужного числа флагов — ничего */ } }
     return;
   }
@@ -58,6 +68,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (ptrs.size > 1 && e.pointerType === 'touch') return;
+  const stop = !!fling; fling = null;                  // касание останавливает прокрутку и ничего не открывает
   const i = cellAt(e.clientX, e.clientY);
   if (e.pointerType === 'mouse') {
     if (e.button === 2) {                               // правая: флаг сразу; с зажатой левой — «обе кнопки»
@@ -71,7 +82,8 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   // палец (или перо): тап — действие режима, удержание — обратное
-  press = { id: e.pointerId, i, btn: 0, x0: e.clientX, y0: e.clientY, touch: true, long: false };
+  press = { id: e.pointerId, i, btn: 0, x0: e.clientX, y0: e.clientY, touch: true, long: false, moved: stop };
+  if (stop) return;
   setPress(pressSet(i));
   clearTimeout(longTimer);
   longTimer = setTimeout(() => {
@@ -94,7 +106,9 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   if (pan && pan.id === e.pointerId) {
-    view.ox += e.clientX - pan.x; view.oy += e.clientY - pan.y; pan.x = e.clientX; pan.y = e.clientY;
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y, tt = now(), q = Math.max(1, tt - pan.t);
+    pan.vx = pan.vx * .6 + dx / q * .4; pan.vy = pan.vy * .6 + dy / q * .4; pan.t = tt;
+    view.ox += dx; view.oy += dy; pan.x = e.clientX; pan.y = e.clientY;
     clampView(); dirty = true; return;
   }
   if (e.pointerType === 'mouse' && (e.buttons & 3) === 3) {
@@ -106,7 +120,7 @@ cv.addEventListener('pointermove', e => {
     if (moved && !press.long && view.zoomable && view.cs > view.fit + 0.5 && !press.both) {
       // перетаскивание — прокрутка увеличенного поля
       clearTimeout(longTimer); longTimer = 0;
-      pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; press = null; setPress(null); return;
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: now() }; press = null; setPress(null); return;
     }
     if (press.touch) { if (moved && !press.long) { press.moved = true; clearTimeout(longTimer); longTimer = 0; setPress(null); } return; }
     // мышь: нажатая клетка следует за курсором (как в классике)
@@ -119,7 +133,11 @@ cv.addEventListener('pointermove', e => {
 function endPointer(e, cancelled) {
   ptrs.delete(e.pointerId);
   if (pinch) { if (ptrs.size < 2) { pinch = null; lastPinchEnd = now(); } press = null; setPress(null); return; }
-  if (pan && pan.id === e.pointerId) { pan = null; return; }
+  if (pan && pan.id === e.pointerId) {
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!cancelled && !calm && now() - pan.t < 60 && Math.hypot(pan.vx, pan.vy) > .15) fling = { vx: pan.vx, vy: pan.vy };
+    pan = null; return;
+  }
   if (!press || press.id !== e.pointerId) return;
   const p = press; press = null; setPress(null);
   clearTimeout(longTimer); longTimer = 0;
@@ -149,6 +167,7 @@ document.addEventListener('keydown', e => {
   const top = OVERLAYS.filter(isOpen).pop();
   if (top) {
     if (e.key === 'Escape') { e.preventDefault(); if (top === 'ov-pause') resume(); else if (top !== 'ov-over') closeOv(top); }
+    if (e.code === 'F2' && screen === 'game' && (top === 'ov-over' || top === 'ov-pause')) { e.preventDefault(); $(top === 'ov-over' ? '#o-again' : '#p-new').click(); }
     return;
   }
   if (screen !== 'game') return;

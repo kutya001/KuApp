@@ -33,6 +33,7 @@ const inProgress = () => (G.state === 'play' || (G.state === 'paused' && G.pause
 
 async function confirmAbandon() {
   if (!inProgress()) return true;
+  if (!G.sprint && !G.hints && elapsedNow() < 10000) { countLoss(true); return true; }   // едва начатая — без вопроса, как в оригинале
   // пока открыт вопрос — время стоит
   const wasPlay = G.state === 'play';
   if (wasPlay) { G.elapsed = now() - G.startTs; G.state = 'paused'; G.pausedFrom = 'play'; }
@@ -89,8 +90,10 @@ function startGame(lv, opts) {
 
 function areaSize() {
   const a = $('#board-area');
+  arrange();
   if (!a || !a.clientWidth || !a.clientHeight) return null;
-  return { w: a.clientWidth - 16, h: a.clientHeight - 16 };
+  const k = chromeBox();
+  return { w: a.clientWidth - k.l - k.r, h: a.clientHeight - k.t - k.b };
 }
 
 /* ── Ходы ── */
@@ -247,7 +250,7 @@ function win() {
   setSmiley('😎');
   sfx.win(); vib([40, 40, 40, 100]);
   const COLORS = ['#00e5ff', '#51f58b', '#ffd60a', '#ff4dd2', '#c77dff'];
-  for (let k = 0; k < 46; k++) G.particles.push({ x: view.cw / 2, y: view.ch / 2, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 1, color: COLORS[k % COLORS.length], s: 3 + Math.random() * 4 });
+  if (!isOrig()) for (let k = 0; k < 46; k++) G.particles.push({ x: view.cw / 2, y: view.ch / 2, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, life: 1, color: COLORS[k % COLORS.length], s: 3 + Math.random() * 4 });
   const total = G.elapsed + G.sprintAcc, bbbv = G.bbbv + G.sprintBbbv, clicks = G.clicks + G.sprintClicks;
   let isBest = false, score = 0;
   const counted = !G.practice && !G.replay;

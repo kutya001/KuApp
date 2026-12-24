@@ -245,3 +245,17 @@ html,body{height:100%;overflow:hidden}
     box-shadow:0 0 14px color-mix(in srgb,var(--accent) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.08)}
 }
 @media (prefers-reduced-motion:reduce){.cell.win,.cell.pop,.cell.flash,.cell.wave{animation:none}}
+
+/* Шесть инструментов: отмена, возврат, стереть, заметки, авто, подсказка */
+.tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.tools{gap:5px}.tool{font-size:9.5px;letter-spacing:-.2px}}
+@media (max-width:370px){.tool{font-size:9px;letter-spacing:-.4px}.tool span{max-width:100%}}
+#play.land .tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-height:460px){#play.land .tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px} #play.land .tool span{display:none}}
+/* части оригинальной графики (css/original.css), в неоне не видны */
+.np-date{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-art=neon] #pen-row{display:none}
+.ku-modal .ku-seg[data-set=pen]{width:200px;flex:none}
+/* на светлых темах подсказка — светлая карточка (тёмный текст на тёмном фоне не читался) */
+html:is([data-theme=light],[data-theme=warm]) .sd-hint{background:var(--surface)}

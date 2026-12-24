@@ -66,25 +66,26 @@ function previewSVG(vid) {
   if (previewCache[vid]) return previewCache[vid];
   const n = vid === 'mini' ? 6 : 9, S = 72, p = 2, cs = (S - 2 * p) / n, f = x => Math.round(x * 10) / 10;
   const bw = 3, bh = n === 6 ? 2 : 3, per = n / bw;
+  const C = previewPalette();
   let h = `<svg viewBox="0 0 ${S} ${S}" aria-hidden="true">`;
   for (let i = 0; i < n * n; i++) {
     const r = (i / n) | 0, c = i % n;
-    let fill = 'rgba(255,255,255,.07)';
-    if (vid === 'jigsaw') fill = JIG_TINTS[+SAMPLE_REG[i]].replace(/[\d.]+\)$/, '.32)');
-    else { const b = ((r / bh) | 0) * per + ((c / bw) | 0); if ((((b / per) | 0) + (b % per)) % 2 === 0) fill = 'rgba(255,255,255,.14)'; }
-    if (vid === 'diag' && (r === c || r + c === n - 1)) fill = 'rgba(199,125,255,.45)';
-    if (vid === 'hyper' && [[1, 1], [1, 5], [5, 1], [5, 5]].some(([r0, c0]) => r >= r0 && r < r0 + 3 && c >= c0 && c < c0 + 3)) fill = 'rgba(255,214,10,.32)';
+    let fill = C.cell;
+    if (vid === 'jigsaw') fill = C.jig(+SAMPLE_REG[i]);
+    else { const b = ((r / bh) | 0) * per + ((c / bw) | 0); if ((((b / per) | 0) + (b % per)) % 2 === 0) fill = C.alt; }
+    if (vid === 'diag' && (r === c || r + c === n - 1)) fill = C.diag;
+    if (vid === 'hyper' && [[1, 1], [1, 5], [5, 1], [5, 5]].some(([r0, c0]) => r >= r0 && r < r0 + 3 && c >= c0 && c < c0 + 3)) fill = C.win;
     h += `<rect x="${f(p + c * cs + .4)}" y="${f(p + r * cs + .4)}" width="${f(cs - .8)}" height="${f(cs - .8)}" rx="1" fill="${fill}"/>`;
   }
   const P = (x, y) => `${f(p + x * cs)} ${f(p + y * cs)}`;
   if (vid === 'jigsaw') {
     for (let g = 0; g < 9; g++) {
       const cells = []; for (let i = 0; i < 81; i++) if (+SAMPLE_REG[i] === g) cells.push(i);
-      for (const lp of loopsOf(cells, 9)) h += `<path d="M${lp.map(q => P(q[0], q[1])).join('L')}Z" fill="none" stroke="#00e5ff" stroke-width="1.1" stroke-linejoin="round"/>`;
+      for (const lp of loopsOf(cells, 9)) h += `<path d="M${lp.map(q => P(q[0], q[1])).join('L')}Z" fill="none" stroke="${C.line}" stroke-width="1.1" stroke-linejoin="round"/>`;
     }
   } else {
-    for (let k = 1; k < n / bw; k++) h += `<line x1="${f(p + k * bw * cs)}" y1="${p}" x2="${f(p + k * bw * cs)}" y2="${S - p}" stroke="#00e5ff" stroke-width="1.1"/>`;
-    for (let k = 1; k < n / bh; k++) h += `<line x1="${p}" y1="${f(p + k * bh * cs)}" x2="${S - p}" y2="${f(p + k * bh * cs)}" stroke="#00e5ff" stroke-width="1.1"/>`;
+    for (let k = 1; k < n / bw; k++) h += `<line x1="${f(p + k * bw * cs)}" y1="${p}" x2="${f(p + k * bw * cs)}" y2="${S - p}" stroke="${C.line}" stroke-width="1.1"/>`;
+    for (let k = 1; k < n / bh; k++) h += `<line x1="${p}" y1="${f(p + k * bh * cs)}" x2="${S - p}" y2="${f(p + k * bh * cs)}" stroke="${C.line}" stroke-width="1.1"/>`;
   }
   if (vid === 'killer') {
     for (const cg of SAMPLE_CAGES) for (const lp of loopsOf(cg, 9)) {
@@ -93,10 +94,10 @@ function previewSVG(vid) {
         for (const [A, B] of [[lp[(k - 1 + m) % m], q], [q, lp[(k + 1) % m]]]) { const dx = Math.sign(B[0] - A[0]), dy = Math.sign(B[1] - A[1]); x += -dy * 1.4; y += dx * 1.4; }
         return f(x) + ' ' + f(y);
       });
-      h += `<path d="M${pts.join('L')}Z" fill="none" stroke="#ffd60a" stroke-width=".8" stroke-dasharray="1.6 1.2"/>`;
+      h += `<path d="M${pts.join('L')}Z" fill="none" stroke="${C.cage}" stroke-width=".8" stroke-dasharray="1.6 1.2"/>`;
     }
   }
-  h += `<rect x="${p}" y="${p}" width="${S - 2 * p}" height="${S - 2 * p}" rx="3" fill="none" stroke="#00e5ff" stroke-width="1.3"/></svg>`;
+  h += `<rect x="${p}" y="${p}" width="${S - 2 * p}" height="${S - 2 * p}" rx="3" fill="none" stroke="${C.line}" stroke-width="1.3"/></svg>`;
   return (previewCache[vid] = h);
 }
 
@@ -109,6 +110,7 @@ function describeSave(sv) {
 }
 function totalStars() { let s = 0; for (const k in camp) s += camp[k].s; return s; }
 function refreshMenu() {
+  paperDate();
   const sv = loadSave();
   $('btn-continue').hidden = !sv;
   if (sv) $('best-continue').textContent = describeSave(sv);
@@ -361,6 +363,7 @@ document.querySelectorAll('#ov-settings [data-set]').forEach(seg => seg.addEvent
   const key = seg.dataset.set;
   settings[key] = key === 'limit' ? +b.dataset.v : b.dataset.v;
   if (key === 'input' && G) G.lock = 0;
+  if (key === 'pen') applyPen();
   saveSettings(); renderSettings();
   if (G && screen === 'game') afterChange(true);
 }));

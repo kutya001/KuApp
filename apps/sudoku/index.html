@@ -9,12 +9,14 @@
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku">
 <main class="ku-app">
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <div class="np-date" id="np-date"></div>
     <h1 class="ku-logo">СУДОКУ</h1>
     <p class="ku-tagline">6 версий&nbsp;• 4 сложности&nbsp;• Судоку дня&nbsp;• Дуэль</p>
     <div class="ku-menu-btns">
@@ -33,7 +35,7 @@
     </div>
     <div class="sd-week" id="week" aria-label="Судоку дня за неделю"></div>
     <div class="ku-menu-stats" id="menu-stats"></div>
-    <div class="ku-menu-hint">Клавиши: 1–9 — цифра · Shift+цифра — заметка · стрелки — клетка · Backspace — стереть · N — заметки · A — автозаметки · Z / U — отмена · H — подсказка · P — пауза</div>
+    <div class="ku-menu-hint">Клавиши: 1–9 — цифра · Shift+цифра — заметка · стрелки — клетка · Backspace — стереть · N — заметки · A — автозаметки · Z / U — отмена · Y — вернуть · H — подсказка · P — пауза</div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
@@ -52,6 +54,7 @@
         <div class="sd-turn" id="turn-line"></div>
         <div class="tools">
           <button class="ku-key tool" id="btn-undo" aria-label="Отменить ход"><svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg><span>Отмена</span></button>
+          <button class="ku-key tool" id="btn-redo" aria-label="Вернуть отменённый ход"><svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg><span>Вернуть</span></button>
           <button class="ku-key tool" id="btn-erase" aria-label="Стереть"><svg viewBox="0 0 24 24"><path d="M20 20H8.5L3.6 15.1a2 2 0 0 1 0-2.8l9.2-9.2a2 2 0 0 1 2.8 0l4.8 4.8a2 2 0 0 1 0 2.8L12 19"/><line x1="7.5" y1="9.5" x2="14.5" y2="16.5"/></svg><span>Стереть</span></button>
           <button class="ku-key tool" id="btn-notes" aria-label="Заметки" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Заметки</span></button>
           <button class="ku-key tool" id="btn-auto" aria-label="Автозаметки: все кандидаты"><svg viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.1 5.4L21 10l-5.9 1.6L13 17l-2.1-5.4L5 10l5.9-1.6z"/></svg><span>Авто</span></button>
@@ -129,6 +132,9 @@
       <p class="sd-note">«Сначала цифра»: выберите цифру внизу — и ставьте её тапами по клеткам.</p>
       <label class="ku-switch-row">Убирать заметки при вводе цифры<input type="checkbox" data-opt="autoClear"><span class="ku-switch"></span></label>
       <label class="ku-switch-row">Прятать цифры, которые все поставлены<input type="checkbox" data-opt="hideDone"><span class="ku-switch"></span></label>
+      <h3>Оформление</h3>
+      <div data-ku-art></div>
+      <div class="ku-set-row" id="pen-row"><span>Свои цифры писать</span><div class="ku-seg" data-set="pen"><button data-v="pen">Ручкой</button><button data-v="pencil">Карандашом</button></div></div>
       <h3>Прочее</h3>
       <label class="ku-switch-row">Таймер<input type="checkbox" data-opt="timer"><span class="ku-switch"></span></label>
       <label class="ku-switch-row">Звук<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
@@ -172,8 +178,10 @@
       <ul class="ku-rules">
         <li><b>Тап по клетке</b>, затем цифра внизу. В настройках можно включить «сначала цифра».</li>
         <li><b>✏️ Заметки</b> — пометки-кандидаты; <b>✨ Авто</b> — расставить все возможные кандидаты; верная цифра сама убирает себя из заметок соседей.</li>
+        <li><b>Отмена и возврат</b> — любое число ходов назад и вперёд; <b>Стереть</b> — ластик для своей цифры и пометок. Напечатанные цифры не меняются.</li>
+        <li>Под каждой цифрой внизу — сколько её ещё осталось поставить. На паузе поле закрыто, время стоит.</li>
         <li><b>💡 Подсказка</b> не просто открывает клетку, а показывает приём и объясняет его. Каждая подсказка снижает очки.</li>
-        <li><b>Клавиатура:</b> 1–9 — цифра, Shift+цифра — заметка, стрелки — клетка, Backspace / Delete — стереть, N — заметки, A — автозаметки, Z / U / Ctrl+Z — отмена, H — подсказка, P / Esc — пауза.</li>
+        <li><b>Клавиатура:</b> 1–9 — цифра, Shift+цифра — заметка, стрелки — клетка, Backspace / Delete — стереть, N — заметки, A — автозаметки, Z / U / Ctrl+Z — отмена, Y / Ctrl+Y — вернуть, H — подсказка, P / Esc — пауза.</li>
       </ul>
       <h3>Приёмы</h3>
       <dl class="sd-glossary">
@@ -275,6 +283,7 @@
 <script src="js/generator.js"></script>
 <script src="js/game.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/original.js"></script>
 <script src="js/duel.js"></script>
 </body>
 </html>

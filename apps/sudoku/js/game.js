@@ -48,7 +48,7 @@ function setupGame(cfg, packed, sv) {
     hinted: sv ? sv.hinted : new Uint8Array(N2), given: new Uint8Array(N2),
     sel: -1, notesMode: false, lock: 0, mistakes: sv ? sv.m : 0, hints: sv ? sv.h : 0, checks: sv ? sv.c || 0 : 0,
     extra: sv ? sv.x || 0 : 0,          // сколько раз продолжали после лимита ошибок (каждый раз — ещё одна в запасе)
-    undo: [], over: false, paused: false, hl: null, hint: null, duel: cfg.duel || null
+    undo: [], redo: [], over: false, paused: false, hl: null, hint: null, duel: cfg.duel || null
   };
   for (let i = 0; i < N2; i++) G.given[i] = P.puz[i] || G.hinted[i] ? 1 : 0;
   if (G.duel && !G.duel.own) G.duel.own = new Uint8Array(N2);
@@ -73,7 +73,7 @@ function buildBoard() {
     const d = document.createElement('div'), r = (i / n) | 0, c = i % n;
     if (c === 0) { row = document.createElement('div'); row.className = 'grow'; row.setAttribute('role', 'row'); gridEl.appendChild(row); }
     d.className = 'cell'; d.dataset.i = i; d.id = 'c' + i; d.setAttribute('role', 'gridcell'); d.setAttribute('aria-selected', 'false');
-    if (v.jigsaw) { d.classList.add('rg'); d.style.setProperty('--rg', JIG_TINTS[geo.regions[i]]); }
+    if (v.jigsaw) { d.classList.add('rg'); d.style.setProperty('--rg', jigTint(geo.regions[i])); }
     else { const b = geo.regions[i]; if ((((b / per) | 0) + (b % per)) % 2 === 0) d.classList.add('ta'); }
     if (v.diag && (r === c || r + c === n - 1)) d.classList.add('dg');
     if (v.hyper && [[1, 1], [1, 5], [5, 1], [5, 5]].some(([r0, c0]) => r >= r0 && r < r0 + 3 && c >= c0 && c < c0 + 3)) d.classList.add('wn');
@@ -135,7 +135,9 @@ function loopsOf(cells, n) {
 function placeCells(S) {
   const geo = G.P.geo, v = geo.v, n = G.n, std = !v.jigsaw;
   // зазор между клетками; между блоками — шире; в пазле зазор ровный, но чуть шире (по нему идёт контур фигуры)
-  const g = std ? Math.max(2, Math.round(S / 150)) : Math.max(3, Math.round(S / 110)), X = std ? Math.max(2, Math.round(S / 95)) : 0;
+  // на бумаге клетки вплотную: тонкая линия в 1 px, между блоками — толстая
+  const paper = isPaper();
+  const g = paper ? 1 : std ? Math.max(2, Math.round(S / 150)) : Math.max(3, Math.round(S / 110)), X = paper ? (std ? 2 : 0) : std ? Math.max(2, Math.round(S / 95)) : 0;
   const bw = std ? v.bw : n, bh = std ? v.bh : n;
   const nbx = n / bw - 1, nby = n / bh - 1;
   const cs = Math.floor(Math.min((S - (n - 1) * g - nbx * X) / n, (S - (n - 1) * g - nby * X) / n));
@@ -279,7 +281,7 @@ function render() {
   const peer = new Uint8Array(G.N2);
   if (s >= 0 && settings.peersHL) for (const j of geo.peers[s]) peer[j] = 1;
   const conf = settings.conflicts ? conflictMap() : null;
-  const hl = G.hl;
+  const hl = G.hl, paper = isPaper();
   for (let i = 0; i < G.N2; i++) {
     const fl = G.flash && G.flash.i === i ? G.flash.d : 0;             // неверный ход в дуэли — цифра мелькает красным
     const d = cellEls[i], cl = d.classList, v = board[i] || fl, fixed = G.given[i] && !G.hinted[i];
@@ -297,7 +299,7 @@ function render() {
     cl.toggle('hu', !!hl && hl.unit[i] === 1);
     cl.toggle('hc', !!hl && hl.cells[i] === 1);
     cl.toggle('ht', !!hl && hl.target === i);
-    const html = v ? String(v) : notes[i] ? notesHTML(notes[i], sv, n) : '';
+    const html = v ? (paper && (!fixed || fl) ? penDigit(v, i) : String(v)) : notes[i] ? (paper ? penNotes : notesHTML)(notes[i], sv, n) : '';
     if (html !== htmlCache[i]) { d.innerHTML = html; htmlCache[i] = html; }
     // для чтения с экрана: строка и столбец, цифра (исходная, ошибка) или заметки; выбранная клетка
     const aria = `Строка ${((i / n) | 0) + 1}, столбец ${i % n + 1}: ` + (v ? v + (fixed ? ', исходная' : err ? ', ошибка' : '') :
@@ -341,6 +343,7 @@ function updateTools() {
   if (!G) return;
   const off = G.over || !!G.duel;
   $('btn-undo').disabled = off || !G.undo.length;
+  $('btn-redo').disabled = off || !G.redo.length;
   $('btn-erase').disabled = off;
   $('btn-notes').disabled = off;
   $('btn-auto').disabled = off;
@@ -453,6 +456,7 @@ function tapDigit(d) {
 function pushUndo(cells) {
   G.undo.push(cells.map(j => [j, G.board[j], G.notes[j]]));
   if (G.undo.length > 500) G.undo.shift();
+  G.redo = [];                                            // новый ход — возвращать больше нечего
 }
 // цифра d в выбранную клетку (asNote — заметка)
 function place(d, asNote) {
@@ -515,9 +519,14 @@ function erase() {
   sfx.erase();
   afterChange();
 }
-function undo() {
-  if (!canPlay() || G.duel || !G.undo.length) return;
-  const a = G.undo.pop();
+function undo() { stepHistory('undo', 'redo'); }
+function redo() { stepHistory('redo', 'undo'); }
+// шаг по истории: взять последнюю запись из одной стопки, а нынешнее состояние тех же клеток положить в другую
+function stepHistory(from, to) {
+  if (!canPlay() || G.duel || !G[from].length) return;
+  if (G.hint) closeHint(true);
+  const a = G[from].pop();
+  G[to].push(a.map(([j]) => [j, G.board[j], G.notes[j]]));
   for (const [j, v, nt] of a) { if (!G.given[j]) G.board[j] = v; G.notes[j] = nt; }
   G.sel = a[0][0];
   sfx.erase();
@@ -656,6 +665,7 @@ function applyHint() {
   // клетка закреплена — убрать её из истории отмены
   for (const a of G.undo) for (let q = a.length - 1; q >= 0; q--) if (a[q][0] === t) a.splice(q, 1);
   G.undo = G.undo.filter(a => a.length);
+  G.redo = [];
   G.sel = t;
   sfx.place(); fx(t, 'flash');
   waveUnits(t);
@@ -768,6 +778,7 @@ function continueAfterLose() {
   if (!G || !G.over || G.duel) return;
   clearTimeout(endTimer);
   for (let i = 0; i < G.N2; i++) if (isError(i)) G.board[i] = 0;
+  G.redo = [];
   G.extra = Math.max((G.extra || 0) + 1, G.mistakes + 1 - (settings.limit || 0));   // лимит — на одну ошибку больше сделанных
   G.over = false; G.paused = false;
   close('ov-lose');

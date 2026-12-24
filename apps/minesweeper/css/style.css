@@ -78,3 +78,9 @@ html,body{height:100%;overflow:hidden}
   .ku-overlay .ku-card .ku-btn{min-height:36px;padding-top:7px;padding-bottom:7px}
   #ov-over .ku-card{max-width:520px}
 }
+
+/* Части оригинальной графики (css/original.css) в неоновом виде не нужны */
+.ms-win{display:flex;flex-direction:column;align-items:center;width:100%}
+.ms-led{display:none}
+.ms-lbl{margin:8px 0}
+#ms-bar{flex:none}

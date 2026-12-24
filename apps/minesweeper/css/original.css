@@ -1,0 +1,127 @@
+/* ═══ Сапёр: оригинальная графика — окно 90-х (html[data-art=original]) ═══
+ * Схема окна зависит от темы: светлая — серое на бирюзовом, тёплая — песочная, тёмная — графитовая, неон — сливовый стол.
+ * Само поле и рамка вокруг него серые всегда. */
+html[data-art=original][data-theme]{
+  --w-face:#c0c0c0;--w-hi:#ffffff;--w-lit:#dfdfdf;--w-lo:#808080;--w-dk:#000000;--w-desk:#008080;--w-in:#ffffff;
+  --w-bar:linear-gradient(90deg,#000080,#1084d0);
+  --w-font:Tahoma,Verdana,'Segoe UI',system-ui,sans-serif;
+  --text:#000000;--text-soft:#1c1c1c;--muted:#3c3c3c;--accent:#000080;--accent2:#800000;--on-accent:#ffffff;--accent-soft:#000060;
+  --gold:#5c4300;--good:#005500;--bad:#a00000;--gold-soft:#5c4300;--good-soft:#005500;--bad-soft:#a00000;
+  --hi-rgb:0,0,0;--lo-rgb:192,192,192;--sh-rgb:0,0,0;--a1-rgb:0,0,128;--a2-rgb:128,0,0;--y-rgb:150,110,0;--g-rgb:0,100,0;--r-rgb:170,0,0;
+  --bg1:var(--w-face);--bg2:var(--w-face);--bg3:var(--w-face);--surface:var(--w-face);--surface-2:var(--w-face);--surface-3:var(--w-lit);
+  --panel:var(--w-in);--panel-border:var(--w-lo);--glass:var(--w-face);--glass-panel:var(--w-face);
+  --font-display:var(--w-font);--font-body:var(--w-font);--shadow-btn:none;--shadow-panel:none;color-scheme:light;
+}
+html[data-art=original][data-theme=neon]{--w-desk:#3b2a5e;--w-bar:linear-gradient(90deg,#4b0082,#b0308c)}
+html[data-art=original][data-theme=warm]{--w-face:#d8cfbd;--w-hi:#fffaf0;--w-lit:#e9e1d1;--w-lo:#8c8068;--w-in:#fffaf0;--w-desk:#7a6642;--w-bar:linear-gradient(90deg,#5f3a14,#b8843c)}
+html[data-art=original][data-theme=dark]{
+  --w-face:#3b3e44;--w-hi:#74787f;--w-lit:#4b4f56;--w-lo:#202226;--w-dk:#000;--w-in:#25272b;--w-desk:#10282a;--w-bar:linear-gradient(90deg,#16335c,#2f6aa8);
+  --text:#f2f2f2;--text-soft:#e0e0e0;--muted:#c0c4ca;--accent:#a9ccff;--accent2:#ffb0a8;--accent-soft:#cfe1ff;--on-accent:#000;
+  --gold:#ffd970;--good:#8fe39f;--bad:#ff9c9c;--gold-soft:#ffd970;--good-soft:#8fe39f;--bad-soft:#ff9c9c;
+  --hi-rgb:255,255,255;--lo-rgb:20,22,25;--a1-rgb:120,170,255;--y-rgb:240,200,92;--g-rgb:112,206,142;color-scheme:dark}
+
+html[data-art=original] body.ku{background:var(--w-desk);--raise:inset 1px 1px 0 var(--w-hi),inset -1px -1px 0 var(--w-dk),inset 2px 2px 0 var(--w-lit),inset -2px -2px 0 var(--w-lo);
+  --sink:inset 1px 1px 0 var(--w-lo),inset -1px -1px 0 var(--w-hi),inset 2px 2px 0 var(--w-dk),inset -2px -2px 0 var(--w-lit)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none}
+
+/* ── Кнопки ── */
+html[data-art=original] body.ku :is(.ku-btn,.ku-btn:is(.primary,.accent2,.green,.gold,.red,.blue,.ghost,.danger),.ku-stepper button){
+  background:var(--w-face);color:var(--text);border:0;border-radius:0;box-shadow:var(--raise);filter:none;font-weight:400;text-shadow:none;transform:none;transition:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] body.ku .ku-btn.primary{font-weight:700;outline:1px solid var(--w-dk);outline-offset:0}
+html[data-art=original] body.ku .ku-btn.danger{color:var(--bad)}
+html[data-art=original] body.ku :is(.ku-btn,.ku-stepper button):active{box-shadow:var(--sink);filter:none;padding-top:calc(var(--pt,0px) + 1px)}
+html[data-art=original] body.ku .ku-btn:focus-visible{outline:1px dotted var(--text);outline-offset:-5px}
+html[data-art=original] .ku-btn .best{opacity:1;color:var(--muted)}
+html[data-art=original] .ku-seg{background:none;border:0;border-radius:0;box-shadow:none;padding:0;gap:0}
+html[data-art=original] body.ku .ku-seg button{background:var(--w-face);color:var(--text);border:0;border-radius:0;box-shadow:var(--raise);transform:none}
+html[data-art=original] body.ku .ku-seg button.active{box-shadow:var(--sink);background:var(--w-lit);font-weight:700}
+
+/* ── Меню: одно окно с заголовком; буквы названия — клетки поля ── */
+html[data-art=original] .ms-win{position:relative;width:min(420px,100%);margin:auto;padding:36px 14px 16px;background:var(--w-face);box-shadow:var(--raise)}
+html[data-art=original] .ms-win::before{content:'Сапёр';position:absolute;left:4px;right:4px;top:4px;height:24px;padding:0 8px;background:var(--w-bar);color:#fff;font:700 13px/24px var(--w-font)}
+html[data-art=original] .ku-logo{margin:14px 0 0!important;font-size:34px;letter-spacing:0;line-height:1}
+html[data-art=original] .ku-logo .ch{--k:#0000ff;width:1.45em;height:1.45em;line-height:1.45em;font-family:var(--w-font);font-weight:900;color:var(--k);text-shadow:none;animation:none;
+  background:#c0c0c0;border:4px solid;border-color:#fff #808080 #808080 #fff;line-height:calc(1.45em - 8px)}
+html[data-art=original] .ku-logo .ch:nth-child(2){--k:#008000}html[data-art=original] .ku-logo .ch:nth-child(3){--k:#ff0000}
+html[data-art=original] .ku-logo .ch:nth-child(4){--k:#000080}html[data-art=original] .ku-logo .ch:nth-child(5){--k:#800000}
+html[data-art=original] .ku-tagline{letter-spacing:0;text-transform:none;margin-top:10px}
+html[data-art=original] .ku-pills{display:none}
+html[data-art=original] #screen-menu .ku-field{margin:12px auto 0}
+html[data-art=original] .ku-menu-btns{margin-top:12px;gap:8px}
+html[data-art=original] .ku-menu-duo{gap:8px}
+html[data-art=original] #screen-menu .ku-btn.big{width:100%;max-width:340px;padding:10px;font-size:16px}
+html[data-art=original] #screen-menu .ku-menu-duo{width:100%;max-width:340px}
+html[data-art=original] #screen-menu .ku-btn.duo{flex:1 1 0;width:auto;min-width:0;padding:9px 4px;font-size:14px}
+html[data-art=original] #screen-menu .ku-menu-row{gap:6px;margin-top:12px}
+html[data-art=original] #screen-menu .ku-menu-row .ku-btn{padding:8px 10px;font-size:13px;min-height:40px}
+html[data-art=original] .ku-menu-stats{margin-top:12px}
+html[data-art=original] .ku-menu-hint{opacity:1}
+@media (max-height:520px) and (min-width:640px){html[data-art=original] .ms-win{width:min(720px,calc(100% - 128px))}}
+
+/* ── Игра ── */
+html[data-art=original] .ku-top-title .t{background:none;color:#fff;letter-spacing:.5px;font-weight:700}
+html[data-art=original] .ku-top-title .s{color:#fff;font-size:12px}
+html[data-art=original] #game-hint{color:#fff;opacity:.9}
+html[data-art=original] #board-wrap{border:0;border-radius:0;background:#c0c0c0;padding:8px;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #808080,2px 2px 0 rgba(0,0,0,.35)}
+html[data-art=original] #board-wrap::after{display:none}
+html[data-art=original] #cv{border-radius:0;margin:3px auto;box-shadow:-3px -3px 0 #808080,3px 3px 0 #fff}
+/* счётчики и рожица */
+html[data-art=original] #screen-game #ms-hud{height:46px;margin:0 0 6px;padding:0 6px;gap:8px;align-items:center;justify-content:space-between;
+  background:#c0c0c0;box-shadow:inset 2px 2px 0 #808080,inset -2px -2px 0 #fff}
+html[data-ms-hud=low] #screen-game #ms-hud{margin:0;height:44px}
+html[data-ms-hud=low] .ku-top-title>:is(.t,.s){display:none}
+html[data-ms-hud=low] .ku-top-title{overflow:visible}
+html[data-art=original] #ms-hud .ku-stat{display:block;min-width:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:-1px -1px 0 #808080,1px 1px 0 #fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #ms-hud .ku-stat>:is(span,b){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-art=original] .ms-led{display:block;line-height:0}
+html[data-art=original] .ms-led svg{display:block;height:34px;width:58px}
+html[data-art=original] .ms-led path{fill:#3a0000}
+html[data-art=original] .ms-led path.on{fill:#ff1a1a}
+html[data-art=original] body.ku #ms-hud #btn-new{width:40px;height:40px;min-height:0;flex:none;padding:0;background:#c0c0c0;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #808080,0 0 0 1px #808080}
+html[data-art=original] body.ku #ms-hud #btn-new:active{box-shadow:inset 2px 2px 0 #808080,0 0 0 1px #808080;padding:2px 0 0 2px}
+.ms-face{width:34px;height:34px;image-rendering:pixelated;display:block;pointer-events:none}
+/* полоса под полем: режим касания и масштаб */
+html[data-art=original] #ms-bar{display:flex;gap:8px;justify-content:center;align-items:center;width:100%;padding:8px 0 0}
+html[data-art=original] #ms-bar .ms-zoom{position:static}
+html[data-art=original] body.ku .ms-zoom .ku-btn{background:var(--w-face);min-height:0;height:38px}
+html[data-art=original] body.ku #ms-bar .ku-btn{height:44px;min-height:0}
+html[data-art=original] #ms-bar .ms-zoom .ku-btn{width:44px}
+html[data-art=original] body.ku .mode-btn{border-radius:0;letter-spacing:0;min-width:128px}
+html[data-art=original] body.ku .mode-btn.flag{box-shadow:var(--sink);background:var(--w-lit);color:var(--bad);font-weight:700}
+html[data-ms-hud=low] body.ku .ku-top-actions .mode-btn{min-width:0;width:44px;height:44px;padding:0}
+html[data-ms-hud=low] .ku-top-actions #mode-text{display:none}
+html[data-art=original] .ms-gen span{border-radius:0;background:#ffffe1;color:#000;border:1px solid #000;font:400 12px/1 var(--w-font)}
+html[data-art=original] #hint-bar{border-radius:0;border:1px solid #000;background:#ffffe1;box-shadow:none;color:#000}
+html[data-art=original] #hint-bar p b{color:#000080}
+
+/* ── Окна ── */
+html[data-art=original][data-theme] .ku-overlay{background:rgba(0,0,0,.35);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] body.ku :is(.ku-card,.ku-modal){border:0;border-radius:0;background:var(--w-face);box-shadow:var(--raise),4px 4px 0 rgba(0,0,0,.3);animation:none}
+html[data-art=original] body.ku .ku-card{padding:4px 4px 16px}
+html[data-art=original] body.ku .ku-card>*{margin-left:14px;margin-right:14px;width:auto}
+html[data-art=original] body.ku .ku-card>h2,html[data-art=original] body.ku .ku-card>h2:is(.win,.lose){margin:0;padding:5px 8px;background:var(--w-bar);color:#fff;-webkit-text-fill-color:#fff;font:700 14px/18px var(--w-font);letter-spacing:0;text-align:left}
+html[data-art=original] .ku-modal{padding:4px}
+html[data-art=original] .ku-modal>header{background:var(--w-bar);padding:3px 3px 3px 8px;border:0}
+html[data-art=original] .ku-modal>header h2{color:#fff;font:700 14px/20px var(--w-font);letter-spacing:0}
+html[data-art=original] .ku-modal>header .ku-muted{color:#dfe8ff}
+html[data-art=original] body.ku .ku-modal>header .ku-btn.icon{width:36px;height:32px;min-height:0;font-size:14px}
+html[data-art=original] .ku-modal h3{letter-spacing:0;text-transform:none;font-weight:700;font-size:13px}
+html[data-art=original] .ku-modal>footer{border-top:1px solid var(--w-lo);box-shadow:inset 0 1px 0 var(--w-hi)}
+html[data-art=original] .ku-big-score{font-family:'Courier New',monospace;font-weight:700;color:var(--text);text-shadow:none}
+html[data-art=original] .ku-new-best{color:var(--gold);text-shadow:none;animation:none}
+html[data-art=original] .ku-switch{width:20px;height:20px;border-radius:0;background:var(--w-in);box-shadow:var(--sink)!important}
+html[data-art=original] .ku-switch::after{display:none}
+html[data-art=original] .ku-switch-row input:checked+.ku-switch{background:var(--w-in)}
+html[data-art=original] .ku-switch-row input:checked+.ku-switch::after{display:block;content:'';width:6px;height:11px;left:7px;top:2px;border-radius:0;background:none;border:solid var(--text);border-width:0 3px 3px 0;transform:rotate(42deg)}
+html[data-art=original] body.ku :is(.st-card,.ach-item,.ms-times div,#export-text){border:0;border-radius:0;background:var(--w-in);box-shadow:var(--sink)}
+html[data-art=original] .ach-icon{border-radius:0}
+html[data-art=original] .ku-toast{border-radius:0;border:1px solid #000;background:#ffffe1;color:#000;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+html[data-art=original] #hud-mines.neg{color:inherit}
+/* внутри платформы левый верхний угол занят кнопкой «←» */
+@media (max-width:560px){html[data-art=original].ku-embedded .ms-win{margin-top:52px}}
+/* сообщения — в строке заголовка, а не поверх счётчиков и рожицы */
+html[data-art=original] .ku-toast.top{left:66px;right:118px;top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;width:fit-content;max-width:420px;min-height:44px;margin:0 auto;padding:5px 12px;
+  display:flex;align-items:center;justify-content:center;font-size:12.5px;transform:translateY(-20px)}
+html[data-art=original] .ku-toast.top.show{transform:none}
+html[data-ms-hud=low] .ku-toast.top{right:calc(50% + 104px);margin:0}

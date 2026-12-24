@@ -10,7 +10,9 @@ const THEMES = {
 let THEME = THEMES.neon;
 function applyTheme(key) {
   if (!Object.prototype.hasOwnProperty.call(THEMES, key)) key = 'neon';
-  THEME = THEMES[key]; settings.theme = key;
+  settings.theme = key;
+  if (KuTheme.art() === 'original') key = 'neon';                  // свои цвета — только для неоновой графики; выбор помнится
+  THEME = THEMES[key];
   const r = document.documentElement.style;
   dirty = true;
   /* «Как в KuApp» берёт цвета темы платформы (themes.css); свои темы игры тёмные и живут на неоновом наборе */

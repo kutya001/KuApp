@@ -9,12 +9,14 @@
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku">
 <main class="ku-app">
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <div class="ms-win">
     <h1 class="ku-logo">САПЁР</h1>
     <p class="ku-tagline">Классика • Без угадывания</p>
     <div class="ku-pills"><span>🧠 Без угадывания</span><span>📅 Сапёр дня</span><span>💡 Подсказки</span><span>⚡ Забег</span></div>
@@ -27,7 +29,7 @@
       <button class="ku-btn big primary" id="btn-easy">🌱 Новичок · 9×9<span class="best" id="best-easy">10 мин</span></button>
       <div class="ku-menu-duo">
         <button class="ku-btn duo gold" id="btn-medium">🌿 Любитель<span class="best" id="best-medium">16×16 · 40 мин</span></button>
-        <button class="ku-btn duo red" id="btn-hard">🔥 Профи<span class="best" id="best-hard">30×16 · 99 мин</span></button>
+        <button class="ku-btn duo red" id="btn-hard">🔥 Профессионал<span class="best" id="best-hard">30×16 · 99 мин</span></button>
       </div>
       <button class="ku-btn big blue" id="btn-custom">🛠 Своё поле<span class="best" id="best-custom">Ширина, высота, мины</span></button>
       <div class="ku-menu-duo">
@@ -44,6 +46,7 @@
     </div>
     <div class="ku-menu-stats" id="menu-stats">Сыграно игр: 0</div>
     <div class="ku-menu-hint" id="menu-hint">Клик — открыть · ПКМ — флаг · клик по числу — открыть соседей · H — подсказка · P — пауза</div>
+    </div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
@@ -57,10 +60,10 @@
         <button class="ku-btn icon" id="btn-pause" aria-label="Пауза (P)" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
       </div>
     </header>
-    <div class="ku-hud">
-      <div class="ku-stat c2"><span>💣 Мины</span><b id="hud-mines">010</b></div>
+    <div class="ku-hud" id="ms-hud">
+      <div class="ku-stat c2"><span>💣 Мины</span><b id="hud-mines">010</b><i class="ms-led" id="led-mines"></i></div>
       <button class="ku-btn mode-btn" id="btn-mode" aria-pressed="false" title="Режим касания: открыть или флаг (M)"><span class="mi" id="mode-icon">⛏</span><span id="mode-text">ОТКРЫТЬ</span></button>
-      <div class="ku-stat"><span>⏱ Время</span><b id="hud-time">0:00</b></div>
+      <div class="ku-stat" id="time-box"><span>⏱ Время</span><b id="hud-time">0:00</b><i class="ms-led" id="led-time"></i></div>
     </div>
     <div id="board-area">
       <div class="ku-board" id="board-wrap"><canvas id="cv" aria-label="Минное поле" tabindex="0"></canvas></div>
@@ -71,6 +74,7 @@
       </div>
       <div class="ms-gen" id="gen" hidden><span>Создаю поле без угадывания…</span></div>
     </div>
+    <div id="ms-bar" hidden></div>
     <div id="hint-bar" hidden><p id="hint-text"></p><button class="ku-btn sm gold" id="hint-do">Открыть</button><button class="ku-btn icon" id="hint-x" aria-label="Закрыть подсказку">✕</button></div>
     <div class="ku-hint" id="game-hint">Тап — открыть · удержание — флаг · тап по числу — открыть соседей</div>
   </section>
@@ -157,19 +161,20 @@
     <h3>Цель</h3>
     <ul class="ku-rules">
       <li>Открыть <b>все клетки без мин</b>. Открыл мину — партия проиграна. Мины ставить флагами не обязательно: когда открыты все пустые клетки, оставшиеся помечаются сами.</li>
+      <li><b>Кнопка-рожица</b> — новая игра (F2): удивляется, пока клетка нажата, надевает очки при победе. Счётчик слева — сколько мин ещё не отмечено, справа — секунды с первого хода (до 999; рекорд считается точнее).</li>
       <li><b>Число</b> в открытой клетке — сколько мин среди 8 соседних клеток. Пустая клетка (0) открывает соседей сама — открывается целая область.</li>
-      <li><b>Первый ход безопасен</b>: мины расставляются после первого щелчка (в настройках: первый ход открывает область или просто не попадает на мину).</li>
+      <li><b>Первый ход безопасен</b>: мины расставляются после первого щелчка (в настройках: первый ход открывает область или, как в оригинале, просто не попадает на мину).</li>
     </ul>
     <h3>Ходы</h3>
     <ul class="ku-rules">
       <li><b>Открыть</b> — щелчок / тап по закрытой клетке.</li>
       <li><b>Флаг 🚩</b> — правая кнопка мыши или удержание пальцем. Кнопка «ОТКРЫТЬ / ФЛАГ» над полем меняет местами тап и удержание. Счётчик мин = мины − флаги (может уйти в минус, если флагов лишние).</li>
       <li><b>Знак «?»</b> (включается в настройках) — пометка «не уверен»: флаг → ? → пусто. Клетку с «?» можно открыть.</li>
-      <li><b>Открыть соседей (аккорд)</b> — щелчок по открытому числу, рядом с которым стоит столько же флагов: открываются все остальные соседи. Также — средняя кнопка или обе кнопки мыши. Если флаг стоит неверно — откроется мина.</li>
+      <li><b>Открыть соседей (аккорд)</b> — щелчок по открытому числу, рядом с которым стоит столько же флагов: открываются все остальные соседи. Также — средняя кнопка, обе кнопки мыши или двойной щелчок; пока кнопка нажата, соседи вдавлены. Если флаг стоит неверно — откроется мина.</li>
     </ul>
     <h3>Уровни</h3>
     <ul class="ku-rules">
-      <li><b>Новичок</b> 9×9, 10 мин · <b>Любитель</b> 16×16, 40 мин · <b>Профи</b> 30×16, 99 мин (на узком экране — поле стоя, 16×30; большие поля можно приближать: щипок, колесо мыши или кнопки − ⤢ +).</li>
+      <li><b>Новичок</b> 9×9, 10 мин · <b>Любитель</b> 16×16, 40 мин · <b>Профессионал</b> 30×16, 99 мин (на узком экране — поле стоя, 16×30; большие поля листают пальцем и приближают щипком, колесом мыши или кнопками − ⤢ +).</li>
       <li><b>Своё поле</b> — ширина и высота 5–40, мин — до «клетки минус 10».</li>
       <li><b>Классика</b> — мины случайные: иногда без угадывания не обойтись (например, 50/50 в углу). <b>Без угадывания</b> — каждое поле проверено решателем: от первого хода всё выводится логикой.</li>
       <li><b>Сапёр дня</b> — одно поле в день, одинаковое для всех (16×16, 40 мин, без угадывания); начните с отмеченной клетки ✦. <b>Забег</b> — три поля «Новичка» подряд на общее время.</li>
@@ -188,7 +193,7 @@
     </ul>
     <h3>Клавиши</h3>
     <ul class="ku-rules">
-      <li>Стрелки / WASD — курсор, пробел / Enter — открыть (или соседей у числа), F — флаг, H — подсказка, M — режим касания (открыть / флаг), + / − / 0 — масштаб, R — новое поле, P / Esc — пауза.</li>
+      <li>Стрелки / WASD — курсор, пробел / Enter — открыть (или соседей у числа), F — флаг, H — подсказка, M — режим касания (открыть / флаг), + / − / 0 — масштаб, F2 / R — новое поле, P / Esc — пауза.</li>
     </ul>
   </div>
   <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
@@ -207,8 +212,9 @@
     <h3>Звук и вибрация</h3>
     <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
-    <h3>Тема</h3>
-    <div class="theme-grid" id="theme-grid"></div>
+    <h3>Оформление</h3>
+    <div data-ku-art></div>
+    <div id="theme-box"><div class="ku-label ms-lbl">Цвета неоновой графики</div><div class="theme-grid" id="theme-grid"></div></div>
     <h3>Данные</h3>
     <div class="set-btns">
       <button class="ku-btn sm ghost" id="btn-export">📥 Экспорт (JSON)</button>
@@ -235,6 +241,7 @@
 <script src="js/achievements.js"></script>
 <script src="js/game.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/original.js"></script>
 <script src="js/board.js"></script>
 <script src="js/input.js"></script>
 <script src="js/saves.js"></script>

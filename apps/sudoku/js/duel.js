@@ -307,6 +307,7 @@ $('btn-stats').onclick = () => { renderStats(); open('ov-stats'); };
 $('btn-settings').onclick = () => openSettings(null);
 $('btn-rules').onclick = () => openRules(null);
 $('btn-undo').onclick = () => undo();
+$('btn-redo').onclick = () => redo();
 $('btn-erase').onclick = () => erase();
 $('btn-notes').onclick = () => toggleNotes();
 $('btn-auto').onclick = () => autoNotes();
@@ -340,7 +341,8 @@ document.addEventListener('keydown', e => {
   if (code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (isOpen('ov-pause')) resume(); else openPause(); return; }
   if (anyOverlay() || G.over || G.paused) return;
   if (G.hint && (k === 'Enter' || code === 'NumpadEnter')) { e.preventDefault(); applyHint(); return; }
-  if ((e.ctrlKey || e.metaKey) && code === 'KeyZ') { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && code === 'KeyY') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   let d = -1;
   if (/^(Digit|Numpad)[1-9]$/.test(code)) d = +code.slice(-1);
@@ -350,6 +352,7 @@ document.addEventListener('keydown', e => {
   if (code === 'KeyN') { toggleNotes(); return; }
   if (code === 'KeyA') { autoNotes(); return; }
   if (code === 'KeyU' || code === 'KeyZ') { undo(); return; }
+  if (code === 'KeyY') { redo(); return; }
   if (code === 'KeyH') { showHint(); return; }
   const dir = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
   if (dir) {

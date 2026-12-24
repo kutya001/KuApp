@@ -518,6 +518,27 @@ async def t_shell(b):
     check(not pg.errs, 'Оболочка: без ошибок', pg.errs); await c.close()
 
 
+async def t_classic(b):
+    """Сапёр и Судоку: оригинальный вид, правила классики, возврат хода, смена вида посреди партии."""
+    c = await context(b); pg = await home(c); f = await launch(pg, 'minesweeper')
+    await f.evaluate("startGame('easy')"); await f.evaluate("act('open', 40)"); await f.wait_for_function("G.state === 'play'")
+    r = await f.evaluate("({mines:[...G.B.mine].filter(Boolean).length, safe:!G.B.mine[40], led:$('#led-mines').dataset.v, time:+$('#led-time').dataset.v, face:$('#btn-new').dataset.face})")
+    check(r['mines'] == 10 and r['safe'], 'Сапёр: 10 мин, первый ход безопасный', r); check(int(r['led']) == 10 and r['time'] >= 1 and r['face'] == 'smile', 'Сапёр: счётчики и рожица', r)
+    r = await f.evaluate("""(()=>{const n=G.B.num||G.B.n;const nb=G.B.nb;for(let i=0;i<81;i++){if(!G.open[i]||G.B.mine[i])continue;const m=nb[i].filter(j=>G.B.mine[j]);if(!m.length)continue;
+      if(!nb[i].some(j=>!G.B.mine[j]&&!G.open[j]))continue;m.forEach(j=>act('flag',j));act('chord',i);return {left:nb[i].filter(j=>!G.B.mine[j]&&!G.open[j]).length,state:G.state}}return {left:0,state:G.state,none:1}})()""")
+    check(r['left'] == 0 and r['state'] in ('play', 'won', 'win'), 'Сапёр: аккорд открывает соседей', r)
+    before = await f.evaluate("[...G.open].join('')"); await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(200)
+    check(await f.evaluate("[...G.open].join('')") == before, 'Сапёр: смена графики не трогает партию'); await f.evaluate("KuTheme.setArt('original')")
+    await f.evaluate("if (G.state==='play') act('open', [...G.B.mine].findIndex((m,i)=>m&&G.mark[i]!==1))"); await pg.wait_for_timeout(300)
+    check(await f.evaluate("$('#btn-new').dataset.face") in ('dead', 'cool'), 'Сапёр: рожица после конца партии')
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'sudoku')
+    await f.evaluate("startNormal('classic',0,false)"); await f.wait_for_function("screen==='game' && !genBusy && !!G", timeout=20000)
+    r = await f.evaluate("""(()=>{const i=[...G.board].findIndex(v=>!v),v=G.P.sol[i];select(i);place(v);const a=G.board[i];undo();const b=G.board[i];redo();const c=G.board[i];const g=[...G.given].findIndex(x=>x);const w=G.board[g];select(g);place(w%9+1);return {v,a,b,c,fixed:G.board[g]===w}})()""")
+    check(r['a'] == r['v'] and r['b'] == 0 and r['c'] == r['v'], 'Судоку: отмена и возврат хода', r); check(r['fixed'], 'Судоку: данные цифры не меняются')
+    await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(150); check(await f.evaluate("G.board.filter(Boolean).length") > 0, 'Судоку: смена графики посреди партии')
+    check(not pg.errs, 'Сапёр и Судоку: без ошибок', pg.errs); await c.close()
+
+
 SIZES4 = [s for s in SCREENS.values() if os.environ.get('SCREEN') in (None, str(s[0]))]
 
 
@@ -837,7 +858,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

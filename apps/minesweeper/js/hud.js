@@ -68,7 +68,7 @@ $('#hint-do').addEventListener('click', () => doHint());
 $('#hint-x').addEventListener('click', () => hideHint());
 
 /* ═══ HUD ═══ */
-function setSmiley(s) { $('#btn-new').textContent = s; }
+function setSmiley(s) { smiley = s; paintFace(); }
 let hudKey = '';
 function updateHud(force) {
   const left = G.n - G.flags, t = elapsedNow() + G.sprintAcc;
@@ -80,6 +80,7 @@ function updateHud(force) {
   m.textContent = left < 0 ? '−' + String(-left).padStart(2, '0') : String(left).padStart(3, '0');
   m.classList.toggle('neg', left < 0);
   $('#hud-time').textContent = tm;
+  if (isOrig()) { setLed('#led-mines', left); setLed('#led-time', t > 0 || G.state === 'play' ? Math.min(999, Math.floor(t / 1000) + 1) : 0); }
   $('#g-title').textContent = title;
   const b = bestOf(G.key);
   $('#g-sub').textContent = (G.ng ? '🧠 ' : '') + (G.practice ? 'ТРЕНИРОВКА' : 'РЕКОРД: ' + (b ? fmtT1(b) : '—')) + (G.hints ? ` · 💡${G.hints}` : '');

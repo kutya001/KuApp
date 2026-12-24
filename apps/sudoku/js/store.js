@@ -72,12 +72,13 @@ const asObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 const KEYS = { settings: 'sudoku2_settings', stats: 'sudoku2_stats', camp: 'sudoku2_camp', save: 'sudoku2_save', pool: 'sudoku2_pool', cache: 'sudoku2_cache', sent: 'sudoku2_sent' };
 
 const DEF = { check: 'instant', limit: 3, conflicts: true, peersHL: true, sameHL: true, input: 'cell', autoClear: true,
-              hideDone: true, timer: true, sound: true, vid: 'classic', diff: 1, dvid: 'classic', ddiff: 1, migrated: false };
+              hideDone: true, timer: true, sound: true, pen: 'pen', vid: 'classic', diff: 1, dvid: 'classic', ddiff: 1, migrated: false };
 const settings = (() => {
   const o = asObj(store.get(KEYS.settings, {})), s = Object.assign({}, DEF);
   for (const k of ['conflicts', 'peersHL', 'sameHL', 'autoClear', 'hideDone', 'timer', 'sound', 'migrated']) if (typeof o[k] === 'boolean') s[k] = o[k];
   if (o.check === 'instant' || o.check === 'off') s.check = o.check;
   if ([0, 3, 5].includes(o.limit)) s.limit = o.limit;
+  if (o.pen === 'pen' || o.pen === 'pencil') s.pen = o.pen;
   if (o.input === 'cell' || o.input === 'digit') s.input = o.input;
   if (VMAP[o.vid]) { s.vid = o.vid; s.diff = clampDiff(o.vid, o.diff); }
   if (VMAP[o.dvid]) { s.dvid = o.dvid; s.ddiff = clampDiff(o.dvid, o.ddiff); }

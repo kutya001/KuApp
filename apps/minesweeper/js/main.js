@@ -7,13 +7,15 @@ function loop(t) {
   if (screen !== 'game') return;
   if (G.state === 'play') updateHud();
   const tt = now();
+  if (fling) flingStep(dt);
   let anim = G.particles.length > 0 || G.flashT > 0;
-  if (tt - revealAt < REVEAL_MS + 30) anim = true;          // клетки «тают» при открытии
+  if (tt - revealAt < REVEAL_MS + 30 && !isOrig()) anim = true;          // клетки «тают» при открытии
   if (dirty || anim) { dirty = false; render(t / 1000, dt); }
 }
 
 if (document.fonts && document.fonts.load) document.fonts.load("16px 'Russo One'").then(() => { dirty = true; }).catch(() => {});
 applyTheme(settings.theme);
 setInputMode('dig');
+$('#theme-box').hidden = isOrig();
 showScreen('menu');
 requestAnimationFrame(loop);

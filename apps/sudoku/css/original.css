@@ -1,0 +1,149 @@
+/* ═══ Судоку: оригинальная графика — страница газеты (html[data-art=original]) ═══
+ * Лист с задачей всегда бумажный (--pp-*). Всё вокруг — по теме: светлая и тёплая — та же газета, тёмная и неон — стол вечером. */
+html[data-art=original]{
+  --pp:#fbf8ee;--pp-ink:#17150f;--pp-line:#b9b19e;--pp-peer:#ece7d6;--pp-same:#ffe680;--pp-sel:#d3e3f6;
+  --pen:#1c3f9e;--pencil:#6a665e;--redpen:#c3271f;--mine:var(--pen);
+  --np-serif:'Times New Roman',Tinos,'PT Serif','Noto Serif',serif;
+  --font-display:var(--np-serif);--np-rule:rgba(var(--hi-rgb),.55);--np-bg:var(--bg1);
+}
+html[data-art=original][data-sd-pen=pencil]{--mine:#4b4943}
+html[data-art=original][data-theme=light]{
+  --bg1:#f6f1e4;--bg2:#f6f1e4;--bg3:#f6f1e4;--surface:#fffdf5;--surface-2:#f1ebdb;--surface-3:#e4dcc8;--panel:#fffdf5;--panel-border:rgba(27,24,18,.28);
+  --text:#1b1812;--text-soft:#332f26;--muted:#5d5648;--accent:#1c3f9e;--accent2:#a3271f;--on-accent:#fffdf5;--accent-soft:#16327e;
+  --cyan:#1c3f9e;--green:#2d6b32;--yellow:#8a6100;--orange:#a84c0c;--red:#a3271f;--purple:#5d3c8c;--gold:#7a5600;--good:#2d6b32;--bad:#a3271f;
+  --hi-rgb:27,24,18;--lo-rgb:246,241,228;--sh-rgb:90,78,50;--a1-rgb:28,63,158;--a2-rgb:163,39,31;--y-rgb:190,140,0;--glass:#fffdf5;--glass-panel:#fffdf5}
+html[data-art=original][data-theme=dark]{--pp:#e9e4d6;--pp-peer:#dad4c2;--pp-same:#f3d766;--pp-sel:#bfd3ea}
+/* бумага: мелкий газетный растр */
+html[data-art=original] body.ku{background:radial-gradient(rgba(var(--hi-rgb),.05) .7px,transparent 1px) 0 0/5px 5px var(--np-bg)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none}
+
+/* ── Меню: первая полоса ── */
+html[data-art=original] #screen-menu>*{flex:none}
+html[data-art=original] .np-date{display:flex;justify-content:space-between;gap:10px;width:min(440px,100%);margin-top:max(3vh,22px);padding:5px 2px;font:italic 13px/1.2 var(--np-serif);color:var(--muted);border-bottom:1px solid var(--np-rule)}
+html[data-art=original].ku-embedded .np-date{margin-top:max(4vh,52px)}
+html[data-art=original] .ku-logo,html.ku-embedded[data-art=original] .ku-logo:not(.ku-top .ku-logo){width:min(440px,100%);margin:6px 0 0;font-family:var(--np-serif);font-weight:700;letter-spacing:.06em;font-size:clamp(46px,14vw,74px);line-height:1}
+html[data-art=original] .ku-logo .ch{color:var(--text);text-shadow:none;animation:none}
+html[data-art=original] .ku-tagline{width:min(440px,100%);margin:6px 0 0;padding:6px 0;border-top:1px solid var(--np-rule);border-bottom:4px double var(--np-rule);letter-spacing:.3px;text-transform:none;font:italic 14px/1.35 var(--np-serif)}
+html[data-art=original] .ku-menu-btns{margin-top:18px;gap:10px}
+html[data-art=original] body.ku .ku-btn,html[data-art=original] body.ku .ku-btn:is(.primary,.accent2,.green,.gold,.red,.blue,.ghost){
+  background:var(--surface);color:var(--text);border:1px solid var(--np-rule);border-radius:2px;box-shadow:none;filter:none;text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme=neon][data-art=original] body.ku .ku-btn:not(.primary){background:#151b3c}
+html[data-art=original] body.ku .ku-btn.primary{background:var(--text);color:var(--bg1);border-color:var(--text)}
+html[data-art=original] body.ku .ku-btn.danger{color:var(--bad)}
+html[data-art=original] body.ku .ku-btn.icon{background:transparent}
+@media (hover:hover){html[data-art=original] body.ku .ku-btn:hover{transform:none;border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);filter:none}}
+html[data-art=original] body.ku :is(.ku-btn,.ku-key):active{transform:translateY(1px)}
+html[data-art=original] #screen-menu :is(.ku-btn.big,.ku-btn.duo){font-family:var(--np-serif);font-weight:700;font-size:20px;outline:1px solid var(--np-rule);outline-offset:2px}
+html[data-art=original] #screen-menu .ku-menu-duo{width:min(340px,88vw);gap:12px}
+html[data-art=original] #screen-menu .ku-btn.duo{flex:1 1 0;width:auto;min-width:0;font-size:17px}
+html[data-art=original] #screen-menu .ku-btn .best{font:400 12px/1.3 var(--font-body);opacity:1;color:inherit}
+html[data-art=original] #screen-menu .ku-btn:not(.primary) .best{color:var(--muted)}
+html[data-art=original] .sd-week i b{border-radius:0;background:var(--surface);border:1px solid var(--np-rule);color:var(--text);font-family:var(--np-serif)}
+html[data-art=original] .sd-week i.done b{background:var(--text);color:var(--bg1);box-shadow:none}
+html[data-art=original] .sd-week i.today b{box-shadow:0 0 0 2px var(--text);border-color:var(--text)}
+html[data-art=original] .ku-menu-hint{opacity:1}
+
+/* ── Шапка партии и показатели — строка между линейками ── */
+html[data-art=original] #screen-game .ku-top{border-bottom:4px double var(--np-rule);padding-bottom:5px}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text);font-weight:700;letter-spacing:.8px;font-size:17px}
+html[data-art=original] .ku-top-title .s{color:var(--muted);font:italic 13px/1.3 var(--np-serif)}
+html[data-art=original] #play .ku-hud{gap:0}
+html[data-art=original] .ku-stat{padding:0 16px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-stat+.ku-stat{border-left:1px solid var(--np-rule)}
+html[data-art=original] .ku-stat span{letter-spacing:0;text-transform:none;font-size:11.5px}
+html[data-art=original] .ku-stat b{font-weight:700;font-size:19px;color:var(--text)}
+html[data-art=original] .ku-stat.bad b{color:var(--bad)}
+html[data-art=original] .ku-stat.pl b{color:var(--accent)}html[data-art=original] .ku-stat.pl.p2 b{color:var(--accent2)}
+html[data-art=original] .ku-stat.pl.on,html[data-art=original] .ku-stat.pl.p2.on{box-shadow:inset 0 -3px 0 currentColor}
+
+/* ── Лист с задачей ── */
+html[data-art=original][data-theme] #board{border:0;border-radius:1px;background:var(--pp);box-shadow:0 1px 2px rgba(0,0,0,.25),0 6px 18px rgba(60,48,20,.18)}
+html[data-art=original][data-theme] #board::after{display:none}
+html[data-art=original] #grid{border-radius:0;color:var(--pp-ink)}
+html[data-art=original] #grid:focus-visible{outline:none}
+html[data-art=original] #grid .cell{border:0;border-radius:0;background:var(--pp);outline:1px solid var(--pp-line);box-shadow:none;text-shadow:none;transition:none;overflow:visible;
+  color:var(--pp-ink);font-family:var(--np-serif);font-weight:700;font-variant-numeric:lining-nums;font-size:calc(var(--cs,34px)*.74)}
+html[data-art=original] #grid .cell.rg{background:var(--rg)}
+html[data-art=original] #grid .cell.dg{background:#ddd6c3}
+html[data-art=original] #grid .cell.wn{background:#dfd9c8}
+html[data-art=original] #grid .cell.peer{background:var(--pp-peer)}
+html[data-art=original] #grid .cell:is(.rg,.dg,.wn).peer{background-image:linear-gradient(rgba(60,50,20,.13),rgba(60,50,20,.13));background-color:var(--rg,#ddd6c3)}
+html[data-art=original] #grid .cell.same{background:var(--pp-same)}
+html[data-art=original] #grid .cell.err{background:#f8d5cd;color:var(--redpen)}
+html[data-art=original] #grid .cell.conflict{box-shadow:inset 0 0 0 2px var(--redpen)}
+html[data-art=original] #grid .cell.hu{background:#f3ecca}
+html[data-art=original] #grid .cell.hc{background:#e3d3ee}
+html[data-art=original] #grid .cell.sel{background:var(--pp-sel);box-shadow:inset 0 0 0 2px var(--pen)}
+html[data-art=original] #grid .cell.err.sel{background:#f8d5cd;box-shadow:inset 0 0 0 2px var(--redpen)}
+html[data-art=original] #grid .cell.ht{background:#ffdf5e;box-shadow:inset 0 0 0 2px var(--pp-ink)}
+/* рукописные цифры и пометки */
+.hw{display:block;height:88%;width:auto;fill:none;stroke:var(--mine);stroke-width:10.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+html[data-sd-pen=pencil] .hw{stroke-width:12;opacity:.88}
+#grid .cell.hinted .hw{stroke:#2d6b32}
+#grid .cell.o1 .hw{stroke:var(--pen);opacity:1}#grid .cell.o2 .hw{stroke:#a3271f;opacity:1}
+#grid .cell.err .hw{stroke:var(--redpen);opacity:1}
+.nt.pn{display:block;padding:4%}
+.nt.pn svg{display:block;width:100%;height:100%;fill:none;stroke:var(--pencil);stroke-width:14;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.nt.pn path.on{stroke:var(--pen);stroke-width:22}
+/* линейки */
+html[data-art=original] .ovl-reg{stroke:var(--pp-ink);stroke-width:3;stroke-linejoin:miter;stroke-linecap:square}
+html[data-art=original] .ovl-reg.on{stroke:var(--pp-ink);stroke-width:3;filter:none}
+html[data-art=original] .ovl-win{stroke:#7d7560;stroke-width:1.2;stroke-dasharray:none}
+html[data-art=original] .ovl-diag{stroke:#8f876f;stroke-width:1;stroke-dasharray:none;opacity:.55}
+html[data-art=original] .ovl-cage{stroke:#4a463b;stroke-width:1.1;stroke-dasharray:3 2}
+html[data-art=original] .ovl-cage.on{stroke:var(--pp-ink);stroke-width:1.8}
+html[data-art=original] .ovl-cage.hu{stroke:var(--redpen)}
+html[data-art=original] .ovl-sum{fill:var(--pp-ink);stroke:var(--pp);font-family:var(--font-body)}
+/* пауза — лист перевёрнут, задачи не видно */
+html[data-art=original] #board.paused #grid{visibility:hidden}
+html[data-art=original] #board.paused{background:repeating-linear-gradient(0deg,transparent 0 13px,rgba(60,50,20,.16) 13px 15px) 0 0/100% 100% var(--pp)}
+@keyframes ppWave{40%{background:#cfe6c4}}
+html[data-art=original] #grid .cell.wave{animation-name:ppWave}
+html[data-art=original] #grid .cell.win{animation-name:ppWave}
+html[data-art=original] #grid .cell.flash{animation-name:ppWave}
+
+/* ── Панель ввода ── */
+html[data-art=original] .ku-key,html[data-art=original] #controls .ku-key{background:var(--surface);border:1px solid var(--np-rule);border-radius:3px;box-shadow:none}
+html[data-theme=neon][data-art=original] #controls .ku-key:not(.tool,.lock){background:#151b3c}
+html[data-art=original] #controls .tool{background:transparent;border-color:transparent;color:var(--text)}
+html[data-art=original] #controls .tool.on{color:var(--bg1);background:var(--text);border-color:var(--text);box-shadow:none}
+html[data-art=original] .tool.on svg{color:var(--bg1)}
+html[data-art=original] .dg b{font-weight:700;font-variant-numeric:lining-nums;font-size:clamp(24px,3.7dvh,32px)}
+html[data-art=original] #controls .dg.lock{background:var(--pp-same);border-color:#17150f;box-shadow:none}
+html[data-art=original] .dg.lock :is(b,small){color:#17150f}
+html[data-art=original] #controls.notes .dg b{color:var(--muted);text-shadow:none;font-weight:400;font-size:clamp(18px,2.7dvh,23px)}
+html[data-art=original] .badge{background:var(--bad);color:#fff;box-shadow:none;border-radius:9px;font-family:var(--font-body);font-weight:700}
+html[data-art=original][data-theme=dark] .badge,html[data-art=original][data-theme=neon] .badge{color:#1b0508}
+/* подсказка — карандашная врезка на жёлтой бумаге */
+html[data-art=original][data-theme] .sd-hint{border-radius:2px;border:1px solid #17150f;background:#fff4bd;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  --text:#17150f;--text-soft:#2b271c;--muted:#5d5640;--gold:#17150f;--purple:#5d3c8c;--surface:#fffdf5;--np-rule:rgba(27,24,18,.55);--bg1:#fffdf5;color:#17150f}
+html[data-theme=neon][data-art=original] body.ku .sd-hint .ku-btn:not(.primary){background:#fffdf5}
+html[data-art=original] .sd-hint-head b{font-weight:700;font-size:18px;letter-spacing:0}
+html[data-art=original] .sd-hint-body b{color:#17150f}
+
+/* ── Окна ── */
+html[data-art=original] :is(.ku-card,.ku-modal){border-radius:2px;background:var(--bg1);border:1px solid var(--np-rule);box-shadow:0 12px 40px rgba(0,0,0,.35)!important}
+html[data-art=original] body.ku .ku-card h2,html[data-art=original] body.ku .ku-card h2:is(.win,.lose){background:none;color:var(--text);-webkit-text-fill-color:currentColor;font-weight:700;letter-spacing:.5px;padding-bottom:8px;border-bottom:4px double var(--np-rule)}
+html[data-art=original] body.ku .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] .ku-modal h2{font-weight:700;font-size:20px;letter-spacing:.3px}
+html[data-art=original] .ku-modal>header{border-bottom:4px double var(--np-rule)}
+html[data-art=original] .ku-modal h3{color:var(--text);font-weight:700;font-size:16px;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--np-rule);padding-bottom:3px}
+html[data-art=original] .ku-seg{border-radius:2px;background:none;border:1px solid var(--np-rule);padding:2px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button{border-radius:0}
+html[data-art=original] .ku-seg button.active{background:var(--text);color:var(--bg1);border-color:var(--text);box-shadow:none}
+html[data-art=original] :is(.sd-var,.sd-chap,.lv,.sd-cards div,.sd-tabs button){border-radius:2px;box-shadow:none}
+html[data-art=original] :is(.sd-var,.sd-chap,.lv).active,html[data-art=original] .lv.cur{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--text)}
+html[data-art=original] .sd-tabs button.active{background:var(--text);color:var(--bg1);border-color:var(--text)}
+html[data-art=original] :is(.sd-var b,.lv b,.sd-cards b,.sd-table td b,.lv-sum b,.ku-over-stats b,.ku-big-score){font-weight:700}
+html[data-art=original] .sd-var b{font-size:15px;letter-spacing:0}
+html[data-art=original] :is(.ku-big-score,.ku-new-best,.stars span.lit){text-shadow:none;animation:none}
+html[data-art=original] .ku-switch{border-radius:13px;box-shadow:none!important}
+html[data-art=original] .ku-switch-row input:checked+.ku-switch{background:var(--text)}
+html[data-art=original] .ku-switch-row input:checked+.ku-switch::after{background:var(--bg1)}
+html[data-art=original] .ku-toast{border-radius:2px;background:var(--surface);border-color:var(--np-rule)}
+html[data-theme=neon][data-art=original] .ku-toast{background:#151b3c}
+@media (max-height:520px){html[data-art=original] .np-date{margin-top:4px}}
+/* киллер: сумма в углу — цифра чуть меньше и ниже, чтобы не наезжали */
+html[data-art=original] #grid.killer .cell{font-size:calc(var(--cs,34px)*.6);padding:calc(var(--cs,34px)*.16) 0 0 calc(var(--cs,34px)*.12)}
+#grid.killer .cell>.hw{height:94%}
+#grid.killer .nt.pn{padding:0 4% 4% 0}

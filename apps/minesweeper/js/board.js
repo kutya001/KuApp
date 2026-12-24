@@ -27,18 +27,21 @@ function layout(reset) {
   let fit = clamp(Math.floor(Math.min(aw / G.w, ah / G.h)), 6, 48);
   view.zoomable = fit < comfy;
   view.zoomSide = false;
-  if (view.zoomable) {
+  const barZoom = isOrig() && !lowScreen();              // в оригинальной графике кнопки масштаба — в полосе под полем
+  if (barZoom) { arrange(); placeZoomBar(); }
+  if (view.zoomable && !barZoom) {
     // кнопкам масштаба — своё место, чтобы не закрывали клетки: снизу или справа (где поле теряет меньше)
     const fitBelow = Math.floor(Math.min(aw / G.w, (ah - 48) / G.h)), fitSide = Math.floor(Math.min((aw - 54) / G.w, ah / G.h));
     if (fitSide > fitBelow) { aw -= 54; view.zoomSide = true; } else ah -= 48;
     fit = clamp(Math.floor(Math.min(aw / G.w, ah / G.h)), 6, 48);
   }
   const area = $('#board-area');
-  area.style.paddingBottom = view.zoomable && !view.zoomSide ? '48px' : '0';
+  area.style.paddingBottom = view.zoomable && !view.zoomSide && !barZoom ? '48px' : '0';
   area.style.paddingRight = view.zoomSide ? '54px' : '0';
   view.aw = aw; view.ah = ah;
   view.fit = fit; view.max = Math.max(fit, coarse() ? 46 : 40);
-  if (reset || !view.zoomable || wasFit) view.cs = fit;
+  // телефон: если всё поле видно только мелко — начать с удобных клеток (кнопка ⤢ покажет поле целиком)
+  if (reset) view.cs = coarse() && fit < 22 ? 30 : fit; else if (!view.zoomable || wasFit) view.cs = fit;
   view.cs = clamp(view.cs, view.fit, view.max);
   resizeCanvas();
   view.ox = vox - cx0(); view.oy = voy - cy0();
@@ -53,8 +56,10 @@ function placeZoomBar() {
   const z = $('#zoom');
   z.hidden = !view.zoomable;
   if (!view.zoomable) return;
+  if (z.parentNode.id === 'ms-bar') return;
+  const k = chromeBox();
   z.classList.toggle('side', !!view.zoomSide);
-  const left = cx0() + view.cw + 16, bottom = cy0() + view.ch + 16;        // правый и нижний край рамки поля
+  const left = cx0() + view.cw + k.l + k.r, bottom = cy0() + view.ch + k.t + k.b;        // правый и нижний край рамки поля
   z.style.right = 'auto'; z.style.bottom = 'auto';
   if (view.zoomSide) { z.style.left = (left + 8) + 'px'; z.style.top = Math.max(0, bottom - 126) + 'px'; }
   else { z.style.left = Math.max(0, left - 126) + 'px'; z.style.top = (bottom + 6) + 'px'; }
@@ -67,7 +72,7 @@ function clampView() {
   view.oy = bh <= view.ch ? (view.ch - bh) / 2 : clamp(view.oy, view.ch - bh, 0);
 }
 // точка экрана → координаты области (стабильны при изменении размера холста)
-function areaPt(clientX, clientY) { const r = $('#board-area').getBoundingClientRect(); return [clientX - r.left - 8, clientY - r.top - 8]; }
+function areaPt(clientX, clientY) { const r = $('#board-area').getBoundingClientRect(); const k = chromeBox(); return [clientX - r.left - k.l, clientY - r.top - k.t]; }
 // масштаб с опорной точкой (ax, ay) в координатах области: точка поля под ней остаётся на месте
 function setZoom(cs, ax, ay) {
   if (!view.zoomable) return;
@@ -157,6 +162,7 @@ let pressCells = null;      // клетки, нарисованные «нажа
 let revealAt = 0;           // время последнего открытия клеток
 let hover = -1;
 function render(t, dt) {
+  if (isOrig()) { renderOriginal(ctx); return; }
   const c = ctx, W = view.cw, H = view.ch, cs = view.cs;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, W, H);
