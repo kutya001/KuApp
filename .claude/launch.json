@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "kuapp-static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"], "port": 8765 }
+    { "name": "kuapp-static", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1"], "port": 8765 },
+    { "name": "kuapp-supabase", "runtimeExecutable": "node", "runtimeArgs": ["tests/supabase-stack.mjs", "8787"], "port": 8787 }
   ]
 }

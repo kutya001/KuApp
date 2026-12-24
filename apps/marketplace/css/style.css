@@ -313,3 +313,5 @@ select.inp-field option{background:var(--sf2);color:var(--tx)}
 .btn-back{width:36px;height:36px;border-radius:var(--rs);border:1px solid var(--bdh);background:var(--sf2);color:var(--tx2);cursor:pointer;font-size:1.1rem;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 
 .demo-note{margin-top:10px;font-size:.78rem;line-height:1.45;color:var(--tx2)}
+.link-btn{background:none;border:0;padding:4px 2px;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.auth-logo p{font-family:inherit}

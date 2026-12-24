@@ -421,7 +421,7 @@ const IndexEditor = ({
         },
         value: game.file || '',
         onChange: e => catUpdateGame(ci, gi, 'file', e.target.value),
-        placeholder: "game.html"
+        placeholder: "game/index.html"
       }), /*#__PURE__*/$h("button", {
         className: "btn-icon",
         style: {

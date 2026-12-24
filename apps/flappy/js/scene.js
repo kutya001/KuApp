@@ -124,7 +124,7 @@ function drawScene(S) {
     ctx.font = "500 15px 'Rubik',sans-serif"; ctx.fillStyle = K.muted;
     S.readyLines.forEach((l, i) => ctx.fillText(l, W / 2, cy + 36 + i * 21));
     ctx.globalAlpha = S.calm ? 1 : 0.6 + 0.4 * Math.sin(S.time * 4.5);
-    ctx.font = "600 16px 'Rubik',sans-serif"; ctx.fillStyle = th.pipe;
+    ctx.font = "600 16px 'Rubik',sans-serif"; ctx.fillStyle = K.text;
     ctx.fillText('👆 Тап, пробел или ↑ — взмах', W / 2, FE.START_Y + 92);
     ctx.globalAlpha = 1;
   }

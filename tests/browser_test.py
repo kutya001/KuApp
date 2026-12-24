@@ -210,11 +210,11 @@ async def t_market(b):
     c1, p1, seller = await user((1280, 800), 'player-code', {'name': 'БетонСтрой', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001'})
     await seller.evaluate("openProductForm()"); await p1.wait_for_timeout(200)
     await seller.fill('#pf-name', 'Бетон М300'); await seller.fill('#pf-price', '4500'); await seller.evaluate('saveProduct()'); await p1.wait_for_timeout(500)
-    check(sql('select name, price from market_products') == ['Бетон М300|4500'], 'Маркет: товар опубликован', sql('select name, price from market_products'))
+    check(sql('select name, price::int from market_products') == ['Бетон М300|4500'], 'Маркет: товар опубликован', sql('select name, price from market_products'))
     c2, p2, buyer = await user((390, 844), 'player-code', {'name': 'Покупатель', 'role': 'buyer', 'email': 'b@x.kg', 'phone': '+996700000002'})
     check(await buyer.evaluate('DB.products.length') == 1, 'Маркет: покупатель видит товар')
     await buyer.evaluate("openCreateRequest(DB.products[0].id)"); await buyer.fill('#cr-qty', '3'); await buyer.evaluate('submitRequest(DB.products[0].id)'); await p2.wait_for_timeout(500)
-    check(sql('select status, quantity, total_price from market_requests') == ['open|3|13500'], 'Маркет: заявка создана', sql('select * from market_requests'))
+    check(sql('select status, quantity, total_price::int from market_requests') == ['open|3|13500'], 'Маркет: заявка создана', sql('select * from market_requests'))
     await seller.evaluate("refreshMarket()"); await seller.evaluate("switchTab('requests')")
     check('Бетон М300' in await seller.inner_text('#req-list'), 'Маркет: заявка у продавца'); await seller.evaluate("changeReqStatus(DB.requests[0].id, 'assigned')"); await p1.wait_for_timeout(400)
     await buyer.evaluate("openSellerChat(DB.products[0].sellerId)"); await p2.wait_for_timeout(500)
@@ -223,6 +223,30 @@ async def t_market(b):
     check('Когда доставка?' in await seller.inner_text('#chat-conv'), 'Маркет: сообщение дошло')
     await buyer.evaluate('refreshMarket()'); check(await buyer.evaluate("DB.requests[0].status") == 'assigned', 'Маркет: статус дошёл до покупателя')
     for q in (p1, p2): check(not q.errs, 'Маркет: без ошибок', q.errs)
+    await c1.close(); await c2.close()
+
+
+async def t_online(b):
+    """Крестики-нолики по сети: комната, ходы двух игроков, выход соперника. Realtime на стенде нет — работает опрос."""
+    c1 = await context(b); p1 = await home(c1); await login(p1, 'player-code', 'Первый'); f1 = await launch(p1, 'tictac')
+    c2 = await context(b, (1280, 800)); p2 = await home(c2); await login(p2, 'player-code', 'Второй'); f2 = await launch(p2, 'tictac')
+    await f1.evaluate("settings.v = 'c3'; openNetLobby()"); await f1.locator('text=/создать комнату/i').first.click()
+    for _ in range(40):
+        code = sql("select id from private.rooms")
+        if code: break
+        await p1.wait_for_timeout(200)
+    check(len(code) == 1 and len(code[0]) == 4, 'Сеть: комната создана', code)
+    await f2.evaluate("settings.v = 'c3'; openNetLobby()"); await f2.wait_for_timeout(500)
+    await f2.fill('.kn-inp[placeholder=КОД]', code[0]); await f2.locator('.kn-btn', has_text='Войти').first.click()
+    for f in (f1, f2): await f.wait_for_function('typeof net !== "undefined" && !!net', timeout=15000)
+    first, second = (f1, f2) if await f1.evaluate('net.seat === net.xSeat') else (f2, f1)
+    for n, (f, i) in enumerate(((first, 0), (second, 4), (first, 1), (second, 5), (first, 2))):
+        await f.wait_for_function(f'net.moves.length === {n} && !net.sending', timeout=15000); await f.evaluate(f'onCell({i}, {{}})')
+    for f in (f1, f2):
+        try: await f.wait_for_function('net.moves.length === 5', timeout=15000); ok = True
+        except Exception: ok = False
+        check(ok, 'Сеть: пять ходов дошли', await f.evaluate('net && net.moves'))
+    for q in (p1, p2): check(not q.errs, 'Сеть: без ошибок', q.errs)
     await c1.close(); await c2.close()
 
 
@@ -536,12 +560,12 @@ async def t_offline(b, stop):
     for app in ('tetris', 'kucraft', 'tpb', 'trainer'):
         f = await launch(pg, app); await pg.wait_for_timeout(900)
         check(await f.evaluate("document.body.innerText.trim().length") > 20 and 'Нет подключения' not in await f.evaluate('document.body.innerText'), f'Офлайн: {app} открывается')
-        if app == 'trainer': check(await f.evaluate('workoutsData.length') > 1, 'Офлайн: в Тренере все программы', await f.evaluate('workoutsData.length'))
+        if app == 'trainer': await pg.wait_for_timeout(2500); check(await f.evaluate('workoutsData.length') > 1, 'Офлайн: в Тренере все программы', await f.evaluate('workoutsData.length'))
         await pg.go_back(); await pg.wait_for_timeout(300)
     await c.close()
 
 
-GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes,
+GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'launch': t_launch}
 

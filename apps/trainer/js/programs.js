@@ -12,7 +12,7 @@ async function loadCloudDocs() {
         cloudDocs = Object.fromEntries(rows.map(r => [r.path, r.content]));
         try { localStorage.setItem(DOCS_KEY, JSON.stringify(cloudDocs)); } catch(e) {}
     }).catch(() => {});
-    await Promise.race([load, new Promise(r => setTimeout(r, 4000))]);
+    await Promise.race([load, new Promise(r => setTimeout(r, navigator.onLine === false ? 0 : 2500))]);
 }
 async function readDoc(name) {
     const path = 'workouts/' + name;

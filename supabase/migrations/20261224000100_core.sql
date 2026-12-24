@@ -471,6 +471,20 @@ begin
 end $$;
 
 -- Игрок потерял устройство: следующий вход по ID и коду привяжет новое.
+-- Вернуть игрока, который потерял телефон или пришёл с нового адреса сайта: код переноса на сутки, один раз.
+create function public.admin_create_link_code(p_id text) returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare v_admin text := private.require_admin(); v_code text := private.random_code(8);
+begin
+  if not exists (select 1 from public.players where id = p_id) then raise exception 'Игрок не найден'; end if;
+  delete from private.link_codes where player_id = p_id or expires_at < now();
+  insert into private.link_codes (code_hash, player_id, expires_at)
+  values (sha256(convert_to(v_code, 'UTF8')), p_id, now() + interval '24 hours');
+  perform private.write_event(v_admin, 'platform', 'admin_player', p_id || ' код для входа');
+  return jsonb_build_object('code', v_code, 'expires_in', 86400);
+end $$;
+
 create function public.admin_reset_devices(p_id text) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -516,6 +530,6 @@ grant execute on function
   public.login_with_code(text, text, text, text), public.login_with_link(text), public.create_link_code(), public.logout_player(),
   public.submit_score(text, double precision, double precision), public.push_saves(jsonb),
   public.save_doc(text, jsonb, bigint), public.delete_doc(text, bigint),
-  public.admin_update_player(text, text, text), public.admin_reset_devices(text), public.admin_set_access_code(text, text)
+  public.admin_update_player(text, text, text), public.admin_reset_devices(text), public.admin_create_link_code(text), public.admin_set_access_code(text, text)
 to authenticated;
 grant execute on function public.current_profile(), public.session_stats(), public.log_event(text, text, text, text) to anon, authenticated;

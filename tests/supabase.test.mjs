@@ -66,6 +66,13 @@ t('ID администратора нельзя занять по коду иг�
   assert.equal((await rpc(await anon(), 'login_with_code', { p_code: CODES.player, p_player_id: p.playerId, p_secret: p.secret })).code, 'BLOCKED');
   await assert.rejects(rpc(a.token, 'admin_update_player', { p_id: a.playerId, p_role: 'player' }));
 });
+t('код для входа от администратора: игрок возвращается под своим ID после сброса устройств', async () => {
+  const a = await login(CODES.admin), p = await login();
+  await rpc(a.token, 'admin_reset_devices', { p_id: p.playerId }); assert.equal(await rpc(p.token, 'current_profile'), null);
+  const { code } = await rpc(a.token, 'admin_create_link_code', { p_id: p.playerId }), tk = await anon();
+  assert.equal((await rpc(tk, 'login_with_link', { p_code: code })).data.playerId, p.playerId);
+  assert.equal((await rpc(await anon(), 'login_with_link', { p_code: code })).code, 'BAD_CODE');
+});
 t('права: служебное закрыто, таблицы нельзя менять напрямую', async () => {
   const p = await login(), q = await login();
   for (const tb of ['players', 'scores', 'app_events', 'player_saves', 'content_docs', 'market_products']) {
@@ -76,8 +83,8 @@ t('права: служебное закрыто, таблицы нельзя м
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/app_events')).data, []);
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/players?id=eq.' + q.playerId)).data, []);
   assert.equal((await http(null, 'GET', '/rest/v1/players')).status, 401);
-  for (const fn of ['admin_update_player', 'admin_set_access_code', 'admin_reset_devices', 'save_doc', 'delete_doc']) {
-    const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_set_access_code: { p_role: 'admin', p_code: 'qwerty1' }, admin_reset_devices: { p_id: q.playerId }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } }[fn];
+  for (const fn of ['admin_update_player', 'admin_set_access_code', 'admin_reset_devices', 'admin_create_link_code', 'save_doc', 'delete_doc']) {
+    const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_set_access_code: { p_role: 'admin', p_code: 'qwerty1' }, admin_reset_devices: { p_id: q.playerId }, admin_create_link_code: { p_id: q.playerId }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } }[fn];
     await assert.rejects(rpc(p.token, fn, args), { hint: 'FORBIDDEN' }, fn);
   }
   for (const fn of ['set_access_code', 'write_event', 'bind_session', 'random_code']) await assert.rejects(rpc(p.token, fn, {}));

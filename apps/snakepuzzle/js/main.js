@@ -88,7 +88,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopHold(); sw = null; } });
 
-/* Проверка всех уровней решателем: snakepuzzle.html?check */
+/* Проверка всех уровней решателем: snakepuzzle/index.html?check */
 function runCheck() {
   let i = 0; const res = [];
   const next = () => {

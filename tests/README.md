@@ -1,23 +1,33 @@
 # Автотесты
 
-Боевой сервер и таблица не затрагиваются.
+Настоящий проект Supabase не затрагивается: база для проверок временная, создаётся из `supabase/migrations`.
 
 ```bash
-node --test                       # логика, сервер, целостность проекта; нужен только Node 18+
-python tests/browser_test.py      # все приложения в браузере
+node --test                              # логика игр, целостность проекта, база и права
+python tests/browser_test.py             # всё в браузере
+python tests/browser_test.py farm        # одна группа: platform dictionary market online worlds builder themes
+                                         #   kucraft cache utils blockblast mathcross billiard farm launch offline
+PORT=8801 python tests/browser_test.py farm   # другой порт — чтобы запускать группы одновременно
+node tests/supabase-stack.mjs            # сайт с временной базой: http://127.0.0.1:8787
 ```
 
-Для браузерных тестов один раз: `pip install playwright` и `playwright install chromium`.
-Одна группа: `python tests/browser_test.py kucraft` (`launch`, `cache`, `dictionary`, `admin`, `utils`, `blockblast`, `mathcross`, `billiard`, `farm`, `offline`).
+**Что поставить один раз**
+
+- Node 20+ — хватает для логики игр и целостности проекта.
+- PostgreSQL 16+ и [PostgREST](https://github.com/PostgREST/postgrest/releases) — для базы и браузерных проверок. Путь к
+  PostgREST — в переменной `POSTGREST`. Без них проверки базы пропускаются.
+- `pip install playwright` и `playwright install chromium` (или путь к готовому браузеру в `CHROMIUM`).
 
 | Файл | Что проверяет |
 |---|---|
-| `gas.test.mjs` | Настоящий `gas/Code.gs`: вход, лимит попыток, права ролей, журнал, XP, сетевые комнаты |
-| `games.test.mjs` | Уровни Змейки-головоломки (решаются, и не в одну сторону), Block Blast, кроссворд, 2048, физика и судья бильярда |
-| `project.test.mjs` | Каталог, синтаксис страниц, нет внешних скриптов и системных окон, файлы для работы без сети |
-| `browser_test.py` | Запуск всех приложений на 4 экранах, «Назад», сохранение миров, Словарь, админка, работа без сети |
-| `gas-mock.mjs`, `gas-server.mjs` | Имитация Google Apps Script |
+| `project.test.mjs` | Папки приложений, каталог, синтаксис, нет внешних скриптов и системных окон, темы, сборка для Vercel |
+| `games.test.mjs` | Логика Змейки-головоломки, Block Blast, Кроссворда, 2048, Бильярда и Фермы |
+| `supabase.test.mjs` | Вход, лимит попыток, права ролей, сохранения, комнаты, словарь, маркет, миры |
+| `browser_test.py` | Все приложения на 4 экранах, вход и облако, игра по сети, темы, сохранение, работа без сети |
+| `supabase-stack.mjs` | Временный Supabase: Postgres, Data API, анонимный вход |
 
-Логика игр берётся прямо из HTML-файлов по меткам в коде. Если тест пишет «не найден фрагмент» — код игры
-переименован, поправьте метку в тесте. Чувствительность касаний и поведение iOS тесты не проверяют:
-для этого — [`PHONE_CHECKLIST.md`](PHONE_CHECKLIST.md).
+**Чего стенд не проверяет:** Supabase Realtime (игра по сети идёт на запасном опросе), касания и iOS — для этого
+[`PHONE_CHECKLIST.md`](PHONE_CHECKLIST.md).
+
+Логика игр берётся из скриптов приложения по меткам в коде. «Не найден фрагмент» значит, что код переименован, —
+поправьте метку в тесте. Проверки прежнего сервера: `node --test legacy/gas/gas.test.mjs`.

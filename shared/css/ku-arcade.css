@@ -2,8 +2,8 @@
  * ku-arcade.css — единый стиль игр KuApp «Неоновая аркада» (эталон — Тетрис)
  *
  * Подключение в <head> игры:
- *   <link rel="stylesheet" href="ku-arcade.css">
- *   <script src="ku-arcade.js"></script>
+ *   <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+ *   <script src="../../shared/js/ku-arcade.js"></script>
  *   <body class="ku">
  *
  * Все классы с префиксом ku-, модификаторы — короткие слова (.ku-btn.primary).

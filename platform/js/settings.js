@@ -108,15 +108,22 @@ async function loadPlayers() {
     players = await KuCloud.query(db => db.from('players').select('*').order('last_seen', { ascending: false, nullsFirst: false }).limit(500));
     if (!$('admin-players')) return;
     c.innerHTML = players.map((p, i) => `<div class="user-row"><div><b>${esc(p.name || p.id)}</b>${p.role === 'admin' ? ' · администратор' : ''}${p.status === 'blocked' ? ' · <span class="err">заблокирован</span>' : ''}<small>${esc(p.id)} · ${fmt(p.total_xp)} XP · ${p.last_seen ? 'был(а) ' + formatTs(p.last_seen) : 'ещё не входил(а)'}</small></div>
-      ${p.id === KuCloud.user.playerId ? '<span class="muted small">это вы</span>' : `<div class="btns"><button class="btn sm" data-player="${i}" data-do="role">${p.role === 'admin' ? 'Сделать игроком' : 'Сделать администратором'}</button><button class="btn sm" data-player="${i}" data-do="device">Сбросить устройства</button><button class="btn sm ${p.status === 'blocked' ? '' : 'danger'}" data-player="${i}" data-do="block">${p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать'}</button></div>`}</div>`).join('');
+      ${p.id === KuCloud.user.playerId ? '<span class="muted small">это вы</span>' : `<div class="btns"><button class="btn sm" data-player="${i}" data-do="role">${p.role === 'admin' ? 'Сделать игроком' : 'Сделать администратором'}</button><button class="btn sm" data-player="${i}" data-do="link">Код для входа</button><button class="btn sm" data-player="${i}" data-do="device">Сбросить устройства</button><button class="btn sm ${p.status === 'blocked' ? '' : 'danger'}" data-player="${i}" data-do="block">${p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать'}</button></div>`}</div>`).join('');
   } catch (e) { c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 async function playerAction(i, what) {
   const p = players[i], name = p.name || p.id;
+  if (what === 'link') {
+    try {
+      const { code } = await KuCloud.rpc('admin_create_link_code', { p_id: p.id });
+      await ask({ title: `Код для «${name}»: ${code.slice(0, 4)}-${code.slice(4)}`, text: 'Передайте код игроку. Он нажимает «Войти» → «С другого устройства» и вводит его. Код действует сутки и подходит один раз.', ok: 'Готово', cancel: null });
+    } catch (e) { toast(e.message, 'err'); }
+    return;
+  }
   const q = {
     role: { title: p.role === 'admin' ? `Сделать «${name}» игроком?` : `Сделать «${name}» администратором?`, text: p.role === 'admin' ? '' : 'Администратор видит все таблицы, управляет игроками и кодами. Входить ему нужно будет по коду администратора.', ok: 'Сменить роль', run: () => KuCloud.rpc('admin_update_player', { p_id: p.id, p_role: p.role === 'admin' ? 'player' : 'admin' }) },
     block: { title: p.status === 'blocked' ? `Разблокировать «${name}»?` : `Заблокировать «${name}»?`, text: '', ok: p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать', danger: p.status !== 'blocked', run: () => KuCloud.rpc('admin_update_player', { p_id: p.id, p_status: p.status === 'blocked' ? 'active' : 'blocked' }) },
-    device: { title: `Сбросить устройства «${name}»?`, text: 'Нужно, если игрок потерял телефон: следующий вход по коду с этим ID привяжет новое устройство.', ok: 'Сбросить', run: () => KuCloud.rpc('admin_reset_devices', { p_id: p.id }) }
+    device: { title: `Сбросить устройства «${name}»?`, text: 'Игрок выйдет из аккаунта везде. Чтобы он вошёл снова, выдайте ему «Код для входа».', ok: 'Сбросить', run: () => KuCloud.rpc('admin_reset_devices', { p_id: p.id }) }
   }[what];
   if (!await ask(q)) return;
   try { await q.run(); toast('Готово', 'ok'); loadPlayers(); } catch (e) { toast(e.message, 'err'); }

@@ -75,3 +75,7 @@ target/
 
 # Чаты с ИИ (CodePad): хранятся в проекте, но не отправляются на GitHub
 AI/chats/
+
+# Выгрузка из Google Таблицы: данные людей
+import.sql
+*.csv

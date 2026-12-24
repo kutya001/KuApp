@@ -143,8 +143,12 @@ as $$
 $$;
 
 create function public.market_open() returns jsonb
-language sql volatile security definer set search_path = ''
-as $$ select private.market_snapshot(private.market_me()) $$;
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare v_me uuid := private.market_me();      -- отдельным шагом: снимок должен увидеть только что созданный профиль
+begin
+  return private.market_snapshot(v_me);
+end $$;
 
 create function public.market_save_profile(p jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = ''

@@ -381,3 +381,8 @@ body.sidebar-open #sidebar { transform:translateX(0); }
 ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
 
 #adj-toast { position:fixed; top:60px; left:50%; transform:translateX(-50%); background:var(--surface-3); border:1px solid var(--border-hi); color:var(--text); padding:6px 16px; border-radius:20px; font-size:0.8rem; font-family:ui-monospace,Consolas,Menlo,monospace; z-index:200; pointer-events:none; transition:opacity 0.3s; opacity:0; }
+
+#btn-prev, #btn-next, #btn-reset { color: var(--text); }
+.btn-ctrl:disabled { opacity: .5; }
+#btn-select-program + *, .header-left { line-height: 1.25; }
+[data-theme="light"] :is(#btn-main, .btn-action.green), [data-theme="warm"] :is(#btn-main, .btn-action.green) { color: #fff; }
