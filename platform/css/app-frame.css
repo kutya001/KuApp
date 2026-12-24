@@ -5,6 +5,9 @@
 .app-view iframe.retired{visibility:hidden;pointer-events:none}
 .app-view:not(.open):has(iframe.retired){display:block;visibility:hidden;pointer-events:none}
 #btn-float-back{position:absolute;z-index:3;left:max(14px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bar);border:1px solid var(--border-hi);color:var(--text)}
+/* Полный экран: вырез камеры и скруглённые углы остаются за рамкой, сама игра в них не попадает */
+:fullscreen .app-view{border:solid var(--bg1);border-width:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+:fullscreen #btn-float-back{left:14px;top:14px}
 .splash{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg1);transition:opacity .26s}
 .splash.hide{opacity:0;pointer-events:none}
 .splash-ico{width:112px;height:112px;border-radius:30px;display:grid;place-items:center;font-size:62px;line-height:1;background:linear-gradient(150deg,rgba(var(--c),.45),rgba(var(--c),.14));border:1px solid rgba(var(--c),.4)}

@@ -11,14 +11,14 @@ cv.addEventListener('pointerdown', e => {
   if (i < 0 || !S.p[i]) return;
   e.preventDefault(); back = null; kb = null; drag = { i, id: e.pointerId, touch: e.pointerType !== 'mouse' };
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  cv.classList.add('drag'); lift(drag, x, y); SFX.pick(); kick();
+  cv.classList.add('drag'); lift(drag, x, y); [drag.vx, drag.vy] = slotPos(i); drag.vc = G.pc; SFX.pick(); kick();
 });
 cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; lift(drag, ...pos(e)); kick(); });
 function endDrag(e, cancel) {
   if (!drag || (e && e.pointerId !== drag.id)) return;
   const d = drag; cv.classList.remove('drag');
   const t = cancel || phase !== 'play' ? null : target(d); drag = null;
-  if (!t || !drop(d.i, t.x, t.y)) { if (S.p[d.i]) { back = { i: d.i, x: d.px, y: d.py, t: now() }; SFX.back(); } }
+  if (!t || !drop(d.i, t.x, t.y, d)) { if (S.p[d.i]) { back = { i: d.i, x: d.vx, y: d.vy, c: d.vc, t: now() }; SFX.back(); } }
   kick();
 }
 cv.addEventListener('pointerup', e => endDrag(e)); cv.addEventListener('pointercancel', e => endDrag(e, true)); cv.addEventListener('lostpointercapture', e => endDrag(e, true));

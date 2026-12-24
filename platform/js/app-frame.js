@@ -9,6 +9,23 @@ let splashAt = 0, skipPop = false;
 
 const appOpen = () => $('app-view').classList.contains('open');
 
+/* Полный экран на телефоне и планшете: игра занимает всё, без адресной строки и строки состояния.
+ * Браузер разрешает его только в ответ на касание, поэтому просим при запуске, а если не вышло или телефон повернули, —
+ * при следующем касании в игре. Вышел сам (жест «Назад») — в портрете не настаиваем, в альбоме места мало, вернёмся.
+ * На iPhone такой возможности у сайтов нет: там помогает установка на экран «Домой». */
+const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace']);      // приложения с текстом и формами
+const FullScreen = {
+  can: !!(document.documentElement.requestFullscreen && document.fullscreenEnabled),
+  touch: matchMedia('(pointer:coarse)'), wide: matchMedia('(orientation:landscape)'), left: false,
+  get enabled() { return this.can && this.touch.matches && store.get(LS.full) !== '0'; },
+  get wanted() { return this.enabled && appOpen() && !!session && !NO_FULL.has(session.appId) && (!this.left || this.wide.matches); },
+  enter() { if (this.wanted && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
+  exit() { this.left = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
+  watch(fr) { try { fr.contentDocument.addEventListener('pointerup', () => this.enter(), true); } catch {} }
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && appOpen()) FullScreen.left = true; });
+FullScreen.wide.addEventListener('change', () => { FullScreen.left = false; });
+
 function mountFrame(src) {
   const fr = document.createElement('iframe');
   fr.id = 'app-iframe';
@@ -17,7 +34,7 @@ function mountFrame(src) {
     fr.setAttribute('sandbox', SANDBOX);
     fr.allowFullscreen = true;
     fr.addEventListener('load', () => {
-      hideSplash();
+      hideSplash(); FullScreen.watch(fr);
       try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
     }, { once: true });
     fr.src = src;
@@ -60,13 +77,14 @@ function hideSplash(now) {
 function launchApp(appId, intent) {
   const g = appMeta[appId];
   if (!g) return;
-  if (appOpen()) closeApp(true);
+  if (appOpen()) closeApp('switch');
   window.KuIntent = intent || null;
   const mine = session = { appId, startTime: Date.now() };
   const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
   $('update-bar').classList.remove('show');
   showSplash(g);
   $('app-view').classList.add('open');
+  FullScreen.left = false; FullScreen.enter();
   const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, prev = closing.get(appId);
   if (prev) prev.then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска
   else mountFrame(src);
@@ -74,7 +92,7 @@ function launchApp(appId, intent) {
   Online.ping();
 }
 
-/** fromHistory — вызвано переходом «Назад»: запись истории уже снята. */
+/** fromHistory — вызвано переходом «Назад»: запись истории уже снята. 'switch' — сразу откроется другое приложение. */
 function closeApp(fromHistory) {
   if (!appOpen()) return;
   const { appId, startTime } = session;
@@ -82,9 +100,9 @@ function closeApp(fromHistory) {
   if (sec > 5) window.PlatformAPI.system.logSession(appId, sec);
   session = null;
   $('app-view').classList.remove('open');
-  hideSplash(true);
+  hideSplash(true); if (fromHistory !== 'switch') FullScreen.exit();
   retireFrame(appId).then(() => Saves.push());
-  if (fromHistory !== true && history.state?.kuApp) { skipPop = true; history.back(); }
+  if (!fromHistory && history.state?.kuApp) { skipPop = true; history.back(); }
   if (page === 'apps') renderCatalog();
   if (page === 'online') Online.load();
   Online.ping();

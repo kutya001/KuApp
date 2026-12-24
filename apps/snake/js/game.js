@@ -238,7 +238,7 @@ const UI = {
       this.ready -= dt;
       const n = Math.ceil(this.ready / this.readyStep);
       if (n > 0 && n !== this.lastBeep) { this.lastBeep = n; Sound.tick(); }
-      if (this.ready <= 0) { this.state = 'PLAYING'; G.acc = 0; Sound.go(); }
+      if (this.ready <= 0) { this.state = 'PLAYING'; Sound.go(); }
     } else if (this.state === 'PLAYING') {
       SE.advance(G, dt);
       this.handleEvents();
@@ -268,7 +268,7 @@ const UI = {
   onEat(e) {
     const G = this.G, me = e.s === 0, s = G.snakes[e.s];
     const col = e.type === 'apple' ? (s.ai ? R.theme.ai : R.theme.food) : BONUS[e.type];
-    R.burst(e.c, col, e.type === 'apple' ? 18 : 28, e.type === 'apple' ? 4 : 5);
+    R.burst(e.c, col, e.type === 'apple' ? 16 : 28, e.type === 'apple' ? 3.5 : 5); R.ring(e.c, col); R.gulp(s);
     // на канвасе — только текст шрифтом игры (эмодзи на канвасе рисуются не везде)
     const txt = { apple: '+' + e.pts, gold: '+' + e.pts, slow: 'МЕДЛЕННО', shrink: '−3 ДЛИНЫ', ghost: 'ПРИЗРАК 5 С', bug: '+' + e.pts }[e.type];
     R.float(e.c, G.mode === 'timed' && e.mult > 1 && (e.type === 'apple' || e.type === 'gold') ? `+${e.pts} ×${e.mult}` : txt, s.ai ? R.theme.ai : col);
@@ -276,7 +276,7 @@ const UI = {
     else if (e.type === 'ghost') Sound.ghost(); else if (e.type === 'bug') Sound.bug(e.mult); else if (G.mode === 'timed' && e.mult > 1) Sound.combo(e.mult); else Sound.eat();
     if (!me) return;
     buzz(e.type === 'apple' ? 15 : 25);
-    R.shake = Math.max(R.shake, 3);
+    if (e.type !== 'apple') R.shake = Math.max(R.shake, 4);
     // новый рекорд прямо в игре
     if (this.recPrev > 0 && !this.recToast && s.score > this.recPrev) { this.recToast = true; this.toast('🏆 Новый рекорд!', 'gold', 1800); }
   },

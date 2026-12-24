@@ -30,6 +30,8 @@ function settGeneral(c) {
       <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
       <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
     <div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на платформу и на все приложения.</p></div>
+    ${FullScreen.touch.matches ? `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
+    : '<p class="muted">В этом браузере сайт не может занять весь экран. Установите KuApp: «Поделиться» → «На экран Домой» — адресной строки не будет.</p>'}</div>` : ''}
     ${u ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>
     ${isAdmin() ? '' : '<div class="panel"><h3>Удаление аккаунта</h3><div class="btns"><button class="btn sm danger" data-act="remove">Удалить аккаунт</button></div></div>'}` : ''}`;
 }
@@ -106,6 +108,7 @@ $('tab-settings').addEventListener('click', e => {
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
   else ({
     login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
+    'full-on': () => { store.set(LS.full, '1'); renderSettings(); }, 'full-off': () => { store.set(LS.full, '0'); renderSettings(); },
     'key-close': () => { editKey = null; renderSettings(); },
     'key-save': () => { toast(store.set(editKey, $('key-val').value) ? 'Сохранено' : 'Не хватило места', 'ok'); editKey = null; renderSettings(); },
     'key-del': async () => { if (await ask({ title: 'Удалить запись?', text: editKey, ok: 'Удалить', danger: true })) { store.del(editKey); editKey = null; renderSettings(); } },

@@ -91,7 +91,9 @@ async def answer(pg, *values):
 
 async def t_launch(b):
     apps = [g for c in json.loads((ROOT / 'apps/index.json').read_text('utf-8'))['categories'] for g in c['games']]
+    only = os.environ.get('SCREEN')                                  # один экран: SCREEN=844 — удобно запускать параллельно
     for label, size in SCREENS.items():
+        if only and str(size[0]) != only: continue
         c = await context(b, size)
         for g in apps:
             pg = await home(c)
@@ -437,6 +439,64 @@ async def t_blockblast(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
+async def t_full(b):
+    """Телефон: игра открывается на весь экран и выходит из него при закрытии; настройка выключает."""
+    for size in ((390, 844), (844, 390)):
+        c = await context(b, size); pg = await home(c); tag = f'Полный экран {size[0]}×{size[1]}: '; full = '!!document.fullscreenElement'
+        f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(500)
+        check(await pg.evaluate(full), tag + 'включается при запуске игры')
+        r = await pg.evaluate("(() => { const r = document.getElementById('app-iframe').getBoundingClientRect(); return [r.left, r.top, r.width - innerWidth, r.height - innerHeight]; })()")
+        check(r == [0, 0, 0, 0], tag + 'игра занимает всё окно', r)
+        await pg.evaluate('document.exitFullscreen()'); await pg.wait_for_timeout(300); await pg.touchscreen.tap(size[0] / 2, size[1] - 12); await pg.wait_for_timeout(400)
+        check(await pg.evaluate(full) == (size[0] > size[1]), tag + 'после выхода жестом возвращается касанием только в альбоме')
+        await pg.evaluate("launchApp('tetris')"); await pg.wait_for_timeout(300); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(400)
+        check(not await pg.evaluate(full), tag + 'выключается при закрытии')
+        await launch(pg, 'trainer'); await pg.wait_for_timeout(300); check(not await pg.evaluate(full), tag + 'приложения с текстом — в обычном окне'); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(300)
+        await pg.evaluate("go('settings')"); await pg.locator('[data-act=full-off]').click(); await pg.evaluate("go('apps')"); await launch(pg, 'tetris'); await pg.wait_for_timeout(300)
+        check(not await pg.evaluate(full), tag + 'настройка выключает'); check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
+async def t_arcade(b):
+    """Тетрис (и его Blast) и Змейка: управление работает, а показ плавно приходит туда, где фигура стоит по правилам."""
+    for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        c, pg, f, ev = await hooked(b, 'tetris', size); tag = f'Тетрис {size[0]}×{size[1]}: '
+        await ev("startClassic('marathon');E.begin();handleEvents()"); await pg.wait_for_timeout(250)
+        x0, r0 = await ev('[E.cur.x,E.cur.rot]'); t = await ev('E.cur.type')
+        await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(400)
+        x, r, vx, ang, y, vy = await ev('[E.cur.x,E.cur.rot,G.vis.x,G.vis.ang,E.cur.y,G.vis.y]')
+        check(x == x0 - 1 and (r == 1 or t == 'O'), tag + 'ход и поворот', [t, x0, x, r])
+        check(vx == x and ang == 0 and abs(vy - y) < .6, tag + 'фигура доехала до своей клетки', [vx, x, ang, vy, y])
+        await ev("for(let r=1;r<4;r++)for(let x=0;x<COLS;x++)E.board[E.total-r][x]='J';E.board[E.total-4][0]='T';E.hardDrop();handleEvents()"); await pg.wait_for_timeout(60)
+        check(await ev("E.state==='clearing'&&!!G.drop"), tag + 'очистка линий с анимацией'); await pg.wait_for_timeout(900)
+        check(await ev("E.state==='fall'&&!G.drop&&E.lines>=3&&E.board[E.total-1][0]==='T'&&G.shown===E.score&&$('#cScoreTop').textContent===fmt(E.score)"), tag + 'ряды упали, очки досчитались', await ev('[E.state,E.lines,E.score,G.shown]'))
+        await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(150); check(await f.locator('#pauseOverlay').is_visible(), tag + 'пауза')
+        await ev("quitToMenu();startBlast();blast.pieces[0]={m:[[1,1]],ci:1,used:false}"); await pg.wait_for_timeout(700)
+        box = await f.evaluate("(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]};return [q('.tray-slot[data-i=\"0\"]'),q('#blastCanvas')]})()")
+        (a, d, w, h), (l, tp, bw, bh) = box; s0 = (a + w / 2, d + h / 2); k = bw / await ev('BS'); lift = 70 if size[0] < 1000 else 24
+        async def drag(z):
+            if size[0] < 1000: await touch_drag(pg, s0, z)
+            else: await pg.mouse.move(*s0); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up()
+        await drag((l + bw / 2, max(2, tp - 60))); await pg.wait_for_timeout(500)
+        check(await ev('!blast.pieces[0].used&&!blast.back&&!blast.drag'), tag + 'Blast: мимо поля — фигура вернулась в лоток')
+        await drag((l + 3 * k, tp + 2.5 * k + lift)); await pg.wait_for_timeout(500)
+        check(await ev('blast.board[2][2]===1&&blast.board[2][3]===1&&!blast.placed.length&&blast.shown===blast.score'), tag + 'Blast: фигура встала под палец', await ev('blast.board.flat().filter(v=>v!=null).length'))
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+        c, pg, f, ev = await hooked(b, 'snake', size); tag = f'Змейка {size[0]}×{size[1]}: '
+        await ev("UI.start({mode:'endless'});UI.ready=1"); await pg.wait_for_timeout(200)
+        d0 = await ev('UI.G.snakes[0].dir'); key = 'ArrowRight' if d0 % 2 == 0 else 'ArrowDown'
+        await pg.keyboard.press(key); await pg.wait_for_timeout(500)
+        check(await ev('UI.G.snakes[0].dir') == (1 if d0 % 2 == 0 else 2), tag + 'поворот')
+        check(await ev('(()=>{const s=UI.G.snakes[0],l=R.look.get(s);return Math.abs(Math.cos(l.ang)-SE.DX[s.dir])<.05})()'), tag + 'голова повернулась по ходу')
+        n0 = await ev("(()=>{const G=UI.G,s=G.snakes[0];G.foods=[{c:G.nb[s.body[0]*4+s.dir],type:'apple',life:0,par:1}];return s.body.length})()"); await pg.wait_for_timeout(350)
+        check(await ev('UI.G.snakes[0].body.length') == n0 + 1 and await ev('R.look.get(UI.G.snakes[0]).gulps.length') >= 0, tag + 'съела яблоко и выросла')
+        await pg.keyboard.press('KeyP'); a0 = await ev('UI.G.acc'); await pg.wait_for_timeout(200); check(await ev("UI.state==='PAUSED'") and await ev('UI.G.acc') == a0, tag + 'пауза')
+        await ev("UI.resume();UI.ready=1"); await pg.wait_for_timeout(100)
+        await ev("(()=>{const G=UI.G,s=G.snakes[0];G.walls[G.nb[s.body[0]*4+s.dir]]=1;R.bgDirty=true})()"); await pg.wait_for_timeout(2000)
+        check(await ev("UI.state==='OVER'"), tag + 'конец партии после удара о стену', await ev('UI.state'))
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+
+
 async def t_mathcross(b):
     for size in ((390, 844), (360, 640), (844, 390), (568, 320), (1280, 800)):
         c, pg, f, ev = await hooked(b, 'mathcross', size); tag = f'Кроссворд {size[0]}×{size[1]}: '
@@ -666,7 +726,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 
