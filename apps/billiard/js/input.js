@@ -448,3 +448,4 @@ initGame(menuKind, 1);
 if (view3d) setView3d(true);
 renderSettings(); renderKind(); renderMenu();
 requestAnimationFrame(loop);
+KuNet.entry({ open: openNetLobby, start: sess => { showScreen('game'); startNet(sess); } });

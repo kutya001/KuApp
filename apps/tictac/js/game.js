@@ -307,6 +307,7 @@ function finish() {
   const G = S.G, out = outcomeFor(G);
   if (out === 'w') S.series.a++; else if (out === 'l') S.series.b++; else S.series.d++;
   const res = record(out);
+  if (S.mode === 'net' && net) net.sess.result(out === 'd' ? -1 : out === 'w' ? net.seat : 1 - net.seat);
   if (S.mode !== 'net') store.del(KEY.save);        // сетевая партия не трогает сохранённую одиночную
   // звук: в одиночной игре и по сети — с точки зрения игрока, вдвоём — победная мелодия
   if (out === 'd') sfx.draw(); else if (out === 'w' || S.mode === '2p') sfx.win(); else sfx.lose();

@@ -1,7 +1,7 @@
 'use strict';
-/* «Профиль»: аккаунт, тема, сохранения, память устройства, обновление; администратору — игроки, коды, журнал */
+/* «Профиль»: аккаунт, тема, сохранения, память устройства, обновление; администратору — памятка разработчика */
 let settTab = 'general';
-const APP_VERSION = '4.0';
+const APP_VERSION = '4.1';
 
 function themeButtons() {
   return KuTheme.list.map(t => `<button class="theme-opt" data-theme-id="${t.id}" aria-pressed="${KuTheme.get() === t.id}"><span class="swatch ${t.id}"></span><span>${t.name}</span>${icon('check')}</button>`).join('');
@@ -13,10 +13,10 @@ document.addEventListener('click', e => {
 
 function renderSettings() {
   const tabs = [['general', 'Профиль'], ['memory', 'Память'], ['update', 'Обновление']];
-  if (isAdmin()) tabs.push(['admin', 'Управление'], ['guide', 'Разработчику']);
+  if (isAdmin()) tabs.push(['guide', 'Разработчику']);
   if (!tabs.some(t => t[0] === settTab)) settTab = 'general';
   $('tab-settings').innerHTML = `<div class="seg">${tabs.map(([id, l]) => `<button data-sett="${id}" class="${id === settTab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sett-body"></div>`;
-  ({ general: settGeneral, memory: settMemory, update: settUpdate, admin: settAdmin, guide: settGuide })[settTab]($('sett-body'));
+  ({ general: settGeneral, memory: settMemory, update: settUpdate, guide: settGuide })[settTab]($('sett-body'));
   const bar = $('tab-settings').firstElementChild, on = bar.querySelector('.on');      // выбранная вкладка видна и на узком экране
   bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 40;
 }
@@ -25,13 +25,14 @@ function settGeneral(c) {
   const u = KuCloud.user;
   c.innerHTML = `<div class="panel">${u ? `
       <div class="me"><span class="avatar">${esc(initials(userLabel(u)))}</span><div><b>${esc(userLabel(u))}</b><span class="muted">${fmt(u.total_xp)} XP · ${u.role === 'admin' ? 'администратор' : 'игрок'}</span></div></div>
-      <div class="line"><span>ID игрока</span><span class="num">${esc(u.playerId)}</span></div>
-      <div class="btns"><button class="btn sm" data-act="link">Перенести на другое устройство</button><button class="btn sm danger" data-act="logout">Выйти</button></div><div id="link-code"></div>`
+      <div class="line"><span>Логин</span><span>${esc(u.login)}</span></div>
+      <div class="btns"><button class="btn sm" data-act="name">Изменить имя</button><button class="btn sm" data-act="password">Сменить пароль</button><button class="btn sm danger" data-act="logout">Выйти</button></div>`
     : `<div class="me"><span class="avatar guest">Г</span><div><b>Гость</b><span class="muted">${fmt(guestXP())} XP на этом устройстве</span></div></div>
-      <p class="muted">Все игры доступны без входа. Код игрока открывает игры по сети, общий рейтинг и сохранения в облаке.</p>
-      <div class="btns"><button class="btn primary" data-act="login">Войти</button></div>`}</div>
+      <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
+      <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
     <div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на платформу и на все приложения.</p></div>
-    ${u ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>` : ''}`;
+    ${u ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>
+    ${isAdmin() ? '' : '<div class="panel"><h3>Удаление аккаунта</h3><div class="btns"><button class="btn sm danger" data-act="remove">Удалить аккаунт</button></div></div>'}` : ''}`;
 }
 
 /* ── Память ── */
@@ -44,7 +45,7 @@ function settMemory(c) {
     c.innerHTML = `<div class="panel"><h3>${esc(editKey)}</h3><textarea class="raw" id="key-val" spellcheck="false">${esc(v)}</textarea><div class="btns"><button class="btn sm primary" data-act="key-save">Сохранить</button><button class="btn sm danger" data-act="key-del">Удалить</button><button class="btn sm ghost" data-act="key-close">Отмена</button></div></div>`;
     return;
   }
-  const keys = store.keys().filter(k => k !== 'kuapp_auth' && k !== 'kuapp_secret');       // ключи входа не показываем
+  const keys = store.keys().filter(k => k !== 'kuapp_auth');       // ключи входа не показываем
   const size = keys.reduce((s, k) => s + (store.get(k) || '').length * 2, 0);
   c.innerHTML = `<div class="panel"><h3>Память этого устройства</h3><div class="line"><span>Сохранения и настройки</span><span>${sizeLabel(size)}</span></div>
       <div class="btns"><button class="btn sm" data-act="clear-games">Удалить сохранения игр</button><button class="btn sm danger" data-act="reset">Сбросить всё</button></div></div>
@@ -94,53 +95,6 @@ function settUpdate(c) {
   if (!navigator.serviceWorker) $('sw-state').textContent = 'недоступна';
 }
 
-/* ── Администратор ── */
-let players = [];
-function settAdmin(c) {
-  c.innerHTML = `<div class="panel"><h3>Игроки</h3><div id="admin-players"><div class="spin"></div></div></div>
-    <div class="panel"><h3>Коды доступа</h3><p class="muted small">Новый код начнёт действовать сразу. Кто уже вошёл, останется в аккаунте.</p><div class="btns"><button class="btn sm" data-code="player">Сменить код игрока</button><button class="btn sm" data-code="admin">Сменить код администратора</button></div></div>
-    <div class="panel"><h3>Журнал</h3><div id="admin-log"><button class="btn sm" data-act="log">Показать последние события</button></div></div>`;
-  loadPlayers();
-}
-async function loadPlayers() {
-  const c = $('admin-players');
-  try {
-    players = await KuCloud.query(db => db.from('players').select('*').order('last_seen', { ascending: false, nullsFirst: false }).limit(500));
-    if (!$('admin-players')) return;
-    c.innerHTML = players.map((p, i) => `<div class="user-row"><div><b>${esc(p.name || p.id)}</b>${p.role === 'admin' ? ' · администратор' : ''}${p.status === 'blocked' ? ' · <span class="err">заблокирован</span>' : ''}<small>${esc(p.id)} · ${fmt(p.total_xp)} XP · ${p.last_seen ? 'был(а) ' + formatTs(p.last_seen) : 'ещё не входил(а)'}</small></div>
-      ${p.id === KuCloud.user.playerId ? '<span class="muted small">это вы</span>' : `<div class="btns"><button class="btn sm" data-player="${i}" data-do="role">${p.role === 'admin' ? 'Сделать игроком' : 'Сделать администратором'}</button><button class="btn sm" data-player="${i}" data-do="link">Код для входа</button><button class="btn sm" data-player="${i}" data-do="device">Сбросить устройства</button><button class="btn sm ${p.status === 'blocked' ? '' : 'danger'}" data-player="${i}" data-do="block">${p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать'}</button></div>`}</div>`).join('');
-  } catch (e) { c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-}
-async function playerAction(i, what) {
-  const p = players[i], name = p.name || p.id;
-  if (what === 'link') {
-    try {
-      const { code } = await KuCloud.rpc('admin_create_link_code', { p_id: p.id });
-      await ask({ title: `Код для «${name}»: ${code.slice(0, 4)}-${code.slice(4)}`, text: 'Передайте код игроку. Он нажимает «Войти» → «С другого устройства» и вводит его. Код действует сутки и подходит один раз.', ok: 'Готово', cancel: null });
-    } catch (e) { toast(e.message, 'err'); }
-    return;
-  }
-  const q = {
-    role: { title: p.role === 'admin' ? `Сделать «${name}» игроком?` : `Сделать «${name}» администратором?`, text: p.role === 'admin' ? '' : 'Администратор видит все таблицы, управляет игроками и кодами. Входить ему нужно будет по коду администратора.', ok: 'Сменить роль', run: () => KuCloud.rpc('admin_update_player', { p_id: p.id, p_role: p.role === 'admin' ? 'player' : 'admin' }) },
-    block: { title: p.status === 'blocked' ? `Разблокировать «${name}»?` : `Заблокировать «${name}»?`, text: '', ok: p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать', danger: p.status !== 'blocked', run: () => KuCloud.rpc('admin_update_player', { p_id: p.id, p_status: p.status === 'blocked' ? 'active' : 'blocked' }) },
-    device: { title: `Сбросить устройства «${name}»?`, text: 'Игрок выйдет из аккаунта везде. Чтобы он вошёл снова, выдайте ему «Код для входа».', ok: 'Сбросить', run: () => KuCloud.rpc('admin_reset_devices', { p_id: p.id }) }
-  }[what];
-  if (!await ask(q)) return;
-  try { await q.run(); toast('Готово', 'ok'); loadPlayers(); } catch (e) { toast(e.message, 'err'); }
-}
-async function changeCode(role) {
-  const code = await ask({ title: role === 'admin' ? 'Новый код администратора' : 'Новый код игрока', label: 'От 6 до 64 знаков', input: '', ok: 'Сменить', max: 64 });
-  if (!code) return;
-  try { await KuCloud.rpc('admin_set_access_code', { p_role: role, p_code: code }); toast('Код изменён', 'ok'); } catch (e) { toast(e.message, 'err'); }
-}
-async function showLog() {
-  const c = $('admin-log');
-  c.innerHTML = '<div class="spin"></div>';
-  try {
-    const rows = await KuCloud.query(db => db.from('app_events').select('*').order('id', { ascending: false }).limit(200));
-    c.innerHTML = rows.length ? `<div class="tbl-wrap" style="max-height:420px"><table><tr><th>Время</th><th>Кто</th><th>Где</th><th>Событие</th><th>Подробности</th></tr>${rows.map(r => `<tr><td class="nw">${formatTs(r.created_at)}</td><td>${esc(r.who)}</td><td>${esc(appName(r.app_id))}</td><td>${esc(r.type)}</td><td>${esc(r.details)}</td></tr>`).join('')}</table></div>` : '<p class="muted">Событий пока нет</p>';
-  } catch (e) { c.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-}
 function settGuide(c) {
   c.innerHTML = `<div class="panel"><div class="btns"><button class="btn sm primary" data-act="copy-guide">Скопировать как промт</button></div><div class="guide">${guideHtml(DEV_GUIDE)}</div></div>`;
 }
@@ -151,10 +105,8 @@ $('tab-settings').addEventListener('click', e => {
   const d = b.dataset;
   if (d.sett) { settTab = d.sett; editKey = null; renderSettings(); }
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
-  else if (d.player) playerAction(d.player, d.do);
-  else if (d.code) changeCode(d.code);
   else ({
-    login: openLogin, logout: doLogout, link: showLinkCode, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, log: showLog, update: checkForUpdate, reinstall: reinstall,
+    login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, reinstall: reinstall,
     'key-close': () => { editKey = null; renderSettings(); },
     'key-save': () => { toast(store.set(editKey, $('key-val').value) ? 'Сохранено' : 'Не хватило места', 'ok'); editKey = null; renderSettings(); },
     'key-del': async () => { if (await ask({ title: 'Удалить запись?', text: editKey, ok: 'Удалить', danger: true })) { store.del(editKey); editKey = null; renderSettings(); } },

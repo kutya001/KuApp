@@ -1,7 +1,7 @@
-/* Проверка базы через настоящий Data API: вход, права, очки, журнал, сохранения, комнаты, словарь, маркет, миры. */
+/* Проверка базы через настоящий Data API: аккаунты, права, очки, журнал, сохранения, комнаты, приглашения, управление, словарь, маркет, миры. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startStack, missing, CODES } from './supabase-stack.mjs';
+import { startStack, missing, ADMIN } from './supabase-stack.mjs';
 
 const skip = missing() || false;
 let S;
@@ -19,63 +19,71 @@ async function rpc(token, fn, args = {}) {
   if (r.status >= 300) throw Object.assign(new Error(r.data?.message || r.status), { status: r.status, hint: r.data?.hint });
   return r.data;
 }
-const anon = async () => (await http(null, 'POST', '/auth/v1/signup', {})).data.access_token;
-async function login(code = CODES.player, extra = {}) {
-  const token = await anon(); const r = await rpc(token, 'login_with_code', { p_code: code, ...extra });
-  assert.equal(r.ok, true, r.error); return { token, ...r.data };
+const PASS = 'надёжный-пароль-1';
+let n = 0;
+const account = async (body, token, headers) => (await http(token, 'POST', '/functions/v1/account', body, headers)).data;
+async function token(login, password = PASS) { return (await http(null, 'POST', '/auth/v1/token?grant_type=password', { email: login + '@players.kuapp.invalid', password })).data; }
+async function enter(login, password) { const s = await token(login, password); assert.ok(s.access_token, JSON.stringify(s)); const r = await rpc(s.access_token, 'session_start'); return { token: s.access_token, refresh: s.refresh_token, ...r, ...r.data }; }
+/** Новый игрок; admin: true — администратор стенда. */
+async function login({ name = 'Игрок', admin = false } = {}) {
+  if (admin) return enter(ADMIN.login, ADMIN.password);
+  const id = 'user' + ++n, r = await account({ action: 'register', login: id, password: PASS, name }); assert.equal(r.ok, true, r.error);
+  return enter(id);
 }
 
-t('вход: новый игрок, профиль, выход', async () => {
-  const p = await login(CODES.player, { p_name: '  <b>Аня</b> ' });
-  assert.match(p.playerId, /^P-[A-Z2-9]{6}$/); assert.equal(p.name, 'bАня/b'); assert.equal(p.role, 'player'); assert.equal(p.secret.length, 48);
-  assert.equal((await rpc(p.token, 'current_profile')).login, p.login);
-  await rpc(p.token, 'logout_player'); assert.equal(await rpc(p.token, 'current_profile'), null);
-  assert.equal(await rpc(null, 'current_profile'), null);
+t('регистрация: логин, имя и пароль проверяются, повтор не проходит', async () => {
+  const p = await login({ name: '  <b>Аня</b>  Ли ' });
+  assert.match(p.playerId, /^P-[A-Z2-9]{6}$/); assert.equal(p.name, 'bАня/b Ли'); assert.equal(p.role, 'player'); assert.match(p.login, /^user\d+$/);
+  const reg = (x) => account({ action: 'register', login: 'new_user', password: PASS, name: 'Имя', ...x });
+  for (const [x, code] of [[{ login: 'ab' }, 'BAD_LOGIN'], [{ login: 'Вася' }, 'BAD_LOGIN'], [{ login: '-abc' }, 'BAD_LOGIN'], [{ login: 'admin' }, 'BAD_LOGIN'], [{ login: 'admin1' }, 'BAD_LOGIN'], [{ name: ' ' }, 'BAD_NAME'],
+    [{ password: '1234567' }, 'BAD_PASSWORD'], [{ password: '12345678' }, 'BAD_PASSWORD'], [{ password: 'я'.repeat(40) }, 'BAD_PASSWORD'], [{ password: undefined }, 'BAD_PASSWORD'], [{ login: 'new_user', password: 'new_user' }, 'BAD_PASSWORD'],
+    [{ login: p.login }, 'LOGIN_TAKEN'], [{ login: p.login.toUpperCase() }, 'LOGIN_TAKEN'], [{ action: 'взлом' }, 'INVALID']]) assert.equal((await reg(x)).code, code, JSON.stringify(x));
+  const two = await Promise.all([reg({ login: 'race' }), reg({ login: 'race' })]);
+  assert.equal(two.filter((r) => r.ok).length, 1); assert.equal(S.sql("select count(*) from public.players where login = 'race'"), '1');
 });
-t('вход: без анонимной сессии и с пустым кодом', async () => {
-  await assert.rejects(rpc(null, 'login_with_code', { p_code: CODES.player }));
-  const r = await rpc(await anon(), 'login_with_code', { p_code: ' ' }); assert.equal(r.code, 'BAD_CODE');
+t('регистрация: в обход функции нельзя, с одного адреса — не больше 10 в час', async () => {
+  const before = S.sql('select count(*) from auth.users');
+  for (const b of [{}, { email: 'x@players.kuapp.invalid', password: PASS }, { email: 'x@x.kg', password: PASS, data: { ticket: '00000000-0000-0000-0000-000000000000' } }]) assert.equal((await http(null, 'POST', '/auth/v1/signup', b)).status, 500);
+  assert.equal(S.sql('select count(*) from auth.users'), before);
+  assert.ok((await http(null, 'POST', '/rest/v1/rpc/signup_begin', { p_login: 'abc', p_name: 'abc' })).status >= 400);
+  assert.equal((await http(null, 'POST', '/auth/v1/admin/users', { email: 'a@b' })).status, 403);
+  const r = []; for (let i = 0; i < 11; i++) r.push((await account({ action: 'register', login: 'flood' + i, password: PASS, name: 'Имя' }, null, { 'x-forwarded-for': '1.2.3.4' })).code || 'ok');
+  assert.deepEqual(r, [...Array(10).fill('ok'), 'TOO_MANY']);
 });
-t('повторный вход: свой секрет подходит, чужой ID без секрета — нет', async () => {
-  const p = await login();
-  const again = await login(CODES.player, { p_player_id: p.playerId, p_secret: p.secret }); assert.equal(again.playerId, p.playerId);
-  const r = await rpc(await anon(), 'login_with_code', { p_code: CODES.player, p_player_id: p.playerId }); assert.equal(r.code, 'OTHER_DEVICE');
+t('вход: неверный пароль, профиль, смена имени, удаление себя', async () => {
+  const p = await login(); assert.equal((await token(p.login, 'не тот пароль')).error_code, 'invalid_credentials');
+  assert.equal((await rpc(p.token, 'current_profile')).login, p.login); assert.equal(await rpc(null, 'current_profile'), null);
+  assert.equal((await rpc(p.token, 'update_profile', { p_name: ' Новое <имя> ' })).name, 'Новое имя'); await assert.rejects(rpc(p.token, 'update_profile', { p_name: 'я' }));
+  await rpc(p.token, 'push_saves', { p_items: [{ key: 'a', value: '1' }] });
+  await assert.rejects(rpc(p.token, 'delete_my_account', { p_login: 'другой' })); await rpc(p.token, 'delete_my_account', { p_login: p.login });
+  assert.equal(await rpc(p.token, 'current_profile'), null); assert.equal((await token(p.login)).error_code, 'invalid_credentials');
+  assert.equal(S.sql(`select (select count(*) from public.players where id='${p.playerId}') + (select count(*) from public.player_saves where player_id='${p.playerId}') + (select count(*) from public.app_events where who='${p.playerId}')`), '0');
+  const a = await login({ admin: true }); await assert.rejects(rpc(a.token, 'delete_my_account', { p_login: ADMIN.login }));
 });
-t('перенос на другое устройство — один раз', async () => {
-  const p = await login(); const { code } = await rpc(p.token, 'create_link_code');
-  const t2 = await anon(); const r = await rpc(t2, 'login_with_link', { p_code: code.toLowerCase().replace(/^(.{4})/, '$1-') });
-  assert.equal(r.data.playerId, p.playerId); assert.ok(r.data.secret);
-  assert.equal((await rpc(await anon(), 'login_with_link', { p_code: code })).code, 'BAD_CODE');
-});
-t('перенесённый из таблицы игрок забирает свой ID первым входом', async () => {
+t('управление: блокировка и выход действуют сразу, новый пароль, аккаунт прежнему игроку', async () => {
+  const a = await login({ admin: true }), p = await login();
+  await rpc(a.token, 'admin_update_player', { p_id: p.playerId, p_status: 'blocked' });
+  assert.equal(await rpc(p.token, 'current_profile'), null); await assert.rejects(rpc(p.token, 'submit_score', { p_app_id: 'x', p_raw_score: 1, p_xp: 1 }), { hint: 'AUTH_REQUIRED' });
+  assert.equal((await enter(p.login)).code, 'BLOCKED');
+  await rpc(a.token, 'admin_update_player', { p_id: p.playerId, p_status: 'active' }); await new Promise((r) => setTimeout(r, 2100));
+  const again = await enter(p.login); assert.equal(again.playerId, p.playerId); assert.equal(await rpc(p.token, 'current_profile'), null, 'старый токен не оживает');
+  assert.equal((await account({ action: 'password', playerId: p.playerId, password: 'другой пароль 2' }, again.token)).code, 'FORBIDDEN');
+  assert.equal((await account({ action: 'password', playerId: p.playerId, password: 'другой пароль 2' })).code, 'FORBIDDEN');
+  assert.deepEqual(await account({ action: 'password', playerId: p.playerId, password: 'другой пароль 2' }, a.token), { ok: true });
+  assert.equal(await rpc(again.token, 'current_profile'), null); assert.equal((await http(null, 'POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: again.refresh })).status, 400);
+  assert.equal((await token(p.login)).error_code, 'invalid_credentials'); await new Promise((r) => setTimeout(r, 2100)); assert.equal((await enter(p.login, 'другой пароль 2')).ok, true);
+  await assert.rejects(rpc(a.token, 'admin_update_player', { p_id: a.playerId, p_role: 'player' })); await assert.rejects(rpc(a.token, 'admin_delete_player', { p_id: a.playerId }));
   S.sql("insert into public.players(id,name,total_xp) values ('P-ABCDEF','Старый',70)");
-  const p = await login(CODES.player, { p_player_id: 'P-ABCDEF' }); assert.equal(p.total_xp, 70); assert.equal(p.name, 'Старый');
-  assert.equal((await rpc(await anon(), 'login_with_code', { p_code: CODES.player, p_player_id: 'P-ABCDEF' })).code, 'OTHER_DEVICE');
-});
-t('лимит неверных кодов на известный ID', async () => {
-  const p = await login(); const tok = await anon(); const a = { p_code: 'не тот', p_player_id: p.playerId, p_secret: p.secret };
-  for (let i = 0; i < 5; i++) assert.equal((await rpc(tok, 'login_with_code', a)).code, 'BAD_CODE');
-  assert.equal((await rpc(tok, 'login_with_code', { ...a, p_code: CODES.player })).code, 'TOO_MANY');
-});
-t('ID администратора нельзя занять по коду игрока; заблокированный не входит', async () => {
-  const a = await login(CODES.admin); assert.equal(a.role, 'admin');
-  assert.equal((await rpc(await anon(), 'login_with_code', { p_code: CODES.player, p_player_id: a.playerId, p_secret: a.secret })).code, 'ADMIN_ID');
-  const p = await login(); await rpc(a.token, 'admin_update_player', { p_id: p.playerId, p_status: 'blocked' });
-  assert.equal(await rpc(p.token, 'current_profile'), null);
-  await assert.rejects(rpc(p.token, 'submit_score', { p_app_id: 'x', p_raw_score: 1, p_xp: 1 }), { hint: 'AUTH_REQUIRED' });
-  assert.equal((await rpc(await anon(), 'login_with_code', { p_code: CODES.player, p_player_id: p.playerId, p_secret: p.secret })).code, 'BLOCKED');
-  await assert.rejects(rpc(a.token, 'admin_update_player', { p_id: a.playerId, p_role: 'player' }));
-});
-t('код для входа от администратора: игрок возвращается под своим ID после сброса устройств', async () => {
-  const a = await login(CODES.admin), p = await login();
-  await rpc(a.token, 'admin_reset_devices', { p_id: p.playerId }); assert.equal(await rpc(p.token, 'current_profile'), null);
-  const { code } = await rpc(a.token, 'admin_create_link_code', { p_id: p.playerId }), tk = await anon();
-  assert.equal((await rpc(tk, 'login_with_link', { p_code: code })).data.playerId, p.playerId);
-  assert.equal((await rpc(await anon(), 'login_with_link', { p_code: code })).code, 'BAD_CODE');
+  assert.equal((await account({ action: 'create', login: 'starik', password: PASS, name: 'Старый', playerId: 'P-ABCDEF' }, a.token)).ok, true);
+  const old = await enter('starik'); assert.equal(old.playerId, 'P-ABCDEF'); assert.equal(old.total_xp, 70);
+  assert.equal((await account({ action: 'create', login: 'starik2', password: PASS, name: 'Старый', playerId: 'P-ABCDEF' }, a.token)).code, 'NOT_FOUND');
+  const list = await rpc(a.token, 'admin_players', { p_find: 'STARIK' }); assert.equal(list.total, 1); assert.equal(list.rows[0].id, 'P-ABCDEF'); assert.equal(list.rows[0].account, true);
+  assert.equal((await rpc(a.token, 'admin_players', { p_find: '%' })).total, 0); assert.equal((await rpc(a.token, 'admin_players', { p_filter: 'admin' })).rows[0].login, ADMIN.login);
+  assert.ok((await rpc(a.token, 'admin_overview')).players > 3); await rpc(a.token, 'admin_delete_player', { p_id: 'P-ABCDEF' }); assert.equal((await token('starik')).error_code, 'invalid_credentials');
 });
 t('права: служебное закрыто, таблицы нельзя менять напрямую', async () => {
   const p = await login(), q = await login();
-  for (const tb of ['players', 'scores', 'app_events', 'player_saves', 'content_docs', 'market_products']) {
+  for (const tb of ['players', 'scores', 'app_events', 'play_time', 'matches', 'game_stats', 'player_saves', 'content_docs', 'market_products']) {
     const r = await http(p.token, 'POST', '/rest/v1/' + tb, {}); assert.ok([401, 403].includes(r.status), tb + ' ' + r.status);
     const u = await http(p.token, 'PATCH', '/rest/v1/' + tb + '?select=*', { x: 1 }); assert.ok(u.status >= 400, tb);
   }
@@ -83,15 +91,16 @@ t('права: служебное закрыто, таблицы нельзя м
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/app_events')).data, []);
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/players?id=eq.' + q.playerId)).data, []);
   assert.equal((await http(null, 'GET', '/rest/v1/players')).status, 401);
-  for (const fn of ['admin_update_player', 'admin_set_access_code', 'admin_reset_devices', 'admin_create_link_code', 'save_doc', 'delete_doc']) {
-    const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_set_access_code: { p_role: 'admin', p_code: 'qwerty1' }, admin_reset_devices: { p_id: q.playerId }, admin_create_link_code: { p_id: q.playerId }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } }[fn];
-    await assert.rejects(rpc(p.token, fn, args), { hint: 'FORBIDDEN' }, fn);
-  }
-  for (const fn of ['set_access_code', 'write_event', 'bind_session', 'random_code']) await assert.rejects(rpc(p.token, fn, {}));
+  const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_end_sessions: { p_id: q.playerId }, admin_delete_player: { p_id: q.playerId }, admin_account: { p_id: q.playerId, p_action: 'password' }, admin_overview: {}, admin_players: {},
+    admin_rooms: {}, admin_close_room: { p_id: 'AAAA' }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
+  const all = S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%'").split(',');
+  assert.deepEqual(all, Object.keys(args).filter((k) => k.startsWith('admin')).sort(), 'новую функцию admin_* добавьте в проверку');
+  for (const fn in args) await assert.rejects(rpc(p.token, fn, args[fn]), { hint: 'FORBIDDEN' }, fn);
+  for (const fn of ['signup_begin', 'end_sessions', 'delete_account', 'write_event', 'random_code', 'send']) await assert.rejects(rpc(p.token, fn, {}));
   // каждая функция public без входа либо закрыта, либо явно разрешена гостю
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')"),
-    'current_profile,dict_rating,log_event,room_get,room_leave,room_list,room_move,room_reset,session_stats');
-  assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')"), 'current_player,is_admin');
+    'current_profile,dict_rating,log_event,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
+  assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')"), 'can_listen,current_player,is_admin');
   assert.equal(S.sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and not c.relrowsecurity"), '0');
 });
 t('очки: сумма XP и границы', async () => {
@@ -102,7 +111,7 @@ t('очки: сумма XP и границы', async () => {
   await assert.rejects(rpc(null, 'submit_score', { p_app_id: 'snake', p_raw_score: 0, p_xp: 1 }));
 });
 t('журнал: гость не подделает игрока и вход; статистика обезличена', async () => {
-  const p = await login(), a = await login(CODES.admin);
+  const p = await login(), a = await login({ admin: true });
   await rpc(p.token, 'log_event', { p_app_id: 'snake', p_type: 'session', p_details: '120' });
   await rpc(null, 'log_event', { p_app_id: 'snake', p_type: 'session', p_details: '999999', p_guest: 'Гость ABCDEF' });
   await rpc(null, 'log_event', { p_app_id: 'x', p_type: 'login', p_details: 'фальшивка', p_guest: p.playerId });
@@ -123,7 +132,7 @@ t('сохранения: версия, конфликт, удаление, чу�
   await assert.rejects(push(null, { key: 'a', value: '1' }));
 });
 t('документы: пишет только администратор, версия защищает от перезаписи', async () => {
-  const a = await login(CODES.admin); const path = 'workouts/Утро 1.json';
+  const a = await login({ admin: true }); const path = 'workouts/Утро 1.json';
   assert.equal(await rpc(a.token, 'save_doc', { p_path: path, p_content: { a: 1 } }), 1);
   assert.equal(await rpc(a.token, 'save_doc', { p_path: path, p_content: { a: 2 }, p_base: 1 }), 2);
   await assert.rejects(rpc(a.token, 'save_doc', { p_path: path, p_content: { a: 3 }, p_base: 1 }), { hint: 'CONFLICT' });
@@ -131,25 +140,18 @@ t('документы: пишет только администратор, ве�
   await assert.rejects(rpc(a.token, 'save_doc', { p_path: '../x.json', p_content: {} }));
   await rpc(a.token, 'delete_doc', { p_path: path, p_base: 2 });
 });
-t('коды доступа: смена администратором', async () => {
-  const a = await login(CODES.admin);
-  await assert.rejects(rpc(a.token, 'admin_set_access_code', { p_role: 'player', p_code: '123321' }));
-  await assert.rejects(rpc(a.token, 'admin_set_access_code', { p_role: 'player', p_code: CODES.admin }));
-  await rpc(a.token, 'admin_set_access_code', { p_role: 'player', p_code: 'new-player' });
-  await login('new-player'); await rpc(a.token, 'admin_set_access_code', { p_role: 'player', p_code: CODES.player });
-});
 t('комнаты: полная партия, устаревший ход, раунд, выход', async () => {
-  const [p, q] = [await login(), await login()];
-  const c = await rpc(p.token, 'room_create', { p_game: 'tictac', p_player: 'Аня', p_state: { b: [] }, p_meta: { label: '3x3' } });
+  const [p, q] = [await login({ name: 'Аня' }), await login({ name: 'Аня' })]; await rpc(p.token, 'online_ping');
+  const c = await rpc(p.token, 'room_create', { p_game: 'tictac', p_player: 'Чужое имя', p_state: { b: [] }, p_meta: { label: '3x3' } });
   assert.match(c.id, /^[A-Z2-9]{4}$/); assert.equal(c.seat, 0); assert.equal(c.status, 'waiting');
   assert.equal((await rpc(null, 'room_list', { p_game: 'tictac' })).rooms[0].id, c.id);
   const j = await rpc(q.token, 'room_join', { p_id: c.id.toLowerCase(), p_player: 'Аня' });
   assert.deepEqual(j.players, ['Аня', 'Аня (2)']); assert.equal(j.seat, 1); assert.equal(j.status, 'playing'); assert.equal(j.ver, 2);
-  await assert.rejects(rpc(p.token, 'room_join', { p_id: c.id, p_player: 'x' }), /уже идёт/);
+  await assert.rejects(rpc((await login()).token, 'room_join', { p_id: c.id, p_player: 'x' }), /уже идёт/); await assert.rejects(rpc(p.token, 'room_join', { p_id: c.id, p_player: 'x' }), /ваша комната/);
   const mv = (tok, ver, turn, x = {}) => rpc(null, 'room_move', { p_id: c.id, p_token: tok, p_ver: ver, p_state: { b: [1] }, p_turn: turn, p_move: { i: 0 }, ...x });
   await assert.rejects(mv(j.token, 2, 0), /не ваш ход/); await assert.rejects(mv('00000000-0000-0000-0000-000000000000', 2, 0), /не участник/);
   assert.equal((await mv(c.token, 1, 1)).stale, true);
-  const m = await mv(c.token, 2, 1); assert.equal(m.turn, 1); assert.deepEqual(m.lastMove.move, { i: 0 }); assert.equal(m.token, undefined);
+  const m = await mv(c.token, 2, 1); assert.equal(m.turn, 1); assert.deepEqual(m.lastMove.move, { i: 0 }); assert.equal(m.token, undefined); assert.equal(m.state, undefined);
   assert.equal((await rpc(null, 'room_get', { p_id: c.id, p_ver: 3 })).unchanged, true);
   assert.equal((await rpc(null, 'room_get', { p_id: c.id, p_ver: 2, p_token: j.token })).seat, 1);
   assert.equal((await mv(j.token, 3, 0, { p_finished: true })).status, 'finished');
@@ -158,22 +160,54 @@ t('комнаты: полная партия, устаревший ход, ра�
   await assert.rejects(mv(j.token, 5, 0, { p_state: { s: 'x'.repeat(61000) } }), /слишком большое/);
   const l = await rpc(null, 'room_leave', { p_id: c.id, p_token: j.token }); assert.equal(l.status, 'closed'); assert.equal(l.leftBy, 1);
   await assert.rejects(rs(c.token), /покинул/); await assert.rejects(rpc(null, 'room_create', { p_game: 'x', p_player: 'x', p_state: {} }));
-  assert.ok(Number(S.sql(`select count(*) from realtime.sent where topic='room:${c.id}'`)) >= 4);
+  assert.ok(Number(S.sql(`select count(*) from realtime.sent where topic='room:${c.id}' and payload ? 'state' and not payload ? 'token'`)) >= 4);
+});
+t('итоги партии: оба подтвердили или проигравший признал; один раз за раунд', async () => {
+  const [p, q] = [await login({ name: 'Первый' }), await login({ name: 'Второй' })];
+  const c = await rpc(p.token, 'room_create', { p_game: 'tictac_u', p_state: {} }), j = await rpc(q.token, 'room_join', { p_id: c.id, p_player: '' });
+  const res = (r, winner, round) => rpc(r === c ? p.token : q.token, 'room_result', { p_id: c.id, p_token: r.token, p_round: round, p_winner: winner }), stat = (id) => S.sql(`select wins||'/'||losses||'/'||draws from public.game_stats where player_id='${id}' and game='tictac'`);
+  const end = (tok, ver) => rpc(null, 'room_move', { p_id: c.id, p_token: tok, p_ver: ver, p_state: {}, p_turn: 1, p_finished: true }), again = (round) => rpc(null, 'room_reset', { p_id: c.id, p_token: c.token, p_state: {}, p_round: round, p_turn: 0 });
+  assert.equal(await res(c, 1, 1), false, 'партия ещё не доиграна'); await end(c.token, 2);
+  assert.equal(await res(c, 0, 1), false, 'одной победы на словах мало'); assert.equal(await res(j, 1, 1), false, 'спорный итог'); assert.equal(stat(p.playerId), '');
+  assert.equal(await res(j, 0, 1), true); assert.equal(await res(j, 0, 1), true); assert.equal(stat(p.playerId), '1/0/0'); assert.equal(stat(q.playerId), '0/1/0');
+  const r2 = await again(1); await end(c.token, r2.ver); assert.equal(await res(c, -1, 2), false); assert.equal(await res(j, -1, 2), true); assert.equal(stat(p.playerId), '1/0/1');
+  const h = await rpc(q.token, 'online_home'); assert.deepEqual(h.recent.map((m) => m.result), ['d', 'l']); assert.equal(h.recent[0].name, 'Первый');
+  assert.equal((await rpc(q.token, 'ratings')).wins.find((x) => x.name === 'Первый').wins, 1); assert.ok(!JSON.stringify(await rpc(null, 'ratings')).includes('Первый'));
+});
+t('быстрая игра и приглашения', async () => {
+  const [p, q, x] = [await login({ name: 'Зов' }), await login({ name: 'Гость1' }), await login()]; const quick = (u, state) => rpc(u.token, 'room_quick', { p_game: 'wallrush', p_state: state });
+  assert.equal(await quick(p), null); for (const u of [p, q]) await rpc(u.token, 'online_ping', { p_app: 'wallrush' });
+  const c = await quick(p, { a: 1 }); assert.equal(c.status, 'waiting'); assert.equal(await quick(p), null, 'к себе не подсаживает');
+  const j = await quick(q); assert.equal(j.id, c.id); assert.equal(j.seat, 1); assert.deepEqual(j.state, { a: 1 });
+  const pair = await Promise.all([quick(p, {}), quick(q, {})]); assert.equal(pair[0].id, pair[1].id, 'двое одновременно встречаются');
+  // приглашение: комната не видна посторонним
+  const r = await rpc(p.token, 'room_create', { p_game: 'reversi_6', p_state: {}, p_meta: { label: '6×6' }, p_open: false });
+  assert.deepEqual((await rpc(q.token, 'room_list', { p_game: 'reversi_6' })).rooms, []);
+  await assert.rejects(rpc(p.token, 'invite_send', { p_to: x.playerId, p_room: r.id }), /вышел/); await assert.rejects(rpc(q.token, 'invite_send', { p_to: p.playerId, p_room: r.id }), /закрыта/);
+  await rpc(p.token, 'invite_send', { p_to: q.playerId, p_room: r.id }); await assert.rejects(rpc(p.token, 'invite_send', { p_to: q.playerId, p_room: r.id }), /часто/);
+  const [i] = (await rpc(q.token, 'online_ping')).invites; assert.equal(i.name, 'Зов'); assert.equal(i.app, 'reversi'); assert.equal(i.label, '6×6'); assert.equal(i.room, r.id);
+  assert.equal(S.sql(`select payload->>'id' from realtime.sent where topic='player:${q.playerId}' and event='invite'`), i.id);
+  await rpc(x.token, 'invite_decline', { p_id: i.id }); assert.equal((await rpc(q.token, 'online_ping')).invites.length, 1); await rpc(q.token, 'invite_decline', { p_id: i.id });
+  assert.equal(S.sql(`select payload->>'name' from realtime.sent where topic='player:${p.playerId}' and event='declined'`), 'Гость1'); assert.equal((await rpc(q.token, 'online_ping')).invites.length, 0);
+  // каналы: слушать может только участник
+  const hear = (u, topic) => S.sql(`set request.jwt.claims = '${JSON.stringify({ sub: S.sql(`select auth_uid from public.players where id='${u.playerId}'`), iat: 4e9 })}'; select private.can_listen('${topic}')`);
+  assert.deepEqual([hear(p, 'room:' + r.id), hear(q, 'room:' + r.id), hear(q, 'player:' + q.playerId), hear(p, 'player:' + q.playerId), hear(p, 'другое')], ['t', 'f', 't', 'f', 'f']);
+  const a = await login({ admin: true }); assert.ok((await rpc(a.token, 'admin_rooms')).some((o) => o.id === r.id)); await rpc(a.token, 'admin_close_room', { p_id: r.id });
+  await assert.rejects(rpc(q.token, 'room_join', { p_id: r.id, p_player: '' }), /закрыта/); await rpc(q.token, 'online_leave'); assert.ok(!(await rpc(p.token, 'online_players')).some((o) => o.id === q.playerId));
 });
 t('словарь: гость читает, игрок меняет, рейтинг свой', async () => {
   const p = await login(); const ret = { prefer: 'return=representation' };
   assert.equal((await http(null, 'POST', '/rest/v1/dict_languages', { code: 'ru', name: 'Русский' })).status, 401);
-  assert.equal((await http(await anon(), 'POST', '/rest/v1/dict_languages', { code: 'ru', name: 'Русский' })).status, 403);
   assert.equal((await http(p.token, 'POST', '/rest/v1/dict_languages', { code: 'ru', name: 'Русский' })).status, 201);
   const w = (await http(p.token, 'POST', '/rest/v1/dict_words', { category: 'g', lang_from: 'ru', word_from: 'да', lang_to: 'en', word_to: 'yes' }, ret)).data[0];
   assert.equal((await http(p.token, 'PATCH', '/rest/v1/dict_words?id=eq.' + w.id, { word_to: 'yeah' }, ret)).data[0].word_to, 'yeah');
   assert.equal((await http(null, 'GET', '/rest/v1/dict_words')).data.length, 1);
   await rpc(p.token, 'dict_submit_quiz', { p_words_learned: 3, p_quiz_score: 80 }); await rpc(p.token, 'dict_submit_quiz', { p_words_learned: 5, p_quiz_score: 140 });
-  const r = (await rpc(p.token, 'dict_rating'))[0]; assert.equal(r.quizzes_done, 2); assert.equal(r.quiz_score, 100); assert.equal(r.login, p.playerId);
+  const r = (await rpc(p.token, 'dict_rating'))[0]; assert.equal(r.quizzes_done, 2); assert.equal(r.quiz_score, 100); assert.equal(r.login, 'Игрок'); assert.equal(r.is_me, true);
   assert.match((await rpc(null, 'dict_rating'))[0].login, /^Игрок /);
 });
 t('маркет: товар, заявка по шагам, чат, уведомления, чужие контакты скрыты', async () => {
-  const s = await login(CODES.player, { p_name: 'Продавец' }), b = await login(CODES.player, { p_name: 'Покупатель' }), x = await login();
+  const s = await login({ name: 'Продавец' }), b = await login({ name: 'Покупатель' }), x = await login();
   const prod = { category: 'goods', type: 'materials', group: 'brick', name: 'Кирпич', price: 14.5, unit: 'шт', chars: { a: 'б' } };
   await assert.rejects(rpc(s.token, 'market_save_product', { p: prod }), /продавец/);
   await rpc(s.token, 'market_save_profile', { p: { role: 'seller', email: 's@x.kg', phone: '+996555000000', emailVerified: true, verified: 2 } });

@@ -45,7 +45,7 @@ api.user.isGuest(); api.user.getProfile();
 const rows = await KuCloud.query(db => db.from('моя_таблица').select());
 const res  = await KuCloud.rpc('моя_функция', { p_id: 1 });
 \`\`\`
-Игра вдвоём по сети — shared/js/kunet.js (KuNet.openLobby).
+Игра вдвоём по сети — shared/js/kunet.js: KuNet.openLobby, в конце партии sess.result(место победителя или −1), в конце запуска KuNet.entry({ open, start }) — приглашения и быстрая игра.
 
 ## Каталог
 Добавьте запись в apps/index.json: id, name, icon, desc, file: "<id>/index.html", color, tags (online, duo, daily).

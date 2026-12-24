@@ -19,7 +19,7 @@ $('btn-1p').onclick = () => { $('main-btns').style.display = 'none'; $('diff-btn
 $('btn-back-main').onclick = () => { $('diff-btns').style.display = 'none'; $('main-btns').style.display = 'flex'; };
 $('btn-start-ai').onclick = () => { AudioSys.init(); mode = '1p'; hide('menu-main'); newGame(); };
 $('btn-2p').onclick = () => { AudioSys.init(); mode = '2p'; hide('menu-main'); newGame(); };
-$('btn-net').onclick = () => {
+function openNetLobby() {
   AudioSys.init();
   KuNet.openLobby({
     game: 'wallrush', title: 'WALL RUSH · ПО СЕТИ',
@@ -27,7 +27,8 @@ $('btn-net').onclick = () => {
     initialState: () => serialize(newState()),
     onStart: startNet
   });
-};
+}
+$('btn-net').onclick = openNetLobby;
 document.querySelectorAll('#diff-selectors button').forEach(b => b.addEventListener('click', () => {
   level = b.dataset.d;
   document.querySelectorAll('#diff-selectors button').forEach(x => x.classList.toggle('active', x === b));
@@ -99,3 +100,5 @@ layout();
 for (const p of [0, 1]) { disp[p].x = S.pos[p][1]; disp[p].y = S.pos[p][0]; }
 updateHUD();
 requestAnimationFrame(frame);
+
+KuNet.entry({ open: openNetLobby, start: startNet });

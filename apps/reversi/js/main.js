@@ -10,3 +10,4 @@ document.addEventListener('visibilitychange', () => {
 refreshMenu();
 
 stopRecPlay();
+if (window.KuNet) KuNet.entry({ open: openLobby, start: startNet });

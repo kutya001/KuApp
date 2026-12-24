@@ -225,6 +225,7 @@ function loadStats() {
 function saveStats(st) { try { localStorage.setItem('wallrush_stats', JSON.stringify(st)); } catch (e) {} }
 
 function finish(w) {
+  if (isNet()) net.result(w);
   gameOver = true; winner = w; clearInput();
   clearTimeout(aiTimer); aiBusy = false;
   updateHUD();

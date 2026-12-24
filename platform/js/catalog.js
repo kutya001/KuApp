@@ -111,7 +111,7 @@ function renderCatalog() {
   const t = launches(), recent = allGames().filter(g => t[g.id]).sort((a, b) => t[b.id] - t[a.id]).slice(0, 11);
   const favList = favs().map(id => appMeta[id]).filter(Boolean);
   const cont = recent[0] && `<button class="cont" style="${cardVars(recent[0])}" data-id="${esc(recent[0].id)}">${art(recent[0])}<div><small>Продолжить · ${formatRelative(t[recent[0].id])}</small><b>${esc(recent[0].name)}</b></div><span class="play">${icon('play')}</span></button>`;
-  const hint = !KuCloud.user && KuCloud.configured && `<div class="hint"><p>Войдите по коду — появятся игры по сети, рейтинг и сохранения в облаке.</p><button class="btn sm primary" data-login>Войти</button></div>`;
+  const hint = !KuCloud.user && KuCloud.configured && `<div class="hint"><p>Создайте аккаунт — появятся игры по сети, рейтинг и сохранения в облаке.</p><button class="btn sm primary" data-login="register">Создать</button></div>`;
   const now = [cont, hint].filter(Boolean);
   el.innerHTML = (now.length ? `<div class="now${now.length > 1 ? ' two' : ''}">${now.join('')}</div>` : '')
     + (favList.length ? section('Избранное', row(favList)) : '')
@@ -140,7 +140,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-filt
 $('apps-body').addEventListener('click', e => {
   const fav = e.target.closest('[data-fav]');
   if (fav) { toggleFav(fav.dataset.fav); return; }
-  if (e.target.closest('[data-login]')) { openLogin(); return; }
+  const lg = e.target.closest('[data-login]');
+  if (lg) { openLogin(lg.dataset.login); return; }
   const t = e.target.closest('[data-id]');
   if (t) launchApp(t.dataset.id);
 });

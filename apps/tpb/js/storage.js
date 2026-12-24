@@ -26,4 +26,4 @@ const CloudDocs = {
     return rows.map(r => ({ name: r.path.slice(9), ver: r.version })).filter(f => f.name !== 'index.json' && f.name !== 'categories.json');
   }
 };
-const NEED_ADMIN = 'Сохранять может администратор: войдите в KuApp по коду администратора';
+const NEED_ADMIN = 'Сохранять может администратор: войдите в KuApp под его логином';

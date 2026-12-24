@@ -46,7 +46,7 @@ function insert(name, table, cols, rows, tail = 'on conflict do nothing', guard 
 }
 const uniq = (rows, key) => [...new Map(rows.map((r) => [key(r), r])).values()];
 
-// ID, Email, Password, Role, TotalXP, CreatedAt, Status, Name — пароли прежних версий не переносятся
+// ID, Email, Password, Role, TotalXP, CreatedAt, Status, Name — пароли прежних версий не переносятся: логин и пароль выдаёт администратор («Управление» → «Игроки» → «Без логина»)
 const users = uniq(sheet('sys_Users').filter((r) => PID.test(r[0])), (r) => r[0]);
 const ids = new Set(users.map((r) => r[0]));
 insert('sys_Users', 'public.players', 'id, name, role, status, total_xp, created_at', users.map((r) =>
@@ -68,5 +68,8 @@ insert('dict_words', 'public.dict_words', 'category, lang_from, word_from, lang_
   'not exists (select 1 from public.dict_words w where (w.category, w.lang_from, w.word_from, w.lang_to, w.word_to) = (v.category, v.lang_from, v.word_from, v.lang_to, v.word_to))');
 insert('dict_ratings', 'public.dict_ratings', 'player_id, words_learned, quizzes_done, quiz_score', uniq(sheet('dict_ratings').filter((r) => ids.has(r[0])), (r) => r[0]).map((r) =>
   [q(r[0]), int(r[1], 1e6), int(r[2], 1e6), int(r[3], 100)]));
+out.push(`insert into public.play_time (who, app_id, sessions, seconds, last_at)
+select who, app_id, count(*), sum(case when details ~ '^\\d{1,9}$' then details::integer else 0 end), max(created_at) from public.app_events where type = 'session' group by who, app_id
+on conflict (who, app_id) do update set sessions = excluded.sessions, seconds = excluded.seconds, last_at = excluded.last_at;`);
 out.push('commit;');
 console.log(out.join('\n\n'));

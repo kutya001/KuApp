@@ -1,4 +1,8 @@
-/* Рейтинг, таблицы, настройки */
+/* Онлайн, рейтинг, управление, таблицы, настройки */
+.panel.tight{gap:0;padding:6px 16px}.panel.tight .line{padding:6px 0}.good{color:var(--good)}.bad{color:var(--bad)}
+.badge{display:inline-block;padding:1px 8px;border-radius:8px;font-size:12px;font-weight:500;background:rgba(var(--hi-rgb),.1);color:var(--text-2)}.badge.bad{color:var(--bad)}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.quick .mini{width:auto}
+.avatar.dot{position:relative}.avatar.dot::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--good);border:2px solid var(--surface)}
 .page>.seg{margin:2px 0 16px;max-width:560px;overflow-x:auto;scrollbar-width:none}.page>.seg button{white-space:nowrap}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px;display:grid;gap:12px}
 .panel>*{min-width:0}
@@ -17,13 +21,16 @@
 .themes .theme-opt svg{display:none}
 
 .totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
-.totals div{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px}
+.totals>*{text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px}
+@media(hover:hover){.totals button:hover{border-color:var(--accent)}}
 .totals b{display:block;font:400 22px/1.2 var(--display)}.totals span{font-size:13px;color:var(--muted)}
 .board{display:grid;gap:8px}
 .board details{background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .board details.self{border-color:var(--accent)}
 .board summary{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;list-style:none;min-height:56px}
 .board summary::-webkit-details-marker{display:none}
+.board .rank{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:56px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.board .rank.self{border-color:var(--accent)}.board .rank:nth-child(-n+3) .pos{color:var(--gold)}
 .board .pos{width:30px;font:400 17px/1 var(--display);color:var(--text-3)}.board details:nth-child(-n+3) .pos{color:var(--gold)}
 .board .who{flex:1;min-width:0}.board .who b{font-weight:600}.board .who small{display:block;color:var(--muted);font-size:13px}
 .board .inner{padding:2px 16px 14px 58px;display:grid;gap:6px;font-size:14px}.board .inner div{display:flex;justify-content:space-between;color:var(--text-2)}
@@ -37,8 +44,8 @@ th{color:var(--muted);font-weight:500;white-space:nowrap;position:sticky;top:0;b
 tr:last-child td{border-bottom:0}
 td{max-width:320px;overflow-wrap:break-word}td.nw{white-space:nowrap}
 td[data-edit]{cursor:text}
-.user-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
-.user-row>div:first-child{flex:1;min-width:180px}.user-row small{display:block;color:var(--muted)}
+.user-row{width:100%;text-align:left;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
+.user-row:first-child,h3+.user-row{border-top:0}.user-row>div:not(.btns){flex:1;min-width:140px}.user-row small{display:block;color:var(--muted)}
 .keys{display:grid}
 .keys button{display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-top:1px solid var(--border);text-align:left;overflow-wrap:anywhere;font-size:14px}
 .keys button span:last-child{color:var(--muted);white-space:nowrap}

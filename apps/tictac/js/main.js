@@ -68,4 +68,5 @@ document.addEventListener('visibilitychange', () => {
   board.build(S.v);
   syncSettingsUI();
   updateMenu();
+  KuNet.entry({ open: openNetLobby, start: startNet });
 })();

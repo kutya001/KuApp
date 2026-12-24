@@ -1,12 +1,12 @@
 'use strict';
 /* ===== ДАННЫЕ СЛОВАРЯ: таблицы dict_* в Supabase =====
- * Читают все, меняют вошедшие по коду — это проверяет сервер, здесь только понятные сообщения.
+ * Читают все, меняют вошедшие в аккаунт — это проверяет сервер, здесь только понятные сообщения.
  * Записи правятся по ключу (id слова или категории, код языка), поэтому чужие изменения не задеваются. */
 const PAGE = 1000;                                   // столько строк Supabase отдаёт за один запрос
 
 const canEdit = () => !!KuCloud.user;
-function editGuard(){ if(canEdit()) return true; toast('Чтобы изменять словарь, войдите по коду','err'); return false; }
-function needLogin(){ if(!canEdit()) throw new Error('чтобы изменять словарь, войдите по коду'); }
+function editGuard(){ if(canEdit()) return true; toast('Чтобы изменять словарь, войдите в аккаунт','err'); return false; }
+function needLogin(){ if(!canEdit()) throw new Error('чтобы изменять словарь, войдите в аккаунт'); }
 
 const wordFromRow = r => ({id:r.id,category:r.category,langFrom:r.lang_from,wordFrom:r.word_from,langTo:r.lang_to,wordTo:r.word_to,transcription:r.transcription||''});
 const wordToRow = w => ({category:w.category,lang_from:w.langFrom,word_from:w.wordFrom,lang_to:w.langTo,word_to:w.wordTo,transcription:w.transcription||''});

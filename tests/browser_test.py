@@ -58,11 +58,28 @@ async def launch(pg, app):
     raise RuntimeError('не открылось: ' + app)
 
 
-async def login(pg, code, name=''):
-    await pg.evaluate('openLogin()')
-    await pg.fill('#login-code', code); await pg.fill('#login-name', name); await pg.click('#btn-login')
+PASS = 'пароль-для-проверки'
+users = 0
+
+
+async def register(pg, name='Игрок'):
+    """Новый игрок через окно регистрации; возвращает логин."""
+    global users
+    users += 1; login = f'player{users}'
+    await pg.evaluate("openLogin('register')")
+    await pg.fill('#login-name', login); await pg.fill('#login-nick', name); await pg.fill('#login-pass', PASS); await pg.click('#btn-login')
     await pg.wait_for_function('!!KuCloud.user', timeout=8000)
     await pg.evaluate('Saves.sync()')
+    return login
+
+
+async def login(pg, name, password=PASS):
+    await pg.evaluate('openLogin()')
+    await pg.fill('#login-name', name); await pg.fill('#login-pass', password); await pg.click('#btn-login')
+    await pg.wait_for_function('!!KuCloud.user', timeout=8000)
+
+
+async def login_admin(pg): await login(pg, 'boss', 'boss-password')
 
 
 async def answer(pg, *values):
@@ -148,7 +165,7 @@ async def t_dictionary(b):
     check(await f.evaluate('data.words.length') == 3, 'Словарь: гость читает слова')
     await f.evaluate('openAddWord()')
     check(not await f.evaluate("document.getElementById('modal-bg').classList.contains('show')"), 'Словарь: гостю правка недоступна')
-    await pg.go_back(); await login(pg, 'player-code')
+    await pg.go_back(); await register(pg)
     f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
     idx = await f.evaluate("data.words.findIndex(w => w.wordFrom === 'Сыр')")
     await f.evaluate(f"openEditWord({idx}); document.getElementById('m-ew-to').value = 'Cheddar'; saveWord({idx})"); await pg.wait_for_timeout(800)
@@ -169,15 +186,16 @@ async def t_platform(b):
     """Вход, перенос на другое устройство, облачные сохранения, управление игроками."""
     c = await context(b); pg = await home(c)
     await pg.evaluate("localStorage.setItem('snake_best', '10')")
-    await login(pg, 'player-code', 'Проба'); await pg.wait_for_timeout(400)
+    name = await register(pg, 'Проба'); await pg.wait_for_timeout(400)
     me = await pg.evaluate('KuCloud.user.playerId')
     check(sql(f"select value from player_saves where player_id='{me}' and key='snake_best'") == ['10'], 'Облако: сохранение отправлено')
     check(sql("select count(*) from player_saves where key ~ '^(kuapp_(secret|auth|pid|user|theme)|mcg_|cms_)'") == ['0'], 'Облако: ключи входа не выгружаются')
-    code = await pg.evaluate("KuCloud.rpc('create_link_code').then(r => r.code)")
     c2 = await context(b, (1280, 800)); p2 = await home(c2)
-    await p2.evaluate("localStorage.setItem('snake_best', '7'); openLogin(); setLoginMode('link')")
-    await p2.fill('#login-link', code); await p2.click('#btn-login'); await p2.wait_for_function('!!KuCloud.user')
-    check(await p2.evaluate('KuCloud.user.playerId') == me, 'Перенос: на втором устройстве тот же игрок')
+    await p2.evaluate("localStorage.setItem('snake_best', '7'); openLogin()")
+    await p2.fill('#login-name', name); await p2.fill('#login-pass', 'не тот пароль'); await p2.click('#btn-login'); await p2.wait_for_function("$('login-err').textContent")
+    check('Неверный логин или пароль' in await p2.inner_text('#login-err'), 'Вход: неверный пароль — понятное сообщение', await p2.inner_text('#login-err'))
+    await login(p2, name.upper())
+    check(await p2.evaluate('KuCloud.user.playerId') == me, 'Вход: на втором устройстве тот же игрок')
     await answer(p2, True); await p2.wait_for_timeout(600)
     check(await p2.evaluate("localStorage.getItem('snake_best')") == '10', 'Облако: при расхождении выбрана версия из облака')
     await p2.evaluate("localStorage.setItem('snake_best', '25'); Saves.push()"); await pg.evaluate('Saves.sync()')
@@ -187,12 +205,25 @@ async def t_platform(b):
     check(await pg.evaluate('KuCloud.user.total_xp') == 5 and sql(f"select total_xp from players where id='{me}'") == ['5'], 'Очки и XP сохранены')
     await pg.evaluate("go('stats')"); await pg.wait_for_selector('.board, .empty')
     # администратор
-    ca = await context(b, (1280, 800)); pa = await home(ca); await login(pa, 'admin-code')
-    await pa.evaluate("go('settings')"); await pa.click('[data-sett=admin]'); await pa.wait_for_selector('.user-row')
-    row = pa.locator('.user-row', has_text=me); await row.locator('[data-do=block]').click(); await answer(pa, True); await pa.wait_for_timeout(500)
+    ca = await context(b, (1280, 800)); pa = await home(ca); await login_admin(pa)
+    # профиль: имя и пароль
+    await pg.evaluate("go('settings')"); await pg.click('[data-act=name]'); await pg.fill('dialog.dlg[open] input', 'Проба Два'); await answer(pg, True); await pg.wait_for_timeout(400)
+    check(sql(f"select name from players where id='{me}'") == ['Проба Два'] and 'Проба Два' in await pg.inner_text('.me'), 'Профиль: имя изменено')
+    await pg.click('[data-act=password]'); await pg.fill('#pass-old', PASS); await pg.fill('#pass-new', 'новый-пароль-1'); await pg.click('#btn-pass'); await pg.wait_for_function("!$('pass').open")
+    check(True, 'Профиль: пароль изменён')
+    # управление
+    await pa.evaluate("go('admin')"); await pa.wait_for_selector('.totals'); check('всего игроков' in await pa.inner_text('.totals'), 'Админ: сводка')
+    await pa.click('[data-adm=players]'); await pa.wait_for_selector('.user-row'); await pa.fill('#adm-find', name); await pa.wait_for_timeout(700)
+    check(await pa.locator('#adm-list .user-row').count() == 1, 'Админ: поиск находит одного игрока')
+    await pa.click('#adm-list .user-row'); await pa.click('[data-act=block]'); await pa.locator('dialog.dlg[open] button[value=ok]').click(); await pa.wait_for_timeout(600)
     check(sql("select id from players where status='blocked'") == [me], 'Админ: блокируется нужный игрок')
     await pg.evaluate('KuCloud.refresh()'); check(await pg.evaluate('!KuCloud.user'), 'Заблокированный игрок выходит из аккаунта')
-    await pa.evaluate("go('data')"); await pa.wait_for_selector('table')
+    await pa.wait_for_function("!document.querySelector('dialog[open]')"); await pa.click('[data-new]')
+    for v in ('Новичок', 'Novichok', 'выданный-пароль'): await pa.fill('dialog.dlg[open] input', v); await answer(pa, True)
+    await answer(pa, True); check(sql("select name from players where login='novichok'") == ['Новичок'], 'Админ: аккаунт создан')
+    c3 = await context(b); p3 = await home(c3); await login(p3, 'novichok', 'выданный-пароль'); check(True, 'Выданный логин работает'); await c3.close()
+    for tab in ('rooms', 'log'): await pa.click(f'[data-adm={tab}]'); await pa.wait_for_selector('#admin-body table, #admin-body .empty b')
+    await pa.click('[data-adm=tables]'); await pa.wait_for_selector('#tab-data table')
     n = int(sql('select count(*) from dict_categories')[0]); sql("insert into dict_categories (id,name) values ('tmp','Временная')")
     await pa.select_option('#tbl-name', 'dict_categories'); await pa.locator('tr', has_text='Временная').locator('[data-del]').click(); await answer(pa, True); await pa.wait_for_timeout(500)
     check(sql('select count(*) from dict_categories') == [str(n)], 'Админ: строка таблицы удалена')
@@ -202,16 +233,16 @@ async def t_platform(b):
 
 async def t_market(b):
     """Продавец и покупатель с разных устройств: товар → заявка → переписка."""
-    async def user(size, code, prof):
-        c = await context(b, size); pg = await home(c); await login(pg, code); f = await launch(pg, 'marketplace')
+    async def user(size, prof):
+        c = await context(b, size); pg = await home(c); await register(pg, prof['name']); f = await launch(pg, 'marketplace')
         await f.wait_for_function("cloudMode && !!currentUser", timeout=8000)
         await f.evaluate("p => commit('market_save_profile', {p})", {**prof, 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()')
         return c, pg, f
-    c1, p1, seller = await user((1280, 800), 'player-code', {'name': 'БетонСтрой', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001'})
+    c1, p1, seller = await user((1280, 800), {'name': 'БетонСтрой', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001'})
     await seller.evaluate("openProductForm()"); await p1.wait_for_timeout(200)
     await seller.fill('#pf-name', 'Бетон М300'); await seller.fill('#pf-price', '4500'); await seller.evaluate('saveProduct()'); await p1.wait_for_timeout(500)
     check(sql('select name, price::int from market_products') == ['Бетон М300|4500'], 'Маркет: товар опубликован', sql('select name, price from market_products'))
-    c2, p2, buyer = await user((390, 844), 'player-code', {'name': 'Покупатель', 'role': 'buyer', 'email': 'b@x.kg', 'phone': '+996700000002'})
+    c2, p2, buyer = await user((390, 844), {'name': 'Покупатель', 'role': 'buyer', 'email': 'b@x.kg', 'phone': '+996700000002'})
     check(await buyer.evaluate('DB.products.length') == 1, 'Маркет: покупатель видит товар')
     await buyer.evaluate("openCreateRequest(DB.products[0].id)"); await buyer.fill('#cr-qty', '3'); await buyer.evaluate('submitRequest(DB.products[0].id)'); await p2.wait_for_timeout(500)
     check(sql('select status, quantity, total_price::int from market_requests') == ['open|3|13500'], 'Маркет: заявка создана', sql('select * from market_requests'))
@@ -228,8 +259,8 @@ async def t_market(b):
 
 async def t_online(b):
     """Крестики-нолики по сети: комната, ходы двух игроков, выход соперника. Realtime на стенде нет — работает опрос."""
-    c1 = await context(b); p1 = await home(c1); await login(p1, 'player-code', 'Первый'); f1 = await launch(p1, 'tictac')
-    c2 = await context(b, (1280, 800)); p2 = await home(c2); await login(p2, 'player-code', 'Второй'); f2 = await launch(p2, 'tictac')
+    c1 = await context(b); p1 = await home(c1); await register(p1, 'Первый'); f1 = await launch(p1, 'tictac')
+    c2 = await context(b, (1280, 800)); p2 = await home(c2); await register(p2, 'Второй'); f2 = await launch(p2, 'tictac')
     await f1.evaluate("settings.v = 'c3'; openNetLobby()"); await f1.locator('text=/создать комнату/i').first.click()
     for _ in range(40):
         code = sql("select id from private.rooms")
@@ -246,17 +277,46 @@ async def t_online(b):
         try: await f.wait_for_function('net.moves.length === 5', timeout=15000); ok = True
         except Exception: ok = False
         check(ok, 'Сеть: пять ходов дошли', await f.evaluate('net && net.moves'))
+    await p1.wait_for_timeout(1500); check(sql('select count(*) from matches') == ['1'], 'Сеть: победа засчитана', sql('select * from matches'))
+    # приглашение из раздела «Онлайн»: у второго игрока открывается игра и партия начинается
+    await p1.evaluate('closeApp()'); await p2.evaluate('closeApp()'); await p1.wait_for_timeout(300)
+    for app, ready in (('reversi', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()"), ('tictac', "typeof net !== 'undefined' && !!net")):
+        await p2.evaluate('Online.ping()'); await p1.evaluate("go('online')"); await p1.evaluate('Online.load()')
+        await p1.locator('.user-row', has_text='Второй').locator('[data-call]').click(); await p1.locator(f'dialog[open] button[value={app}]').click()
+        for _ in range(60):
+            if sql('select count(*) from private.invites') == ['1']: break
+            await p1.wait_for_timeout(200)
+        await p2.evaluate('Online.ping()'); await p2.click('#invite [data-inv=yes]')
+        ok = True
+        for pg in (p1, p2):
+            f = None
+            for _ in range(50):
+                f = next((f for f in pg.frames if f'/apps/{app}/' in f.url), None)
+                if f: break
+                await pg.wait_for_timeout(100)
+            try: await f.wait_for_function(ready, timeout=15000)
+            except Exception: ok = False
+        check(ok, f'Приглашение: {app} — партия началась у обоих')
+        await p1.evaluate('closeApp()'); await p2.evaluate('closeApp()'); await p1.wait_for_timeout(300)
+    # быстрая игра
+    await p1.evaluate("go('online')"); await p1.click('[data-quick=wallrush]')
+    for _ in range(50):
+        if sql("select count(*) from private.rooms where status='waiting'") == ['1']: break
+        await p1.wait_for_timeout(200)
+    await p2.evaluate("go('online')"); await p2.click('[data-quick=wallrush]')
+    try: await p2.wait_for_function("document.querySelector('#app-iframe').contentWindow.__ev?.('typeof net !== \"undefined\" && !!net')", timeout=15000); ok = True
+    except Exception as e: ok = False
+    check(ok, 'Быстрая игра: второй игрок сразу попал к первому')
     for q in (p1, p2): check(not q.errs, 'Сеть: без ошибок', q.errs)
     await c1.close(); await c2.close()
 
 
 async def t_worlds(b):
     """КуКрафт: мир виден на втором устройстве, правки и удаление доходят."""
-    c = await context(b, (1280, 800)); pg = await home(c); await login(pg, 'player-code'); f = await launch(pg, 'kucraft'); await new_world(pg, f)
+    c = await context(b, (1280, 800)); pg = await home(c); name = await register(pg); f = await launch(pg, 'kucraft'); await new_world(pg, f)
     key = await f.evaluate(PUT); await pg.evaluate('closeApp()'); await pg.wait_for_function("!document.querySelector('iframe.retired')", timeout=20000)
     check(sql('select deleted, data is not null from kucraft_worlds') == ['f|t'], 'Миры: мир ушёл в облако', sql('select world_id, deleted from kucraft_worlds'))
-    code = await pg.evaluate("KuCloud.rpc('create_link_code').then(r => r.code)")
-    c2 = await context(b, (1280, 800)); p2 = await home(c2); await p2.evaluate("c => KuCloud.linkLogin(c)", code)
+    c2 = await context(b, (1280, 800)); p2 = await home(c2); await login(p2, name)
     f2 = await launch(p2, 'kucraft'); await f2.wait_for_selector('.world', timeout=10000)
     check(await f2.evaluate(GET, key) == 3, 'Миры: на втором устройстве тот же блок')
     await f2.click('.world .del'); await f2.locator('.ku-dialog .ku-btn.red').click(); await p2.wait_for_timeout(1500)
@@ -269,7 +329,7 @@ async def t_worlds(b):
 
 async def t_builder(b):
     """Конструктор: администратор правит программу, Тренер показывает новую версию."""
-    c = await context(b, (1280, 800)); pg = await home(c); await login(pg, 'admin-code'); f = await launch(pg, 'tpb'); await pg.wait_for_timeout(500)
+    c = await context(b, (1280, 800)); pg = await home(c); await login_admin(pg); f = await launch(pg, 'tpb'); await pg.wait_for_timeout(500)
     await f.locator('[title="Загрузить список программ"]').first.click(); await pg.wait_for_timeout(900)
     names = await f.evaluate("JSON.parse(localStorage.cms_programs).map(p => p.title)"); check(len(names) > 1, 'Конструктор: список программ загружен', names)
     await f.locator(f'text={names[0]}').first.click(); await pg.wait_for_timeout(800)

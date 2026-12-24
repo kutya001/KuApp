@@ -217,6 +217,7 @@ function recordResult(abandoned) {
   } else if (G.mode === 'net') {
     const m = margins(f, G.my);
     res = m.res;
+    if (net && !abandoned) net.result(res === 'd' ? -1 : res === 'w' ? G.my - 1 : 2 - G.my);
     const k = `net:${n}`, r = stats.by[k] || (stats.by[k] = blankNet());
     r.g++; r[res]++;
   }

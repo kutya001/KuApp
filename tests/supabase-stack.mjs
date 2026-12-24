@@ -1,7 +1,7 @@
 /* Локальный «Supabase» для проверок: временный Postgres с миграциями из supabase/migrations,
- * настоящий PostgREST (Data API) и небольшой шлюз с анонимным входом. Он же раздаёт сайт.
+ * настоящий PostgREST (Data API), функция account и небольшой шлюз со входом по паролю. Он же раздаёт сайт.
  *
- *   node tests/supabase-stack.mjs [порт]      → http://127.0.0.1:8787, коды: игрок player-code, админ admin-code
+ *   node tests/supabase-stack.mjs [порт]      → http://127.0.0.1:8787, администратор: логин boss, пароль boss-password
  *
  * Нужны установленный PostgreSQL 16+ и бинарник PostgREST (переменная POSTGREST или postgrest в PATH):
  * https://github.com/PostgREST/postgrest/releases. Realtime не поднимается — игры по сети идут на опросе. */
@@ -12,10 +12,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { handle } from '../supabase/functions/account/handler.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SECRET = 'local-test-secret-local-test-secret-1234';
-export const CODES = { player: 'player-code', admin: 'admin-code' };
+export const ADMIN = { login: 'boss', password: 'boss-password', name: 'Админ' };
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', woff2: 'font/woff2', svg: 'image/svg+xml' };
 
 const b64 = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
@@ -24,6 +25,7 @@ export function jwt(claims) {
   return `${body}.${crypto.createHmac('sha256', SECRET).update(body).digest('base64url')}`;
 }
 export const ANON_KEY = jwt({ role: 'anon', iss: 'local', exp: 4102444800 });
+const SERVICE_KEY = jwt({ role: 'service_role', iss: 'local', exp: 4102444800 });
 
 function pgBin(name) {
   const dirs = fs.existsSync('/usr/lib/postgresql') ? fs.readdirSync('/usr/lib/postgresql').sort((a, b) => b - a).map((v) => `/usr/lib/postgresql/${v}/bin`) : [];
@@ -58,8 +60,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
   try {
     psql(['-f', path.join(ROOT, 'supabase/tests/stub.sql')]);
     for (const f of fs.readdirSync(path.join(ROOT, 'supabase/migrations')).sort()) psql(['-1', '-f', path.join(ROOT, 'supabase/migrations', f)]);
-    sql(`create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;
-         select private.set_access_code('player','${CODES.player}'); select private.set_access_code('admin','${CODES.admin}');`);
+    sql(`create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;`);
 
     const restPort = 20000 + Math.floor(Math.random() * 20000);
     rest = spawn(process.env.POSTGREST || 'postgrest', [], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env,
@@ -72,11 +73,42 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       await new Promise((r) => setTimeout(r, 100));
     }
 
-    const refresh = new Map();
+    // Вход по паролю — как у Supabase Auth: пользователи и сессии в базе, пароли — в памяти стенда
+    const refresh = new Map(), passwords = new Map();
+    const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
     const session = (uid) => {
-      const now = Math.floor(Date.now() / 1000), token = crypto.randomUUID(); refresh.set(token, uid);
-      const user = { id: uid, aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-      return { access_token: jwt({ sub: uid, role: 'authenticated', aud: 'authenticated', is_anonymous: true, iat: now, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: token, user };
+      const now = Math.floor(Date.now() / 1000), token = crypto.randomUUID();
+      const sid = sql(`insert into auth.sessions (user_id) values (${q(uid)}) returning id`).split('\n')[0]; refresh.set(token, { uid, sid });
+      const user = { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+      return { access_token: jwt({ sub: uid, role: 'authenticated', aud: 'authenticated', session_id: sid, iat: now, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: token, user };
+    };
+    const claims = (req) => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); } catch { return {}; } };
+    const authApi = (req, url, b) => {
+      const p = url.pathname.slice(8), no = (status, error_code, msg) => [status, { code: status, error_code, msg }];
+      if (p.startsWith('/admin/users')) {
+        if (claims(req).role !== 'service_role') return no(403, 'not_admin', 'User not allowed');
+        const id = p.slice(13);
+        if (id) { passwords.set(id, b.password); return [200, { id }]; }
+        if (sql(`select 1 from auth.users where email = ${q(b.email)}`)) return no(422, 'email_exists', 'A user with this email address has already been registered');
+        try { const uid = sql(`insert into auth.users (email, raw_user_meta_data) values (${q(b.email)}, ${q(JSON.stringify(b.user_metadata || {}))}) returning id`).split('\n')[0]; passwords.set(uid, b.password); return [200, { id: uid }]; }
+        catch { return no(500, 'unexpected_failure', 'Database error creating new user'); }
+      }
+      if (p === '/signup') { try { sql(`insert into auth.users (email, raw_user_meta_data) values (${q(b.email || '')}, ${q(JSON.stringify(b.data || {}))})`); return [200, {}]; } catch { return no(500, 'unexpected_failure', 'Database error saving new user'); } }
+      if (p === '/token' && url.searchParams.get('grant_type') === 'password') {
+        const uid = sql(`select id from auth.users where email = ${q(b.email)}`);
+        return uid && passwords.get(uid) === b.password ? [200, session(uid)] : no(400, 'invalid_credentials', 'Invalid login credentials');
+      }
+      if (p === '/token') {
+        const s = refresh.get(b.refresh_token); refresh.delete(b.refresh_token);
+        return s && sql(`select 1 from auth.sessions where id = ${q(s.sid)}`) ? [200, session(s.uid)] : no(400, 'refresh_token_not_found', 'Invalid Refresh Token');
+      }
+      if (p === '/user') {
+        const uid = claims(req).sub; if (!uid) return no(401, 'no_authorization', 'No token');
+        if (req.method === 'PUT' && b.password) passwords.set(uid, b.password);
+        return [200, { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} }];
+      }
+      if (p === '/logout') return [204, ''];
+      return no(404, 'not_found', p);
     };
     const state = { down: false, requests: [] };              // down: сервер «не отвечает» — для проверок без сети
     server = http.createServer(async (req, res) => {
@@ -87,7 +119,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks);
       if (testSql && url.pathname === '/__test/sql') { try { return send(200, sql(body.toString()), 'text/plain; charset=utf-8'); } catch (e) { return send(500, String(e.stderr || e), 'text/plain'); } }
-      if (/^\/(rest|auth)\/v1\//.test(url.pathname)) {
+      if (/^\/(rest|auth|functions)\/v1\//.test(url.pathname)) {
         state.requests.push(req.method + ' ' + url.pathname);
         if (state.down) return req.socket.destroy();
       }
@@ -100,12 +132,14 @@ export async function startStack({ port = 0, testSql = false } = {}) {
         const h = { ...cors }; for (const k of ['content-type', 'content-range']) if (r.headers.get(k)) h[k] = r.headers.get(k);
         res.writeHead(r.status, h); return res.end(out);
       }
-      if (url.pathname === '/auth/v1/signup') { const uid = sql("insert into auth.users default values returning id").split('\n')[0]; return send(200, session(uid)); }
-      if (url.pathname === '/auth/v1/token') {
-        const uid = refresh.get(JSON.parse(body || '{}').refresh_token);
-        return uid ? send(200, session(uid)) : send(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' });
+      if (url.pathname.startsWith('/auth/v1/')) { const [code, out] = authApi(req, url, JSON.parse(body.length ? body : '{}')); return send(code, out); }
+      if (url.pathname === '/functions/v1/account') {
+        // адрес посетителя у каждого запроса свой, иначе проверки упрутся в ограничение регистраций
+        const h = new Headers({ 'content-type': 'application/json', 'x-forwarded-for': req.headers['x-forwarded-for'] || crypto.randomUUID() });
+        for (const k of ['apikey', 'authorization']) if (req.headers[k]) h.set(k, req.headers[k]);
+        const r = await handle(new Request(stack.url + url.pathname, { method: 'POST', headers: h, body }), { SUPABASE_URL: stack.url, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY });
+        return send(r.status, await r.text());
       }
-      if (url.pathname === '/auth/v1/logout') return send(204, '');
       if (url.pathname === '/shared/js/config.js') return send(200, `window.KUAPP_CONFIG=${JSON.stringify({ supabaseUrl: stack.url, supabaseKey: ANON_KEY })};`, MIME.js);
       let file = path.join(ROOT, path.normalize(decodeURIComponent(url.pathname)));
       if (file.endsWith('/')) file += 'index.html';
@@ -114,6 +148,9 @@ export async function startStack({ port = 0, testSql = false } = {}) {
     });
     await new Promise((r) => server.listen(port, '127.0.0.1', r));
     const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, key: ANON_KEY };
+    const boss = await (await fetch(stack.url + '/functions/v1/account', { method: 'POST', body: JSON.stringify({ action: 'register', ...ADMIN }) })).json();
+    if (!boss.ok) throw new Error('Администратор не создан: ' + boss.error);
+    sql(`update public.players set role = 'admin' where login = '${ADMIN.login}'; truncate public.app_events`);
     return stack;
   } catch (e) { await stop(); throw new Error(e.stderr?.toString() || e.message); }
 }
@@ -121,6 +158,6 @@ export async function startStack({ port = 0, testSql = false } = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const why = missing(); if (why) { console.error(why); process.exit(1); }
   const s = await startStack({ port: Number(process.argv[2]) || 8787, testSql: process.argv.includes('--test') });
-  console.log(`KuApp: ${s.url}  ·  код игрока ${CODES.player}, код администратора ${CODES.admin}`);
+  console.log(`KuApp: ${s.url}  ·  администратор: ${ADMIN.login} / ${ADMIN.password}`);
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await s.stop(); process.exit(0); });
 }

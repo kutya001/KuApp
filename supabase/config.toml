@@ -18,11 +18,16 @@ enabled = true
 site_url = "http://127.0.0.1:3000"
 jwt_expiry = 3600
 enable_signup = true
-# Обязательно: вход по коду начинается с анонимного входа в Supabase
-enable_anonymous_sign_ins = true
-
-[auth.rate_limit]
-anonymous_users = 60
+# Анонимный вход не нужен. Посторонние регистрации в обход функции account отклоняет триггер kuapp_player
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
 
 [auth.email]
-enable_signup = false
+# Вход по логину и паролю: логин хранится как <логин>@players.kuapp.invalid, писем нет
+enable_signup = true
+enable_confirmations = true
+
+[functions.account]
+# Права проверяет сама функция: регистрация доступна до входа
+verify_jwt = false
+entrypoint = "./functions/account/index.js"

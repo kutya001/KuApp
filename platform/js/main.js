@@ -76,6 +76,7 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   await loadCatalog();
   if (deep && appMeta[deep]) launchApp(deep);
   await profile;
+  Online.start();
   Saves.sync();
   setTimeout(precacheApps, 5000);
 })();

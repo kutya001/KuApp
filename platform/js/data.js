@@ -1,7 +1,7 @@
 'use strict';
-/* «Данные» — таблицы базы для администратора: просмотр, поиск, выгрузка в CSV; словарь можно править прямо здесь. */
+/* «Управление» → «Таблицы»: таблицы базы для администратора: просмотр, поиск, выгрузка в CSV; словарь можно править прямо здесь. */
 const TABLES = {
-  players: { label: 'Игроки', order: 'created_at', desc: true },
+  matches: { label: 'Партии по сети', order: 'id', desc: true },
   scores: { label: 'Очки', order: 'id', desc: true },
   app_events: { label: 'Журнал', order: 'id', desc: true },
   dict_words: { label: 'Словарь: слова', order: 'id', key: 'id', edit: ['category', 'lang_from', 'word_from', 'lang_to', 'word_to', 'transcription'] },
@@ -14,7 +14,7 @@ const TABLES = {
   market_profiles: { label: 'Маркет: участники', order: 'created_at', desc: true }
 };
 const PAGE_ROWS = 200;
-let tbl = { name: 'players', rows: [], from: 0, count: 0, find: '' };
+let tbl = { name: 'scores', rows: [], from: 0, count: 0, find: '' };
 
 async function renderData() {
   const c = $('tab-data'), t = TABLES[tbl.name];
@@ -25,7 +25,7 @@ async function renderData() {
     const res = await KuCloud.client().then(db => db.from(tbl.name).select('*', { count: 'exact' }).order(t.order, { ascending: !t.desc }).range(tbl.from, tbl.from + PAGE_ROWS - 1));
     if (res.error) throw res.error;
     tbl.rows = res.data; tbl.count = res.count ?? res.data.length;
-    if (page === 'data') drawTable();
+    if (page === 'admin') drawTable();
   } catch (e) { if ($('tbl-body')) $('tbl-body').innerHTML = errorState(e, 'renderData'); }
 }
 const cell = v => v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : /^\d{4}-\d\d-\d\dT/.test(v) ? formatTs(v) : String(v);

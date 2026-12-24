@@ -15,7 +15,7 @@ window.PlatformAPI = {
         saveGuestScore(appId, rawScore, xp);
         logEvent(appId, 'guest_score', `Score: ${rawScore}, XP: ${xp}`);
         // подсказка про вход — один раз за запуск, чтобы не мешать в быстрых играх
-        if (!guestHintShown) { guestHintShown = true; toast(`Результат: ${rawScore}. Войдите по коду, чтобы попасть в общий рейтинг.`); }
+        if (!guestHintShown) { guestHintShown = true; toast(`Результат: ${rawScore}. Войдите в аккаунт, чтобы попасть в общий рейтинг.`); }
         return;
       }
       try {

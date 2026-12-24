@@ -9,13 +9,16 @@
 | Утилиты | `trainer`, `dictionary`, `tpb`, `marketplace` (категория `tools`) | Не игры |
 | PlatformAPI | `window.parent.PlatformAPI` | API платформы для приложений: `user`, `gameplay`, `system`, `ui` |
 | KuCloud | `shared/js/cloud.js` | Связь с Supabase: `user`, `query`, `rpc`, `login`, `channel` |
-| Код доступа | `private.access_codes` (хэши) | Определяет роль; задаётся `private.set_access_code` |
-| Персональный ID | `P-XXXXXX`; `players.id`; `localStorage.kuapp_pid` | Закреплён за устройством секретом `kuapp_secret` |
-| Код переноса | `create_link_code` (10 минут), «Код для входа» администратора (сутки) | Вход тем же игроком на другом устройстве |
+| Аккаунт | `players.login`, `players.auth_uid`, функция `account` | Логин и пароль; в Supabase Auth — `<логин>@players.kuapp.invalid` |
+| Персональный ID | `P-XXXXXX`; `players.id`; `localStorage.kuapp_pid` | Постоянный, не зависит от логина |
+| Билет регистрации | `private.signups`, `signup_begin` | Действует 2 минуты; без него триггер не пустит нового пользователя |
+| Управление | `platform/js/admin.js`, функции `admin_*` | Раздел администратора |
+| На сайте, приглашение | `private.online`, `online_ping`; `private.invites`, канал `player:<ID>` | Раздел «Онлайн», `platform/js/online.js` |
+| Итог партии | `sess.result`, `room_result`; `matches`, `game_stats` | Засчитан, если подтвердили оба или признал проигравший |
 | Облачные сохранения | `platform/js/saves.js`, `SAVE_KEYS`, `player_saves` | Ключи игр из `localStorage`; расхождение решает игрок |
 | Документы | `content_docs`, пути `workouts/…`, `apps/index.json` | Правки администратора поверх файлов сайта |
 | Очки и XP | `submitScore` → `submit_score`; `scores`, `players.total_xp` | Отправляют 7 приложений: bounce, breakout, minesweeper, snake, sudoku, trainer, wallrush |
-| Журнал | `app_events`: `login`, `login_failed`, `login_blocked`, `session`, `guest_score` … | Полный — администратору, остальным сводка `session_stats()` |
+| Журнал | `app_events`: `login`, `register`, `admin_player`, `session`, `guest_score` … | Полный — администратору, остальным сводка `session_stats()` |
 | Тема | `KuTheme`, `kuapp_theme`: `neon`, `light`, `dark`, `warm` | `data-theme` на `<html>`, событие `ku-theme` |
 | KuNet, игра по сети | `shared/js/kunet.js`, функции `room_*` | Пошаговые игры вдвоём, комнаты до 6 ч |
 | Неоновая аркада, набор стиля | `shared/css/ku-arcade.css`, `shared/js/ku-arcade.js`, классы `ku-*` | Единый набор элементов игр |

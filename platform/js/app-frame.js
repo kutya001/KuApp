@@ -56,10 +56,12 @@ function hideSplash(now) {
   s._t = setTimeout(() => { s.classList.add('hide'); s._t = setTimeout(() => { s.hidden = true; }, 280); }, Math.max(0, 380 - (Date.now() - splashAt)));   // не мигать на быстрых загрузках
 }
 
-function launchApp(appId) {
+/** intent — что игра должна сделать сразу после запуска (см. KuNet.entry). */
+function launchApp(appId, intent) {
   const g = appMeta[appId];
   if (!g) return;
   if (appOpen()) closeApp(true);
+  window.KuIntent = intent || null;
   const mine = session = { appId, startTime: Date.now() };
   const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
   $('update-bar').classList.remove('show');
@@ -68,7 +70,8 @@ function launchApp(appId) {
   const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, prev = closing.get(appId);
   if (prev) prev.then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска
   else mountFrame(src);
-  try { history.pushState({ kuApp: appId }, '', '#' + encodeURIComponent(appId)); } catch {}
+  try { history[history.state?.kuApp ? 'replaceState' : 'pushState']({ kuApp: appId }, '', '#' + encodeURIComponent(appId)); } catch {}
+  Online.ping();
 }
 
 /** fromHistory — вызвано переходом «Назад»: запись истории уже снята. */
@@ -83,6 +86,8 @@ function closeApp(fromHistory) {
   retireFrame(appId).then(() => Saves.push());
   if (fromHistory !== true && history.state?.kuApp) { skipPop = true; history.back(); }
   if (page === 'apps') renderCatalog();
+  if (page === 'online') Online.load();
+  Online.ping();
 }
 $('btn-float-back').addEventListener('click', () => closeApp());
 window.addEventListener('popstate', () => {

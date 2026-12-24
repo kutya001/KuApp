@@ -16,19 +16,23 @@
  *   sess.isMyTurn()
  *   sess.move(state, nextTurn, moveInfo, finished)   // мой ход
  *   sess.reset(state, turn)                          // новая партия
+ *   sess.result(winner)                              // итог партии: место победителя (0, 1) или −1 — ничья
  *   sess.leave()
  *   sess.onUpdate = (room) => { ... }   // пришло новое состояние
  *   sess.onClosed = (room) => { ... }   // соперник вышел
  *   sess.startPolling(); sess.stopPolling();
  *
- * Сервер: функции room_* (supabase/migrations/*_rooms.sql); о ходе соперника сообщает Realtime.
+ *   KuNet.entry({ open: () => openLobby…, start: sess => … });   // в конце запуска игры: приглашение или быстрая игра с платформы
+ *
+ * Сервер: функции room_* (supabase/migrations/*_rooms.sql, *_online.sql). Ход соперника приходит через Realtime вместе
+ * с состоянием; опрос остаётся запасным путём.
  */
 (function () {
   'use strict';
 
   function cloud() { return window.KuCloud || null; }
 
-  /** Вошёл ли пользователь по коду (гостям сеть недоступна). */
+  /** Вошёл ли игрок в аккаунт (гостям сеть недоступна). */
   function isLoggedIn() { var c = cloud(); return !!(c && c.user); }
 
   function platform() {
@@ -50,7 +54,9 @@
 
   /* Действия комнат → функции базы (supabase/migrations/*_rooms.sql) */
   var ACTIONS = {
-    roomCreate: ['room_create', function (p) { return { p_game: p.game, p_player: p.player, p_state: p.state, p_meta: p.meta }; }],
+    roomCreate: ['room_create', function (p) { return { p_game: p.game, p_state: p.state, p_meta: p.meta, p_open: p.open !== false }; }],
+    roomQuick:  ['room_quick',  function (p) { return { p_game: p.game, p_state: p.state || null, p_meta: p.meta || null }; }],
+    roomResult: ['room_result', function (p) { return { p_id: p.id, p_token: p.token, p_round: p.round, p_winner: p.winner }; }],
     roomJoin:   ['room_join',   function (p) { return { p_id: p.id, p_player: p.player }; }],
     roomGet:    ['room_get',    function (p) { return { p_id: p.id, p_ver: p.ver, p_token: p.token }; }],
     roomMove:   ['room_move',   function (p) { return { p_id: p.id, p_token: p.token, p_ver: p.ver, p_state: p.state, p_turn: p.turn, p_move: p.move, p_finished: p.finished }; }],
@@ -89,9 +95,33 @@
     var self = this, c = cloud(), id = this.room && this.room.id;
     if (!id || this._topic === id || !c || !c.channel) return;
     this._unlisten(); this._topic = id;
-    c.channel('room:' + id, 'changed', function (m) {
-      if (self.room && self.room.id === id && !self.busy && self.polling && (!m || m.ver !== self.room.ver)) self.refresh();
-    }, function (on) { self.live = on; }).then(function (off) { if (self._topic === id) self._off = off; else off(); }, function () {});
+    c.channel('room:' + id, 'changed', function (m) { self._push(id, m); }, function (on) {
+      if (on && !self.live && self.polling && !self.busy) self.refresh();       // что изменилось, пока канал подключался
+      self.live = on;
+    }).then(function (off) { if (self._topic === id) self._off = off; else off(); }, function () {});
+  };
+  /** Новая версия комнаты из канала. Пока идёт свой запрос — ждёт его: ответ сервера может оказаться новее. */
+  Session.prototype._push = function (id, room) {
+    if (!this.room || this.room.id !== id || !room || !this.polling) return;
+    if (this.busy) { this._late = room; return; }
+    if (room.ver > this.room.ver) this._deliver(room);
+  };
+  Session.prototype._deliver = function (room) {
+    var changed = this._apply(room);
+    if (room.status === 'closed') { if (this.onClosed) this.onClosed(room); return; }
+    if (changed && this.onUpdate) this.onUpdate(room, false);
+  };
+  /** Запрос, меняющий комнату: по окончании разбирается то, что пришло за это время. */
+  Session.prototype._change = function (p) {
+    var self = this;
+    this.busy = true;
+    var done = p.finally(function () {
+      self.busy = false;
+      var late = self._late; self._late = null;
+      if (late && self.room) setTimeout(function () { self._push(late.id, late); }, 0);
+    });
+    this._tail = done.catch(function () {});
+    return done;
   };
   Session.prototype._unlisten = function () {
     this._topic = null; this.live = false;
@@ -107,9 +137,9 @@
     return room.ver !== prevVer;
   };
 
-  Session.prototype.create = function (state, meta) {
+  Session.prototype.create = function (state, meta, open) {
     var self = this;
-    return call('roomCreate', { game: this.game, player: myName(), state: state, meta: meta || null })
+    return call('roomCreate', { game: this.game, state: state, meta: meta || null, open: open })
       .then(function (room) { self._apply(room); return room; });
   };
 
@@ -117,6 +147,12 @@
     var self = this;
     return call('roomJoin', { id: String(id || '').toUpperCase().trim(), player: myName() })
       .then(function (room) { self._apply(room); return room; });
+  };
+
+  /** Быстрая игра: без state только ищет соперника (null — никого), со state создаёт комнату, если никого нет. */
+  Session.prototype.quick = function (state, meta) {
+    var self = this;
+    return call('roomQuick', { game: this.game, state: state, meta: meta }).then(function (room) { if (room) self._apply(room); return room; });
   };
 
   Session.prototype.list = function () {
@@ -136,16 +172,27 @@
   Session.prototype.move = function (state, nextTurn, moveInfo, finished) {
     var self = this;
     if (!this.room) return Promise.reject(new Error('Нет комнаты'));
-    this.busy = true;
-    return call('roomMove', {
+    return this._change(call('roomMove', {
       id: this.room.id, token: this.token, ver: this.room.ver,
       state: state, turn: nextTurn, move: moveInfo === undefined ? null : moveInfo, finished: !!finished
     }).then(function (room) {
+      if (room.state === undefined) room.state = state;            // своё состояние сервер обратно не присылает
+      if (!self.room) return room;
       var stale = !!room.stale;
       self._apply(room);
       if (stale) { if (self.onUpdate) self.onUpdate(room, true); throw new Error('Ход отклонён: состояние устарело'); }
       return room;
-    }).finally(function () { self.busy = false; });
+    }));
+  };
+
+  /** Итог доигранной партии. Засчитывается, когда его подтвердят оба или признает проигравший. */
+  Session.prototype.result = function (winner) {
+    if (!this.room || !this.token) return Promise.resolve(false);
+    var p = { id: this.room.id, token: this.token, round: this.room.round, winner: winner }, key = p.id + ':' + p.round;
+    if (this._reported === key) return Promise.resolve(false);
+    this._reported = key;
+    var send = function () { return call('roomResult', p); };
+    return (this._tail || Promise.resolve()).then(send).catch(function () { return new Promise(function (r) { setTimeout(r, 3000); }).then(send); }).catch(function () { return false; });
   };
 
   /** Новая партия в той же комнате. round — раунд, который заканчиваем (по умолчанию текущий):
@@ -153,10 +200,8 @@
   Session.prototype.reset = function (state, turn, round) {
     var self = this;
     if (!this.room) return Promise.reject(new Error('Нет комнаты'));
-    this.busy = true;
-    return call('roomReset', { id: this.room.id, token: this.token, state: state, round: typeof round === 'number' ? round : this.room.round, turn: turn || 0 })
-      .then(function (room) { self._apply(room); return room; })
-      .finally(function () { self.busy = false; });
+    return this._change(call('roomReset', { id: this.room.id, token: this.token, state: state, round: typeof round === 'number' ? round : this.room.round, turn: turn || 0 })
+      .then(function (room) { if (self.room) self._apply(room); return room; }));
   };
 
   Session.prototype.leave = function () {
@@ -180,10 +225,8 @@
     if (!this.room) return Promise.resolve(null);
     return call('roomGet', { id: this.room.id, ver: this.room.ver, token: this.token }).then(function (room) {
       self.lastError = null;
-      if (room.unchanged) return null;
-      var changed = self._apply(room);
-      if (room.status === 'closed') { if (self.onClosed) self.onClosed(room); return room; }
-      if (changed && self.onUpdate) self.onUpdate(room, false);
+      if (room.unchanged || !self.room || room.ver < self.room.ver) return null;
+      self._deliver(room);
       return room;
     }).catch(function (e) {
       self.lastError = e;
@@ -204,7 +247,7 @@
         if (!self.polling) return;
         var idle = self.isMyTurn() && self.room && self.room.status === 'playing';
         var wait = idle ? self.pollIntervalIdle : self.pollInterval;
-        if (self.live) wait = 10000;
+        if (self.live) wait = 15000;
         if (document.hidden) wait = Math.max(wait, 6000);
         self.pollTimer = setTimeout(tick, wait);
       });
@@ -243,6 +286,7 @@
     '.kn-room b{font-family:var(--font-display,"Russo One",sans-serif);font-weight:400;color:var(--accent,#00e5ff);letter-spacing:.2em}',
     '.kn-room small{color:var(--muted,#8f9ac2);display:block;font-size:11px;letter-spacing:0;margin-top:2px}',
     '.kn-room button{background:linear-gradient(135deg,#51f58b,#00c2a8);border:none;color:#03210f;font:inherit;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer;flex:none}',
+    '.kn-room.on>div::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good,#51f58b);margin-right:8px}',
     '.kn-empty{font-size:12px;color:var(--muted,#8f9ac2);text-align:center;padding:10px;line-height:1.5}',
     '.kn-code{font-family:var(--font-display,"Russo One",sans-serif);font-size:42px;letter-spacing:.3em;padding-left:.3em;text-align:center;color:var(--gold,#ffd60a);margin:10px 0 4px;text-shadow:0 0 18px rgba(255,214,10,.45)}',
     '.kn-wait{font-size:13px;color:var(--muted,#8f9ac2);text-align:center;margin-bottom:8px}',
@@ -288,11 +332,11 @@
     function renderLoginRequired() {
       box.innerHTML = '';
       box.appendChild(el('div', 'kn-h', opts.title || 'ИГРА ПО СЕТИ'));
-      box.appendChild(el('div', 'kn-sub', 'Игра по сети доступна после входа по коду'));
-      box.appendChild(el('div', 'kn-empty', 'Вы играете как гость. Введите код игрока на платформе KuApp, чтобы создавать комнаты и присоединяться к ним.'));
+      box.appendChild(el('div', 'kn-sub', 'Игра по сети доступна после входа'));
+      box.appendChild(el('div', 'kn-empty', 'Вы играете как гость. Создайте аккаунт KuApp — нужны только логин и пароль, — и сможете играть с другими.'));
       var api = platform();
       if (api && api.ui && api.ui.openLogin) {
-        var btnLogin = el('button', 'kn-btn p', 'Войти по коду');
+        var btnLogin = el('button', 'kn-btn p', 'Войти или создать аккаунт');
         btnLogin.onclick = function () { destroy(); if (opts.onClose) opts.onClose(); api.ui.openLogin(); };
         box.appendChild(btnLogin);
       }
@@ -307,7 +351,9 @@
       box.appendChild(el('div', 'kn-sub', 'Создайте комнату или войдите в открытую'));
       var me = el('div', 'kn-me', 'Вы: '); var b = el('b', '', myName()); me.appendChild(b); box.appendChild(me);
 
-      var btnCreate = el('button', 'kn-btn p', 'Создать комнату');
+      var btnQuick = el('button', 'kn-btn p', 'Быстрая игра');
+      box.appendChild(btnQuick);
+      var btnCreate = el('button', 'kn-btn', 'Создать комнату');
       box.appendChild(btnCreate);
 
       var row = el('div', 'kn-row');
@@ -321,28 +367,37 @@
       var btnBack = el('button', 'kn-btn dim', 'Назад'); box.appendChild(btnBack);
 
       function setErr(e) { err.textContent = e ? (e.message || String(e)) : ''; }
-      function lock(on) { btnCreate.disabled = btnJoin.disabled = on; }
+      function lock(on) { btnQuick.disabled = btnCreate.disabled = btnJoin.disabled = on; }
 
-      btnCreate.onclick = function () {
+      // initialState может вернуть Promise (например, игра готовит головоломку) — пока ждём, кнопка занята
+      function make(btn, send) {
         lock(true); setErr('');
-        // initialState может вернуть Promise (например, игра готовит головоломку) — пока ждём, кнопка занята
-        var label = btnCreate.textContent;
-        btnCreate.textContent = 'Подготовка…';
-        Promise.resolve(opts.initialState ? opts.initialState() : null)
-          .then(function (state) { if (closed) throw null; return sess.create(state, opts.meta || null); })
+        var label = btn.textContent;
+        btn.textContent = 'Подготовка…';
+        return Promise.resolve(opts.initialState ? opts.initialState() : null)
+          .then(function (state) { if (closed) throw null; return send(state); })
           .then(function (room) {
-            btnCreate.textContent = label;
+            btn.textContent = label;
             if (closed) { sess.leave(); return; }
+            if (room.status === 'playing') { begin(); return; }
             renderWaiting(room);
           })
-          .catch(function (e) { btnCreate.textContent = label; if (closed || e === null) return; setErr(e); lock(false); });
+          .catch(function (e) { btn.textContent = label; if (closed || e === null) return; setErr(e); lock(false); });
+      }
+      btnCreate.onclick = function () { make(btnCreate, function (state) { return sess.create(state, opts.meta, true); }); };
+      btnQuick.onclick = function () {
+        lock(true); setErr('');
+        sess.quick().then(function (room) {
+          if (closed) { if (room) sess.leave(); return; }
+          if (room) begin(); else return make(btnQuick, function (state) { return sess.quick(state, opts.meta); });
+        }).catch(function (e) { if (!closed) { setErr(e); lock(false); } });
       };
       var doJoin = function (code) {
         code = String(code || '').toUpperCase().trim();
         if (code.length < 4) { setErr('Введите код из 4 символов'); return; }
         lock(true); setErr('');
         sess.join(code)
-          .then(function () { destroy(); opts.onStart(sess); })
+          .then(begin)
           .catch(function (e) { setErr(e); lock(false); });
       };
       btnJoin.onclick = function () { doJoin(inp.value); };
@@ -367,44 +422,85 @@
           .then(function () { if (!closed) listTimer = setTimeout(refreshList, 5000); });
       }
       refreshList();
+
+      var want = intent; intent = null;                       // пришли с платформы: сразу делаем то, что там выбрали
+      if (want && want.invite) { target = want.invite; make(btnCreate, function (state) { return sess.create(state, opts.meta, false); }); }
+      else if (want && want.quick) btnQuick.click();
     }
+    var target = null;                                        // кого позвать, как только комната готова
+    function begin() { destroy(); opts.onStart(sess); }
 
     function renderWaiting(room) {
+      if (listTimer) clearTimeout(listTimer);
       box.innerHTML = '';
       box.appendChild(el('div', 'kn-h', 'КОМНАТА СОЗДАНА'));
-      box.appendChild(el('div', 'kn-sub', 'Сообщите код сопернику'));
+      box.appendChild(el('div', 'kn-sub', 'Сообщите код сопернику или позовите того, кто сейчас на сайте'));
       box.appendChild(el('div', 'kn-code', room.id));
       box.appendChild(el('div', 'kn-wait', 'Ждём соперника'));
       var err = el('div', 'kn-err'); box.appendChild(err);
+      box.appendChild(el('div', 'kn-lbl', 'Сейчас на сайте'));
+      var list = el('div', 'kn-list'); list.appendChild(el('div', 'kn-empty', 'Загрузка…')); box.appendChild(list);
       var btnCancel = el('button', 'kn-btn dim', 'Отменить'); box.appendChild(btnCancel);
-      btnCancel.onclick = function () { sess.leave(); renderMain(); };
+      var sent = {}, here = function () { return !closed && sess.room && sess.room.id === room.id; };
+      btnCancel.onclick = function () { target = null; if (waitTimer) clearTimeout(waitTimer); if (listTimer) clearTimeout(listTimer); sess.leave(); renderMain(); };
 
-      var poll = function () {
-        if (closed) return;
-        if (!sess.room) { return; }
-        call('roomGet', { id: sess.room.id, ver: sess.room.ver, token: sess.token }).then(function (r) {
-          if (closed || !sess.room) return;
-          err.textContent = '';
-          if (!r.unchanged) {
-            sess._apply(r);
-            if (r.status === 'playing') { destroy(); opts.onStart(sess); return; }
-            if (r.status === 'closed') { err.textContent = 'Комната закрыта'; return; }
-          }
-          waitTimer = setTimeout(poll, 2500);
-        }).catch(function (e) {
-          if (closed) return;
-          err.textContent = e.message || String(e);
-          waitTimer = setTimeout(poll, 4000);
-        });
-      };
-      waitTimer = setTimeout(poll, 2000);
+      function invite(p, btn) {
+        if (btn) btn.disabled = true;
+        return cloud().rpc('invite_send', { p_to: p.id, p_room: room.id }).then(function () {
+          sent[p.id] = Date.now(); if (btn) btn.textContent = 'Позвали';
+          if (here()) err.textContent = '';
+        }).catch(function (e) { if (btn) btn.disabled = false; if (here()) err.textContent = p.name + ': ' + (e.message || e); });
+      }
+      function players() {
+        if (!here()) return;
+        cloud().rpc('online_players').then(function (rows) {
+          if (!here()) return;
+          list.innerHTML = '';
+          if (!rows.length) list.appendChild(el('div', 'kn-empty', 'Других игроков сейчас нет. Отправьте код другу'));
+          rows.forEach(function (p) {
+            var it = el('div', 'kn-room on'), left = el('div', '', p.name), was = sent[p.id] && Date.now() - sent[p.id] < 30000;
+            var b = el('button', '', was ? 'Позвали' : 'Позвать'); b.disabled = !!was; b.onclick = function () { invite(p, b); };
+            it.appendChild(left); it.appendChild(b); list.appendChild(it);
+          });
+        }).catch(function () {}).then(function () { if (here()) listTimer = setTimeout(players, 12000); });
+      }
+      if (target) { var t = target; target = null; invite(t).then(function () { if (here() && sent[t.id]) err.textContent = ''; }).then(players); } else players();
+
+      // о входе соперника сообщает канал; опрос — запасной путь
+      sess.onUpdate = function (r) { if (here() && r.status === 'playing') { sess.stopPolling(); sess.onUpdate = sess.onClosed = null; begin(); } };
+      sess.onClosed = function () { sess.stopPolling(); if (here()) err.textContent = 'Комната закрыта'; };
+      sess.startPolling();
     }
 
     renderMain();
     return { close: destroy, session: sess };
   }
 
+  /* ───────────────────────── Вход с платформы ───────────────────────── */
+
+  var intent = null;
+  function overlay(text) {
+    injectCss();
+    var ov = el('div', 'kn-ov'), box = el('div', 'kn-box'), msg = el('div', 'kn-wait', text), b = el('button', 'kn-btn dim', 'Отмена');
+    box.appendChild(el('div', 'kn-h', 'ИГРА ПО СЕТИ')); box.appendChild(msg); box.appendChild(b); ov.appendChild(box); document.body.appendChild(ov);
+    return { ov: ov, msg: msg, btn: b, close: function () { ov.remove(); } };
+  }
+  /** Игра готова. Платформа могла открыть её ради партии: { join: 'КОД' } | { invite: {id, name} } | { quick: true }. */
+  function entry(o) {
+    var want = null;
+    try { if (window.parent !== window) { want = window.parent.KuIntent || null; window.parent.KuIntent = null; } } catch (e) {}
+    if (!want) return;
+    if (!want.join) { intent = want; o.open(); intent = null; return; }
+    var sess = new Session(''), w = overlay('Подключаемся к комнате ' + want.join), off = false;
+    w.btn.onclick = function () { off = true; w.close(); sess.leave(); };
+    sess.join(want.join).then(function (room) {
+      if (off) { sess.leave(); return; }
+      sess.game = room.game; w.close(); o.start(sess);
+    }).catch(function (e) { w.msg.className = 'kn-err'; w.msg.textContent = e.message || String(e); w.btn.textContent = 'Закрыть'; });
+  }
+
   window.KuNet = {
+    entry: entry,
     call: call,
     myName: myName,
     isLoggedIn: isLoggedIn,

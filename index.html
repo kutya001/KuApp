@@ -56,8 +56,9 @@
         <button class="icon-btn sm" id="btn-view" aria-label="Вид списка"></button></div>
       <div class="catalog" id="apps-body"></div>
     </section>
+    <section class="page narrow" id="tab-online" hidden></section>
     <section class="page narrow" id="tab-stats" hidden></section>
-    <section class="page" id="tab-data" hidden></section>
+    <section class="page" id="tab-admin" hidden><div class="seg" id="admin-tabs"></div><div id="admin-body"></div><div id="tab-data" hidden></div></section>
     <section class="page narrow" id="tab-settings" hidden></section>
   </main>
 
@@ -67,20 +68,33 @@
 
 <div class="theme-pop" id="theme-pop" hidden role="group" aria-label="Тема оформления"></div>
 
-<!-- Вход -->
+<!-- Вход и регистрация -->
 <dialog class="dlg login" id="login">
   <form method="dialog" id="login-form" novalidate>
     <button type="button" class="icon-btn sm dlg-x" data-close aria-label="Закрыть" data-icon="close"></button>
-    <h2>Вход</h2>
-    <p class="muted" id="login-sub">Код игрока открывает игры по сети, рейтинг и облачные сохранения.</p>
-    <div class="seg" id="login-mode"><button type="button" data-mode="code" class="on">По коду доступа</button><button type="button" data-mode="link">С другого устройства</button></div>
-    <label class="field" data-for="code"><span>Код доступа</span><input id="login-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="64"></label>
-    <label class="field" data-for="code"><span>Имя, если хотите</span><input id="login-name" type="text" maxlength="32" autocomplete="nickname" placeholder="Как вас называть в играх"></label>
-    <label class="field" data-for="link" hidden><span>Код переноса</span><input id="login-link" class="code" type="text" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></label>
-    <p class="muted small" data-for="link" hidden>На старом устройстве откройте «Профиль» → «Перенести на другое устройство». Код действует 10 минут.</p>
+    <h2 id="login-title">Вход</h2>
+    <div class="seg" id="login-mode"><button type="button" data-mode="login" class="on">Вход</button><button type="button" data-mode="register">Регистрация</button></div>
+    <label class="field"><span>Логин</span><input id="login-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Например, aibek_07"></label>
+    <label class="field" data-for="register" hidden><span>Имя в играх</span><input id="login-nick" type="text" maxlength="24" autocomplete="nickname" placeholder="Его увидят другие игроки"></label>
+    <label class="field"><span>Пароль</span><span class="pass"><input id="login-pass" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" class="icon-btn sm" id="login-eye" aria-label="Показать пароль" aria-pressed="false" data-icon="eye"></button></span></label>
+    <p class="muted small" data-for="register" hidden>Не короче 8 знаков. Почта не нужна, поэтому запишите пароль: забытый сможет заменить только администратор.</p>
+    <p class="muted small" data-for="login">Забыли пароль? Попросите администратора выдать новый.</p>
     <p class="err" id="login-err" role="alert"></p>
     <button class="btn primary" id="btn-login" type="submit">Войти</button>
     <button type="button" class="btn ghost" data-close>Играть без входа</button>
+  </form>
+</dialog>
+
+<!-- Смена пароля -->
+<dialog class="dlg" id="pass">
+  <form method="dialog" id="pass-form" novalidate>
+    <button type="button" class="icon-btn sm dlg-x" data-close aria-label="Закрыть" data-icon="close"></button>
+    <h2>Смена пароля</h2>
+    <input id="pass-login" type="text" autocomplete="username" hidden>
+    <label class="field"><span>Текущий пароль</span><input id="pass-old" type="password" autocomplete="current-password" maxlength="72"></label>
+    <label class="field"><span>Новый пароль, не короче 8 знаков</span><input id="pass-new" type="password" autocomplete="new-password" maxlength="72"></label>
+    <p class="err" id="pass-err" role="alert"></p>
+    <button class="btn primary" id="btn-pass" type="submit">Сменить пароль</button>
   </form>
 </dialog>
 
@@ -91,6 +105,7 @@
   <iframe id="app-iframe" title="Приложение"></iframe>
 </div>
 
+<div class="invite" id="invite" role="alertdialog" aria-label="Приглашение в игру" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="update-bar" id="update-bar" role="status"><span>Доступно обновление</span><button class="btn sm primary" id="btn-update">Обновить</button></div>
 
@@ -104,8 +119,10 @@
 <script src="platform/js/api.js"></script>
 <script src="platform/js/app-frame.js"></script>
 <script src="platform/js/catalog.js"></script>
+<script src="platform/js/online.js"></script>
 <script src="platform/js/stats.js"></script>
 <script src="platform/js/data.js"></script>
+<script src="platform/js/admin.js"></script>
 <script src="platform/js/devguide.js"></script>
 <script src="platform/js/settings.js"></script>
 <script src="platform/js/main.js"></script>

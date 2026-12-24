@@ -98,6 +98,7 @@ function netShowWinner() {
   netFinished = true;
   const winner = gameState.score1 >= 8 ? 1 : (gameState.score2 >= 8 ? 2 : (gameState.score1 >= gameState.score2 ? 1 : 2));
   const mine = winner === mySeat + 1;
+  net.result(winner - 1);
   gameState.phase = 'over';
   setStatus(mine ? 'Победа!' : 'Поражение');
   showModal(mine ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ', mine ? 'Вы первыми набрали 8 очков!' : 'Соперник (' + netName(winner) + ') первым набрал 8 очков.', netRematch,

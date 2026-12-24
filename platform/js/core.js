@@ -3,7 +3,7 @@
  * Модули — обычные скрипты с общей областью видимости; порядок подключения — в index.html. */
 const LS = { launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme' };
 /* Ключи самой платформы: «очистить данные игр» их не трогает */
-const PLATFORM_KEYS = new Set([...Object.values(LS), 'kuapp_user', 'kuapp_pid', 'kuapp_secret', 'kuapp_auth']);
+const PLATFORM_KEYS = new Set([...Object.values(LS), 'kuapp_user', 'kuapp_pid', 'kuapp_auth']);
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -52,8 +52,9 @@ const isAdmin = () => KuCloud.isAdmin();
 let page = 'apps';
 const PAGES = {
   apps:     { label: 'Игры',      icon: 'grid' },
+  online:   { label: 'Онлайн',    icon: 'net',  render: () => Online.render() },
   stats:    { label: 'Рейтинг',   icon: 'cup',  render: () => renderStats() },
-  data:     { label: 'Данные',    icon: 'db',   render: () => renderData(), admin: true },
+  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true },
   settings: { label: 'Профиль',   icon: 'user', render: () => renderSettings() }
 };
 function go(name) {

@@ -239,6 +239,7 @@ function duelEnd() {
   G.over = true;
   syncClock();
   const D = G.duel, [a, b] = D.sc;
+  if (D.net) D.net.result(a === b ? -1 : a > b ? 0 : 1);
   let title, sub = '', good;
   if (a === b) { title = 'НИЧЬЯ'; good = true; }
   else {
@@ -400,3 +401,4 @@ migrateOld();
 showScreen('menu');
 // запас для последней выбранной версии — пока игрок в меню
 setTimeout(() => refillPool(settings.vid, settings.diff), 2500);
+if (window.KuNet) KuNet.entry({ open: () => startDuelNet(settings.dvid, settings.ddiff), start: beginNetDuel });
