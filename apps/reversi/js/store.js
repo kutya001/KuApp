@@ -126,7 +126,10 @@ const ACH = [
 const unlocked = (() => { const o = asObj(store.get(KEYS.ach, null)), u = {}; for (const a of ACH) if (nat(o[a.id])) u[a.id] = nat(o[a.id]); return u; })();
 const achCount = () => ACH.filter(a => unlocked[a.id]).length;
 const achQueue = []; let achTimer = 0;
-function nextAchToast() { const m = achQueue.shift(); if (!m) { achTimer = 0; return; } toast(m, 'gold', 2600); achTimer = setTimeout(nextAchToast, 2800); }
+function nextAchToast() {
+  if (document.querySelector('.ku-overlay.open .ku-modal')) { achTimer = setTimeout(nextAchToast, 1000); return; }   // не закрываем ✕ окна — покажем позже
+  const m = achQueue.shift(); if (!m) { achTimer = 0; return; } toast(m, 'gold', 2600); achTimer = setTimeout(nextAchToast, 2800);
+}
 function award(id) {
   if (unlocked[id]) return;
   const a = ACH.find(x => x.id === id);

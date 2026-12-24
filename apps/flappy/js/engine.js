@@ -22,6 +22,9 @@ const FE = (() => {
   // взмах поднимает на 67 ед за 0,3 с; предельная скорость падения 560 ед/с (≈ как в оригинале)
   const GRAVITY = 1450, FLAP_V = -440, VMAX = 560;
   const ROT_K = 1 / 520, ROT_MIN = -0.5, ROT_MAX = 1.2;   // наклон тела (рад) от вертикальной скорости
+  // мягкий старт (кроме Хардкора): первые 8 труб птица чуть «легче» — тяжесть до −14 %, высота взмаха та же (67 ед),
+  // а щели чуть просторнее (до +16 ед). К 8-й трубе всё плавно становится обычным.
+  const SOFT_N = 8, SOFT_G = 0.14, SOFT_GAP = 16;
   const PIPE_W = 56, CAP_W = 64, CAP_H = 26, CAP_R = 5;
   const SPACING = 230;                          // шаг труб по центрам
   const FIRST_X = 360;                          // первая труба — после разгона ≈ 2 с
@@ -34,7 +37,7 @@ const FE = (() => {
   // Параметры режимов. gap — высота щели, v — скорость полёта (ед/с), climb — какой подъём
   // в секунду между трубами допускает генератор (ограничивает перепад соседних щелей).
   const MODES = {
-    classic: { gap0: 172, gapMin: 138, gapStep: 1.2, v0: 150, vMax: 195, vStep: 1.5, climb: 105, maxDelta: 160 },
+    classic: { gap0: 172, gapMin: 138, gapStep: 1.2, v0: 150, vMax: 195, vStep: 1.5, climb: 105, maxDelta: 160, soft: true },
     hard: {
       gap0: 152, gapMin: 126, gapStep: 1, v0: 165, vMax: 212, vStep: 1.8, climb: 118, maxDelta: 170,
       // подвижные трубы: доля растёт с 45 % до 85 %, ход ±(16…36), скорость щели не больше 50 ед/с
@@ -42,7 +45,7 @@ const FE = (() => {
       // ветер: вертикальный, меняется плавно каждые 3,2 с; сила растёт со 110 до 240 ед/с² (тяжесть 1450)
       wind: { from: 2, w0: 110, w1: 240, ramp: 20, seg: 3.2, fadeIn: 1.5 }
     },
-    easy: { gap0: 190, gapMin: 190, gapStep: 0, v0: 135, vMax: 135, vStep: 0, climb: 95, maxDelta: 140 }
+    easy: { gap0: 190, gapMin: 190, gapStep: 0, v0: 135, vMax: 135, vStep: 0, climb: 95, maxDelta: 140, soft: true }
   };
   const MEDALS = [
     { id: 'bronze', at: 10, name: 'Бронза' }, { id: 'silver', at: 20, name: 'Серебро' },
@@ -74,6 +77,7 @@ const FE = (() => {
   }
 
   const gapAt = (cfg, i) => Math.max(cfg.gapMin, cfg.gap0 - cfg.gapStep * i);
+  const softAt = (cfg, n) => cfg.soft ? Math.max(0, 1 - n / SOFT_N) : 0;
   const speedAt = (cfg, n) => Math.min(cfg.vMax, cfg.v0 + cfg.vStep * n);     // n — сколько труб уже пройдено
   // наибольший перепад центров соседних щелей (вместе с ходом подвижных труб)
   const deltaAt = (cfg, i) => Math.min(cfg.maxDelta, cfg.climb * SPACING / speedAt(cfg, i));
@@ -134,7 +138,8 @@ const FE = (() => {
     }
     c = clamp(c, lo, hi);
     run.prevC = c; run.prevA = A;
-    const p = { i, x: FIRST_X + i * SPACING, c, g, A, w, ph, cy: c, pcy: c, passed: false, hit: false };
+    // центры щелей считаются по обычной высоте — трассы (в том числе Испытания дня) остались прежними
+    const p = { i, x: FIRST_X + i * SPACING, c, g: g + SOFT_GAP * softAt(cfg, i), A, w, ph, cy: c, pcy: c, passed: false, hit: false };
     p.cy = p.pcy = centerAt(p, run.t * DT);
     run.pipes.push(p);
   }
@@ -236,8 +241,9 @@ const FE = (() => {
     if (run.dead) { stepDead(run); return; }
     const cfg = run.cfg, time = run.t * DT, train = run.mode === 'train';
     run.wind = windAt(run, time);
-    if (flap) { run.vy = FLAP_V; run.flaps++; if (ev) ev('flap'); }
-    run.vy = Math.min(VMAX, run.vy + (GRAVITY + run.wind) * DT);
+    const light = 1 - SOFT_G * softAt(cfg, run.passes);
+    if (flap) { run.vy = FLAP_V * Math.sqrt(light); run.flaps++; if (ev) ev('flap'); }
+    run.vy = Math.min(VMAX, run.vy + (GRAVITY * light + run.wind) * DT);
     run.y += run.vy * DT;
     run.rot = rotFor(run.vy);
     const ey = halfHeight(run.rot);
@@ -307,6 +313,6 @@ const FE = (() => {
     HZ, DT, STEP_MS, WORLD_H, GROUND_Y, BIRD_A, BIRD_B, GRAVITY, FLAP_V, VMAX, PIPE_W, CAP_W, CAP_H, CAP_R,
     SPACING, FIRST_X, START_Y, EDGE_MIN, GHOST_STEPS, MODES, MEDALS,
     createRun, fill, step, advance, alphaOf, makeClock, pushTap, resumeClock, cloneRun, hitTest, halfHeight, rotFor, centerAt,
-    gapAt, speedAt, deltaAt, windAt, medalFor, hashStr, dailySeed, dateKey, cfgFor
+    gapAt, softAt, speedAt, deltaAt, windAt, medalFor, hashStr, dailySeed, dateKey, cfgFor
   };
 })();

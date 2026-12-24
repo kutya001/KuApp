@@ -98,3 +98,7 @@ html:is([data-theme=light],[data-theme=dark],[data-theme=warm]) :is(html[data-ar
   --gold-soft:#ffe38a;--bad-soft:#ff9fb1;--good-soft:#a6ffc4;--accent-soft:#bdf4ff;
   --glass:linear-gradient(180deg,#232b5c,#1a2150);--glass-panel:linear-gradient(180deg,#1b2350,#141a40);
 }
+/* Итоги партии: на светлых карточках неоновые градиенты и жёлтый не читаются */
+html:is([data-theme=light],[data-theme=warm]) .ku-card h2.win{background-image:linear-gradient(90deg,#0b7a3b,#9a6200)}
+html:is([data-theme=light],[data-theme=warm]) .ku-card h2.lose{background-image:linear-gradient(90deg,#b3163a,#a3217f)}
+html:is([data-theme=light],[data-theme=warm]) .ku-new-best{color:#8a5800;text-shadow:none}

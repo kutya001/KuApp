@@ -62,7 +62,9 @@ const DinoRender = (() => {
     const vis = Math.max(MIN_VIS, Math.min(availH / s, maxVis || 260));
     return { w, h: Math.floor(vis * s), s, visW };
   }
-  function resize(canvas, w, h, ratio, visW) {
+  let band = BAND, orig = false, safeR = 0;                // band — видимая толща под землёй (лёжа больше: место для пальцев)
+  function resize(canvas, w, h, ratio, visW, under) {
+    band = Math.max(BAND, under || BAND);
     cv = canvas; ctx = cv.getContext('2d');
     dpr = Math.max(1, Math.min(ratio || 1, 2));
     camMin = Math.max(300, Math.min(E.W, visW || E.W));
@@ -72,7 +74,7 @@ const DinoRender = (() => {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const res = dpr * w / camMin;
     if (Math.abs(res - RES) > 0.001 || cv.height !== resH) { resH = cv.height; RES = res; cache.clear(); }
-    top = E.GROUND + BAND - h / sc;
+    top = E.GROUND + band - h / sc;
   }
   /* Камера крупного плана: видимая ширина мира зависит от скорости, меняется плавно */
   function camera(g, t, snap) {
@@ -81,7 +83,7 @@ const DinoRender = (() => {
     const dt = Math.max(0, Math.min(100, t - camT)); camT = t;
     camW = snap ? want : camW + (want - camW) * (1 - Math.exp(-dt / 260));
     if (Math.abs(want - camW) < 0.4) camW = want;
-    sc = cssW / camW; top = E.GROUND + BAND - cssH / sc;
+    sc = cssW / camW; top = E.GROUND + band - cssH / sc;
   }
   const worldToCss = (x, y) => [x * sc, (y - top) * sc];
 
@@ -408,7 +410,7 @@ const DinoRender = (() => {
   const TILE = 602;                                   // плитка 600 + 2 ед. внахлёст, чтобы не было шва
   // небо — картинка размером с поле, копируется точка в точку; от камеры и тряски не зависит
   const skyImg = (ti, era, n) => bake(`sky:${ti}:${era}:${n}:${cv.width}`, 1, 0, 0, cv.width, cv.height, c => {
-    const s = T.sky(ti, era, n), g = c.createLinearGradient(0, 0, 0, cv.height - BAND * RES);
+    const s = T.sky(ti, era, n), g = c.createLinearGradient(0, 0, 0, cv.height - band * RES);
     g.addColorStop(0, css(s[0])); g.addColorStop(0.55, css(s[1])); g.addColorStop(0.86, css(s[2]));
     g.addColorStop(1, css(mix(s[2], T.RGB[ti].ground, 0.1)));             // дымка у горизонта
     c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
@@ -596,6 +598,7 @@ const DinoRender = (() => {
     c.globalAlpha = 1;
     for (const [th, a0] of layers) dayNight(nightK, k < 1 && th === pi ? 1 - k : a0, (n, al) => scroll(c, backTile(1, th, era, n), dist * 0.12, G0, al));
     for (const [th, a] of layers) dayNight(nightK, a, (n, al) => scroll(c, groundTile(th, era, n), dist, G0, al));
+    if (band > BAND) { c.fillStyle = css([4, 5, 16]); c.fillRect(-8, G0 + BAND - 0.5, E.W + 16, band - BAND + 8); }
   }
   /* Картинки, которые скоро понадобятся (ночь, следующая тема), готовим заранее по одной — без рывка посреди забега */
   let warmN = 0;
@@ -680,6 +683,11 @@ const DinoRender = (() => {
     if (!ctx) return;
     camera(g, v.t || 0, v.reduce || !g.running);      // до старта и при «уменьшить движение» — без плавного наезда
     const c = ctx, k = dpr * sc;
+    if (orig) {
+      DinoPixel.frame(g, v, { c, cv, k, dpr, top, camW, parts, best: v.best || 0, safeR });
+      if (v.boxes) { c.setTransform(k, 0, 0, k, 0, -top * k); drawBoxes(c, g, v.alpha == null ? 1 : v.alpha); }
+      return;
+    }
     const a = v.alpha == null ? 1 : v.alpha, t = v.t || 0;
     blurK = k;
     // цвета препятствий и динозавра: при смене темы — ступенями по 1/8, чтобы картинки брались из кэша
@@ -760,6 +768,7 @@ const DinoRender = (() => {
     const r = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
     if (canvas.width !== Math.round(w * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
     const c = canvas.getContext('2d');
+    if (orig) { DinoPixel.preview(c, canvas.width, canvas.height, skinId, t, /neon|dark/.test(document.documentElement.dataset.theme), opts); return; }
     const s = Math.min(h / 62, w / 70);
     c.setTransform(r * s, 0, 0, r * s, 0, 0);
     c.clearRect(0, 0, w / s, h / s);
@@ -777,6 +786,6 @@ const DinoRender = (() => {
     c.restore();
   }
 
-  return { fit, resize, frame, preview, burst, dust, ring, stepParts, SKINS, skinById, worldToCss, MIN_VIS, get scale() { return sc; },
+  return { fit, resize, frame, preview, burst, dust, ring, stepParts, SKINS, skinById, worldToCss, MIN_VIS, get scale() { return sc; }, set safeR(x) { safeR = x; }, get orig() { return orig; }, set orig(x) { orig = !!x; },
            clearParts() { parts = []; rings = []; }, _t: { bodyPath, wing } };
 })();

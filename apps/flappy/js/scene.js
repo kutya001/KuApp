@@ -42,6 +42,7 @@ const mixHex = (a, b, k) => { const p = hexRgb(a), q = hexRgb(b); return 'rgb(' 
 
 // небо: градиент темы, светило и зарево у горизонта
 function skyPic(i) {
+  if (ORIG) return oSky(i);
   const t = THEMES[i], W = View.viewW, H = FE.WORLD_H;
   return cached('sky' + i, W, H, g => {
     let gr = g.createLinearGradient(0, 0, 0, H);
@@ -60,6 +61,7 @@ function skyPic(i) {
 }
 // дали: два слоя с повтором через FAR_T; near — ближний. Вид зависит от темы: холмы, горы или город
 function farPic(i, near) {
+  if (ORIG) return oFar(i, near);
   const t = THEMES[i], H = 250;
   return cached('far' + i + near, FAR_T + 3, H, g => {
     const top = mixHex(t.bg2, t.pipe, near ? 0.2 : 0.11), low = mixHex(t.bg1, t.pipe, near ? 0.05 : 0.04);
@@ -97,6 +99,7 @@ function farPic(i, near) {
   });
 }
 function groundPic(i) {
+  if (ORIG) return oGround(i);
   const t = THEMES[i], H = FE.WORLD_H - FE.GROUND_Y, W = View.viewW + GROUND_T * 2 + 2;       // запас — на тряску
   return cached('ground' + i, W, H + 10, g => {
     g.translate(0, 10);
@@ -124,6 +127,7 @@ function roundShade(g, color, x, w) {
   return gr;
 }
 function trunkPic(i) {
+  if (ORIG) return oTrunk(i);
   const t = THEMES[i], w = FE.PIPE_W;
   return cached('trunk' + i, w + PIPE_M * 2, FE.GROUND_Y, g => {
     g.shadowColor = rgba(t.pipe, 0.8); g.shadowBlur = 11 * View.scale * View.dpr;
@@ -132,6 +136,7 @@ function trunkPic(i) {
   });
 }
 function capPic(i) {
+  if (ORIG) return oCap(i);
   const t = THEMES[i], w = FE.CAP_W, h = FE.CAP_H, m = PIPE_M;
   return cached('cap' + i, w + m * 2, h + m * 2, g => {
     g.shadowColor = t.cap; g.shadowBlur = 11 * View.scale * View.dpr; g.fillStyle = t.cap;
@@ -197,7 +202,7 @@ function drawScene(S) {
   if (S.shake > 0) ctx.translate(Math.sin(S.time * 71) * S.shake * 0.5, Math.cos(S.time * 87) * S.shake * 0.5);
   // звёзды
   const scroll = camX + S.readyScroll;
-  for (const st of View.stars) {
+  if (!ORIG) for (const st of View.stars) {
     let x = (st.x - scroll * st.depth) % W; if (x < 0) x += W;
     ctx.globalAlpha = S.calm ? 0.45 : 0.3 + Math.sin(st.tw + S.time * 1.2) * 0.25;
     ctx.fillStyle = th.star;
@@ -207,7 +212,7 @@ function drawScene(S) {
   farLayers(ctx, S.theme, fade, scroll, W);
   // ветер (Хардкор): штрихи по направлению ветра
   if (S.windShow > 0.04) {
-    ctx.strokeStyle = S.wind < 0 ? K.cyan : K.orange; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = ORIG ? '#ffffff' : S.wind < 0 ? K.cyan : K.orange; ctx.lineWidth = ORIG ? 2.4 : 1.4; ctx.lineCap = 'round';
     const dir = S.wind < 0 ? -1 : 1;
     for (const st of View.streaks) {
       ctx.globalAlpha = Math.min(0.5, S.windShow * 0.6) * st.sp;
@@ -241,6 +246,7 @@ function drawScene(S) {
   for (const q of S.parts) {
     const x = q.x - camX + bx, z = q.size * (0.35 + 0.65 * q.life);
     ctx.globalAlpha = Math.max(0, Math.min(1, q.life * 1.4)) * (q.dim || 1); ctx.fillStyle = q.color;
+    if (ORIG) { const e = q.feather ? q.size * 1.2 : z; ctx.fillRect(x - e / 2, q.y - e / 2, e, e); continue; }
     ctx.beginPath();
     if (q.feather) ctx.ellipse(x, q.y, q.size * 1.25, q.size * 0.45, q.rot, 0, TAU); else ctx.arc(x, q.y, Math.max(0.3, z / 2), 0, TAU);
     ctx.fill();
@@ -251,7 +257,7 @@ function drawScene(S) {
   const rot = S.rot == null ? run.prot + (run.rot - run.prot) * a : S.rot;
   let alpha = 1;
   if (run.ghost > 0 && !run.dead) alpha = Math.sin(S.time * 38) > 0 ? 0.85 : 0.3;
-  if (S.ringT > 0) {                                 // кольцо-подсказка до первого тапа / вспышка касания
+  if (S.ringT > 0 && !(ORIG && S.state === 'ready')) {                                 // кольцо-подсказка до первого тапа / вспышка касания
     ctx.strokeStyle = S.ringColor; ctx.lineWidth = 2.5; ctx.globalAlpha = S.ringT;
     ctx.beginPath(); ctx.arc(bx, by, 26 + (1 - S.ringT) * 22, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
@@ -259,7 +265,7 @@ function drawScene(S) {
   for (const f of S.floats) {
     ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
     const grow = Math.min(1, (1 - f.life) * 7);
-    putPic(ctx, labelPic(f.text, 26, f.color, f.color, 4), bx + f.dx, Math.max(24, by + f.dy), S.calm ? 1 : 0.5 + 0.5 * grow + 0.25 * Math.sin(Math.PI * grow));
+    putPic(ctx, ORIG ? oDigits(f.text, 24, f.color === K.red ? '#ff7a63' : '#ffffff') : labelPic(f.text, 26, f.color, f.color, 4), bx + f.dx, Math.max(24, by + f.dy), S.calm ? 1 : 0.5 + 0.5 * grow + 0.25 * Math.sin(Math.PI * grow));
   }
   ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   ctx.restore();
@@ -267,16 +273,17 @@ function drawScene(S) {
   if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${S.flash * 0.55})`; ctx.fillRect(0, 0, W, H); }
   // крупный счёт сверху по центру (не в левом верхнем углу)
   if (S.state !== 'ready') {
-    putPic(ctx, labelPic(String(run.score), 54, '#ffffff', th.pipe, 6), W / 2, 62, 1 + 0.28 * S.scorePop);
+    putPic(ctx, ORIG ? oDigits(String(run.score), 46, '#ffffff') : labelPic(String(run.score), 54, '#ffffff', th.pipe, 6), W / 2, 62, 1 + 0.28 * S.scorePop);
   }
   // ветер: стрелки справа сверху
   if (S.windShow > 0.1 && S.state !== 'ready') {
     const n = S.windShow > 0.66 ? 3 : S.windShow > 0.33 ? 2 : 1, up = S.wind < 0;
-    ctx.fillStyle = 'rgba(4,6,22,.6)'; if (rrect(ctx, W - 72, 9, 66, 48, 10)) ctx.fill();   // подложка: видно и на трубе
-    ctx.font = "600 12px 'Rubik',sans-serif"; ctx.textAlign = 'right'; ctx.fillStyle = K.muted;
+    if (ORIG) oPlate(ctx, W - 72, 9, 66, 48);
+    else { ctx.fillStyle = 'rgba(4,6,22,.6)'; if (rrect(ctx, W - 72, 9, 66, 48, 10)) ctx.fill(); }   // подложка: видно и на трубе
+    ctx.font = "600 12px 'Rubik',sans-serif"; ctx.textAlign = 'right'; ctx.fillStyle = ORIG ? INK : K.muted;
     ctx.fillText('ВЕТЕР', W - 12, 20);
-    ctx.font = "400 22px 'Russo One','Rubik',sans-serif"; ctx.fillStyle = up ? K.cyan : K.orange;
-    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+    ctx.font = "400 22px 'Russo One','Rubik',sans-serif"; ctx.fillStyle = ORIG ? (up ? '#1c6fa8' : '#b8481b') : up ? K.cyan : K.orange;
+    if (!ORIG) { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; }
     ctx.fillText((up ? '↑' : '↓').repeat(n), W - 12, 42); ctx.shadowBlur = 0; ctx.textAlign = 'center';
   }
   // смена темы
@@ -285,13 +292,24 @@ function drawScene(S) {
     const dy = S.calm ? 0 : -14 * Math.pow(1 - Math.min(1, (1 - S.banner.life) * 7), 2);
     ctx.font = "400 17px 'Russo One','Rubik',sans-serif";
     const tw = ctx.measureText(S.banner.text).width + 28;
-    ctx.fillStyle = 'rgba(4,6,22,.72)'; if (rrect(ctx, W / 2 - tw / 2, 102 + dy, tw, 32, 10)) ctx.fill();
-    ctx.strokeStyle = rgba(th.pipe, 0.5); ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = th.pipe; ctx.fillText(S.banner.text, W / 2, 119 + dy);
+    if (ORIG) oPlate(ctx, W / 2 - tw / 2, 102 + dy, tw, 32);
+    else {
+      ctx.fillStyle = 'rgba(4,6,22,.72)'; if (rrect(ctx, W / 2 - tw / 2, 102 + dy, tw, 32, 10)) ctx.fill();
+      ctx.strokeStyle = rgba(th.pipe, 0.5); ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.fillStyle = ORIG ? INK : th.pipe; ctx.fillText(S.banner.text, W / 2, 119 + dy);
     ctx.globalAlpha = 1;
   }
   // «Приготовьтесь» с подсказкой до первого тапа
-  if (S.state === 'ready') {
+  if (S.state === 'ready' && ORIG) {
+    oText(ctx, 'ПРИГОТОВЬТЕСЬ!', W / 2, 132, "400 31px 'Russo One','Rubik',sans-serif", '#ffffff', 7);
+    ctx.font = "600 14.5px 'Rubik',sans-serif";
+    const tw = Math.max(...S.readyLines.map(l => ctx.measureText(l).width)) + 26;
+    oPlate(ctx, W / 2 - tw / 2, 160, tw, 52); ctx.fillStyle = INK;
+    S.readyLines.forEach((l, i) => ctx.fillText(l, W / 2, 176 + i * 20));
+    oTapHint(ctx, W / 2, FE.START_Y + 62, S.calm ? 1 : S.time);
+    oText(ctx, S.tapText, W / 2, FE.START_Y + 118, "700 16px 'Rubik',sans-serif", '#ffffff', 5);
+  } else if (S.state === 'ready') {
     const cy = 150;
     ctx.shadowColor = th.pipe; ctx.shadowBlur = 18; ctx.fillStyle = K.text;
     ctx.font = "400 30px 'Russo One','Rubik',sans-serif"; ctx.fillText('ПРИГОТОВЬТЕСЬ!', W / 2, cy);
@@ -300,7 +318,7 @@ function drawScene(S) {
     S.readyLines.forEach((l, i) => ctx.fillText(l, W / 2, cy + 36 + i * 21));
     ctx.globalAlpha = S.calm ? 1 : 0.6 + 0.4 * Math.sin(S.time * 4.5);
     ctx.font = "600 16px 'Rubik',sans-serif"; ctx.fillStyle = K.text;
-    ctx.fillText('👆 Тап, пробел или ↑ — взмах', W / 2, FE.START_Y + 92);
+    ctx.fillText('👆 ' + S.tapText, W / 2, FE.START_Y + 92);
     ctx.globalAlpha = 1;
   }
   // отсчёт после паузы
@@ -309,11 +327,16 @@ function drawScene(S) {
     ctx.fillStyle = 'rgba(3,5,16,.35)'; ctx.fillRect(0, 0, W, H);
     const z = S.calm ? 1 : 1 + 0.25 * (1 - fr);
     ctx.save(); ctx.translate(W / 2, 300); ctx.scale(z, z);
-    ctx.font = "400 96px 'Russo One','Rubik',sans-serif"; ctx.fillStyle = '#fff'; ctx.shadowColor = K.cyan; ctx.shadowBlur = 26;
+    ctx.font = "400 96px 'Russo One','Rubik',sans-serif"; ctx.fillStyle = '#fff';
+    if (!ORIG) { ctx.shadowColor = K.cyan; ctx.shadowBlur = 26; }
     ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, fr * 3 + 0.2);
-    ctx.fillText(String(d), 0, 0); ctx.restore();
+    if (ORIG) putPic(ctx, oDigits(String(d), 84, '#ffffff'), 0, 0, 1); else ctx.fillText(String(d), 0, 0);
+    ctx.restore();
     ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-    ctx.strokeStyle = K.cyan; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 300, 74, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k / S.cdTotal)); ctx.stroke();
+    const fresh = "700 15px 'Rubik',sans-serif";
+    if (ORIG) oText(ctx, S.goText, W / 2, FE.GROUND_Y + 32, fresh, '#ffffff', 5);
+    else { ctx.font = fresh; ctx.fillStyle = K.text; ctx.fillText(S.goText, W / 2, FE.GROUND_Y + 32); }
+    ctx.strokeStyle = ORIG ? '#ffffff' : K.cyan; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 300, 74, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k / S.cdTotal)); ctx.stroke();
   }
 }
 function pipe(ctx, x, cy, p, i, alpha) {

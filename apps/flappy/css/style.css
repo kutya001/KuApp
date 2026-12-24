@@ -42,7 +42,7 @@ html[data-theme=light] #hud .fp-theme,html[data-theme=warm] #hud .fp-theme{color
   #hud .ku-stat{min-width:96px}
   /* шапка не занимает высоту: название прячем, пауза — в правом верхнем углу, поле выше */
   #screen-game{position:relative}
-  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3}
+  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3;display:block}
   #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
   #stage{flex:0 0 auto;width:auto;align-items:center}
 }
@@ -55,11 +55,11 @@ html[data-theme=light] #hud .fp-theme,html[data-theme=warm] #hud .fp-theme{color
 .fp-result .medal{width:64px;height:64px;font-size:30px;opacity:1;transform:none;filter:none}
 .fp-result .medal.none{opacity:.45}
 .fp-result .ku-big-score{font-size:44px}
-/* защита от случайного тапа: кнопки конца игры включаются через 0,7 с */
+/* защита от случайного тапа: кнопки конца игры включаются через 0,4 с */
 .fp-wait{position:relative;overflow:hidden}
 .fp-wait:disabled{opacity:.6}
 .fp-wait:disabled::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.55;
-  transform-origin:left;animation:fpLock .7s linear forwards}
+  transform-origin:left;animation:fpLock .4s linear forwards}
 @keyframes fpLock{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
@@ -109,3 +109,51 @@ html[data-theme=light] #hud .fp-theme,html[data-theme=warm] #hud .fp-theme{color
 body.fp-calm::before,body.fp-calm::after,body.fp-calm .ku-logo .ch,body.fp-calm .ku-new-best{animation:none!important}
 /* невысокий экран: превью птицы в меню меньше — кнопки режимов видны сразу */
 @media (max-height:700px){ .fp-bird{margin-top:8px} .fp-bird canvas{width:100px;height:66px} }
+
+/* ═══ ГРАФИКА: оригинальная (пиксельный дневной мир) и неон ═══ */
+html[data-art=original] .only-neon,html[data-art=neon] .only-orig{display:none}
+#menu-bg{display:none}
+#screen-game{overscroll-behavior:none}
+.fp-anywhere{text-align:center}
+@media (max-height:560px){.fp-anywhere{display:none}}
+html[data-art=original]{--fp-ink:#4b3340;--fp-sand:#e0d793;--fp-paper:#f6efc4}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none!important}
+html[data-art=original] #menu-bg{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;pointer-events:none}
+/* меню: подписи — тёмные на дневном небе; ночью берутся цвета темы */
+html[data-art=original]:is([data-theme=light],[data-theme=warm]) #screen-menu{--text:#2d1e27;--muted:#3a2c38}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) #screen-menu{--muted:#cfe0ee}
+html[data-art=original] body.ku .ku-logo .ch{color:#fff;text-shadow:3px 0 0 var(--fp-ink),-3px 0 0 var(--fp-ink),0 3px 0 var(--fp-ink),0 -3px 0 var(--fp-ink),2px 2px 0 var(--fp-ink),-2px 2px 0 var(--fp-ink),2px -2px 0 var(--fp-ink),-2px -2px 0 var(--fp-ink),0 7px 0 var(--fp-ink)}
+html[data-art=original] #screen-menu .ku-menu-hint{opacity:1}
+html[data-art=original] #screen-menu :is(.ku-menu-stats,.ku-menu-hint):not(:empty){background:var(--surface,#12355a);border-radius:8px;padding:5px 12px}
+html[data-art=original][data-theme=neon] #screen-menu :is(.ku-menu-stats,.ku-menu-hint):not(:empty){background:#12355a}
+html[data-art=original] #screen-menu .ku-pills span{background:var(--surface,#12355a);border-radius:6px;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* кнопки — плоские, с толстой рамкой и «ступенькой» снизу; текст тёмный во всех темах */
+html[data-art=original] body.ku .ku-btn:is(.primary,.red,.gold,.blue){border:3px solid var(--fp-ink);border-radius:10px;box-shadow:0 4px 0 var(--fp-ink);text-shadow:none}
+html[data-art=original] body.ku .ku-btn.primary{background:linear-gradient(#a5e05c 50%,#86cc42 50%);color:#1f2f0a}
+html[data-art=original] body.ku .ku-btn.red{background:linear-gradient(#f79a7c 50%,#ef7d5c 50%);color:#35100a}
+html[data-art=original] body.ku .ku-btn.gold{background:linear-gradient(#fbdc6a 50%,#f5c53c 50%);color:#352200}
+html[data-art=original] body.ku .ku-btn.blue{background:linear-gradient(#96dbef 50%,#74c7e2 50%);color:#0b2a38}
+html[data-art=original] body.ku .ku-btn:is(.primary,.red,.gold,.blue):active{transform:translateY(3px);box-shadow:0 1px 0 var(--fp-ink)}
+html[data-art=original] #screen-menu .ku-btn.ghost{background:var(--surface,#12355a);border:2px solid var(--fp-ink);border-radius:9px}
+/* экран игры: небо и земля вокруг поля, рамка поля — тёмная, как контуры рисунка */
+html[data-art=original] #screen-game{--text:#2d1e27;--muted:#4a3843;--accent:#7a2f0c;--accent2:#7a2f0c;--gold:#6e4a00;--good:#1e5c22;--bad:#9c1f1f;--hi-rgb:75,51,64;
+  background:linear-gradient(#8fd8df 0,#a9e2e3 60%,#c5ebe2 100%)}
+html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
+html[data-art=original] #screen-game .ku-btn.icon{background:var(--fp-paper);color:var(--fp-ink);border:3px solid var(--fp-ink);border-radius:10px;box-shadow:0 3px 0 var(--fp-ink)}
+html[data-art=original] #screen-game .ku-stat{background:var(--fp-paper);border:2px solid var(--fp-ink);border-radius:8px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #hud .fp-theme{color:var(--accent)!important}
+html[data-art=original] #board{background:var(--fp-ink);border:0;border-radius:8px;padding:8px;box-shadow:0 4px 0 rgba(75,51,64,.35)}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #board>canvas{border-radius:3px}
+/* счёт и так крупно на поле — ряд показателей нужен только в Тренировке; место отдано полю */
+@media not all and (orientation:landscape) and (max-height:560px){html[data-art=original] #screen-game:not(.fp-train) #hud{display:none}}
+html[data-art=original] #screen-game #hs1,html[data-art=original] #screen-game #hs3 .ku-pbar{display:none}
+/* итоги и пауза — песочная табличка; цвета свои, поэтому одинаково читаются во всех темах */
+html[data-art=original] :is(#ov-over,#ov-pause) .ku-card{--text:#2d1e27;--text-soft:#3d2b35;--muted:#5b4650;--gold:#7a5200;--accent:#8c3a12;--accent2:#8c3a12;--good:#1e5c22;--bad:#a02a1c;--hi-rgb:75,51,64;
+  --panel:#f6efc4;--panel-border:rgba(75,51,64,.35);--glass:#f6efc4;--glass-panel:#f6efc4;--m:#b9a96a;color:var(--text);background:var(--fp-sand);border:4px solid var(--fp-ink);border-radius:12px;box-shadow:0 6px 0 var(--fp-ink)}
+html[data-art=original] :is(#ov-over,#ov-pause) .ku-card h2{background:none;-webkit-text-fill-color:currentColor;color:var(--text);text-shadow:none}
+html[data-art=original] #ov-over .ku-card h2.lose{color:#a02a1c}
+html[data-art=original] #ov-over .ku-big-score{background:none;-webkit-text-fill-color:currentColor;color:#a3400f;text-shadow:none}
+html[data-art=original] :is(#ov-over,#ov-pause) .ku-card .ku-btn:not(.primary){background:var(--fp-paper);color:var(--text);border:2px solid var(--fp-ink);border-radius:9px;box-shadow:none}
+html[data-art=original] #ov-over .fp-ach{text-shadow:none}
+html[data-art=original] #ov-over .ku-new-best{color:#7a4a00;text-shadow:none}

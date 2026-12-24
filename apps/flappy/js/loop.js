@@ -23,6 +23,7 @@ function layout() {
 }
 
 /* ═══ Цикл ═══ */
+const TAP_TEXT = window.matchMedia('(pointer: coarse)').matches ? ['Касание в любом месте — взмах', 'Касание — лететь сразу'] : ['Пробел, ↑ или клик — взмах', 'Пробел — лететь сразу'];
 function frameState(alpha) {
   const ready = G.state === 'ready';
   let ringT = 0, ringColor = K.cyan;
@@ -34,7 +35,7 @@ function frameState(alpha) {
     readyScroll: G.readyScroll, time: G.time, parts: G.parts, floats: G.floats, skin: currentSkin(),
     wing: G.state === 'dying' || G.state === 'over' ? 0.2 : Math.sin(G.wingPh), bob: G.bob, ringT, ringColor,
     rot: G.visRot, stretch: settings.calm ? 0 : G.stretch, scorePop: settings.calm ? 0 : G.scorePop * G.scorePop, passFx: settings.calm ? null : G.passFx,
-    windShow: G.windShow, wind: G.windDir, banner: G.banner, readyLines: G.readyLines,
+    windShow: G.windShow, wind: G.windDir, banner: G.banner, readyLines: G.readyLines, tapText: TAP_TEXT[0], goText: TAP_TEXT[1],
     cdLeft: Math.max(0, CD_MS - (G.now - G.cdStart)) / CD_STEP, cdTotal: 3
   };
 }
@@ -68,7 +69,7 @@ function fx(dt) {
   if (G.passFx && (G.passFx.t -= dt / 0.4) <= 0) G.passFx = null;
   if (r.dead && !G.landed && r.y + FE.halfHeight(r.rot) >= FE.GROUND_Y - 0.5) {   // упала на землю: пыль и глухой стук
     G.landed = true; G.shake = Math.max(G.shake, 6); sfx.land();
-    burst(r.x, FE.GROUND_Y - 3, THEMES[G.theme].pipe, 12, 130);
+    burst(r.x, FE.GROUND_Y - 3, ORIG ? DAYS[G.theme].soil : THEMES[G.theme].pipe, 12, 130);
   }
   if (G.themeFade < 1) G.themeFade = Math.min(1, G.themeFade + dt / 0.75);
   if (G.banner && (G.banner.life -= dt / 2.2) <= 0) G.banner = null;
@@ -103,7 +104,7 @@ function frame(ts) {
     G.bob *= Math.exp(-dt * 10);                 // покачивание «Приготовьтесь» плавно гаснет
     FE.advance(G.run, G.clock, ts, onEv);
     alpha = FE.alphaOf(G.run, G.clock, ts);
-    if (G.state === 'dying' && ((G.run.over && ts - G.dieTs > 650) || ts - G.dieTs > 1600)) showOver();
+    if (G.state === 'dying' && ((G.run.over && ts - G.dieTs > 420) || ts - G.dieTs > 1600)) showOver();
   } else if (st === 'countdown') {
     const left = CD_MS - (ts - G.cdStart);
     if (left <= 0) {

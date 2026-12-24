@@ -1,7 +1,7 @@
 'use strict';
 /* ═══ Старт ═══ */
 applyReduce();
-refreshMenu();
+applyArt();
 requestAnimationFrame(loop);
 // для тестов и отладки
 window.__dino = { get G() { return G; }, get phase() { return phase; }, get deathAt() { return deathAt; }, get run() { return run; }, get stats() { return stats; }, get daily() { return daily; },

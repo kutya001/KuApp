@@ -211,7 +211,7 @@ html:is([data-theme=light],[data-theme=warm]) .mark .ms{filter:brightness(.72)}
 #rp-wrap{display:flex;justify-content:center;margin:2px 0 10px}
 #rp-wrap .ku-board{padding:5px}
 .rp-ctl{display:flex;align-items:center;justify-content:center;gap:8px}
-.rp-ctl input[type=range]{max-width:200px}
+.rp-ctl input[type=range]{max-width:200px;min-width:0;flex:1 1 60px}   /* min-width:0 — на 360 px крайние кнопки не обрезаются */
 #rp-cap{text-align:center;font-size:12.5px;color:var(--muted);margin-top:8px;min-height:1.3em}
 #ov-replay .ku-modal{width:min(520px,96vw)}
 .set-block{padding:8px 2px 2px;font-size:14px}
@@ -224,4 +224,8 @@ html:is([data-theme=light],[data-theme=warm]) .mark .ms{filter:brightness(.72)}
   .ku-overlay .ku-card h2{font-size:20px}
   .ku-overlay .ku-card .ku-btn{min-height:36px;padding-top:7px;padding-bottom:7px}
   #ov-end .ku-over-stats{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+}
+/* лёжа тост сверху закрывал бы «Отменить» и поле — показываем его под кнопками левой колонки */
+@media (orientation:landscape) and (max-height:540px){
+  body:has(#screen-game.active) .ku-toast.top{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:24vw;max-width:44vw}
 }

@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Неоновые Крестики-нолики</title>
+<title>Крестики-нолики</title>
 <script src="../../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../../shared/css/themes.css">
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku">
 <main class="ku-app">
@@ -130,7 +131,7 @@
     <ul class="ku-rules">
       <li>Игроки по очереди ставят <b class="ku-accent">✕</b> и <b class="ku-accent2">○</b> в пустые клетки. <b>✕ всегда ходит первым.</b></li>
       <li>Ряд считается по горизонтали, вертикали и обеим диагоналям. Все клетки заняты, а ряда нет — <b>ничья</b>.</li>
-      <li><b class="ku-gold">Золотая рамка</b> — последний ход; выигрышный ряд подсвечивается линией.</li>
+      <li><b class="ku-gold">Жёлтая отметка</b> на клетке — последний ход; выигрышный ряд перечёркивается линией.</li>
     </ul>
     <h3>Варианты</h3>
     <ul class="ku-rules">
@@ -217,6 +218,7 @@
 <div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Настройки">
   <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
+    <div data-ku-art></div>
     <label class="ku-switch-row">🔊 Звук<input type="checkbox" id="set-sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">📳 Вибрация<input type="checkbox" id="set-vib"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">🟨 Подсветка последнего хода<input type="checkbox" id="set-last"><span class="ku-switch"></span></label>

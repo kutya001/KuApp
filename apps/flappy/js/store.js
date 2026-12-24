@@ -21,7 +21,7 @@ const PRESET_NAME = { easy: 'Спокойно', classic: 'Классика', har
 const MEDAL_ICON = { bronze: '🥉', silver: '🥈', gold: '🥇', platinum: '💎' };
 const DAILY_TRIES = 3;
 const CD_STEP = 600, CD_MS = 3 * CD_STEP;      // отсчёт 3-2-1 после паузы
-const LOCK_MS = 700;                           // кнопки конца игры включаются через 0,7 с
+const LOCK_MS = 400;                           // защита от случайного касания: окно итогов отвечает через 0,4 с
 
 /* ═══ Настройки ═══ */
 const settings = (() => {

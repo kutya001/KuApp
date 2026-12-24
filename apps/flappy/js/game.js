@@ -16,7 +16,7 @@ function refreshMenu() {
     : 'Первая медаль — за 10 очков';
   const games = totalOf('games');
   $('menu-stats').textContent = games ? `Игр: ${fmt(games)} • Пролётов: ${fmt(totalOf('passes'))} • Достижений: ${Object.keys(unlocked).length}/${ACH.length}` : '';
-  $('menu-bird-name').textContent = currentSkin().name;
+  $('menu-bird-name').textContent = skinName(currentSkin());
 }
 
 /* ═══ Партия ═══ */
@@ -75,6 +75,11 @@ function begin(ts) {
 function onTap(ts) {
   if (G.state === 'ready') begin(ts);
   else if (G.state === 'play') FE.pushTap(G.clock, ts);
+  else if (G.state === 'countdown' && ts - G.cdStart > 350) {      // отсчёт можно не ждать: касание — сразу взмах
+    G.now = Math.max(G.now, ts);
+    FE.resumeClock(G.clock, G.pausedAt, ts);
+    G.state = 'play'; FE.pushTap(G.clock, ts); sfx.go();
+  }
 }
 function pause() {
   if (G.state !== 'ready' && G.state !== 'play' && G.state !== 'countdown') return;
@@ -122,7 +127,7 @@ function onEv(type, arg) {
   const r = G.run, th = THEMES[G.theme];
   if (type === 'flap') { sfx.flap(); G.wingBoost = 0.25; G.stretch = 1; puff(r); }
   else if (type === 'score') {
-    sfx.score(); float('+1', th.pipe); burst(r.x, r.y, th.pipe, 10, 170); passed(r);
+    sfx.score(); float('+1', th.pipe); burst(r.x, r.y, ORIG ? '#ffffff' : th.pipe, ORIG ? 5 : 10, 170); passed(r);
     liveBest(); themeFor(r.score); recordFx(r.score); hud(true);
   } else if (type === 'pass') {
     if (arg) { sfx.score(); float('+1', K.green); burst(r.x, r.y, K.green, 8, 150); passed(r); }
@@ -156,7 +161,7 @@ function puff(r) {
 }
 function feathers(r) {
   if (settings.calm) return;
-  const cols = [currentSkin().feather || K.yellow, '#ffffff'];
+  const cols = [ORIG ? coatOf(currentSkin()).b : currentSkin().feather || K.yellow, '#ffffff'];
   for (let i = 0; i < 12; i++) {
     const a = Math.random() * Math.PI * 2, s = 90 + Math.random() * 190;
     G.parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 90, color: cols[i % 3 ? 0 : 1], size: 4.5 + Math.random() * 3,
@@ -180,7 +185,7 @@ function themeFor(n) {
   const idx = Math.floor(n / 10) % THEMES.length;
   if (idx === G.theme) return;
   G.prevTheme = G.theme; G.theme = idx; G.themeFade = 0;
-  G.banner = { text: '🌟 Тема: ' + THEMES[idx].name, life: 1 };
+  G.banner = { text: (ORIG ? '' : '🌟 Тема: ') + themeName(idx), life: 1 };
   sfx.theme();
 }
 // рекорды обновляются сразу (закрыли вкладку посреди игры — рекорд не пропадёт)

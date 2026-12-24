@@ -52,7 +52,8 @@ function chord(x, g, s, c, L, e, front) {
   return true;
 }
 // Скрытый слой «?»: полосы и знак внутри своего многоугольника
-const HIDC = '#282c50';
+const HIDCS = { neon: '#282c50', original: '#59656f' };
+let HIDC = HIDCS[KuTheme.art()];
 function drawHidden(x, g, poly, y, al) {
   x.save(); x.globalAlpha = al; x.beginPath(); pathPoly(x, poly); x.clip();
   x.fillStyle = HIDC; x.fillRect(0, 0, g.w, g.H);
@@ -252,6 +253,13 @@ function layoutTubes() {
   wrap.style.setProperty('--gy', GY + 'px');
   wrap.style.width = (cw * best.per) + 'px';
 }
+// Смена графики: другая палитра жидкостей, все пробирки перерисовываются (партия и переливания не прерываются)
+window.addEventListener('ku-art', () => {
+  const a = KuTheme.art();
+  PALETTES[a].forEach((c, i) => { COLORS[i] = c; TOPC[i] = mixHex(c, '#ffffff', 0.42); DARK[i] = DARKS[a].includes(i); });
+  HIDC = HIDCS[a];
+  finishAnim(); render(); buildHero();
+});
 let resizeT = 0;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (screen === 'game') { layoutTubes(); render(); } }, 80); });
 

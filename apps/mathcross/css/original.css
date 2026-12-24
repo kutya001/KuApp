@@ -1,0 +1,47 @@
+/* ═══ Оригинальная графика: страница журнала с головоломками — печатные клетки, вписанные ручкой числа ═══ */
+html[data-art=original]{
+  --w-paper:#fffdf6;--w-ink:#1d1b18;--w-pen:#1d46b4;--w-rule:#2a2722;--w-page:radial-gradient(circle at 20% 10%,rgba(255,255,255,.5),transparent 40%),#f1ebdc;
+  --a1-rgb:29,70,180;--accent:#1d46b4;--accent2:#a3261f;--a2-rgb:163,38,31;--on-accent:#fff;--accent-soft:#16358c;
+  --font-display:Georgia,'PT Serif','Noto Serif','Times New Roman',serif}
+html[data-art=original][data-theme=warm]{--w-page:#f3e4c8}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]){--w-rule:#cfc7b6;--w-page:#1e1c19;--a1-rgb:150,184,255;--accent:#96b8ff;--accent2:#f09a8e;--a2-rgb:240,154,142;--on-accent:#0d1833;--accent-soft:#d2e0ff}
+/* ── общее: неоновый фон, свечение и ядовитые градиенты заголовков убраны ── */
+html[data-art=original] body.ku{background:var(--w-page)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after,html[data-art=original] .ku-board::after{display:none}
+html[data-art=original] .ku-logo .ch{animation:none;text-shadow:none}
+html[data-art=original] .ku-card :is(h2,h2.win,h2.lose,h2.red,h2.blue){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-new-best,.ku-big-score){color:var(--gold);text-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(.ku-seg,.ku-stat,.ku-btn,.ku-pills span){backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.primary{background:var(--accent);box-shadow:0 2px 5px rgba(var(--sh-rgb),.25)}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.accent2{background:var(--accent2);color:var(--on-accent)}
+/* шапка журнала */
+html[data-art=original] #screen-menu .ku-logo{font-weight:700;letter-spacing:.03em} html[data-art=original] .ku-logo .ch{color:var(--text)}
+html[data-art=original] #screen-menu .ku-tagline{border-top:3px double var(--w-rule);border-bottom:1px solid var(--w-rule);padding:6px 10px;color:var(--text-soft);letter-spacing:1px;font-family:var(--font-display);text-transform:none;font-size:14px;font-style:italic}
+html[data-art=original] #screen-menu .ku-menu-hint{opacity:1}
+html[data-art=original] .ku-screen :is(.ku-btn,.ku-seg){border-radius:4px;background:transparent;border:1.4px solid var(--w-rule);box-shadow:none}
+html[data-art=original] .ku-screen .ku-seg button{border-radius:2px;color:var(--text-soft)} html[data-art=original] .ku-screen .ku-seg button.active{background:var(--text);color:var(--bg1);border-color:transparent}
+html[data-art=original] .ku-screen .ku-btn.primary{background:var(--text);color:var(--bg1);border-color:var(--text)}
+html[data-art=original] .ku-screen .ku-btn:is(.accent2,.gold){color:var(--text)}
+html[data-art=original] .mc-hud .ku-stat{background:none;border:0;border-radius:0;border-bottom:1.4px solid var(--w-rule);padding-bottom:3px}
+html[data-art=original] .mc-hud .ku-stat+.ku-stat{border-left:0} html[data-art=original] .mc-hud .ku-stat b{font-weight:700;color:var(--text)} html[data-art=original] .mc-hud .ku-stat.bad b{color:var(--bad)}
+html[data-art=original] .ku-top-title .t{font-weight:700}
+/* лист */
+html[data-art=original] #board{background:var(--w-paper);border:1px solid rgba(60,50,30,.35);border-radius:3px;box-shadow:0 0 0 3px var(--w-paper),0 0 0 4px rgba(60,50,30,.28),0 6px 16px rgba(40,30,10,.25)}
+html[data-art=original] #board .mc-c,html[data-art=original] #hero i{border-radius:0;background:#fff;border:1.5px solid var(--w-ink);color:var(--w-ink);font-weight:700;margin:-1px;box-sizing:content-box;transition:background .2s,color .2s}
+html[data-art=original] #hero i{margin:0;box-sizing:border-box;width:20%;height:20%}
+html[data-art=original] #board .mc-c.n,html[data-art=original] #hero i:not(.o,.b){background:#ece7da}
+html[data-art=original] #board .mc-c.o,html[data-art=original] #hero i.o{background:#fff;color:#4a463e;font-weight:400}
+html[data-art=original] #board .mc-c.b,html[data-art=original] #hero i.b{background:#fff}
+html[data-art=original] #board .mc-c.f{color:var(--w-pen);font-style:italic} html[data-art=original] #board .mc-c.hint{color:#7a2fa8;font-style:italic;background:#f6eefb}
+html[data-art=original] #board .mc-c.ok{background:#dff0d6} html[data-art=original] #board .mc-c.n.ok{background:#cfe5c3} html[data-art=original] #board .mc-c:is(.f,.hint).ok{background:#e4f5db}
+html[data-art=original] #board .mc-c.bad{background:#fbdcd6;color:#a81f17} html[data-art=original] #board .mc-c.n.bad{background:#f3cac2}
+html[data-art=original] #board .mc-c.sel{background:#fff1a6;box-shadow:0 0 0 2.5px #1d46b4;border-color:var(--w-ink)} html[data-art=original] #board .mc-c.over{box-shadow:0 0 0 3px #d38a00}
+/* числа — вырезанные бумажные карточки */
+html[data-art=original] .mc-t,html[data-art=original] .mc-ghost{border-radius:3px;background:var(--w-paper);border:1.4px solid var(--w-ink);color:var(--w-ink);font-weight:700;box-shadow:1px 2px 3px rgba(40,30,10,.3)}
+html[data-art=original] .mc-ghost{color:var(--w-pen);box-shadow:3px 8px 14px rgba(40,30,10,.4)}
+html[data-art=original] .mc-t:focus-visible{outline-color:var(--accent)}
+html[data-art=original] .mc-t small{background:var(--w-ink);border:0;color:#fff;line-height:19px}
+html[data-art=original] :is(.ku-card h2,.ku-modal h2,.ku-modal h3){font-weight:700}

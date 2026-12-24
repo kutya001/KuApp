@@ -21,8 +21,8 @@ function openSkins() {
     const b = document.createElement('button');
     b.className = 'skin' + (open ? '' : ' locked') + (sel ? ' sel' : '');
     b.dataset.skin = s.id;
-    b.innerHTML = `<canvas></canvas><b>${s.name}</b><small>${open ? (sel ? '✓ Выбрана' : 'Выбрать') : s.hint}</small>` + (open ? '' : '<span class="lock" aria-hidden="true">🔒</span>');
-    b.setAttribute('aria-label', s.name + (open ? (sel ? ', выбрана' : '') : ', закрыта: ' + s.hint));
+    b.innerHTML = `<canvas></canvas><b>${skinName(s)}</b><small>${open ? (sel ? '✓ Выбрана' : 'Выбрать') : s.hint}</small>` + (open ? '' : '<span class="lock" aria-hidden="true">🔒</span>');
+    b.setAttribute('aria-label', skinName(s) + (open ? (sel ? ', выбрана' : '') : ', закрыта: ' + s.hint));
     b.addEventListener('click', () => {
       if (!open) { KuArcade.toast('🔒 ' + s.name + ': ' + s.hint, '', 2200); return; }
       settings.skin = s.id; saveSettings(); refreshMenu(); openSkins();

@@ -38,8 +38,8 @@ const COUNTED = ['classic', 'daily', 'hardcore'];
 const MEDALS = [{ t: 100, icon: '🥉', name: 'Бронза' }, { t: 300, icon: '🥈', name: 'Серебро' }, { t: 700, icon: '🥇', name: 'Золото' }, { t: 1500, icon: '💎', name: 'Платина' }];
 const medalOf = s => MEDALS.reduce((m, x, i) => s >= x.t ? i + 1 : m, 0);
 const HISTORY_MAX = 40;
-const RESTART_LOCK = 1000;       // мс после проигрыша, когда «Играть снова» не срабатывает
-const OVER_DELAY = 450;          // окно итогов — после короткой паузы на месте аварии
+const RESTART_LOCK = 700;        // мс после проигрыша, когда «Играть снова» не срабатывает (защита от случайного касания)
+const OVER_DELAY = 400;          // окно итогов — после короткой паузы на месте аварии
 const COUNTDOWN = 1200;          // отсчёт после паузы
 
 /* ── Настройки ── */
@@ -47,8 +47,13 @@ const reducedPref = (() => { try { return matchMedia('(prefers-reduced-motion: r
 const PR_SPEEDS = [6, 8.5, 10, 13, 15];
 const settings = (() => {
   const o = asObj(store.get(KEY.set, null));
-  const s = { sound: true, vibration: true, reduce: reducedPref, zones: true, skin: 'neon', theme: 0, pr: { speed: 6, types: 'all', boxes: false } };
+  const s = { sound: true, vibration: true, reduce: reducedPref, zones: true, skin: 'neon', theme: 0, ctl: 'two', swap: false, seen: 0, pr: { speed: 6, types: 'all', boxes: false } };
   for (const k of ['sound', 'vibration', 'reduce', 'zones']) if (typeof o[k] === 'boolean') s[k] = o[k];
+  // управление касаниями: two — две кнопки, swipe — жесты, low — присед полосой внизу.
+  // Прежний переключатель zones (присед ниже середины) остаётся в сохранении: выключен — значит, жесты.
+  if (['two', 'swipe', 'low'].includes(o.ctl)) s.ctl = o.ctl; else if (o.zones === false) s.ctl = 'swipe';
+  if (typeof o.swap === 'boolean') s.swap = o.swap;
+  s.seen = Math.min(9, nn(o.seen));
   if (typeof o.skin === 'string' && R.SKINS.some(x => x.id === o.skin)) s.skin = o.skin;
   if (Number.isInteger(o.theme) && o.theme >= 0 && o.theme <= 3) s.theme = o.theme;
   const p = asObj(o.pr);

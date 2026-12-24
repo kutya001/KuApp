@@ -1,0 +1,55 @@
+/* ═══ Оригинальная графика: зелёное сукно с чёрной сеткой, деревянная рамка, чёрно-белые фишки; вокруг — деревянный стол ═══ */
+html[data-art=original]{
+  --w-wood:#e9d8b9;--w-seam:rgba(120,82,40,.16);--w-grain:rgba(150,104,52,.07);--w-panel:#fffaf0;--w-edge:rgba(104,68,32,.34);
+  --a1-rgb:24,110,62;--accent:#186e3e;--accent2:#8f4f1c;--a2-rgb:143,79,28;--on-accent:#fff;--accent-soft:#12562f;
+  --disc-b:radial-gradient(circle at 36% 28%,#6d6f74 0%,#35373b 26%,#1b1c1f 62%,#0d0e10 100%);
+  --disc-w:radial-gradient(circle at 36% 28%,#ffffff 0%,#fbf8ef 40%,#e6dfcd 78%,#cbc2ab 100%);
+  --w-page:repeating-linear-gradient(90deg,transparent 0 118px,var(--w-seam) 118px 120px),repeating-linear-gradient(91deg,var(--w-grain) 0 2px,transparent 2px 9px,var(--w-grain) 9px 10px,transparent 10px 23px),var(--w-wood)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]){
+  --w-wood:#2b1d13;--w-seam:rgba(0,0,0,.4);--w-grain:rgba(255,210,150,.022);--w-panel:#382719;--w-edge:rgba(255,222,180,.2);
+  --a1-rgb:134,214,164;--accent:#86d6a4;--accent2:#e6b27c;--a2-rgb:230,178,124;--on-accent:#0c2616;--accent-soft:#c4efd3}
+/* ── общее: неоновый фон, свечение и ядовитые градиенты заголовков убраны ── */
+html[data-art=original] body.ku{background:var(--w-page)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after,html[data-art=original] .ku-board::after{display:none}
+html[data-art=original] .ku-logo .ch{animation:none;text-shadow:none}
+html[data-art=original] .ku-card :is(h2,h2.win,h2.lose,h2.red,h2.blue){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-new-best,.ku-big-score){color:var(--gold);text-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(.ku-seg,.ku-stat,.ku-btn,.ku-pills span){backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.primary{background:var(--accent);box-shadow:0 2px 5px rgba(var(--sh-rgb),.25)}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.accent2{background:var(--accent2);color:var(--on-accent)}
+html[data-art=original] .ku-logo .ch{color:#202124;text-shadow:0 1px 0 #fff} html[data-art=original] .ku-logo .ch:nth-child(2n){color:#fffdf6;text-shadow:0 0 2px #2a1a0c,0 1px 2px #2a1a0c,0 2px 3px rgba(42,26,12,.6)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .ku-logo .ch:nth-child(2n+1){color:#0f1012;text-shadow:0 0 2px #e9dcc6,0 0 2px #e9dcc6}
+html[data-art=original] .ku-screen :is(.ku-btn,.ku-stat,.ku-seg,.rv-moves,.ku-pills span){background:var(--w-panel);border-color:var(--w-edge);box-shadow:0 1px 2px rgba(60,34,10,.22)}
+html[data-art=original] .ku-screen .ku-btn.primary{background:linear-gradient(#23854e,#186e3e);border:1px solid #0e4a29;color:#fff;box-shadow:0 2px 4px rgba(60,34,10,.35),inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-art=original] .ku-screen .ku-btn:is(.green,.accent2){background:linear-gradient(#9b6234,#7c4a22);border:1px solid #57310f;color:#fff8ea;box-shadow:0 2px 4px rgba(60,34,10,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+html[data-art=original] #screen-menu :is(.ku-menu-hint,.ku-menu-stats,.ku-tagline,.ku-label,.rv-lvdesc),html[data-art=original] #g-tip{color:var(--text-soft);opacity:1}
+html[data-art=original] .rv-pl.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--a1-rgb),.55)}
+html[data-art=original] .rv-pl b,html[data-art=original] .rv-pl.on b{color:var(--text)}
+html[data-art=original] .dot.b{box-shadow:0 1px 0 #e9e2d0,0 0 0 1px rgba(0,0,0,.5)} html[data-art=original] .dot.w{box-shadow:0 1px 0 #26272a,0 0 0 1px rgba(0,0,0,.35)}
+html[data-art=original] .rv-moves .mv.b{color:var(--text)} html[data-art=original] .rv-moves .mv.cur{background:rgba(var(--a1-rgb),.16);box-shadow:inset 0 0 0 1px rgba(var(--a1-rgb),.5)}
+/* рамка */
+html[data-art=original] .ku-board:has(>.rv-grid){border:1px solid #3d210d;border-radius:9px;
+  background:repeating-linear-gradient(92deg,rgba(40,18,4,.16) 0 1px,transparent 1px 5px,rgba(255,220,170,.05) 5px 6px,transparent 6px 13px),linear-gradient(150deg,#8f5a2e,#6b3d1b 45%,#7d4a23);
+  box-shadow:0 0 0 3px #57310f,0 6px 14px rgba(40,20,4,.45),inset 0 1px 1px rgba(255,226,180,.45),inset 0 0 0 3px rgba(60,30,8,.25)}
+/* сукно: ворс — шум svg одной картинкой, поверх — точки на пересечениях */
+html[data-art=original] .rv-grid{gap:1.5px;padding:1.5px;border-radius:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E"),radial-gradient(circle at 38% 26%,#35995f,#23804a 55%,#1b6b3d);box-shadow:0 0 0 1.5px #0c2416,inset 0 2px 7px rgba(0,0,0,.4)}
+html[data-art=original] .rv-grid::before{content:'';position:absolute;inset:0;pointer-events:none;--a:calc(200%/var(--n,8));--b:calc(100% - 200%/var(--n,8));--dt:#0c2416 0 3.6px,transparent 4.2px;
+  background:radial-gradient(circle at var(--a) var(--a),var(--dt)),radial-gradient(circle at var(--b) var(--a),var(--dt)),radial-gradient(circle at var(--a) var(--b),var(--dt)),radial-gradient(circle at var(--b) var(--b),var(--dt))}
+html[data-art=original] .cell,html[data-art=original] .cell:is(.tl,.tr,.bl,.br){background:none;border-radius:0;box-shadow:0 0 0 .8px #0c2416}
+html[data-art=original] .cell .lab{color:rgba(238,248,238,.75)}
+html[data-art=original] .cell.mv::after{left:33%;top:33%;width:34%;height:34%;background:rgba(8,20,12,.34);box-shadow:none;opacity:1}
+html[data-art=original] .rv-grid.t2 .cell.mv::after{background:rgba(255,255,255,.4);box-shadow:none}
+@media (hover:hover){html[data-art=original] .cell.mv:hover{background:rgba(255,255,255,.12)}}
+html[data-art=original] .cell:is(.sel,.mv:active){background:rgba(255,255,255,.18)}
+html[data-art=original] .cell.sug{background:rgba(255,214,70,.3);box-shadow:inset 0 0 0 2.5px #ffd84a,0 0 0 .8px #0c2416;animation:none}
+html[data-art=original] .cell.cur{box-shadow:inset 0 0 0 2.5px #fff6d8,0 0 0 .8px #0c2416}
+html[data-art=original] .cell.last::before{left:42%;top:42%;width:16%;height:16%;background:#e0392d;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+/* фишка: у чёрной снизу виден белый бок, у белой — чёрный */
+html[data-art=original] .disc,html[data-art=original] .rv-ghost{inset:9%}
+html[data-art=original] .disc .f::before{left:16%;top:9%;width:44%;height:24%;background:radial-gradient(ellipse at center,rgba(255,255,255,.9),rgba(255,255,255,0) 70%)}
+html[data-art=original] .disc .fb::before{opacity:.42}
+html[data-art=original] .disc .fb{box-shadow:0 2px 0 #d8d0bd,0 4px 5px rgba(0,0,0,.45)} html[data-art=original] .disc .fw{box-shadow:0 2px 0 #232427,0 4px 5px rgba(0,0,0,.4)}
+html[data-art=original] .disc.pv .f{box-shadow:0 0 0 2.5px #ffd84a,0 3px 5px rgba(0,0,0,.4)}

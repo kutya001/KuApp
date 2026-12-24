@@ -46,6 +46,14 @@ function drawGhost(g, now) {
   ctx.restore();
 }
 
+// Фишка плавно догоняет своё место на поле
+function movePawn(p, ease) {
+  const tx = S.pos[p][1], ty = S.pos[p][0], d = disp[p];
+  d.x += (tx - d.x) * ease; d.y += (ty - d.y) * ease;
+  if (Math.abs(tx - d.x) < .002) d.x = tx;
+  if (Math.abs(ty - d.y) < .002) d.y = ty;
+}
+
 let lastFrame = 0;
 function frame(now) {
   const { w: bw, h: bh, pad, cs, gp, P } = G;
@@ -55,6 +63,7 @@ function frame(now) {
   updateHover();
   ghost = currentGhost();
   const act = canAct();
+  if (document.documentElement.dataset.art === 'original') { frameOriginal(now, act, ease); requestAnimationFrame(frame); return; }
   // фон поля даёт рамка .ku-board; клетки — стеклянные, как пустые клетки Тетриса
   ctx.clearRect(0, 0, bw, bh);
   ctx.fillStyle = 'rgba(4,6,22,.55)'; rr(0, 0, bw, bh, 11); ctx.fill();
@@ -141,10 +150,7 @@ function frame(now) {
 
   // pawns
   for (const p of [0, 1]) {
-    const tx = S.pos[p][1], ty = S.pos[p][0];
-    disp[p].x += (tx - disp[p].x) * ease; disp[p].y += (ty - disp[p].y) * ease;
-    if (Math.abs(tx - disp[p].x) < .002) disp[p].x = tx;
-    if (Math.abs(ty - disp[p].y) < .002) disp[p].y = ty;
+    movePawn(p, ease);
     const x = pad + disp[p].x * P + cs / 2, y = pad + disp[p].y * P + cs / 2;
     let rad = cs * .28;
     if (gameOver && winner === p) rad *= 1 + .08 * Math.sin(now / 140);

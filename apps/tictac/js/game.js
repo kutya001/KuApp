@@ -131,7 +131,16 @@ function layoutBoard() {
     if (need < r.height) { area.style.flex = '0 0 auto'; area.style.height = need + 'px'; }
   }
   board.drawLine(S.G, false);
+  alignPaper();
   updateControls();
+}
+// Оригинальная графика: клетки тетрадного листа — вровень с линиями поля
+function alignPaper() {
+  const scr = $('screen-game'), a = scr.getBoundingClientRect(), b = board.el.getBoundingClientRect(), p = board.pitch;
+  if (!p) return;
+  scr.style.setProperty('--gp', p + 'px');
+  scr.style.setProperty('--gx', ((b.left - a.left + board.line0) % p - 0.5).toFixed(2) + 'px');
+  scr.style.setProperty('--gy', ((b.top - a.top + board.line0) % p - 0.5).toFixed(2) + 'px');
 }
 window.addEventListener('resize', () => { clearTimeout(layoutBoard.t); layoutBoard.t = setTimeout(layoutBoard, 60); });
 
@@ -142,7 +151,7 @@ function clearHint() { if (S.hint >= 0) { S.hint = -1; } }
 function badMove() {
   sfx.bad(); vib(25);
   const w = $('board-wrap'); w.classList.remove('ku-shake-x'); void w.offsetWidth; w.classList.add('ku-shake-x');
-  if (S.v === 'u9') KuArcade.toast(S.G.forced >= 0 ? 'Ходите в подсвеченное поле ' + BOARD_ARROW[S.G.forced] : 'Это поле уже закрыто', 'bad');
+  if (S.v === 'u9') KuArcade.toast(S.G.forced >= 0 ? 'Ходите в подсвеченное поле ' + BOARD_ARROW[S.G.forced] : 'Это поле уже закрыто', 'bad top');
 }
 function onCell(i, ev) {
   if (screen !== 'game' || paused || modalOpen() || isOpen('ov-end')) return;
@@ -226,7 +235,7 @@ function hint() {
     S.hint = res.move; S.pend = -1;
     sfx.soft();
     renderBoard(false); saveGame();
-    setStatus('💡 Подсказка: клетка с золотой рамкой', 'gold');
+    setStatus('💡 Подсказка: отмеченная клетка', 'gold');
     if (S.v === 'g15') ensureVisible(res.move);
   });
 }
@@ -324,6 +333,7 @@ function finish() {
 function showEndSoon() {
   if (!S.over || screen !== 'game') return;
   if (paused || modalOpen()) { S.resultPending = true; return; }
+  $('toast').classList.remove('show');
   showOv('ov-end'); updateControls();
 }
 function setEndStatus(out) {
@@ -421,7 +431,8 @@ function record(out) {
   if (['c3', 'c4', 'c5', 'g15', 'u9'].every(v => OPPS.some(o => (peek(v, o) || {}).g > 0))) unlock('explorer', list);
   if (totals().g >= 50) unlock('veteran', list);
   saveStats(); pushHistory(entry);
-  list.forEach((a, k) => setTimeout(() => KuArcade.toast('🏅 Достижение: ' + a.name, 'gold', 2600), 300 + k * 2700));
+  // сверху, чтобы не закрывать «Ещё партия»; в окне итогов достижения перечислены — поверх него тост не нужен
+  list.forEach((a, k) => setTimeout(() => { if (!isOpen('ov-end')) KuArcade.toast('🏅 Достижение: ' + a.name, 'gold top', 2600); }, 300 + k * 2700));
   return res;
 }
 function achAI(out, b, mine, list) {

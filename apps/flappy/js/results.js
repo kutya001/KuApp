@@ -69,7 +69,7 @@ function showOver(force) {
   if (got.length) sfx.ach();
   $('ov-over').classList.add('open');
   if (res.medal) { sfx.medal(); vib([20, 40, 20]); }
-  // защита от случайного тапа: кнопки включаются через 0,7 с (полоска на кнопках показывает ожидание)
+  // защита от случайного тапа: кнопки включаются через 0,4 с (полоска на кнопках показывает ожидание)
   G.locked = true;
   for (const id of ['btn-again', 'btn-o-menu']) { const b = $(id); b.disabled = true; b.classList.remove('fp-wait'); void b.offsetWidth; b.classList.add('fp-wait'); }
   clearTimeout(G.lockTimer);
@@ -127,6 +127,8 @@ function setupHud() {
   s3.el.querySelector('.ku-pbar').hidden = train;
   s3.val.classList.toggle('fp-theme', !train);
   $('hs4').hidden = !train;
+  $('best-top-l').textContent = train ? 'СЕРИЯ' : G.mode === 'daily' ? 'РЕКОРД ДНЯ' : 'РЕКОРД';
+  $('screen-game').classList.toggle('fp-train', train);
   setTitle();
 }
 function setTitle() {
@@ -146,11 +148,11 @@ function curBest() {
 function hud(pop) {
   const r = G.run;
   if (!r) return;
-  $('score-top').textContent = r.score;
+  $('score-top').textContent = r.score; $('best-top').textContent = G.mode === 'train' ? r.streak : curBest();
   setVal(1, r.score, pop);
   if (G.mode === 'train') { setVal(2, r.clean, pop); setVal(3, r.streak, pop); setVal(4, r.hits, pop); return; }
   setVal(2, curBest());
-  const th = THEMES[G.theme], s3 = stat(3);
-  s3.val.textContent = th.name; s3.val.style.setProperty('--fp', th.pipe);
+  const s3 = stat(3);
+  s3.val.textContent = themeName(G.theme); s3.val.style.setProperty('--fp', themeTint(G.theme));
   s3.el.querySelector('.ku-pbar i').style.width = (r.score % 10) * 10 + '%';
 }

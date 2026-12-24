@@ -1,0 +1,46 @@
+/* ═══ Оригинальная графика: белая страница, квадратные плитки с чёткой рамкой, зелёный / жёлтый / серый; в тёмных темах — чёрная страница ═══ */
+html[data-art=original]{
+  --w-page:#fff;--w-rule:#d3d6da;--w-empty:#d3d6da;--w-typed:#878a8c;--w-ink:#1a1a1b;--w-key:#d3d6da;--w-miss:#787c7e;
+  --w-hit:#5a9e54;--w-near:#bd9d2b;--w-hit-c:#5a9e54;--w-near-c:#bd9d2b;--w-hit-ink:#fff;--w-near-ink:#fff;--w-hit-glow:none;--w-near-glow:none;
+  --a1-rgb:52,122,48;--accent:#347a30;--accent2:#8a6d10;--a2-rgb:138,109,16;--on-accent:#fff;--accent-soft:#295f26}
+html[data-art=original][data-theme=warm]{--w-page:#fffaf0;--w-rule:#ddd0ba;--w-empty:#d8cab2;--w-key:#e2d6c0}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]){--w-page:#121213;--w-rule:#3a3a3c;--w-empty:#3a3a3c;--w-typed:#6a6b6e;--w-ink:#fff;--w-key:#818384;--w-miss:#3a3a3c;
+  --w-hit:#538d4e;--w-near:#b59f3b;--w-hit-c:#538d4e;--w-near-c:#b59f3b;
+  --a1-rgb:126,200,118;--accent:#7ec876;--accent2:#e0c65a;--a2-rgb:224,198,90;--on-accent:#0d1f0c;--accent-soft:#c0e8bb}
+html[data-art=original] body.hc{--w-hit:#d9601f;--w-near:#3f8fd6;--w-hit-c:#d9601f;--w-near-c:#3f8fd6;--w-hit-ink:#fff;--w-near-ink:#fff;--w-hit-glow:none;--w-near-glow:none}
+/* ── общее: неоновый фон, свечение и ядовитые градиенты заголовков убраны ── */
+html[data-art=original] body.ku{background:var(--w-page)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after,html[data-art=original] .ku-board::after{display:none}
+html[data-art=original] .ku-logo .ch{animation:none;text-shadow:none}
+html[data-art=original] .ku-card :is(h2,h2.win,h2.lose,h2.red,h2.blue){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-new-best,.ku-big-score){color:var(--gold);text-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(.ku-seg,.ku-stat,.ku-btn,.ku-pills span){backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.primary{background:var(--accent);box-shadow:0 2px 5px rgba(var(--sh-rgb),.25)}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.accent2{background:var(--accent2);color:var(--on-accent)}
+/* заголовок — пять плиток */
+html[data-art=original] #screen-menu .ku-logo{letter-spacing:0;font-family:var(--font-body);font-weight:800;font-size:clamp(34px,9vw,58px)}
+html[data-art=original] #screen-menu .ku-logo .ch{display:inline-flex;align-items:center;justify-content:center;width:1.35em;height:1.35em;margin:0 .05em;color:#fff;background:var(--w-miss)}
+html[data-art=original] #screen-menu .ku-logo .ch:is(:nth-child(1),:nth-child(5)){background:var(--w-hit-c)} html[data-art=original] #screen-menu .ku-logo .ch:nth-child(3){background:var(--w-near-c)}
+html[data-art=original] .ku-screen :is(.ku-btn,.ku-stat,.ku-seg,.ku-pills span){background:var(--w-page);border-color:var(--w-rule);box-shadow:none;border-radius:6px}
+html[data-art=original] .ku-screen .ku-seg button{border-radius:4px}
+html[data-art=original] .ku-screen .ku-btn.primary{background:var(--w-hit-c);border:0;color:#fff} html[data-art=original] .ku-screen .ku-btn.accent2{background:var(--w-ink);border:0;color:var(--w-page)}
+html[data-art=original] .ku-pills span{color:var(--text-soft)} html[data-art=original] #screen-menu .ku-menu-hint{opacity:1}
+html[data-art=original] #screen-game .ku-top{border-bottom:1px solid var(--w-rule);padding-bottom:6px}
+html[data-art=original] #screen-game :is(.ku-top-title .t,.ku-top-title .s,.ku-stat b){font-family:var(--font-body);font-weight:700}
+html[data-art=original] #screen-game .ku-top-title .s{color:var(--muted);font-size:13px}
+html[data-art=original] #screen-game .ku-stat b{color:var(--w-ink)}
+html[data-art=original] #board-box{background:none;border-color:transparent;box-shadow:none}
+html[data-art=original] .tile{border-radius:0;font-family:var(--font-body);font-weight:800;font-size:calc(var(--ts)*.56);color:var(--w-ink);background:var(--w-page);border:2px solid var(--w-empty);box-shadow:none}
+html[data-art=original] .tile.caret{border-color:var(--w-empty)} html[data-art=original] .tile.filled{background:var(--w-page);border-color:var(--w-typed);box-shadow:none}
+html[data-art=original] .ex .tile{background:transparent;border-color:var(--w-typed);color:var(--text)}
+html[data-art=original] .tile:is(.hit,.near,.miss),html[data-art=original] .ex .tile:is(.hit,.near,.miss){border-color:transparent;color:#fff;box-shadow:none}
+html[data-art=original] .tile.hit{background:var(--w-hit)} html[data-art=original] .tile.near{background:var(--w-near)} html[data-art=original] .tile.miss,html[data-art=original] body.hc .tile.miss{background:var(--w-miss);color:#fff}
+html[data-art=original] #kbd .ku-key{background:var(--w-key);border:0;border-radius:4px;box-shadow:none;color:#1a1a1b;font-family:var(--font-body);font-weight:700} html[data-art=original]:is([data-theme=dark],[data-theme=neon]) #kbd .ku-key{color:#fff}
+html[data-art=original] #kbd .ku-key.hit{background:var(--w-hit);color:#fff} html[data-art=original] #kbd .ku-key.near{background:var(--w-near);color:#fff}
+html[data-art=original] #kbd .ku-key.miss,html[data-art=original] body.hc #kbd .ku-key.miss{background:var(--w-miss);color:#fff} html[data-art=original]:is([data-theme=dark],[data-theme=neon]) #kbd .ku-key.miss{color:#a9abb0}
+html[data-art=original] #kbd .ku-key:is(:active,.pressed){filter:brightness(.88)}
+html[data-art=original] .dist .bar{border-radius:0;background:var(--w-miss);color:#fff;border:0;font-family:var(--font-body);font-weight:700} html[data-art=original] .dist .dr.cur .bar{background:var(--w-hit)}
+html[data-art=original] .h-grid i{border-radius:0;background:var(--w-miss)} html[data-art=original] .h-grid i.hit{background:var(--w-hit-c)} html[data-art=original] .h-grid i.near{background:var(--w-near-c)}

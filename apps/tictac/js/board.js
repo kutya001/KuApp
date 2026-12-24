@@ -4,10 +4,14 @@
 const layers = shape => ['ms', 'mm', 'mh'].map(k => `<g class="${k}">${shape}</g>`).join('');
 const SVG_X = '<svg class="mark x" viewBox="0 0 100 100" aria-hidden="true">' + layers('<line x1="22" y1="22" x2="78" y2="78" pathLength="100"/><line x1="78" y1="22" x2="22" y2="78" pathLength="100"/>') + '</svg>';
 const SVG_O = '<svg class="mark o" viewBox="0 0 100 100" aria-hidden="true">' + layers('<circle cx="50" cy="50" r="29" pathLength="100" transform="rotate(-90 50 50)"/>') + '</svg>';
+// Оригинальная графика: знак от руки (mp) — три почерка, чтобы соседние знаки не были одинаковыми; re — второй проход ручкой
+const HAND_X = [['M20 23Q47 48 81 79', 'M79 20Q53 49 21 81'], ['M24 18Q52 53 78 83', 'M83 26Q48 47 18 76'], ['M17 28Q51 54 83 76', 'M74 17Q51 49 27 83']];
+const HAND_O = ['M59 19C30 13 16 36 19 56C23 79 48 87 65 78C85 67 86 37 70 24C61 17 51 18 43 23', 'M45 18C21 23 14 49 22 65C33 85 63 86 76 70C88 53 82 27 63 19C54 15 43 18 36 26', 'M70 27C54 12 28 18 20 39C13 61 28 82 50 83C74 84 87 64 82 43C79 28 66 18 52 19'];
+const handG = (p, k) => '<g class="mp">' + (p === X ? HAND_X[k].map(d => `<path d="${d}" pathLength="100"/>`).join('') : `<path d="${HAND_O[k]}" pathLength="100"/>`) + '</g>';
 // extra: 'ghost' — бледный (отметка, подсказка), 'new' — только что поставлен: рисуется штрихом (остальные знаки не трогаем)
 // lite — один слой: на поле гомоку знаков до 225, каждый лишний контур заметен
 const LITE = s => s.replace(/<g class="m[sh]">.*?<\/g>/g, ''), SVG_X1 = LITE(SVG_X), SVG_O1 = LITE(SVG_O);
-const markSvg = (p, extra, lite) => { const s = p === X ? (lite ? SVG_X1 : SVG_X) : lite ? SVG_O1 : SVG_O; return extra ? s.replace('class="mark ', 'class="mark ' + extra + ' ') : s; };
+const markSvg = (p, extra, lite, i) => { const s = (p === X ? (lite ? SVG_X1 : SVG_X) : lite ? SVG_O1 : SVG_O).replace('</svg>', handG(p, (i | 0) * 7 % 3) + '</svg>'); return extra ? s.replace('class="mark ', 'class="mark ' + extra + ' ') : s; };
 // снятый знак (отмена хода, новая партия) не исчезает рывком, а тает; delay — волной по полю
 function fadeMark(box, delay) {
   const s = box.querySelector('.mark:not(.ghost)');
@@ -34,6 +38,8 @@ class BoardView {
     el.className = 'tt-board ' + (v === 'u9' ? 'ult' : N >= 9 ? 'big' : N >= 4 ? 'mid' : 'small');
     el.style.setProperty('--n', N);
     this.cells = new Array(n); this.sbs = []; this.memo = new Array(n).fill(null); this.sbMemo = [];
+    const pen = this.pen = document.createElementNS(SVGNS, 'svg');           // линии поля от руки (оригинальная графика)
+    pen.setAttribute('class', 'tt-pen'); pen.setAttribute('aria-hidden', 'true'); el.appendChild(pen);
     const mk = i => {
       const c = document.createElement('button');
       c.type = 'button'; c.className = 'cell'; c.dataset.i = i; c.tabIndex = -1;
@@ -64,16 +70,18 @@ class BoardView {
     const N = TT.VARIANTS[this.v].N, el = this.el, wrap = el.parentElement, minC = minCell || MIN_CELL;
     const tight = N >= 9;
     if (wrap && wrap.classList.contains('ku-board')) wrap.classList.toggle('tight', tight);
-    const frame = tight ? 8 : 16;
-    let cs, gap, fit;
+    const frame = tight ? 8 : 16, paper = KuTheme.art() === 'original';
+    let cs, gap, fit, sgap = 0;
     if (this.v === 'u9') {
-      gap = 3; const sgap = 8, sp = 4;
+      gap = paper ? 0 : 3; sgap = 8; const sp = paper ? 0 : 4;
       const fixed = frame + 2 * sgap + 3 * (2 * gap + 2 * sp + 2);
       fit = Math.floor((Math.min(availW, availH) - fixed) / 9);
+      if (paper) fit = Math.floor((Math.min(availW, availH) - frame) / 20) * 2;      // просвет между полями — полклетки
       cs = clamp(fit, Math.min(18, minC), 58);
+      if (paper) sgap = cs / 2;
       el.style.setProperty('--sgap', sgap + 'px'); el.style.setProperty('--sp', sp + 'px');
     } else {
-      gap = N === 3 ? 8 : N <= 5 ? 6 : 1;
+      gap = N === 3 ? 8 : N <= 5 ? 6 : paper ? 0 : 1;
       fit = Math.floor((Math.min(availW, availH) - frame - gap * (N - 1)) / N);
       const cap = N === 3 ? 150 : N === 4 ? 120 : N === 5 ? 100 : 44;
       cs = Math.min(fit, cap);
@@ -83,10 +91,33 @@ class BoardView {
       }
       cs = Math.max(cs, tight ? minC : Math.min(26, minC + 4));
     }
+    // лист в клетку: шаг поля — целое число тетрадных клеток
+    const k = Math.max(1, Math.round((cs + gap) / 22));
+    if (paper && N <= 5) cs -= (cs + gap) % k;
+    this.pitch = this.v === 'u9' ? cs / 2 : (cs + gap) / k; this.line0 = this.v === 'u9' ? cs : tight ? 0 : cs + gap / 2;
     el.style.setProperty('--cs', cs + 'px');
     el.style.setProperty('--gap', gap + 'px');
     this.cs = cs; this.fit = fit;
+    this.drawPen(N, cs, gap, sgap);
     return { cs, fit };
+  }
+  // Линии поля ручкой: чуть дрожащие, с выбегом за край. bold — основные, thin — внутри малых полей
+  drawPen(N, cs, gap, sgap) {
+    const bold = [], thin = [], P = cs + gap, u = this.v === 'u9', full = u ? 9 * cs + 2 * sgap : N * P - gap;
+    let q = 0;
+    const line = (to, x1, y1, x2, y2) => {
+      const j = () => (((q = (q * 73 + 41) % 101) / 101) - 0.5) * 3, m = (a, b, t) => a + (b - a) * t;
+      to.push(`M${(x1 + j() * .4).toFixed(1)} ${(y1 + j() * .4).toFixed(1)}C${(m(x1, x2, .33) + j()).toFixed(1)} ${(m(y1, y2, .33) + j()).toFixed(1)} ${(m(x1, x2, .66) + j()).toFixed(1)} ${(m(y1, y2, .66) + j()).toFixed(1)} ${(x2 + j() * .4).toFixed(1)} ${(y2 + j() * .4).toFixed(1)}`);
+    };
+    if (u) {
+      for (const k of [1, 2]) { const p = k * (3 * cs + sgap) - sgap / 2; line(bold, p, 0, p, full); line(bold, 0, p, full, p); }
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) for (const k of [1, 2]) {
+        const x = c * (3 * cs + sgap), y = r * (3 * cs + sgap), e = 3 * cs - 2;
+        line(thin, x + k * cs, y + 2, x + k * cs, y + e); line(thin, x + 2, y + k * cs, x + e, y + k * cs);
+      }
+    } else if (N <= 5) for (let k = 1; k < N; k++) { const p = k * P - gap / 2; line(bold, p, -3, p, full + 3); line(bold, -3, p, full + 3, p); }
+    else { line(bold, 0, 0, full, 0); line(bold, full, 0, full, full); line(bold, full, full, 0, full); line(bold, 0, full, 0, 0); }
+    this.pen.innerHTML = `<path class="thin" d="${thin.join('')}"/><path class="bold" d="${bold.join('')}"/>`;
   }
   // ex: { last, pend, hint, turn, locked, showLast, cross, anim }
   render(G, ex) {
@@ -112,9 +143,9 @@ class BoardView {
       if (this.memo[i] !== key) {
         const had = this.memo[i] && this.memo[i][0] !== '0';
         this.memo[i] = key;
-        if (p) c.innerHTML = markSvg(p, ex.anim ? 'new' : '', N >= 15) + (ex.anim && N < 15 ? '<i class="ring"></i>' : '');
+        if (p) c.innerHTML = markSvg(p, ex.anim ? 'new' : '', N >= 15, i + (i / N | 0)) + (ex.anim && N < 15 ? '<i class="ring"></i>' : '');
         else if (had && !g) fadeMark(c, (i * 7 % 5) * 22);
-        else c.innerHTML = g ? markSvg(turn, 'ghost') : '';
+        else c.innerHTML = g ? markSvg(turn, 'ghost', false, i + (i / N | 0)) : '';
         c.setAttribute('aria-label', this.label(i, p));
       }
       if (win.has(i)) c.style.setProperty('--w', line.indexOf(i));      // ряд вспыхивает по очереди, вслед за линией
@@ -134,7 +165,7 @@ class BoardView {
         if (this.sbMemo[b] !== mk) {
           this.sbMemo[b] = mk;
           if (!mk) fadeMark(sb.lastChild, 0);
-          else sb.lastChild.innerHTML = s === DRAW ? '<span class="eq">=</span>' : markSvg(s, ex.anim ? 'new' : '');
+          else sb.lastChild.innerHTML = s === DRAW ? '<span class="eq">=</span>' : markSvg(s, ex.anim ? 'new' : '', false, b);
         }
       }
     }
@@ -151,6 +182,7 @@ class BoardView {
     const has = G.over && G.winner !== DRAW && G.line && G.line.length;
     const key = has ? G.line.join(',') : '';
     if (!has) { this.lineKey = ''; this.svg.classList.remove('show', 'still'); return; }
+    this.svg.classList.toggle('o', G.winner === O);
     const a = G.v === 'u9' ? this.sbs[G.line[0]] : this.cells[G.line[0]];
     const b = G.v === 'u9' ? this.sbs[G.line[G.line.length - 1]] : this.cells[G.line[G.line.length - 1]];
     const ax = a.offsetLeft + a.offsetWidth / 2, ay = a.offsetTop + a.offsetHeight / 2;

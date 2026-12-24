@@ -130,11 +130,15 @@ function openReplay(e) {
   hideOv('ov-history');
   modalStack.push({ id: 'ov-replay', back });
   showOv('ov-replay');
+  layoutReplay();
+  renderReplay();
+}
+function layoutReplay() {
   const w = Math.min($('ov-replay').querySelector('.ku-body').clientWidth - 12, 460);
   const h = Math.min(window.innerHeight * 0.5, 460);
   rpView.layout(w, h, 0, 10);
-  renderReplay();
 }
+window.addEventListener('ku-art', () => { if (rp && isOpen('ov-replay')) { layoutReplay(); renderReplay(); } });
 function renderReplay() {
   if (!rp) return;
   const G = TT.fromMoves(rp.e.v, rp.e.mv.slice(0, rp.k));

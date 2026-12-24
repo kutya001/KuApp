@@ -543,6 +543,15 @@ async def t_classic(b):
     await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'bounce'); await f.evaluate("startLevel(0)"); await pg.wait_for_timeout(500)
     x = await f.evaluate("W.x"); await f.evaluate("inp.right = true"); await pg.wait_for_timeout(700); check(await f.evaluate("W.x") > x, 'Bounce: мяч катится')
     for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'dino'); box = await pg.locator('#app-iframe').bounding_box()
+    await f.evaluate("startGame('practice',{go:true})"); await f.wait_for_function("phase === 'run'", timeout=8000)
+    await pg.locator('#app-splash').wait_for(state='hidden'); await pg.wait_for_timeout(300)
+    await pg.touchscreen.tap(box['width'] / 2, box['height'] * .4); await pg.wait_for_timeout(90); check(await f.evaluate('G.dino.jumping'), 'Дино: касание поля — прыжок')
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'flappy')
+    await f.evaluate("startRun('train')"); await pg.wait_for_timeout(600); await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(150)
+    check(await f.evaluate("G.state === 'play' && G.run.flaps >= 1"), 'Флаппи: касание начинает полёт')
+    await f.evaluate("pause()"); await pg.wait_for_timeout(200); await f.evaluate("resume()"); await pg.wait_for_timeout(400); n = await f.evaluate('G.run.flaps')
+    await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(120); check(await f.evaluate("G.state") == 'play' and await f.evaluate('G.run.flaps') == n + 1, 'Флаппи: касание в отсчёте сразу продолжает полёт')
     check(not pg.errs, 'Классика: без ошибок', pg.errs); await c.close()
 
 

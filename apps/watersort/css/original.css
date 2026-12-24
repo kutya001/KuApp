@@ -1,0 +1,53 @@
+/* ═══ Оригинальная графика: лаборатория — кафель, деревянный штатив, стеклянные пробирки; цвета жидкостей — в store.js ═══ */
+html[data-art=original]{
+  --w-wall:#e6eff3;--w-tile:rgba(255,255,255,.85);--w-tile2:rgba(110,150,170,.16);--w-panel:#ffffff;--w-edge:rgba(52,98,120,.28);
+  --w-glass:88,128,150;--w-wood1:#e2bd88;--w-wood2:#c1925a;--w-woodink:#53310f;--w-woode:#8c5f2f;
+  --a1-rgb:10,112,132;--accent:#0a7084;--accent2:#b1481c;--a2-rgb:177,72,28;--on-accent:#fff;--accent-soft:#075464;
+  --w-page:linear-gradient(var(--w-tile) 2px,var(--w-tile2) 2px 3px,transparent 3px) 0 0/56px 56px,linear-gradient(90deg,var(--w-tile) 2px,var(--w-tile2) 2px 3px,transparent 3px) 0 0/56px 56px,var(--w-wall)}
+html[data-art=original][data-theme=warm]{--w-wall:#f3e9d8;--w-tile:rgba(255,255,255,.6);--w-tile2:rgba(150,110,60,.13);--w-panel:#fffaf0;--w-edge:rgba(110,76,36,.28)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]){--w-wall:#18242b;--w-tile:rgba(255,255,255,.035);--w-tile2:rgba(0,0,0,.3);--w-panel:#24343d;--w-edge:rgba(190,225,240,.2);--w-glass:196,222,236;
+  --w-wood1:#a97c49;--w-wood2:#7c5529;--w-woodink:#fff0d8;--w-woode:#3f2810;
+  --a1-rgb:112,206,222;--accent:#70cede;--accent2:#f0a276;--a2-rgb:240,162,118;--on-accent:#06232a;--accent-soft:#c5edf4}
+/* ── общее: неоновый фон, свечение и ядовитые градиенты заголовков убраны ── */
+html[data-art=original] body.ku{background:var(--w-page)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after,html[data-art=original] .ku-board::after{display:none}
+html[data-art=original] .ku-logo .ch{animation:none;text-shadow:none}
+html[data-art=original] .ku-card :is(h2,h2.win,h2.lose,h2.red,h2.blue){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-new-best,.ku-big-score){color:var(--gold);text-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(.ku-seg,.ku-stat,.ku-btn,.ku-pills span){backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.primary{background:var(--accent);box-shadow:0 2px 5px rgba(var(--sh-rgb),.25)}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.accent2{background:var(--accent2);color:var(--on-accent)}
+html[data-art=original] .ku-logo .ch{color:#1f5fd0} html[data-art=original] .ku-logo .ch:nth-child(3n+2){color:#c9252f} html[data-art=original] .ku-logo .ch:nth-child(3n){color:#23833f}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .ku-logo .ch{color:#7fb0ff} html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .ku-logo .ch:nth-child(3n+2){color:#ff8d86} html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .ku-logo .ch:nth-child(3n){color:#7fd694}
+html[data-art=original] .ku-screen :is(.ku-btn,.ku-stat,.ku-pills span){background:var(--w-panel);border-color:var(--w-edge);box-shadow:0 1px 3px rgba(20,50,70,.14)}
+html[data-art=original] .ku-screen .ku-btn.primary{background:linear-gradient(#0f8198,#0a7084);border:1px solid #06505f;color:#fff}
+html[data-art=original] .ku-screen .ku-btn.gold{background:linear-gradient(#e2bd88,#cda068);border:1px solid #8c5f2f;color:#3d2207}
+html[data-art=original] .ku-screen .ku-btn.green{background:linear-gradient(#2e8a4c,#23753e);border:1px solid #15502a;color:#fff} html[data-art=original] .ku-screen .ku-btn.accent2{background:linear-gradient(#c05a2b,#a94619);border:1px solid #76300f;color:#fff}
+html[data-art=original] #screen-menu :is(.ku-menu-hint,.ku-menu-stats,.ku-tagline){color:var(--text-soft);opacity:1}
+html[data-art=original] .ku-pbar{background:var(--w-panel);box-shadow:inset 0 0 0 1px var(--w-edge)} html[data-art=original] .ku-pbar i{background:var(--accent);box-shadow:none}
+html[data-art=original] .ws-msg{color:var(--text-soft)} html[data-art=original] .ws-msg.bad{color:var(--bad)} html[data-art=original] .ws-msg.good{color:var(--good)} html[data-art=original] .ws-msg.gold{color:var(--gold)}
+html[data-art=original] .ws-bar .ku-btn b{background:var(--w-panel);color:var(--text);border-color:var(--w-edge)}
+/* штатив: каждая ячейка рисует свой кусок планок — вместе они складываются в ряд */
+html[data-art=original] #tubes,html[data-art=original] .ws-hero{isolation:isolate} html[data-art=original] #tubes{z-index:1}
+html[data-art=original] .ws-hero{gap:0} 
+html[data-art=original] .tube-outer::after{content:'';position:absolute;z-index:-1;left:0;right:0;top:calc(22px + var(--th)*.3);bottom:-3px;pointer-events:none;
+  background:linear-gradient(var(--w-woode),var(--w-woode)) 0 100%/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35)) 0 calc(100% - 23px)/100% 1.5px no-repeat,linear-gradient(var(--w-wood1),var(--w-wood2)) 0 100%/100% 25px no-repeat,
+    linear-gradient(var(--w-woode),var(--w-woode)) 0 11px/100% 1.5px no-repeat,linear-gradient(var(--w-wood1),var(--w-wood2)) 0 0/100% 12px no-repeat;
+  filter:drop-shadow(0 4px 3px rgba(30,40,50,.22))}
+html[data-art=original] .ws-hero .tube-outer{padding-bottom:12px} html[data-art=original] .ws-hero .tube-outer::after{top:calc(10px + var(--th)*.3)}
+html[data-art=original] .tube-num{position:relative;color:var(--w-woodink);opacity:1;font-family:var(--font-body);font-weight:700} html[data-art=original] .tube-outer.done .tube-num{color:var(--w-woodink)}
+html[data-art=original] .tube-outer.extra .tube-num::after{color:inherit}
+/* стекло */
+html[data-art=original] .tube{border:1.6px solid rgba(var(--w-glass),.78);
+  background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,.34) 26%,rgba(255,255,255,.3) 70%,rgba(var(--w-glass),.3));box-shadow:0 3px 6px rgba(30,50,60,.2)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .tube{background:linear-gradient(90deg,rgba(255,255,255,.24),rgba(255,255,255,.09) 26%,rgba(255,255,255,.07) 70%,rgba(255,255,255,.17))}
+html[data-art=original] .tube::before{border:1.6px solid rgba(var(--w-glass),.85);background:linear-gradient(rgba(255,255,255,.95),rgba(var(--w-glass),.28))}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .tube::before{background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.1))}
+html[data-art=original] .tube-outer.done .tube{border-color:rgba(var(--w-glass),.85);box-shadow:0 3px 6px rgba(30,50,60,.2)}
+html[data-art=original] .tube-outer.sel .tube{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--a1-rgb),.5),0 12px 14px rgba(30,50,60,.28)}
+html[data-art=original] .tube-outer:is(.hint-from,.hint-to) .tube{border-color:#e09a00;box-shadow:0 0 0 3px rgba(240,170,20,.6)}
+html[data-art=original] .tube-outer:is(.hint-from,.hint-to) .tube-num{color:var(--w-woodink)} html[data-art=original] .tube-outer.hint-to::before{text-shadow:none}
+html[data-art=original] .ws-gen span{background:var(--w-panel)}

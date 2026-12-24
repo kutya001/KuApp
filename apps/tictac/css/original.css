@@ -1,0 +1,82 @@
+/* ═══ Оригинальная графика: тетрадный лист в клетку, знаки ручкой; в тёмных темах — школьная доска и мел ═══
+ * Шаг клетки листа (--gp) и сдвиг (--gx, --gy) ставит layoutBoard(): линии поля ложатся точно на клетки. */
+html[data-art=original]{
+  --xr:32,66,178;--or:206,44,56;
+  --w-paper:#fdfdf9;--w-line:rgba(86,146,208,.3);--w-margin:rgba(214,70,84,.5);--w-pen:#3b4a7a;--w-ink:59,74,122;--w-mark:255,221,58;--w-marka:.42;
+  --w-page:var(--w-paper);--a1-rgb:32,66,178;--accent:#2042b2;--accent2:#ce2c38;--a2-rgb:206,44,56;--on-accent:#fff;--accent-soft:#1a3694;
+  --w-hand:14px 5px 16px 6px/6px 15px 5px 16px}
+html[data-art=original][data-theme=warm]{--w-paper:#fdf5e3;--w-line:rgba(120,140,170,.3)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]){
+  --xr:158,212,255;--or:255,176,184;--w-paper:#20382f;--w-line:rgba(255,255,255,.075);--w-margin:rgba(255,190,190,.25);--w-pen:#e8eee6;--w-ink:232,238,230;--w-mark:255,240,150;--w-marka:.2;
+  --a1-rgb:158,212,255;--accent:#9ed4ff;--accent2:#ffb0b8;--a2-rgb:255,176,184;--on-accent:#10241c;--accent-soft:#cfe9ff}
+/* ── общее: неоновый фон, свечение и ядовитые градиенты заголовков убраны ── */
+html[data-art=original] body.ku{background:var(--w-page)}
+html[data-art=original] body.ku::before,html[data-art=original] body.ku::after,html[data-art=original] .ku-board::after{display:none}
+html[data-art=original] .ku-logo .ch{animation:none;text-shadow:none}
+html[data-art=original] .ku-card :is(h2,h2.win,h2.lose,h2.red,h2.blue){background:none;color:var(--text)}
+html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-new-best,.ku-big-score){color:var(--gold);text-shadow:none}
+html[data-art=original] .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(.ku-seg,.ku-stat,.ku-btn,.ku-pills span){backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .ku-seg button.active{box-shadow:none}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.primary{background:var(--accent);box-shadow:0 2px 5px rgba(var(--sh-rgb),.25)}
+html[data-art=original] :is(.ku-card,.ku-modal) .ku-btn.accent2{background:var(--accent2);color:var(--on-accent)}
+html[data-art=original] #screen-menu{background:linear-gradient(var(--w-margin),var(--w-margin)) right 12px top/1.5px 100% no-repeat local,
+  linear-gradient(var(--w-line) 1px,transparent 1px) local,linear-gradient(90deg,var(--w-line) 1px,transparent 1px) local;background-size:1.5px 100%,22px 22px,22px 22px}
+html[data-art=original] #screen-game{--gp:22px;background:linear-gradient(var(--w-line) 1px,transparent 1px) 0 var(--gy,0),linear-gradient(90deg,var(--w-line) 1px,transparent 1px) var(--gx,0) 0;background-size:var(--gp) var(--gp)}
+/* заголовок — буквы двумя ручками */
+html[data-art=original] .ku-logo{font-family:var(--font-body);font-weight:800;font-style:italic}
+html[data-art=original] .ku-logo .ch{color:rgb(var(--xr));transform:rotate(-3deg)} html[data-art=original] .ku-logo .ch:nth-child(2n){color:rgb(var(--or));transform:rotate(4deg) translateY(2px)}
+/* кнопки и показатели — рамка, обведённая ручкой, на чистой бумаге */
+html[data-art=original] .ku-screen :is(.ku-btn,.ku-stat,.ku-seg){background:var(--w-paper);border:1.6px solid rgba(var(--w-ink),.75);border-radius:var(--w-hand);box-shadow:none;color:var(--text)}
+html[data-art=original] .ku-screen .ku-btn:not(:disabled):active{background:rgba(var(--w-mark),var(--w-marka))}
+html[data-art=original] .ku-screen .ku-btn.ghost{border-color:rgba(var(--w-ink),.4)}
+html[data-art=original] .ku-screen .ku-btn.primary{background:rgb(var(--xr));border-color:rgb(var(--xr));color:var(--on-accent)}
+html[data-art=original] .ku-screen .ku-btn:is(.blue,.green,.gold){border-width:2px} 
+html[data-art=original] .ku-screen .ku-btn.blue{border-color:rgb(var(--xr));color:rgb(var(--xr))} html[data-art=original] .ku-screen .ku-btn.green{border-color:var(--good);color:var(--good)}
+html[data-art=original] .ku-screen .ku-btn.gold{border-color:rgb(var(--or));color:rgb(var(--or))}
+html[data-art=original] .ku-screen .ku-seg{border-width:1.4px} html[data-art=original] .ku-screen .ku-seg button{border-radius:var(--w-hand)}
+html[data-art=original] .ku-screen .ku-seg button.active{background:rgba(var(--w-mark),var(--w-marka));border-color:transparent;color:var(--text)}
+html[data-art=original] #screen-menu :is(.tt-var-desc,.ku-menu-stats,.ku-menu-hint,.ku-label,.ku-tagline),html[data-art=original] #game-hint{background:var(--w-paper);opacity:1;border-radius:6px;padding:1px 6px;color:var(--muted)}
+html[data-art=original] #screen-menu :is(.ku-field,.ku-menu-btns,.ku-menu-row){max-width:calc(100vw - 48px)}
+html[data-art=original] #screen-menu .ku-seg,html[data-art=original] #screen-menu .ku-btn.big{width:min(340px,calc(100vw - 48px))}
+html[data-art=original] #hud .ku-stat b,html[data-art=original] #status,html[data-art=original] .ku-top-title .t{font-family:var(--font-body);font-weight:700}
+html[data-art=original] #hud .ku-stat.so b{color:rgb(var(--or))}
+html[data-art=original] #hud .ku-stat.turn.sx{border:2.4px solid rgb(var(--xr));box-shadow:none} html[data-art=original] #hud .ku-stat.turn.so{border:2.4px solid rgb(var(--or));box-shadow:none}
+html[data-art=original] #status{text-shadow:none!important;background:var(--w-paper);border-radius:6px} html[data-art=original] #status.o{color:rgb(var(--or))}
+html[data-art=original] #screen-game .ku-top-title{background:var(--w-paper);border-radius:6px;padding:0 8px} 
+/* поле */
+html[data-art=original] .ku-board:has(>.tt-board){background:none;border-color:transparent;box-shadow:none}
+html[data-art=original] .ku-board:has(>.tt-board.big){background:var(--w-paper);border-radius:2px}
+html[data-art=original] #rp-wrap .ku-board{background:var(--w-paper);border-radius:4px}
+html[data-art=original] .tt-board .cell,html[data-art=original] .tt-board .sb .cell{background:none;border-color:transparent;box-shadow:none;border-radius:6px}
+html[data-art=original] .tt-board.big{background:linear-gradient(rgba(86,146,208,.62) 1px,transparent 1px),linear-gradient(90deg,rgba(86,146,208,.62) 1px,transparent 1px);background-size:var(--cs) var(--cs)}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .tt-board.big{background-image:linear-gradient(rgba(255,255,255,.24) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.24) 1px,transparent 1px)}
+html[data-art=original] .tt-board.big .cell{border-radius:0}
+.tt-pen{display:none}
+html[data-art=original] .tt-pen{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:var(--w-pen);stroke-linecap:round}
+.tt-pen .thin{stroke-width:1.3;opacity:.6} .tt-pen .bold{stroke-width:3.2} .tt-board.mid .tt-pen .bold{stroke-width:2.6} .tt-board.big .tt-pen .bold{stroke-width:2.2}
+@media (hover:hover){html[data-art=original] .tt-board:not(.locked) .cell:not(.taken):hover{background:rgba(var(--turn),.06);border-color:transparent}}
+html[data-art=original] .tt-board .cell.cross{background:rgba(var(--w-mark),calc(var(--w-marka)*.6))}
+html[data-art=original] .tt-board .cell.last{background:rgba(var(--w-mark),calc(var(--w-marka)*.7));box-shadow:none}
+html[data-art=original] .tt-board .cell.win{background:rgba(var(--w-mark),calc(var(--w-marka)*1.35));box-shadow:none;border-color:transparent;animation:ttPop .42s ease calc(.3s + var(--w,0) * .07s) backwards}
+html[data-art=original] .tt-board .cell.pend{background:rgba(var(--turn),.08);border:1.6px dashed rgb(var(--turn));box-shadow:none}
+html[data-art=original] .tt-board .cell.hint{background:rgba(var(--w-mark),var(--w-marka));border:2px dashed var(--gold);box-shadow:none}
+.mark .mp{display:none}
+html[data-art=original] .mark .mp{display:block} html[data-art=original] .mark :is(.ms,.mm,.mh){display:none}
+html[data-art=original] .tt-board .mark{width:98%;height:98%;filter:none} html[data-art=original] .tt-board.big .mark{width:108%;height:108%;flex:none}
+html[data-art=original] .mark .mp path{stroke:rgb(var(--c));stroke-width:7.5;stroke-linejoin:round} html[data-art=original] .tt-board:is(.big,.ult) .cell .mark .mp path{stroke-width:9.5}
+html[data-art=original] .mark .mp .re{stroke-width:3;opacity:.55} html[data-art=original]:is([data-theme=dark],[data-theme=neon]) .mark .mp path{stroke-width:9;opacity:.92}
+html[data-art=original] .mark.new .mp path{stroke-dasharray:100 200;animation:ttDraw .24s ease-out backwards} html[data-art=original] .mark.new .mp path+path{animation-delay:.15s} html[data-art=original] .mark.new.o .mp path{animation-duration:.36s}
+html[data-art=original] .ring{display:none}
+/* ультимативные: малые поля тонкой линией, активное — фломастером цвета того, чей ход */
+html[data-art=original] .tt-board.ult .sb{background:none;border:0;border-radius:4px;box-shadow:none}
+html[data-art=original] .tt-board.ult .sb.active{background:rgba(var(--turn),.13)} html[data-art=original] .tt-board.ult.locked .sb.active{background:rgba(var(--turn),.07)}
+html[data-art=original] .tt-board.ult .sb.drawn{background:rgba(var(--w-ink),.07)}
+html[data-art=original] .tt-board.ult .sb.bigwin{background:rgba(var(--w-mark),calc(var(--w-marka)*1.2));box-shadow:none;animation:ttPop .42s ease calc(.3s + var(--w,0) * .09s) backwards}
+html[data-art=original] .sb-mark .mark.new .mp path{animation:none;stroke-dasharray:none}
+html[data-art=original] .sb-mark .mark{width:96%;height:96%}
+/* победный ряд зачёркнут ручкой победителя */
+html[data-art=original] .tt-line{--lc:var(--xr)} html[data-art=original] .tt-line.o{--lc:var(--or)}
+html[data-art=original] .tt-line line{stroke:rgb(var(--lc));stroke-width:5;filter:none} html[data-art=original] .tt-line line.core{display:none} html[data-art=original] .tt-board.big .tt-line line{stroke-width:3}
+@media (prefers-reduced-motion:reduce){html[data-art=original] .mark.new .mp path,html[data-art=original] .tt-board .cell.win,html[data-art=original] .tt-board.ult .sb.bigwin{animation:none}}

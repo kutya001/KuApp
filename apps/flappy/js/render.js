@@ -197,7 +197,7 @@ function drawBird(ctx, skin, x, y, rot, t, wing, alpha, stretch) {
   ctx.translate(x, y); ctx.rotate(rot);
   if (stretch) ctx.scale(1 + 0.06 * stretch, 1 - 0.06 * stretch);
   if (alpha < 1) ctx.globalAlpha = alpha;
-  skin.draw(ctx, t, wing);
+  if (ORIG) drawBirdOrig(ctx, skin, wing); else skin.draw(ctx, t, wing);
   ctx.restore();
 }
 // отдельная картинка птицы (меню, окно «Птицы»); bob — смещение по вертикали в единицах
@@ -209,5 +209,6 @@ function drawBirdCard(cv, skin, t, wing, zoom, bob) {
   // хвост Феникса до −41, клюв Колибри до +35, хохолок/антенна до −25 — всё помещается
   const z = zoom || Math.min(w / 72, h / 52), s = dpr * z;
   ctx.setTransform(s, 0, 0, s, cv.width / 2 + 3 * s, cv.height / 2 + (1 + (bob || 0)) * s);
+  if (ORIG) ctx.translate(skin.id === 'kolibri' ? -3 : 0, 1);
   drawBird(ctx, skin, 0, 0, 0, t, wing, 1);
 }

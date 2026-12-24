@@ -6,6 +6,7 @@ function makeView(el) {
   V.build = n => {
     el.innerHTML = '';
     el.style.gridTemplateColumns = el.style.gridTemplateRows = `repeat(${n}, minmax(0,1fr))`;
+    el.style.setProperty('--n', n);                                  // точки на сукне (оригинальная графика)
     el.classList.toggle('big', n <= 6);
     V.n = n; V.cells = []; V.discs = new Array(n * n).fill(null); V.shown = new Array(n * n).fill(0);
     for (let r = 0; r < n; r++) {

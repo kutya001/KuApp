@@ -26,6 +26,7 @@ $('btn-o-menu').addEventListener('click', () => { if (!G.locked) toMenu(); });
 /* ═══ Запуск ═══ */
 viewSetup($('cv'));
 applyCalm();
+paintMenuBg();
 refreshMenu();
 requestAnimationFrame(frame);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); });

@@ -26,4 +26,4 @@ const sfx = {
   click: () => tone(620, 0.03, 'sine', 0.018)
 };
 const vib = p => { if (settings.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
-const toast = (m, k, ms) => { if (window.KuArcade) KuArcade.toast(m, k, ms); };
+const toast = (m, k, ms) => { if (window.KuArcade) KuArcade.toast(m, ((k || '') + (typeof screen === 'string' && screen === 'game' ? ' top' : '')).trim(), ms); };   // в партии — сверху: внизу кнопки

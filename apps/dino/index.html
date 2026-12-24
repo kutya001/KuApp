@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Дино • Неоновая аркада</title>
+<title>Дино</title>
 <script src="../../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../../shared/css/themes.css">
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
@@ -16,7 +16,7 @@
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
     <h1 class="ku-logo">ДИНО</h1>
-    <p class="ku-tagline">Неоновый раннер • 4&nbsp;режима • 9&nbsp;скинов</p>
+    <p class="ku-tagline"><span class="only-neon">Неоновый раннер</span><span class="only-orig">Бег по пустыне</span> • 4&nbsp;режима • 9&nbsp;скинов</p>
     <div class="ku-pills"><span>🌵 Кактусы</span><span>🦅 Птеродактили</span><span>🌙 Ночь каждые 700</span><span>🏅 Достижения</span></div>
     <div id="menu-dino-wrap" role="button" tabindex="0" aria-label="Выбрать скин">
       <canvas id="menu-dino" width="230" height="66"></canvas>
@@ -46,8 +46,8 @@
   <!-- ═══ ИГРА ═══ -->
   <section id="screen-game" class="ku-screen fit">
     <div id="zones" aria-hidden="true">
-      <div class="zu"><b>⬆ ПРЫЖОК</b><small>тап выше линии · держи — выше</small></div>
-      <div class="zd"><span class="ico">⬇</span><b>ПРИСЕД</b><small>держи ниже линии · в прыжке — быстрое падение</small></div>
+      <div class="zd"><span class="ico">⬇</span><b>ПРИСЕД</b><small>держи · в прыжке — быстро вниз</small></div>
+      <div class="zu"><span class="ico">⬆</span><b>ПРЫЖОК</b><small>или касание в любом месте · держи — выше</small></div>
     </div>
     <header class="ku-top">
       <div class="ku-top-left"></div>
@@ -96,6 +96,7 @@
   <p id="over-note"></p>
   <div class="ku-over-stats" id="over-stats"></div>
   <div id="over-unlock"></div>
+  <p class="dn-any">Касание в любом месте — сразу новый забег</p>
   <div class="ov-btns">
     <button class="ku-btn primary" id="o-again">🔄 Играть снова</button>
     <button class="ku-btn ghost" id="o-menu">В меню</button>
@@ -113,9 +114,10 @@
     </ul>
     <h3>Управление</h3>
     <ul class="ku-rules">
-      <li><b>Пробел / ↑ / тап</b> — прыжок. Короткое нажатие — низкий прыжок, <b>держи — выше</b>.</li>
-      <li><b>↓ / свайп вниз / держи ниже середины экрана</b> — присесть. В прыжке ↓ — <b>быстрое падение</b>; если держишь ↓ при приземлении — сразу присед. Из приседа прыгнуть нельзя — сначала отпусти.</li>
-      <li>Прыжок, нажатый чуть раньше приземления, не теряется. <b>P / Esc / ⏸</b> — пауза; при сворачивании игра встаёт на паузу сама. После проигрыша кнопки «Играть снова» срабатывают через секунду — случайный тап не начнёт забег заново.</li>
+      <li><b>Прыжок</b> — касание в любом месте экрана, пробел, ↑ или левая кнопка мыши. Срабатывает в момент нажатия: короткое — низкий прыжок, <b>держи — выше</b>.</li>
+      <li><b>Присед</b> — кнопка «Присед», свайп вниз, ↓ или правая кнопка мыши: держи, пока нужно. В прыжке это <b>быстрое падение</b>. Нажали прыжок, не отпустив присед, — динозавр встанет и прыгнет, а после приземления снова пригнётся.</li>
+      <li>Прыжок, нажатый чуть раньше приземления (до 0,15 с), не теряется. <b>Способ управления</b> — «Две кнопки», «Жесты» или «Полоса» — выбирается в настройках.</li>
+      <li><b>P / Esc / ⏸</b> — пауза; при сворачивании игра встаёт на паузу сама. После проигрыша касание в любом месте или пробел — <b>сразу новый забег</b> (первые 0,7 с не считаются — от случайного касания).</li>
     </ul>
     <h3>Препятствия</h3>
     <ul class="ku-rules">
@@ -123,10 +125,10 @@
       <li><b>Птеродактили</b> — со скорости <span class="k">×1.4</span> (≈ 450 очков), на трёх высотах: <b>низкий</b> — перепрыгни, <b>средний</b> — пригнись, <b>высокий</b> — беги под ним (прыгать нельзя). Птица летит чуть быстрее или медленнее земли.</li>
       <li>Расстояние между препятствиями растёт вместе со скоростью — каждое можно пройти. Столкновение считается по фигуре (голова, тело, хвост, лапы), а не по общей рамке.</li>
     </ul>
-    <h3>Ночь, темы и эпохи</h3>
+    <h3>Ночь<span class="only-neon">, темы и эпохи</span></h3>
     <ul class="ku-rules">
-      <li>Каждые <b>700 очков</b> наступает ночь (12 секунд): небо темнеет, выходят луна и звёзды; препятствия светятся ярче.</li>
-      <li>В темноте меняется тема — <b>Неон, Рассвет, Кибер, Пламя</b>; после круга из 4 тем начинается новая <b>эпоха</b> (I–IV) — неон ярче. Стартовую тему можно выбрать в настройках.</li>
+      <li>Каждые <b>700 очков</b> наступает ночь (12 секунд): небо темнеет, выходят луна и звёзды<span class="only-orig">, а светлое и тёмное меняются местами</span>.</li>
+      <li class="only-neon">В темноте меняется тема — <b>Неон, Рассвет, Кибер, Пламя</b>; после круга из 4 тем начинается новая <b>эпоха</b> (I–IV) — неон ярче. Стартовую тему можно выбрать в настройках.</li>
     </ul>
     <h3>Режимы</h3>
     <ul class="ku-rules">
@@ -192,17 +194,19 @@
 <div class="ku-overlay" id="ov-settings"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
   <header><h2 id="set-h">⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
+    <h3>Управление касаниями</h3>
+    <div class="ku-seg" id="set-ctl"><button data-v="two">Две кнопки</button><button data-v="swipe">Жесты</button><button data-v="low">Полоса</button></div>
+    <p class="set-note" id="ctl-note"></p>
+    <label class="ku-switch-row" id="swap-row">Присед справа<input type="checkbox" data-opt="swap"><span class="ku-switch"></span></label>
     <h3>Звук и вибрация</h3>
     <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibration"><span class="ku-switch"></span></label>
     <h3>Вид</h3>
+    <div data-ku-art></div>
     <label class="ku-switch-row">Меньше движения<input type="checkbox" data-opt="reduce"><span class="ku-switch"></span></label>
     <p class="set-note">Без тряски, вспышек, частиц и параллакса звёзд; надписи не вылетают.</p>
-    <div class="ku-field"><div class="ku-label">Стартовая тема</div>
+    <div class="ku-field only-neon"><div class="ku-label">Стартовая тема</div>
       <div class="ku-seg" id="set-theme"><button data-v="0">Неон</button><button data-v="1">Рассвет</button><button data-v="2">Кибер</button><button data-v="3">Пламя</button></div></div>
-    <h3>Управление на экране</h3>
-    <label class="ku-switch-row">Ниже середины экрана — присед<input type="checkbox" data-opt="zones"><span class="ku-switch"></span></label>
-    <p class="set-note">Если выключить, тап в любом месте — прыжок, присед — свайпом вниз.</p>
     <h3>Данные</h3>
     <div class="set-btns"><button class="ku-btn sm danger" id="btn-reset">🗑 Сбросить прогресс</button></div>
     <p class="set-note">Сбрасывает рекорды, статистику, достижения, историю и скины. Зачётные попытки испытания дня остаются засчитанными.</p>
@@ -213,6 +217,7 @@
 <div class="ku-toast" id="toast"></div>
 <script src="js/engine.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/pixel.js"></script>
 <script src="js/render.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>

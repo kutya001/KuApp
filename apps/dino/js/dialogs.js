@@ -37,18 +37,15 @@ function refreshMenu() {
   $('#best-hardcore').textContent = 'Рекорд: ' + fmt(by.hardcore.best);
   const td = todayKey(), dd = daily.done[td];
   $('#best-daily').textContent = dd != null ? `Сегодня: ${fmt(dd)} · серия ${fmt(dailyStreak())}` : daily.att === td ? 'Попытка начата' : 'Одна попытка в зачёт';
-  $('#menu-skin-name').textContent = R.skinById(settings.skin).name;
+  $('#menu-skin-name').textContent = skinName(settings.skin);
   const T = stats.total;
   const m = T.maxMedal ? MEDALS[T.maxMedal - 1] : null;
   $('#menu-stats').innerHTML = T.runs
     ? `Забегов: ${fmt(T.runs)} • Всего пробежано: ${fmt(T.score)}` + (m ? `<br>Лучшая медаль: ${m.icon} ${m.name} • Достижений: ${Object.keys(unlocked).length}/${ACH.length}` : '')
     : 'Медали за забег: 🥉 100 • 🥈 300 • 🥇 700 • 💎 1 500 очков';
-  $('#menu-hint').innerHTML = touchUI() && !matchMedia('(hover:hover)').matches
-    ? (settings.zones ? 'Тап выше середины экрана — прыжок (держи — выше)<br>Ниже середины или свайп вниз — присед, в прыжке — быстрое падение' : 'Тап — прыжок (держи — выше) · свайп вниз — присед, в прыжке — быстрое падение')
-    : 'Клавиши: пробел / ↑ — прыжок (держи — выше) · ↓ — присед, в прыжке — быстрое падение · P / Esc — пауза<br>Мышь: клик — прыжок' + (settings.zones ? ', клик ниже середины экрана — присед' : '');
-  $('#g-hint').textContent = touchUI() && !matchMedia('(hover:hover)').matches
-    ? (settings.zones ? 'Тап выше середины экрана — прыжок · ниже — присед' : 'Тап — прыжок (держи — выше) · свайп вниз — присед')
-    : 'Пробел / ↑ — прыжок (держи — выше) · ↓ — присед · P — пауза';
+  const h = ctlHint().map(x => x.replace(/<\/?b>/g, ''));
+  $('#menu-hint').innerHTML = h.join('<br>') + (touchUI() ? '<br>Свайп вниз в прыжке — быстро приземлиться' : '<br>Мышь: левая кнопка — прыжок, правая — присед · P / Esc — пауза');
+  $('#g-hint').textContent = touchUI() ? (settings.ctl === 'swipe' ? 'Касание — прыжок (держи — выше) · свайп вниз — присед' : '') : 'Пробел / ↑ — прыжок (держи — выше) · ↓ — присед · P — пауза';
   prevT = 0;
 }
 
@@ -62,8 +59,8 @@ function openSkins(fromPause) {
     const b = document.createElement('button');
     b.className = 'skin' + (ok ? '' : ' lock') + (settings.skin === s.id ? ' sel' : '');
     b.type = 'button'; b.dataset.id = s.id;
-    b.setAttribute('aria-label', s.name + (ok ? '' : ' (закрыт)'));
-    b.innerHTML = `<canvas width="100" height="56"></canvas><div class="sn">${s.name}</div><div class="sd">${ok ? (settings.skin === s.id ? '✓ Выбран' : (s.id === 'neon' ? s.desc : 'Открыт')) : skinNeedText(s.id)}</div>`;
+    b.setAttribute('aria-label', skinName(s.id) + (ok ? '' : ' (закрыт)'));
+    b.innerHTML = `<canvas width="100" height="56"></canvas><div class="sn">${skinName(s.id)}</div><div class="sd">${ok ? (settings.skin === s.id ? '✓ Выбран' : (s.id === 'neon' && !ORIG() ? s.desc : 'Открыт')) : skinNeedText(s.id)}</div>`;
     b.addEventListener('click', () => {
       if (!skinOpen(s.id)) { toast('🔒 ' + skinNeedText(s.id)); return; }
       settings.skin = s.id; saveSettings();
@@ -135,7 +132,7 @@ function openAch(fromPause) {
     let prog = '';
     if (!u && a.prog) { const [v, max] = a.prog(); prog = `<div class="ach-prog"><i style="width:${Math.min(100, 100 * v / max).toFixed(1)}%"></i></div>`; }
     const skin = Object.keys(SKIN_NEED).find(k => SKIN_NEED[k].ach === a.id);
-    return `<div class="ach-item${u ? ' unlocked' : ''}"><div class="ach-icon">${a.icon}</div><div class="ach-info"><h4>${a.title}</h4><p>${a.desc}${skin ? ` · скин «${R.skinById(skin).name}»` : ''}${u ? ' · ✓ ' + new Date(unlocked[a.id]).toLocaleDateString('ru-RU') : ''}</p>${prog}</div></div>`;
+    return `<div class="ach-item${u ? ' unlocked' : ''}"><div class="ach-icon">${a.icon}</div><div class="ach-info"><h4>${a.title}</h4><p>${a.desc}${skin ? ` · скин «${skinName(skin)}»` : ''}${u ? ' · ✓ ' + new Date(unlocked[a.id]).toLocaleDateString('ru-RU') : ''}</p>${prog}</div></div>`;
   }).join('');
   openModal('#ov-ach', fromPause);
 }
@@ -160,9 +157,14 @@ function openSettings(fromPause) {
       settings[inp.dataset.opt] = inp.checked; saveSettings();
       if (inp.dataset.opt === 'reduce') applyReduce();
       if (inp.dataset.opt === 'sound' && inp.checked) AudioSys.init();
-      if (inp.dataset.opt === 'zones') { refreshMenu(); layout(); }
+      if (inp.dataset.opt === 'swap') layout();
     };
   });
+  const note = () => { $('#ctl-note').textContent = { two: 'Кнопка «Присед» под одним большим пальцем, прыжок — кнопкой под другим или касанием в любом другом месте экрана.',
+    swipe: 'Касание в любом месте — прыжок. Проведите пальцем вниз и держите — присед, в прыжке — быстрое падение; вверх, не отрывая пальца, — снова прыжок.',
+    low: 'Неширокая полоса у нижнего края — присед, весь экран выше — прыжок.' }[settings.ctl]; $('#swap-row').hidden = settings.ctl !== 'two'; };
+  segInit('#set-ctl', settings.ctl, v => { settings.ctl = v; settings.zones = v !== 'swipe'; settings.seen = Math.min(settings.seen, 2); saveSettings(); note(); refreshMenu(); layout(); });
+  note();
   segInit('#set-theme', settings.theme, v => { settings.theme = +v; saveSettings(); prevT = 0; });
   openModal('#ov-settings', fromPause);
 }

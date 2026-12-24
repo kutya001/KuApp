@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku">
 <main class="ku-app">
@@ -49,6 +50,7 @@
       <button class="ku-btn ghost" id="btn-back-main">← Назад</button>
     </div>
 
+    <div data-ku-art></div>
     <div class="ku-menu-row"><button class="ku-btn ghost" id="btn-rules">📖 Правила</button></div>
     <div class="ku-menu-stats" id="menu-stats"></div>
     <div class="ku-menu-hint">Ход — щелчок или тап по подсвеченной клетке<br>Стена мышью — наведите на паз между клетками и щёлкните (R, колесо или правая кнопка — повернуть)<br>На телефоне — тап по пазу, ещё тап (или ✓) — поставить, ⟳ — повернуть</div>
@@ -126,6 +128,7 @@
   <div class="ku-card">
     <h2>⏸ ПАУЗА</h2>
     <button class="ku-btn primary" id="btn-resume">Продолжить</button>
+    <div data-ku-art></div>
     <button class="ku-btn" id="btn-restart">Начать заново</button>
     <button class="ku-btn" id="btn-rules2">📖 Правила</button>
     <button class="ku-btn ghost" id="btn-quit">В меню</button>
@@ -155,6 +158,7 @@
 <script src="js/state.js"></script>
 <script src="js/online.js"></script>
 <script src="js/input.js"></script>
+<script src="js/render-original.js"></script>
 <script src="js/render.js"></script>
 <script src="js/main.js"></script>
 </body>

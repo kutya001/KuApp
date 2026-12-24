@@ -18,10 +18,16 @@ const NLV = WSE.LEVELS.length, PER = WSE.PER_CHAPTER;
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // Палитра: первые 8 — неоновые цвета набора (тот же порядок, что в прежней версии), дальше — для 9–12 цветов
-const COLORS = ['#5b8cff', '#51f58b', '#ff9f43', '#ff5d7d', '#ffd60a', '#c77dff', '#00e5ff', '#ff4dd2', '#f2f4ff', '#a8703f', '#7d859e', '#a3123a'];
+// (original — настоящие краски и сиропы). COLORS и DARK меняются на месте: на них ссылается отрисовка
+const PALETTES = {
+  neon: ['#5b8cff', '#51f58b', '#ff9f43', '#ff5d7d', '#ffd60a', '#c77dff', '#00e5ff', '#ff4dd2', '#f2f4ff', '#a8703f', '#7d859e', '#a3123a'],
+  original: ['#1b57c9', '#2a9a4a', '#f2831a', '#d61f2c', '#f9d51c', '#7a38b8', '#58c8ec', '#f48fbd', '#f6f1e4', '#7b4a20', '#868d94', '#651030']
+};
+const COLORS = PALETTES[KuTheme.art()].slice();
 const COLOR_NAMES = ['синий', 'зелёный', 'оранжевый', 'красный', 'жёлтый', 'фиолетовый', 'голубой', 'розовый', 'белый', 'коричневый', 'серый', 'бордовый'];
 const SYMBOLS = ['●', '▲', '■', '◆', '★', '♥', '✚', '✖', '☾', '✿', '♣', '♠'];
-const DARK = [false, false, false, false, false, false, false, false, false, true, true, true];
+const DARKS = { neon: [9, 10, 11], original: [0, 1, 3, 5, 9, 10, 11] };          // на этих цветах значок светлый
+const DARK = COLORS.map((c, i) => DARKS[KuTheme.art()].includes(i));
 
 /* ═══ Хранилище ═══ (доступ может быть запрещён, данные — испорчены: всё проверяем) */
 const store = {
