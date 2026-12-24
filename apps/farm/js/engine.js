@@ -92,6 +92,7 @@ const PEN_CAP = [0, 3, 5, 8], FAC_SLOTS = [0, 2, 3, 5], SPEED = [0, 1, .8, .62];
 const LAND_COST = [250, 600, 1200, 2200, 3800, 6000, 9000, 13000, 18000, 25000, 34000, 45000], LAND_LVL = [3, 5, 7, 9, 10, 12, 13, 15, 16, 18, 19, 20];
 const HOUSE = [null, null, { cost: 700, lvl: 6 }, { cost: 5000, lvl: 12 }, { cost: 20000, lvl: 18 }];
 const FOLK = [['👵', 'Бабушка Сайра'], ['👨‍🍳', 'Повар Марат'], ['👩‍🏫', 'Учительница Айгуль'], ['👴', 'Дедушка Бакыт'], ['👷', 'Строитель Тимур'], ['👩‍⚕️', 'Врач Нина'], ['🧒', 'Школьник Азат'], ['👮', 'Сержант Эрмек'], ['👩‍🌾', 'Соседка Гуля'], ['🧑‍🎨', 'Художница Лия'], ['🚜', 'Кооператив'], ['🏪', 'Магазин «Ала-Тоо»']];
+const TURNS = k => !['bed', 'path', 'fence', 'flowers', 'bush', 'sprink', 'lamp', 'fir', 'well', 'pond', 'fount'].includes(k) && (!KINDS[k].tree || k === 'hive');      // что имеет перёд и может повернуться
 const MAX_LVL = 30;
 const lvlNeed = l => Math.round(17 * Math.pow(l, 1.9) + 4 * l);     // опыта от уровня l до l + 1
 const xpAt = (() => { const a = [0, 0]; for (let l = 1; l < MAX_LVL; l++) a[l + 1] = a[l] + lvlNeed(l); return a; })();
@@ -200,6 +201,8 @@ function farm(S) {
     const o = Object.assign({ id: S.nid++, k, x, z }, F.fresh(k)); S.objs.push(o); occ = null; bump(S.st.built, k, 1); xp(Math.ceil(Math.pow(pr, .6) / 2)); return yes({ o });
   };
   F.move = (o, x, z) => { if (!F.fits(o.k, x, z, o.id)) return no('Здесь занято'); o.x = x; o.z = z; occ = null; return yes(); };
+  /** Поворот постройки четвертями круга: только вид, на правила не влияет. */
+  F.turn = (o, r) => { if (!TURNS(o.k)) return; r = (r % 4 + 4) % 4; if (r) o.r = r; else delete o.r; };
   F.refund = o => Math.floor((KINDS[o.k].cost || 0) * .5);
   F.remove = o => {
     if (KINDS[o.k].fixed) return no('Это снести нельзя'); if (o.c) return no('Сначала собери урожай'); if (o.q && o.q.length) return no('Сначала забери товары'); if (o.n && o.f) return no('Сначала собери продукцию');
@@ -312,6 +315,7 @@ function loadState(d) {
   for (const o of d.objs) {
     const D = o && KINDS[o.k]; if (!D || !Number.isInteger(o.x) || !Number.isInteger(o.z) || (D.fixed && seen[o.k])) continue; F.changed(); if (!F.fits(o.k, o.x, o.z)) continue;
     const r = Object.assign({ id: S.nid++, k: o.k, x: o.x, z: o.z }, F.fresh(o.k));
+    if ([1, 2, 3].includes(o.r) && TURNS(o.k)) r.r = o.r;
     if (o.k === 'bed' && CROPS[o.c]) { r.c = o.c; r.e = end(o.e, CROPS[o.c].t); r.w = o.w ? 1 : 0; r.m = o.m ? 1 : 0; }
     if (D.tree) r.e = end(o.e, D.t);
     if (D.pen || D.fac) r.l = num(o.l, 1, 3, 1) | 0;

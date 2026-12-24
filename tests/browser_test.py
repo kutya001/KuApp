@@ -564,6 +564,56 @@ async def swipe(pg, x0, y0, x1, y1, steps=8):
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await cdp.detach()
 
 
+async def t_art(b):
+    """Графика каждой игры переключается на ходу туда и обратно, без ошибок, и помнится."""
+    c = await context(b); pg = await home(c)
+    cat = json.loads((ROOT / 'apps/index.json').read_text(encoding='utf-8'))
+    for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden')]:
+        id_ = g['id']; pg.errs.clear(); f = await launch(pg, id_); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
+        if not await f.locator('[data-ku-art], .ku-art-row').count(): print('   без выбора графики:', id_); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); continue
+        seen = [await f.evaluate('document.documentElement.dataset.art')]
+        for art in ('neon', 'original'):
+            await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250); seen.append(await f.evaluate('document.documentElement.dataset.art'))
+        check(seen == ['original', 'neon', 'original'] and not pg.errs, f'Графика {id_}: оригинальная сразу, неон и обратно', (seen, pg.errs)); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    await c.close()
+
+
+FARM_AIM = """(x,z,y)=>{for(let i=0;i<30;i++){setCamera();const dx=x-eye[0],dy=y-eye[1],dz=z-eye[2];cam.yaw=Math.atan2(-dx,-dz);wk.pitch=Math.atan2(-dy,Math.hypot(dx,dz))}}"""
+
+
+async def t_farm3d(b):
+    """Ферма от лица фермера внутри платформы: захват мыши, взгляд, ходьба, сбор и посев ряда удержанием; то же пальцами."""
+    c = await context(b, (1280, 800)); pg = await home(c); await pg.evaluate("localStorage.setItem('farm_settings', JSON.stringify({low: true}))")
+    f = await launch(pg, 'farm'); await pg.locator('#app-splash').wait_for(state='hidden'); await f.locator('#btn-play3d').click(); await pg.wait_for_timeout(500)
+    ev = f.evaluate; aim = lambda x, z, y=.08: ev(f'({FARM_AIM})({x},{z},{y})')
+    check(await ev("!$('veil').hidden && cam.walk"), 'Ферма 3D: приглашение щёлкнуть'); await pg.mouse.click(640, 400)
+    try: await f.wait_for_function('wk.locked', timeout=4000); ok = True
+    except Exception: ok = False
+    check(ok and await ev('document.pointerLockElement === cvO'), 'Ферма 3D: мышь захвачена внутри платформы', await ev('[wk.locked, wk.noLock]'))
+    await ev("Object.assign(farmer,{x:10,z:14.6});cam.yaw=0;wk.pitch=.5"); y0 = await ev('cam.yaw'); await pg.mouse.move(900, 430, steps=6); await pg.wait_for_timeout(200)
+    check(await ev('cam.yaw') < y0, 'Ферма 3D: мышь поворачивает взгляд'); z0 = await ev('farmer.z'); await pg.keyboard.down('KeyS'); await pg.wait_for_timeout(500); await pg.keyboard.up('KeyS')
+    check(abs(await ev('farmer.z') - z0) > .3, 'Ферма 3D: WASD — ходьба')
+    await ev("Object.assign(farmer,{x:10,z:14.6})"); n = await ev('S.inv.wheat || 0'); await aim(10.5, 12.5, .3); await pg.wait_for_timeout(200)
+    await pg.mouse.down(); await pg.wait_for_timeout(80); await pg.mouse.up(); await pg.wait_for_timeout(250); check(await ev('S.inv.wheat') > n, 'Ферма 3D: щелчок собирает урожай', await ev("$('aim-t').innerText"))
+    await pg.keyboard.press('Digit2'); await pg.wait_for_timeout(150); await ev("Object.assign(farmer,{x:9.08,z:15.2})"); await aim(9.5, 13.5); await pg.wait_for_timeout(150)
+    await pg.mouse.down(); await pg.keyboard.down('KeyD')
+    for _ in range(60):
+        await pg.wait_for_timeout(40)
+        if await ev("(wk.tgt&&wk.tgt.o?wk.tgt.o.x:0)==11"): break
+    await pg.keyboard.up('KeyD'); await pg.wait_for_timeout(250); await pg.mouse.up(); check(await ev("S.objs.filter(o=>o.k==='bed'&&o.z===13&&o.c==='wheat').length") == 3, 'Ферма 3D: удержание засевает ряд', await ev("S.objs.filter(o=>o.k==='bed').map(o=>[o.x,o.z,o.c])"))
+    await pg.mouse.wheel(0, 100); await pg.wait_for_timeout(200); check(await ev("tool && tool.t") == 'water', 'Ферма 3D: колесо меняет инструмент')
+    await ev('document.exitPointerLock()'); await pg.wait_for_timeout(300); check(await ev("!wk.locked && !$('veil').hidden"), 'Ферма 3D: мышь отпущена — экран паузы')
+    check(await pg.evaluate('appOpen()'), 'Ферма 3D: игра не закрылась'); check(not pg.errs, 'Ферма 3D: без ошибок', pg.errs); await c.close()
+    c = await context(b); pg = await home(c); await pg.evaluate("localStorage.setItem('farm_settings', JSON.stringify({low: true}))"); f = await launch(pg, 'farm'); ev = f.evaluate
+    await pg.locator('#app-splash').wait_for(state='hidden'); await f.locator('#btn-play3d').tap(); await pg.wait_for_timeout(700); check(await ev("$('veil').hidden && !$('joy').hidden"), 'Ферма пальцем: джойстик без экрана захвата')
+    j = await f.locator('#joy').bounding_box(); x0 = await ev('[farmer.x,farmer.z]'); cdp = await c.new_cdp_session(pg); jx, jy = j['x'] + j['width'] / 2, j['y'] + j['height'] / 2
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': jx, 'y': jy}]}); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': jx, 'y': jy + 45}]}); await pg.wait_for_timeout(700)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); x1 = await ev('[farmer.x,farmer.z]'); check(abs(x1[0] - x0[0]) + abs(x1[1] - x0[1]) > .3, 'Ферма пальцем: джойстик ведёт фермера', (x0, x1))
+    y0 = await ev('cam.yaw'); await swipe(pg, 200, 420, 290, 420); await pg.wait_for_timeout(200); check(await ev('cam.yaw') != y0, 'Ферма пальцем: ведение поворачивает взгляд')
+    await ev("Object.assign(farmer,{x:10,z:14.6})"); await ev(f'({FARM_AIM})(10.5,12.5,.3)'); await pg.wait_for_timeout(250); n = await ev('S.inv.wheat || 0'); await f.locator('#btn-act').tap(); await pg.wait_for_timeout(300)
+    check(await ev('S.inv.wheat') > n, 'Ферма пальцем: большая кнопка собирает'); check(not pg.errs, 'Ферма пальцем: без ошибок', pg.errs); await c.close()
+
+
 async def t_pong(b):
     """Настольный теннис: палец с запаздыванием ведёт ракетку; тренировки, аркада, ретро, смена вида, прежний матч."""
     c = await context(b); pg = await home(c); f = await launch(pg, 'pong'); await pg.locator('#app-splash').wait_for(state='hidden')
@@ -984,7 +1034,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'pong': t_pong, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

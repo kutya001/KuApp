@@ -200,7 +200,8 @@ html.ku-embedded .hero{margin-top:max(4vh,56px)}
 .inv-cur b{color:var(--text);font-weight:600}
 
 /* ── Настройки и справка ── */
-.ku-set-row input[type=range]{max-width:150px}
+.set-art{padding:8px 20px 0;flex:none}
+.ku-set-row input[type=range]{max-width:150px;min-width:0}
 .ku-set-row .val{min-width:40px;text-align:right;font-family:var(--font-display);color:var(--accent)}
 .keys{display:flex;flex-direction:column;border:1px solid var(--panel-border);border-radius:14px;overflow:hidden}
 .keys>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;font-size:13.5px}

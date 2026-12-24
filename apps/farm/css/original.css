@@ -1,0 +1,46 @@
+/* ═══ Оригинальная графика: деревенский двор — доски, пергамент, зелень ═══
+ * Подписи и кнопки поверх мира — тёмное дерево со сливочным текстом во всех темах; окна — пергамент
+ * (в тёмной и неоновой теме — ореховая доска). Неоновая графика берёт цвета из style.css. */
+html[data-art=original] :is(#game,#screen-menu){
+  --hi-rgb:255,232,190;--lo-rgb:78,48,26;--sh-rgb:40,22,8;--mu-rgb:214,186,146;--a1-rgb:140,190,72;--y-rgb:255,205,70;--g-rgb:140,200,90;--r-rgb:240,110,84;
+  --text:#fff4de;--text-soft:#f2dfbd;--muted:#d9c09a;--accent:#a7d64f;--on-accent:#1f2c08;--accent-soft:#dff0b8;--gold:#ffd257;--gold-soft:#ffe08a;--good:#b4e067;--good-soft:#cdee96;--bad:#ff9a80;--bad-soft:#ffb3a0;
+  --panel-border:rgba(255,232,190,.28);
+  --plank:repeating-linear-gradient(180deg,rgba(255,220,160,.09) 0 1px,transparent 1px 7px,rgba(30,14,2,.13) 7px 8px,transparent 8px 13px),linear-gradient(180deg,#80522c,#5f3a1d);
+}
+html[data-art=original] :is(#panel,.ku-overlay){
+  --hi-rgb:92,56,22;--lo-rgb:250,238,212;--sh-rgb:90,56,20;--mu-rgb:120,90,58;--a1-rgb:94,138,34;--y-rgb:196,128,8;--g-rgb:88,140,36;--r-rgb:190,54,34;
+  --bg1:#f6e6c4;--bg2:#fbf0d8;--bg3:#efdcb4;--surface:#fdf4e0;--surface-2:#f3e3c0;--surface-3:#e6d0a2;
+  --text:#3b2411;--text-soft:#50341b;--muted:#755634;--accent:#4f7a1c;--accent2:#a8551c;--on-accent:#fffbe9;--accent-soft:#3f6413;--gold:#8f5c00;--gold-soft:#7d4f00;--good:#476f17;--good-soft:#3c6011;--bad:#a52f1b;--bad-soft:#982a17;
+  --panel:#fbf0d8;--panel-border:rgba(92,56,22,.26);--glass:linear-gradient(180deg,#fffaeb,#f1dfb8);--paper:linear-gradient(180deg,#fcf2dc,#f3e2be);
+}
+html[data-art=original]:is([data-theme=dark],[data-theme=neon]) :is(#panel,.ku-overlay){
+  --hi-rgb:255,226,178;--lo-rgb:44,28,16;--sh-rgb:0,0,0;--mu-rgb:206,176,136;--a1-rgb:150,200,80;--y-rgb:255,205,70;--g-rgb:140,200,90;--r-rgb:240,110,84;
+  --bg1:#38241a;--bg2:#44301f;--bg3:#4d3724;--surface:#44301f;--surface-2:#523b27;--surface-3:#634932;
+  --text:#fbeed4;--text-soft:#ecd9b6;--muted:#ceb088;--accent:#a7d64f;--accent2:#f0a05c;--on-accent:#1f2c08;--accent-soft:#dff0b8;--gold:#ffd257;--gold-soft:#ffe08a;--good:#b4e067;--good-soft:#cdee96;--bad:#ff9a80;--bad-soft:#ffb3a0;
+  --panel:rgba(255,226,178,.07);--panel-border:rgba(255,226,178,.2);--glass:linear-gradient(180deg,#644830,#4e3723);--paper:linear-gradient(180deg,#493322,#36231a);
+}
+/* доски поверх мира */
+html[data-art=original] :is(.fm-chip,.fm-quest:not(.done),.fm-dock,.fm-hot,.fm-seeds,.fm-tool,.fm-act,.fm-side .ku-btn:not(.active),.fm-views,#screen-menu .ku-btn.ghost){background:var(--plank);border:2px solid #3f2410;color:var(--text);box-shadow:inset 0 1px 0 rgba(255,226,170,.35),0 3px 8px rgba(30,16,4,.35)}
+html[data-art=original] .fm-chip{border-radius:9px} html[data-art=original] :is(.fm-dock,.fm-hot,.fm-seeds,.fm-tool){border-radius:14px} html[data-art=original] .fm-act{border-radius:50%;border-color:#ffd257}
+html[data-art=original] .fm-lvl{padding-left:3px} html[data-art=original] .fm-lvl b{background:radial-gradient(circle at 35% 30%,#ffe89a,#f2b233);border-radius:50%}
+html[data-art=original] .fm-dock button.on{background:rgba(255,226,170,.22);border-color:#ffd257} html[data-art=original] .fm-dock em{background:#c8341f}
+html[data-art=original] :is(.fm-hot,.fm-seeds) button{background:rgba(35,18,6,.36);border-color:rgba(35,18,6,.35)} html[data-art=original] :is(.fm-hot,.fm-seeds) button.on{background:rgba(255,210,87,.3);border-color:#ffd257}
+html[data-art=original] .fm-side .ku-btn.active,html[data-art=original] .fm-views button.active{background:linear-gradient(180deg,#8fc043,#5f8f22);color:#fffdf0}
+html[data-art=original] .fm-joy{background:radial-gradient(circle,rgba(78,48,26,.25) 55%,rgba(78,48,26,.6));border-color:rgba(255,232,190,.6)} html[data-art=original] .fm-joy i{background:linear-gradient(180deg,#9a6638,#6b4322);border-color:#ffd257}
+html[data-art=original] .fm-veil>div{background:linear-gradient(180deg,#6b4323,#4c2d15);border:2px solid #2f1a0a;box-shadow:inset 0 1px 0 rgba(255,226,170,.35),0 10px 40px rgba(20,10,2,.5)}
+html[data-art=original] #toolbar .ku-btn:not(.green){background:linear-gradient(180deg,#9a6638,#70471f);border:2px solid #3f2410;color:#fff4de} html[data-art=original] #btn-all{background:linear-gradient(180deg,#86b83c,#568420);border:2px solid #365412;color:#fffef2}
+@media (max-width:430px){html[data-art=original] .fm-chip{padding:0 6px;border-width:1.5px} html[data-art=original] .fm-lvl{padding-left:2px} html[data-art=original] .fm-hud{gap:4px} html[data-art=original] #p-body .tabs button{padding-left:2px;padding-right:2px;font-size:12.5px}}
+@media (max-width:380px){html[data-art=original] .fm-hud{gap:3px} html[data-art=original] .fm-chip{font-size:12px;padding:0 4px} html[data-art=original] .fm-lvl{padding-left:2px} html[data-art=original] #scr-set .ku-set-row{gap:8px} html[data-art=original] .ku-art-row .ku-seg button{font-size:12px;padding-left:3px;padding-right:3px} html[data-art=original] .ku-art-row .ku-seg button:first-child{flex:1.7}}
+/* бумага окон */
+html[data-art=original] #panel{background:var(--paper);color:var(--text);border:3px solid #6b4323;border-bottom:0;box-shadow:0 -8px 30px rgba(40,20,4,.45),inset 0 0 40px rgba(var(--sh-rgb),.12)}
+html[data-art=original] .ku-overlay{background:rgba(40,24,8,.5)} html[data-art=original] .ku-overlay :is(.ku-card,.ku-modal){background:var(--paper);color:var(--text);border:3px solid #6b4323;box-shadow:0 18px 50px rgba(30,14,2,.55)}
+html[data-art=original] .ku-overlay .ku-card h2:not(.x){background:none;color:var(--accent);-webkit-text-fill-color:currentColor}
+html[data-art=original] #panel :is(.card,.good){border-radius:10px;background:rgba(var(--hi-rgb),.07);border-color:rgba(var(--hi-rgb),.24)} html[data-art=original] .good.sel{border-color:var(--accent);background:rgba(var(--a1-rgb),.18)}
+/* кнопки: крашеные дощечки */
+html[data-art=original] .ku-btn:is(.primary,.green){background:linear-gradient(180deg,#86b83c,#568420);color:#fffef2;border:2px solid #365412;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #365412;text-shadow:0 1px 1px rgba(30,50,5,.55)}
+html[data-art=original] .ku-btn.gold{background:linear-gradient(180deg,#ffd564,#eda52b);color:#3a2000;border:2px solid #9a6210;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 0 #9a6210;text-shadow:none}
+html[data-art=original] .ku-btn.blue{background:linear-gradient(180deg,#4f94c4,#2f6a98);color:#fff;border:2px solid #1f4a6c;text-shadow:none}
+/* главное меню: вывеска над живой фермой */
+html[data-art=original] body.ku{background:#8ec9e8} html[data-art=original] #screen-menu{background:linear-gradient(180deg,rgba(60,110,150,.12),transparent 40%,rgba(30,46,10,.42))}
+html[data-art=original] #screen-menu .ku-logo .ch{color:#fff3d2;-webkit-text-fill-color:#fff3d2;background:none;text-shadow:0 2px 0 #7a4a22,0 4px 0 #5a3416,0 5px 0 #43240d,0 9px 14px rgba(30,14,2,.55)}
+html[data-art=original] #screen-menu :is(.ku-tagline,.ku-menu-hint){color:#fffaf0;opacity:1;text-shadow:0 1px 3px rgba(30,30,10,.9),0 0 10px rgba(30,30,10,.6)}
