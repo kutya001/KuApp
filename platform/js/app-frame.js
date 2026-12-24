@@ -74,7 +74,7 @@ function mountFrame(src) {
     fr.setAttribute('sandbox', SANDBOX);
     fr.allowFullscreen = true;
     fr.addEventListener('load', () => {
-      hideSplash(); FullScreen.watch(fr);
+      hideSplash(); FullScreen.watch(fr); Saves.watch(fr);
       try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
     }, { once: true });
     fr.src = src;
@@ -125,8 +125,8 @@ function launchApp(appId, intent) {
   showSplash(g);
   $('app-view').classList.add('open');
   FullScreen.left = false; FullScreen.enter(); Turn.start();
-  const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, prev = closing.get(appId);
-  if (prev) prev.then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска
+  const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, wait = [closing.get(appId), Saves.fresh()].filter(Boolean);
+  if (wait.length) Promise.all(wait).then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска и прогресса из облака
   else mountFrame(src);
   try { history[history.state?.kuApp ? 'replaceState' : 'pushState']({ kuApp: appId }, '', '#' + encodeURIComponent(appId)); } catch {}
   Online.ping();

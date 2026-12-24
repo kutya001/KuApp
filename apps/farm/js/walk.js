@@ -7,10 +7,10 @@ const wk = { dist: 3.6, D: 3.6, pitch: .42, jx: 0, jy: 0, vx: 0, vz: 0, h: 0, vy
   mouse: (() => { try { return matchMedia('(pointer: fine)').matches; } catch (e) { return true; } })(), locked: false, noLock: false, ever: false, retry: 0, escAt: -1e9, byUs: false, busy: false, wheel: 0 };
 const walkFirst = () => wk.dist < 1.5, WALK_R = 31, EYE = .93, HEAD = 1.35, REACH = 3.4;
 const TREES = (() => { const m = new Map(), add = (o, own) => { if (o.k !== 'forest') return; const k = Math.floor(o.x) + ',' + Math.floor(o.z); (m.get(k) || m.set(k, []).get(k)).push({ x: o.x, z: o.z, c: own ? o.c : -1 }); }; WILD.forEach(o => add(o, 1)); OUTER.forEach(o => add(o)); return m; })();
-const HOUSES = VILLAGE.map(([k, , x, z]) => ({ x, z, r: k === 'lamp' || k === 'hay' || k === 'well' ? .5 : k === 'yurt' ? 1.35 : k === 'mill' ? .95 : 1.45 }));
-/** Можно ли здесь стоять: постройки, деревья, река (кроме моста), край долины. */
+const HOUSES = PROPS.filter(o => o.w).map(o => ({ x: o.x, z: o.z, r: o.w }));
+/** Можно ли здесь стоять: постройки, деревья, река (кроме моста и причала), край долины. */
 function walkFree(x, z) {
-  const r = .2; if (Math.hypot(x - 12 - 5, z - 12) > WALK_R) return false; if (Math.abs(x - RIVER(z)) < 2.3) { if (Math.abs(z - BRIDGE.z) > .7) return false; } else if (Math.abs(x - BRIDGE.x) < 3 && Math.abs(Math.abs(z - BRIDGE.z) - .82) < .18) return false;
+  const r = .2; if (Math.hypot(x - 12 - 5, z - 12) > WALK_R) return false; if (Math.abs(x - RIVER(z)) < 2.3) { if (Math.abs(z - BRIDGE.z) > .7 && (Math.abs(z - PIER.z) > .4 || Math.abs(x - PIER.x) > 1.5)) return false; } else if (Math.abs(x - BRIDGE.x) < 3 && Math.abs(Math.abs(z - BRIDGE.z) - .82) < .18) return false;
   for (const a of [-r, r]) for (const b of [-r, r]) { const X = Math.floor(x + a), Z = Math.floor(z + b); if (inMap(X, Z) && solid(X, Z)) return false; }
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const X = Math.floor(x) + i, Z = Math.floor(z) + j; for (const t of TREES.get(X + ',' + Z) || []) if ((t.c < 0 || (!S.land[t.c] && !F.at(X, Z))) && Math.hypot(t.x - x, t.z - z) < .34) return false; } for (const h of HOUSES) if (Math.hypot(h.x - x, h.z - z) < h.r) return false; return true;
 }
@@ -44,7 +44,7 @@ function step() { const o = inMap(farmer.x, farmer.z) && F.at(Math.floor(farmer.
 /* ── Камера: из-за правого плеча, чтобы фермер не закрывал прицел; стены придвигают её, совсем близко — глазами фермера ── */
 /** Высокие коробки, сквозь которые камера не проходит: [x0, y1, z0, x1, z1]. */
 function camWalls() {
-  const a = []; for (const o of S.objs) { const D = KINDS[o.k], h = D.pen ? 1.75 : TALL[o.k]; if (!h || o.k === 'lamp') continue; const [x0, z0] = spotOf(o, -.08, -.08), [x1, z1] = spotOf(o, D.s + .08, (D.pen ? 1.6 : D.s) + .08); /* у загона высок только сарай сзади */ a.push([Math.min(x0, x1), h, Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]); }
+  const a = []; for (const o of S.objs) { const D = KINDS[o.k], h = D.pen ? 1.75 : TALL[o.k]; if (!h || o.k === 'lamp' || o.k === 'sign' || OPEN[o.k]) continue; const [x0, z0] = spotOf(o, -.08, -.08), [x1, z1] = spotOf(o, D.s + .08, (D.pen ? 1.6 : D.s) + .08); /* у загона высок только сарай сзади */ a.push([Math.min(x0, x1), h, Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]); }
   for (const h of HOUSES) if (h.r > .9) a.push([h.x - h.r, 2.3, h.z - h.r, h.x + h.r, h.z + h.r]); return a;
 }
 let walls = []; const inWall = (x, y, z) => walls.some(b => x > b[0] && x < b[3] && z > b[2] && z < b[4] && y < b[1]);

@@ -34,9 +34,18 @@ const visible = (list, sel) => Store.data.ref[list].filter(x => !x.off || x.id =
 const Acts = {};
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && !el.disabled && Acts[el.dataset.act]) Acts[el.dataset.act](el.dataset, el); });
 
+/* Отмена по шагам (Ctrl+Z на компьютере). Шаг годится, пока после него ничего другого не записано: иначе отмена задела бы чужую правку */
+const Undo = (() => {
+  let list = [];
+  const run = u => { const i = list.indexOf(u); list = i < 0 || u.rev !== Store.rev ? [] : list.slice(0, i); u.fn(); if (list.length) list.at(-1).rev = Store.rev; };
+  return { run, add(fn) { const u = { fn, rev: Store.rev }; list.push(u); if (list.length > 40) list.shift(); return u; },
+    last() { const u = list.at(-1); if (u?.rev === Store.rev) { $('toast').classList.remove('show'); run(u); if (!$('toast').classList.contains('show')) toast('Отменено'); } else { list = []; toast('Отменять нечего'); } } };
+})();
+
 /* ── Сообщение внизу, можно с кнопкой «Отменить» ── */
 let toastT = 0;
 function toast(text, action, fn) {
+  const step = action === 'Отменить' && Undo.add(fn); if (step) fn = () => Undo.run(step);
   const el = $('toast'); el.innerHTML = `<span>${esc(text)}</span>` + (action ? `<button type="button">${esc(action)}</button>` : '');
   if (action) el.lastChild.onclick = () => { el.classList.remove('show'); fn(); };
   el.classList.toggle('top', sheets.length > 0);                       // в окне низ занят клавиатурой и кнопками
@@ -52,7 +61,7 @@ function openSheet(o) {
   const s = { el, $: q => el.querySelector(q), close() {
     const i = sheets.indexOf(s); if (i < 0) return;
     sheets.splice(i, 1); el.remove(); inert(); o.onClose?.();
-    if (from && from.isConnected) from.focus({ preventScroll: true });
+    if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); else if (!sheets.length) Grid.refocus();
   }, async ask() { if (!o.guard || await o.guard()) s.close(); } };
   el.querySelector('header button').onclick = () => s.ask();
   el.addEventListener('pointerdown', e => { if (e.target === el) { e.preventDefault(); s.ask(); } });
@@ -89,22 +98,24 @@ function openPicker({ title, groups, sel, none, onPick, onNew }) {
 const Pages = {};                                    // имя → { title, tab, up, draw(main), add() — что добавляет «+», dock() — выбор периода внизу }
 let page = 'home', pageArg = null;
 function go(name, arg) {
-  while (sheets.length) sheets.at(-1).close();
+  Grid.flush(); while (sheets.length) sheets.at(-1).close();
   page = name; pageArg = arg || null; render(); $('main').scrollTop = 0;
 }
 Acts.go = d => go(d.page, d.arg);
 function render() {
   const start = Store.empty && !['data', 'home'].includes(page) ? 'home' : page, p = Pages[start];
   $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';
-  $('head-back').hidden = !p.up; $('head-back').dataset.page = p.up || '';
-  for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === (p.tab || start));
+  // на компьютере в меню помещаются все разделы — «назад» нужна только внутри отчётов
+  const own = Desk.on && !!document.querySelector(`nav .wide[data-page="${start}"]`), at = own ? start : p.tab || start; $('nav-views').hidden = !Store.data.views.rows.length;
+  $('head-back').hidden = !p.up || own; $('head-back').dataset.page = p.up || '';
+  for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === at);
   document.body.classList.toggle('fresh', Store.empty);
   const bad = Object.keys(Store.bad);
   $('alert').innerHTML = bad.length && start !== 'data' ? `<button type="button" data-act="go" data-page="data" class="warn-bar">Часть записей не читается (${bad.length}). Они сохранены и не изменяются — посмотреть</button>` : '';
-  p.draw($('main')); drawFab();
+  Grid.clear(); $('main').className = ''; p.draw($('main')); drawFab();
 }
 /** Перерисовать, не сбивая прокрутку. */
-function refresh() { const y = $('main').scrollTop; render(); $('main').scrollTop = y; for (const s of [...sheets]) s.draw?.(); }
+function refresh() { const y = $('main').scrollTop, was = Desk.on && $('main').contains(document.activeElement) && document.activeElement.id; render(); $('main').scrollTop = y; if (was) $(was)?.focus({ preventScroll: true }); for (const s of [...sheets]) s.draw?.(); }
 
 const seg = (act, list, val, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([v, n]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${v === val}">${n}</button>`).join('')}</div>`;
 const stepper = (act, text, canNext = true) => `<div class="stepper"><button type="button" class="icon-btn" data-act="${act}" data-v="-1" aria-label="Раньше">${ic('back')}</button><b aria-live="polite">${esc(text)}</b><button type="button" class="icon-btn" data-act="${act}" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>${ic('next')}</button></div>`;
@@ -133,13 +144,13 @@ function drawFab() {
 }
 function fabMenu(list, pressed) {
   const el = document.createElement('div'); el.className = 'fab-bg';
-  el.innerHTML = `<div class="fab-list" role="menu" aria-label="Добавить">${list.map(x => `<button type="button" role="menuitem" data-act="${x.act}" ${['t', 'l', 'k', 'c'].filter(k => x[k]).map(k => `data-${k}="${esc(x[k])}"`).join(' ')}><span>${esc(x.n)}</span>${ic(x.ic || 'plus')}</button>`).reverse().join('')}</div><button type="button" class="fab open" aria-label="Закрыть">${ic('plus')}</button>`;
+  el.innerHTML = `<div class="fab-list" role="menu" aria-label="Добавить">${list.map(x => `<button type="button" role="menuitem" data-act="${x.act}" ${['t', 'l', 'k', 'c'].filter(k => x[k]).map(k => `data-${k}="${esc(x[k])}"`).join(' ')}><span>${esc(x.n)}</span>${ic(x.ic || 'plus')}</button>`)[Desk.on ? 'slice' : 'reverse']().join('')}</div><button type="button" class="fab open" aria-label="Закрыть">${ic('plus')}</button>`;
   const s = { el, close() { const i = sheets.indexOf(s); if (i < 0) return; sheets.splice(i, 1); el.remove(); inert(); $('fab').focus({ preventScroll: true }); }, ask() { s.close(); } };
   // открыто долгим нажатием: палец ещё на экране, и его отпускание — не выбор. Ждём нового касания или клавиши
   if (pressed) { let armed = false; for (const e of ['pointerdown', 'keydown']) el.addEventListener(e, () => armed = true, true); el.addEventListener('click', e => { if (!armed) e.stopPropagation(); }, true); el.oncontextmenu = e => e.preventDefault(); }
   el.addEventListener('click', () => s.close());                         // действие выполнит общий обработчик: событие уже в пути
   el.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); const b = [...el.querySelectorAll('[role=menuitem]')]; b[(b.indexOf(document.activeElement) + d + b.length) % b.length].focus(); } };
-  $('toast').classList.remove('show'); sheets.push(s); document.body.appendChild(el); inert(); el.querySelector('.fab-list').lastElementChild.focus({ preventScroll: true });
+  $('toast').classList.remove('show'); sheets.push(s); document.body.appendChild(el); inert(); el.querySelector('.fab-list')[Desk.on ? 'firstElementChild' : 'lastElementChild'].focus({ preventScroll: true });   // ближайшее к «+»: на телефоне список над ней, на компьютере под ней
 }
 /** Долгое нажатие — всё, что вообще можно добавить, с любого экрана. */
 function setupFab() {

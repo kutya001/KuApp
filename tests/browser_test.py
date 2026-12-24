@@ -233,6 +233,34 @@ async def t_platform(b):
     for x in (c, c2, ca): await x.close()
 
 
+async def t_saves(b):
+    """Прогресс уходит в базу во время игры и при закрытии вкладки; запуск по ссылке начинается со свежего прогресса."""
+    c = await context(b); pg = await home(c); name = await register(pg, 'Сохраняющий'); me = await pg.evaluate('KuCloud.user.playerId')
+    val = lambda k: sql(f"select value from player_saves where player_id='{me}' and key='{k}'")
+    async def wait(k, v, ms):
+        for _ in range(ms // 250):
+            if val(k) == [v]: return True
+            await asyncio.sleep(.25)
+        return False
+    f = await launch(pg, 'snake'); await f.evaluate("localStorage.setItem('snake_best', '11')")
+    check(await wait('snake_best', '11', 26000), 'Сохранения: рекорд ушёл в базу, не выходя из игры', val('snake_best')); check(await pg.evaluate('appOpen()'), 'Сохранения: игра при этом открыта')
+    await f.evaluate("document.addEventListener('visibilitychange', () => localStorage.setItem('snake_best', '12'))"); f = None          # игра дописывает прогресс в последний момент
+    await pg.goto('about:blank'); check(await wait('snake_best', '12', 5000), 'Сохранения: закрыли вкладку во время игры — прогресс в базе', val('snake_best'))
+    c2 = await context(b, (1280, 800)); p2 = await home(c2); await login(p2, name); await p2.evaluate('Saves.sync()'); check(await p2.evaluate("localStorage.getItem('snake_best')") == '12', 'Сохранения: прогресс пришёл на другое устройство')
+    await p2.goto('about:blank'); sql(f"update player_saves set value = '40', rev = rev + 1 where player_id='{me}' and key='snake_best'")
+    await c2.add_init_script("if (location.pathname.includes('/apps/snake/')) window.seen = localStorage.getItem('snake_best')")
+    await p2.goto(URL + '?app=snake'); f = None
+    for _ in range(90):
+        f = next((f for f in p2.frames if '/apps/snake/' in f.url), None)
+        if f: break
+        await p2.wait_for_timeout(100)
+    await f.wait_for_load_state(); seen = await f.evaluate('window.seen')
+    check(seen == '40', 'Сохранения: ярлык открывает игру уже со свежим прогрессом', seen)
+    await p2.evaluate('closeApp()'); await p2.wait_for_timeout(600); check(val('snake_best') == ['40'] and await p2.evaluate("!document.querySelector('dialog.dlg[open]')"), 'Сохранения: лишних вопросов нет', val('snake_best'))
+    for q in (pg, p2): check(not q.errs, 'Сохранения: без ошибок', q.errs)
+    await c.close(); await c2.close()
+
+
 async def t_market(b):
     """Продавец и покупатель с разных устройств: товар → заявка → переписка."""
     async def user(size, prof):
@@ -745,6 +773,45 @@ async def finance_load(pg, f):
     await f.evaluate("$('toast').className = ''")
 
 
+async def finui_tables(pg, f, tag):
+    """Компьютер: таблица вместо карточек — строка добавления, правка в ячейке, сортировка, отбор, отмена, много записей."""
+    k = pg.keyboard; ev = f.evaluate; tx = lambda: ev('Store.data.tx.length'); cell = lambda i, c: f.locator(f'.grid tbody tr[data-i="{i}"] td').nth(c); col = lambda c: ev("c => [...document.querySelectorAll('.grid tbody tr[data-i]')].map(r => r.children[c].textContent)", c)
+    await ev("go('ops')"); n = await tx(); heads = await ev("[...document.querySelectorAll('.grid th .g-sort span')].map(e => e.textContent)")
+    check(heads == ['Дата', 'Тип', 'Статья', 'Вид расхода', 'Кошелёк', 'Куда', 'Контрагент', 'За месяц', 'Примечание', 'Сумма'], tag + ': операции таблицей со всеми столбцами', heads)
+    # добавить строку с клавиатуры: статья подставляет вид, «сегодня» и кошелёк уже стоят
+    await k.press('Insert'); await k.type('обе'); await k.press('Tab')
+    for _ in range(9):
+        if await ev("document.activeElement.getAttribute('aria-label')") == 'Сумма': break
+        await k.press('Tab')
+    await k.type('120+30,5'); await k.press('Enter'); await f.wait_for_function(f'Store.data.tx.length === {n + 1}')
+    r = await ev("(x => [x.t, x.a, nameOf('items', x.i), nameOf('kinds', x.k), walletName(x.w), x.d === FinCore.today()])(Store.data.tx.at(-1))"); check(r == ['e', 15050, 'Обеды', 'Питание', 'Карта', True], tag + ': строка добавлена с клавиатуры', r)
+    check(await ev("document.activeElement.getAttribute('aria-label')") == 'Статья', tag + ': курсор уже в следующей новой строке'); await k.press('Escape'); await k.press('Control+z'); check(await tx() == n, tag + ': Ctrl+Z убирает добавленное')
+    # правка в ячейке: Enter пишет, Esc — нет; ошибка не записывается
+    old = await ev("Store.data.tx.at(-1).a"); await cell(0, 9).dblclick(); await k.press('Control+a'); await k.type('77,7'); await k.press('Enter'); check(await ev("Store.data.tx.at(-1).a") == 7770, tag + ': сумма изменена прямо в ячейке')
+    await cell(0, 8).dblclick(); await k.type('лишнее'); await k.press('Escape'); await cell(0, 9).dblclick(); await k.press('Control+a'); await k.type('сто'); await k.press('Enter'); await k.press('Escape')
+    check(await ev("Store.data.tx.at(-1).a === 7770 && !Store.data.tx.some(x => x.n.includes('лишнее'))"), tag + ': Esc и ошибка ничего не меняют'); await k.press('Control+z'); check(await ev("Store.data.tx.at(-1).a") == old, tag + ': правка отменяется')
+    # сортировка, отбор, поиск
+    num = lambda l: [abs(float(s.replace('\u00a0', '').replace('\u202f', '').replace(' ', '').replace('−', '-').replace('+', '').replace(',', '.'))) for s in l]
+    await f.locator('.g-sort[data-k=a]').click(); a = num(await col(9)); await f.locator('.g-sort[data-k=a]').click(); z = num(await col(9)); check(a == sorted(a, reverse=True) and z == sorted(a) and await f.locator('th[aria-sort=ascending]').count() == 1, tag + ': сортировка по сумме в обе стороны', (a, z)); await f.locator('.g-sort[data-k=a]').click()
+    await f.locator('.g-fil[data-k=t]').click(); await f.locator('.g-pop .check', has_text='Перевод').click(); await k.press('Escape'); r = [await col(1), await f.locator('.g-chips .chip').count(), await ev('sheets.length')]; check(r == [['Перевод'], 1, 0], tag + ': отбор по столбцу', r); await f.locator('.g-chips .chip').click(); check(len(await col(1)) == n, tag + ': отбор снят')
+    # удалить с отменой, повторить
+    await f.locator('.grid tbody tr[data-i="1"] [data-g=del]').click(); m = await tx(); await f.locator('#toast button').click(); check([m, await tx()] == [n - 1, n], tag + ': строка удалена и возвращена'); await f.locator('.grid tbody tr[data-i="0"] [data-g=copy]').click(); await k.press('Control+Enter'); await f.wait_for_function(f'Store.data.tx.length === {n + 1}'); await k.press('Escape'); await k.press('Control+z'); check(await tx() == n, tag + ': строка повторена и убрана')
+    # остальные списки: закупка с фактом, лимит, пробег, новый кошелёк
+    await ev("Buys.tab = 'o'; go('buys')"); await f.locator('[data-act=buyDone]').click(); await f.locator('#toast button').click(); await ev("Buys.tab = 'a'; go('buys')"); r = await ev("[...document.querySelectorAll('.grid th small')].map(e => e.textContent)"); check(r.count('план') == 4 and r.count('факт') == 4 and await ev("Store.data.buys.filter(x => x.s === 'o').length") == 1, tag + ': закупки — план и факт рядом', r)
+    await ev("go('list', 'kinds')"); await f.locator('[data-grid=ref-kinds] tbody tr td').nth(1).dblclick(); await k.type('9000'); await k.press('Enter'); check(await ev("Store.data.ref.kinds[0].b") == 900000 and await f.locator('.grid').count() == 2, tag + ': лимит записан в ячейке, виды и статьи рядом'); await k.press('Control+z')
+    await ev("go('list', 'wallets')"); await f.locator('#fab').click(); await k.type('Копилка'); await k.press('Control+Enter'); check(await ev("Store.data.ref.wallets.at(-1).n") == 'Копилка', tag + ': новый кошелёк строкой'); await k.press('Escape'); await k.press('Control+z')
+    await ev("go('auto')"); await f.locator('#fab').click(); await f.locator('[role=menuitem]', has_text='Пробег').click(); await k.type('99900'); await k.press('Control+Enter'); r = await ev("[Store.data.auto.log.at(-1).km, document.querySelector('[data-grid=log] tbody tr[data-i] td:nth-child(4)').textContent]"); check(r == [99900, '200'], tag + ': пробег строкой, «Пройдено» посчитано', r); await k.press('Escape'); await k.press('Control+z')
+    # много записей: в странице только видимые строки, на обычных мониторах ничего не вылезает
+    await ev("Store.change(S => { for (let i = 0; i < 6000; i++) S.tx.push({ id: 'T' + i, t: 'e', d: '2025-06-15', a: 100 + i, w: S.ref.wallets[0].id, w2: '', k: S.ref.kinds[0].id, i: S.ref.items[0].id, p: '', n: 'проверка', m: '' }); })")
+    for vw, vh in ((1366, 768), (1920, 1080), (1280, 800)):
+        await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(400)
+        bad = await ev("""(() => { const out = []; for (const [p, a] of [['home'], ['ops'], ['buys'], ['auto'], ['views'], ['data'], ['reports'], ...['wallets', 'kinds', 'srcs', 'parties', 'pcats'].map(l => ['list', l]), ...Object.keys(REPORTS).map(r => ['rep', r])]) { go(p, a);
+          const over = [...document.querySelectorAll('main *, nav *, #float *')].filter(e => e.offsetParent && !e.closest('.slide, .g-scroll, .tabs, svg, .sr')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); });
+          const side = [...document.querySelectorAll('.g-scroll')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.closest('.grid').dataset.grid), m = $('main').getBoundingClientRect(), last = $('main').firstElementChild.getBoundingClientRect();
+          if (over.length || document.documentElement.scrollWidth > innerWidth || innerWidth > 1300 && side.length || m.right - last.right > 40) out.push([p, a, over.length, side]); } return out; })()"""); check(not bad, f'{tag}: на {vw}×{vh} всё во всю ширину и помещается', bad)
+    await ev("go('ops')"); r = await ev("(async () => { const sc = document.querySelector('.g-scroll'); let max = 0; for (let i = 0; i < 20; i++) { sc.scrollTop = i * 11000; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); max = Math.max(max, sc.querySelectorAll('tbody tr').length); } return [max, sc.querySelectorAll('tbody tr[data-i]').length > 10, document.querySelector('.g-foot').textContent.includes('6')]; })()"); check(r[0] < 90 and r[1], tag + ': 6000 операций — рисуются только видимые строки', r)
+
+
 async def t_finui(b):
     """«Мой учёт»: «+» справа под пальцем, отчёты, карточки, облако. SCREEN=390 — один экран."""
     for (w, h) in SIZES4:
@@ -752,20 +819,22 @@ async def t_finui(b):
         # «+» на каждом экране: в правом нижнем углу, не в меню и не под ним; на экранах «только посмотреть» его нет
         bad = await f.evaluate("""(() => { const out = [], P = [['home'], ['ops'], ['reports'], ['rep', 'sum'], ['more'], ['buys'], ['auto'], ...Object.keys(LIST_INFO).filter(l => !['items', 'prods'].includes(l)).map(l => ['list', l])];
           for (const [p, a] of P) { go(p, a); const e = $('fab'), r = e.getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-            if (e.hidden || e.closest('nav') || !e.contains(hit) || r.width < 56 || r.height < 56 || innerWidth - r.right > 26 || r.right > innerWidth || innerHeight - r.bottom > 110 || r.bottom > innerHeight || r.bottom > n.top && r.top < n.bottom && r.right > n.left && r.left < n.right) out.push(p + ' ' + (a || '')); }
-          for (const p of ['views', 'data']) { go(p); if (!$('fab').hidden) out.push(p); } return out; })()"""); check(not bad, tag + ': «+» справа внизу во всех разделах', bad)
-        bad = await f.evaluate("""(() => { const out = [], wide = () => [...document.querySelectorAll('main *, .sheet *, #float *')].filter(e => e.offsetParent && !e.closest('.scroll, .slide, svg')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length;
+            if (e.hidden || e.closest('nav') || !e.contains(hit) || innerWidth - r.right > 26 || r.right > innerWidth || (Desk.on ? r.height < 44 || r.bottom > $('main').getBoundingClientRect().top : r.width < 56 || r.height < 56 || innerHeight - r.bottom > 110 || r.bottom > innerHeight) || r.bottom > n.top && r.top < n.bottom && r.right > n.left && r.left < n.right) out.push(p + ' ' + (a || '')); }
+          for (const p of ['views', 'data']) { go(p); if (!$('fab').hidden) out.push(p); } return out; })()"""); check(not bad, tag + (': «+» справа внизу во всех разделах' if w < 1000 else ': «+» в шапке справа, цифры не закрывает'), bad)
+        bad = await f.evaluate("""(() => { const out = [], wide = () => [...document.querySelectorAll('main *, .sheet *, #float *')].filter(e => e.offsetParent && !e.closest('.scroll, .slide, .tabs, .g-scroll, svg')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).length;
           for (const id of Object.keys(REPORTS)) for (const s of ['month', 'year', 'all']) { Rep.scope = s; Rep.m = '2025-12'; go('rep', id); if ($('rep').innerText.trim().length < 20 || /NaN|undefined|Infinity/.test($('rep').innerHTML) || wide()) out.push(id + ' ' + s); } return out; })()"""); check(not bad, tag + ': все отчёты открываются и помещаются', bad)
         r = await f.evaluate("(() => { Rep.scope = 'month'; Rep.m = '2025-12'; go('rep', 'sum'); return $('rep').innerText.replace(/\\s+/g, ' '); })()"); check('350,50' in r and '5 000' in r, tag + ': сводка считает верно', r[:200])
         await f.evaluate("Rep.scope = 'month'; Rep.m = '2025-12'; go('rep', 'days')"); await f.locator('[data-act=repDay][data-d="2025-12-11"]').click(); check('Обеды' in await f.locator('#rep').inner_text(), tag + ': день в календаре показывает свои операции')
         await f.locator('[data-act=repPick]').click(); await f.locator('#per').wait_for(); await f.locator('.sheet header button').click(); check(await f.evaluate('sheets.length') == 0, tag + ': выбор периода открывается и закрывается')
         # карточки: посмотреть, повторить, удалить и вернуть
-        await f.evaluate("go('ops')"); await f.locator('[data-act=openTx]', has_text='Обеды').first.click(); t = await f.locator('.sheet').inner_text(); check('Карта' in t and 'Питание' in t or 'Наличные' in t, tag + ': карточка операции', t[:160])
+        await f.evaluate("go('ops')"); await (f.locator('[data-act=openTx]', has_text='Обеды') if w < 1000 else f.locator('.grid tbody tr', has_text='Обеды').locator('[data-g=open]')).first.click(); t = await f.locator('.sheet').inner_text(); check('Карта' in t and 'Питание' in t or 'Наличные' in t, tag + ': карточка операции', t[:160])
         await pg.wait_for_timeout(350); box = await f.evaluate("(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), k = document.querySelector('.sheet footer .main').getBoundingClientRect(); return [s.top >= 0 && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth, k.right > s.left + s.width * .8, k.height]; })()"); check(box[0] and box[1] and box[2] >= 44, tag + ': карточка на экране, главная кнопка справа', box)
         await f.locator('[data-act=copyTx]').click(); await f.locator('#en-ok').click(); await f.wait_for_function('Store.data.tx.length === 5'); check(await f.evaluate("Store.data.tx.at(-1).d === FinCore.today() && !sheets.length"), tag + ': «Повторить» — та же операция сегодня')
         await f.evaluate("Acts.openTx({ id: Store.data.tx.at(-1).id })"); await f.locator('[data-act=delTx]').click(); n = await f.evaluate('[Store.data.tx.length, sheets.length]'); await f.locator('#toast button').click(); check(n == [4, 0] and await f.evaluate('Store.data.tx.length') == 5, tag + ': удаление из карточки и отмена', n)
         bad = await f.evaluate("""(() => { const out = [], R = Store.data.ref; for (const l of ['wallets', 'kinds', 'items', 'srcs', 'parties', 'prods']) for (const x of R[l]) { Acts.openRef({ l, id: x.id }); if (sheets.length !== 1 || !document.querySelector('.sheet').innerText.includes(x.n) || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(l + x.id); while (sheets.length) sheets.at(-1).close(); }
           for (const [a, l] of [['openBuy', Store.data.buys], ['openEv', Store.data.auto.ev]]) for (const x of l) { Acts[a]({ id: x.id }); if (sheets.length !== 1 || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(a); while (sheets.length) sheets.at(-1).close(); } return out; })()"""); check(not bad, tag + ': карточки кошельков, статей, продуктов, закупок и напоминаний', bad)
+        if w < 1000: check(await f.evaluate("(() => { for (const p of ['home', 'ops', 'buys', 'auto', 'views', 'reports']) { go(p); if (document.querySelector('.grid')) return false; } return !Desk.on && [...document.querySelectorAll('nav .wide')].every(e => !e.offsetParent); })()"), tag + ': таблиц нет, карточки как были')
+        else: await finui_tables(pg, f, tag)
         await f.evaluate("go('home')"); b1 = await f.locator('#fab').bounding_box(); x, y = b1['x'] + 20, b1['y'] + 20
         if w < 1000:                                                  # пальцем: меню остаётся открытым и после того, как палец убрали
             cdp = await c.new_cdp_session(pg); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); await f.locator('.fab-list').wait_for(); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
@@ -783,8 +852,18 @@ async def t_finui(b):
                 if cloud() != got: break
                 await pg.wait_for_timeout(100)
             await f.evaluate("go('data')"); await f.wait_for_function("document.body.innerText.includes('Сохранено в облаке')"); check(cloud() != got and await f.evaluate('Store.data.tx.length') == 6, tag + ': новая запись ушла в облако, не закрывая приложение')
+        if w >= 1000:
+            # облако включено: правка из таблицы уходит сама, а начатая в это время ячейка не сбивается
+            await pg.go_back(); await pg.wait_for_timeout(500); await register(pg, 'Табличный'); me = await pg.evaluate('KuCloud.user.playerId')
+            f = await launch(pg, 'finance'); await f.wait_for_function('Store.data.tx.length > 0'); await f.evaluate("go('ops')"); k = pg.keyboard
+            revs = lambda: sql(f"select key||':'||rev from player_saves where player_id='{me}' and key like 'finance_tx%' order by 1"); cell = lambda i: f.locator(f'.grid tbody tr[data-i="{i}"] td').nth(9)
+            got = revs(); await cell(0).dblclick(); await k.press('Control+a'); await k.type('321'); await k.press('Enter'); await cell(1).dblclick(); await k.press('Control+a'); await k.type('654')
+            for _ in range(80):
+                if revs() != got: break
+                await pg.wait_for_timeout(100)
+            await pg.wait_for_timeout(500); check(got and revs() != got, tag + ': правка из таблицы ушла в облако', (got, revs())); await k.press('Enter')
+            r = await f.evaluate("[32100, 65400].map(a => Store.data.tx.filter(x => x.a === a).length)"); check(r == [1, 1], tag + ': отправка в облако не сбивает начатую правку', r)
         await c.close()
-
 
 
 async def until(pg, ev, cond, ms=8000):
@@ -1102,7 +1181,7 @@ async def t_offline(b, stop):
     await c.close()
 
 
-GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'platform': t_platform, 'saves': t_saves, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 

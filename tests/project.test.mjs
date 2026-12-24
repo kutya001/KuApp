@@ -55,6 +55,21 @@ test('облачные сохранения: у каждого приложен�
   for (const secret of ['kuapp_auth', 'kuapp_secret', 'kuapp_user', 'kuapp_pid', 'cms_cfg', 'mcg_guest_scores']) assert.ok(!all.some(p => secret.startsWith(p)), secret);
 });
 
+test('облачные сохранения: ключи, которые пишут игры, есть в списке', () => {
+  const src = read('platform/js/saves.js').match(/const SAVE_KEYS = (\{[\s\S]*?\n\});/)[1], keys = new Function('LS', 'return ' + src)({ favs: 'kuapp_favs' });
+  // копии данных с сервера, готовые поля судоку, список удалённых миров (сами миры — в kucraft_worlds), служебное управление и рынок со своими таблицами
+  const local = ['wl_cache', 'sudoku2_pool', 'sudoku2_cache', 'kucraft_deleted', 'trainer_docs', 'stroymarket_data', 'cms_programs', 'cms_cfg'];
+  const files = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  let n = 0;
+  for (const app of apps) {
+    const code = files('apps/' + app).map(read).join('\n'), found = new Set(), add = (re, t = code) => { for (const m of t.matchAll(re)) found.add(m[1]); };
+    for (const m of code.matchAll(/\b(?:KEYS?|K|LS)\s*=\s*\{([^;]*?)\}\s*[;,]/g)) add(/['"`]([a-zA-Z0-9_]{2,40})[_$'"`{]/g, m[1]);
+    add(/\b[A-Z_]*(?:KEY|LS|SAVE)[A-Z_]*\s*=\s*['"`]([\w\-:.]{2,40})['"`]/g); add(/(?:localStorage\.(?:set|get|remove)Item|store\.(?:get|set|del|json))\(\s*['"`]([\w\-:.]{2,40})/g);
+    for (const k of found) { n++; assert.ok(local.includes(k) || (keys[app] || []).some(p => k.startsWith(p)), `${app}: «${k}» останется только на устройстве`); }
+  }
+  assert.ok(n > 120, 'найдено ключей: ' + n);
+});
+
 test('ярлыки: у каждого приложения есть описание и картинки', () => {
   for (const g of catalog) {
     const m = JSON.parse(read(`links/${g.id}.json`));

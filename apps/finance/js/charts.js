@@ -6,7 +6,7 @@ const Chart = (() => {
     return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step };
   };
   function frame(box, vals) {
-    const W = Math.max(260, box.clientWidth), H = W > 700 ? 260 : 200, L = 58, B = 22, T = 8, s = nice(Math.min(0, ...vals), Math.max(1, ...vals));
+    const W = Math.max(260, box.clientWidth), H = +box.dataset.h || (Desk.on && !box.closest('.sheet') ? Math.round(Math.max(240, Math.min(400, innerHeight * .4))) : W > 700 ? 260 : 200), L = 58, B = 22, T = 8, s = nice(Math.min(0, ...vals), Math.max(1, ...vals));
     const y = a => T + (H - T - B) * (1 - (a - s.lo) / (s.hi - s.lo)); let grid = '';
     for (let a = s.lo; a <= s.hi + 1; a += s.step) grid += `<line class="grid${Math.abs(a) < 1 && s.lo < 0 ? ' zero' : ''}" x1="${L}" x2="${W}" y1="${y(a)}" y2="${y(a)}"/><text x="${L - 6}" y="${y(a) + 4}" text-anchor="end">${FinCore.fmtAxis(a)}</text>`;
     return { W, H, L, T, B, y, grid };

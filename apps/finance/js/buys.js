@@ -13,6 +13,7 @@ Pages.buys = {
   title: 'Закупки', tab: 'more', up: 'more',
   add: () => [{ act: 'addBuy', n: 'Закупка' }],
   draw(main) {
+    if (Buys.tab === 'a') Buys.tab = 'd';                     // «Все» бывают только в таблице на компьютере
     const D = Store.data, open = D.buys.filter(x => x.s === 'o'), past = D.buys.filter(x => x.s !== 'o'), list = Buys.tab === 'o' ? open : past, day = buyDay;
     const sum = l => l.reduce((s, x) => s + (x.s === 'x' ? 0 : FinCore.buySum(x)), 0), groups = new Map();
     // открытые — по категориям, как ходят по магазину; прошлые — по месяцам, новые сверху

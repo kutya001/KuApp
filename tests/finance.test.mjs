@@ -75,6 +75,11 @@ test('Отчёты: дни, нарастающий итог, сводка', () =
   const s = C.summary(tx, '2026-02', '2026-02-10'); assert.deepEqual([s.exp, s.c, s.days, s.idle, s.big.id], [10100, 5, 10, 8, '5']); assert.equal(C.summary(tx, '2025', '2026-02-10').days, 2); assert.equal(C.summary(tx, '2026', '2026-02-10').days, 41);
   assert.equal(C.summary([], '', '2026-02-10').days, 0);
 });
+test('Таблица: дата и месяц, набранные в ячейке', () => {
+  const day = v => C.dayIn(v, '2026-02-10'); assert.equal(day('24'), '2026-02-24'); assert.equal(day('5.11'), '2026-11-05'); assert.equal(day('05.11.25'), '2025-11-05'); assert.equal(day('05.11.2025'), '2025-11-05'); assert.equal(day('2025-11-05'), '2025-11-05');
+  assert.equal(day('сегодня'), C.today()); assert.equal(day('вчера'), C.addDays(C.today(), -1)); for (const v of ['30', '31.02', '0', '12.13', 'завтрак', '1.1.1.1']) assert.equal(day(v), null, v);
+  const m = v => C.monthIn(v, '2026-02-10'); assert.equal(m('12'), '2026-12'); assert.equal(m('12.2025'), '2025-12'); assert.equal(m('декабрь'), '2026-12'); assert.equal(m('дек 2025'), '2025-12'); assert.equal(m('Май'), '2026-05'); for (const v of ['13', '0', 'абв']) assert.equal(m(v), null, v);
+});
 test('Отчёты: контрагенты, крупные траты, ряд по месяцам', () => {
   const { tx } = rep(); assert.deepEqual(C.byParty(tx, '2026-02', 'e'), [{ id: '', a: 7100, c: 2 }, { id: 'Q', a: 3000, c: 1 }]); assert.deepEqual(C.largest(tx, '', 'e', 2).map(x => x.id), ['2', '5']);
   assert.deepEqual(C.series(tx, '2026-02', 3, x => x.t === 'e' && x.k === 'k'), [{ m: '2025-12', a: 0 }, { m: '2026-01', a: 0 }, { m: '2026-02', a: 10000 }]);

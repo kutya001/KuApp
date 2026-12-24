@@ -1,8 +1,8 @@
 'use strict';
 /* Облачные сохранения: сохранения игр из localStorage ↔ таблица player_saves.
  *
- * Игры ничего не знают об облаке и работают без сети. Платформа после входа, возврата на вкладку и закрытия игры
- * сравнивает три версии ключа — на устройстве, в облаке и последнюю общую (kuapp_sync: версия rev и отпечаток):
+ * Игры ничего не знают об облаке и работают без сети. Платформа после входа, перед запуском игры, во время неё (раз в
+ * 20 секунд, если прогресс изменился), при выходе из игры и при закрытии вкладки сравнивает три версии ключа — на устройстве, в облаке и последнюю общую (kuapp_sync: версия rev и отпечаток):
  *   изменилось только здесь → отправить; только в облаке → забрать; и там и там → спросить игрока.
  * Новая игра: добавьте её префиксы в SAVE_KEYS, иначе её сохранения останутся только на устройстве. */
 const SAVE_KEYS = {
@@ -16,6 +16,11 @@ const SAVE_KEYS = {
 };
 const Saves = (() => {
   const MAX = 900000;                       // знаков в одном значении
+  const AUTO_MS = 20000;                    // во время игры прогресс уходит в облако не чаще
+  let early = null;                         // приложение уже на экране, но ещё не загружено: сохранения можно менять
+  let pulled = 0, pullJob = null;
+  /** Игра работает и держит свой прогресс в памяти: подменять сохранения нельзя. */
+  const playing = () => appOpen() && !early;
   const owner = key => { for (const id in SAVE_KEYS) if (SAVE_KEYS[id].some(p => key.startsWith(p))) return id; return null; };
   const load = () => { const s = store.json(LS.sync, null); return s && s.pid === KuCloud.user?.playerId ? s : { pid: KuCloud.user?.playerId, keys: {}, at: 0 }; };
   const save = s => store.set(LS.sync, JSON.stringify(s));
@@ -51,7 +56,8 @@ const Saves = (() => {
     while (items.length) {
       const part = []; let size = 0;
       while (items.length && part.length < 200 && (size += items[0].value?.length || 0) <= MAX + 1) part.push(items.shift());
-      for (const r of await KuCloud.rpc('push_saves', { p_items: part })) {
+      const args = { p_items: part };
+      for (const r of await (document.hidden && KuCloud.lastRpc('push_saves', args) || KuCloud.rpc('push_saves', args))) {
         const it = part.find(x => x.key === r.key);
         if (r.ok) st.keys[r.key] = { rev: r.rev, h: hash(it.value) };
         else conflicts.push({ key: r.key, mine: it.value, cloud: r.value, rev: r.rev });
@@ -66,6 +72,7 @@ const Saves = (() => {
   }
   async function resolve(st, list) {
     if (!list.length) return;
+    if (early) early.ask = true;                                       // игра подождёт ответа
     const names = [...new Set(list.map(c => owner(c.key)).filter(Boolean).map(appName))];
     const res = await ask({
       title: 'Какие сохранения оставить?',
@@ -89,7 +96,7 @@ const Saves = (() => {
   function ownPrivate(me) {
     const was = store.get(LS.mine);
     if (was && was !== me) {
-      if (appOpen()) return false;
+      if (playing()) return false;
       for (const k of store.keys()) if (PRIVATE.some(p => k.startsWith(p)) && !move(k, `${KEEP}${was}:${k}`)) return false;
       const mine = `${KEEP}${me}:`;
       for (const k of store.keys()) if (k.startsWith(mine) && !move(k, k.slice(mine.length))) return false;
@@ -105,21 +112,23 @@ const Saves = (() => {
     setStatus('Синхронизация…', 'busy');
     try {
       let conflicts = [];
-      if (pull && !appOpen()) {
-        const rows = await KuCloud.query(db => db.from('player_saves').select('key,value,rev').limit(3000));
+      if (pull && !playing()) {
+        // сначала только версии: значения нужны лишь у того, что в облаке изменилось
+        const heads = await KuCloud.query(db => db.from('player_saves').select('key,rev').limit(3000)), need = heads.filter(r => owner(r.key) !== null && st.keys[r.key]?.rev !== r.rev).map(r => r.key);
+        const rows = need.length ? await KuCloud.query(db => { const q = db.from('player_saves').select('key,value,rev'); return (need.length > 60 ? q : q.in('key', need)).limit(3000); }) : [];
         for (const r of rows) {
-          if (owner(r.key) === null || appOpen()) continue;
+          if (owner(r.key) === null || playing()) continue;
           const v = store.get(r.key), s = st.keys[r.key], mine = s ? s.h !== hash(v) : v !== null;
           if (v === r.value) st.keys[r.key] = { rev: r.rev, h: hash(v) };
           else if (s?.rev === r.rev) continue;                        // изменилось только здесь — уйдёт ниже
           else if (!mine) take(st, r.key, r.value, r.rev);
           else conflicts.push({ key: r.key, mine: v, cloud: r.value, rev: r.rev });
         }
-        save(st);
+        save(st); if (!playing()) pulled = Date.now();
       }
       const skip = new Set(conflicts.map(c => c.key));
       conflicts = conflicts.concat(await send(st, changed(st).filter(i => !skip.has(i.key))));
-      if (conflicts.length && appOpen()) { setStatus('Прогресс уточним после выхода из игры', 'wait'); return; }
+      if (conflicts.length && playing()) { setStatus('Прогресс уточним после выхода из игры', 'wait'); return; }
       if (await resolve(st, conflicts) === 'later') return;
       st.at = Date.now(); save(st);
       setStatus('Сохранено в облаке, ' + formatTs(st.at), 'ok');
@@ -127,14 +136,33 @@ const Saves = (() => {
     } catch (e) { e.code === 'OFFLINE' ? setStatus('Нет связи — отправим позже', 'offline') : setStatus('Не удалось: ' + e.message, 'error'); }
   }
   /** Запуски не накладываются: пока идёт один, следующий ждёт его. */
-  function queue(pull) { return (running = (running || Promise.resolve()).then(() => run(pull))); }
+  function queue(pull) {
+    const job = running = (running || Promise.resolve()).then(() => run(pull));
+    if (pull) { pullJob = job; job.then(() => { if (pullJob === job) pullJob = null; }); }
+    return job;
+  }
+  /** Перед запуском игры: забрать прогресс с других устройств, пока видна заставка. Ждём недолго — без сети игра откроется с тем, что есть.
+   *  null — забирать нечего, можно запускать сразу. */
+  function fresh() {
+    if (!ready() || !navigator.onLine || !pullJob && Date.now() - pulled < 60000) return null;
+    const mine = early = { ask: false }, job = pullJob || queue(true);
+    return Promise.race([job, new Promise(r => setTimeout(r, pulled ? 1200 : 2500))]).then(() => mine.ask ? job : 0).then(() => { if (early === mine) early = null; });
+  }
   /** Приложение записало важное (например, «Мой учёт»): отправить, не дожидаясь закрытия. Частые записи уходят вместе. */
   let soonT = 0;
   const soon = () => { if (!ready()) return; clearTimeout(soonT); soonT = setTimeout(() => queue(false), 1500); };
+  /* Игра во фрейме записала прогресс — браузер сообщает об этом событием storage. Отправляем прямо во время игры. */
+  let autoT = 0;
+  window.addEventListener('storage', e => {
+    if (autoT || e.key === null || !ready() || owner(e.key) === null) return;
+    autoT = setTimeout(() => { autoT = 0; if (ready()) queue(false); }, AUTO_MS);
+  });
+  /** Вкладку сворачивают или закрывают: событие доходит до окна игры, когда она уже дописала своё. */
+  const watch = fr => { try { fr.contentWindow.addEventListener('visibilitychange', () => { if (fr.contentDocument?.hidden && ready()) queue(false); }); } catch {} };
   document.addEventListener('visibilitychange', () => {
     if (!ready()) return;
-    if (document.hidden) queue(false); else if (Date.now() - load().at > 60000) queue(true);
+    if (document.hidden) { if (!playing()) queue(false); } else if (Date.now() - load().at > 60000) queue(true);
   });
   window.addEventListener('online', () => { if (ready()) queue(true); });
-  return { sync: () => queue(true), push: () => queue(false), soon, get state() { return state || (load().at ? 'ok' : 'busy'); }, get status() { return status || (load().at ? 'Сохранено в облаке, ' + formatTs(load().at) : 'Ещё не синхронизировано'); } };
+  return { sync: () => queue(true), push: () => queue(false), soon, fresh, watch, get state() { return state || (load().at ? 'ok' : 'busy'); }, get status() { return status || (load().at ? 'Сохранено в облаке, ' + formatTs(load().at) : 'Ещё не синхронизировано'); } };
 })();

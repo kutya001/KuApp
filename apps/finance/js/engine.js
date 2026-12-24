@@ -85,6 +85,17 @@ const FinCore = (() => {
     }
     return null;
   }
+  /** Набранная в ячейке дата: «24», «24.12», «24.12.26», «вчера». Чего не хватает, берём из base; не дата → null. */
+  function dayIn(v, base) {
+    const s = String(v ?? '').trim().toLowerCase(), b = base || today(), m = /^(\d{1,2})(?:[.\/\s-]+(\d{1,2}))?[.\/\s-]*$/.exec(s);
+    if (s === 'сегодня') return today(); if (s === 'вчера') return addDays(today(), -1);
+    return m ? iso(b.slice(0, 4), m[2] || b.slice(5, 7), m[1]) : parseDate(s.replace(/\s+/g, '.'));
+  }
+  /** Набранный месяц: «12», «12.2026», «декабрь», «дек 2026» → «ГГГГ-ММ» или null. */
+  function monthIn(v, base) {
+    const s = String(v ?? '').trim().toLowerCase(), y = (base || today()).slice(0, 4);
+    return parseMonth(/^\d{1,2}$/.test(s) ? `${s}.${y}` : /^[а-я]{3,}\.?$/.test(s) ? `${s} ${y}` : s);
+  }
   const addMonths = (ym, n) => { const i = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return Math.floor(i / 12) + '-' + pad(i % 12 + 1); };
   const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const today = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
@@ -374,6 +385,6 @@ const FinCore = (() => {
     return { data: r.data, at: o.at };
   }
 
-  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
+  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
     emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();

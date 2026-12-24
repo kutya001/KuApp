@@ -14,7 +14,7 @@ const Cloud = (() => {
   function island() {
     const c = get(); if (Store.empty || !['alone', 'guest', 'off', 'error', 'wait'].includes(c.state)) return '';
     const [n, text, btn] = INFO[c.state];
-    return `<section class="card cloud">${ic('cloud')}<div><b>${n}</b><small>${esc(text || c.text)}</small></div>${btn ? `<button type="button" class="btn" data-act="cloud">${btn}</button>` : ''}</section>`;
+    return `<section class="card cloud">${ic('cloud')}<div><b>${n}</b><small>${esc(Desk.on ? (text || c.text).replace('Ещё → ', '') : text || c.text)}</small></div>${btn ? `<button type="button" class="btn" data-act="cloud">${btn}</button>` : ''}</section>`;
   }
   /** Строка для раздела «Данные»: состояние есть всегда. */
   function line() {

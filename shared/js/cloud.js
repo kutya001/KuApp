@@ -147,9 +147,18 @@
     } catch (e) {}
   }
 
+  /** Вызов от имени игрока, который браузер доведёт до конца, даже если вкладку закрыли (keepalive, до ~60 КБ).
+   *  null — так нельзя: большая посылка или пропуск вот-вот истечёт; тогда нужен обычный rpc. */
+  function lastRpc(name, args) {
+    var s = null, body = JSON.stringify(args); try { s = JSON.parse(lsGet('kuapp_auth')); } catch (e) {}
+    if (!api.configured || !s || !s.access_token || !(s.expires_at * 1000 > Date.now() + 30000) || new Blob([body]).size > 60000) return null;
+    return fetch(cfg.supabaseUrl + '/rest/v1/rpc/' + name, { method: 'POST', keepalive: true, headers: { apikey: cfg.supabaseKey, authorization: 'Bearer ' + s.access_token, 'content-type': 'application/json' }, body: body })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); }).catch(function (e) { throw translate(e); });
+  }
+
   var api = window.KuCloud = {
     configured: !!(cfg.supabaseUrl && cfg.supabaseKey), user: null,
-    client: client, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, logout: logout, refresh: refresh, channel: channel, beacon: beacon,
+    client: client, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, logout: logout, refresh: refresh, channel: channel, beacon: beacon, lastRpc: lastRpc,
     get playerId() { return lsGet(LS_PID) || ''; },
     isAdmin: function () { return !!api.user && api.user.role === 'admin'; },
     onUser: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },

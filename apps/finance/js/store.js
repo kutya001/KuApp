@@ -17,7 +17,7 @@ const Store = (() => {
   /** Привести хранилище к набору next; при сбое всё возвращается как было. */
   function put(next) {
     const keys = [...new Set([...Object.keys(raw), ...Object.keys(next)])].filter(k => raw[k] !== next[k]);
-    for (const k of keys) if (bad[k] !== undefined) throw new Error(`Запись «${k}» повреждена, поверх неё не пишем. Откройте «Ещё → Данные», чтобы восстановить её`);
+    for (const k of keys) if (bad[k] !== undefined) throw new Error(`Запись «${k}» повреждена, поверх неё не пишем. Откройте раздел «Данные», чтобы восстановить её`);
     if (Object.values(next).some(v => v.length > FinCore.MAX_VALUE)) throw new Error('Записей слишком много: один из разделов не поместится в облако');
     const done = [];
     try {

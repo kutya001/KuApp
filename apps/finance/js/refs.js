@@ -30,7 +30,7 @@ function usage() {
 }
 const CHILD = { kinds: 'items', pcats: 'prods' };
 Pages.list = {
-  get title() { return LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', get up() { return pageArg === 'pcats' ? 'buys' : 'more'; },
+  get title() { return Desk.on ? 'Справочники' : LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', get up() { return pageArg === 'pcats' ? 'buys' : 'more'; },
   add: () => (CHILD[pageArg] ? [CHILD[pageArg], pageArg] : [pageArg]).map(l => ({ act: 'addRef', l, n: LIST_INFO[l].one2, ic: LIST_INFO[l].ic || 'plus' })),
   draw(main) {
     const l = pageArg, U = usage(), D = Store.data, sort = a => [...a].sort((x, y) => (x.off || 0) - (y.off || 0) || x.n.localeCompare(y.n, 'ru')), bal = l === 'wallets' ? FinCore.balances(D) : null;

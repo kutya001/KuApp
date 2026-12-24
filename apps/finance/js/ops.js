@@ -29,12 +29,15 @@ Pages.ops = {
     drawOps(); Ops.io.observe($('ops-end'));
   }
 };
+/** Что отобрано, кроме вида и поиска: [[подпись, поле]]. */
+const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && nameOf('kinds', f.k), 'k'], [f.i && (refs().items.get(f.i) || refs().srcs.get(f.i))?.n, 'i'], [f.p && nameOf('parties', f.p), 'p'],
+  [(f.from || f.to) && (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
 function drawOps() {
+  if (Desk.on) return refresh();
   const f = Ops.f, D = Store.data; Ops.list = FinCore.filter(D.tx, f, searchText);
   const s = FinCore.totals(Ops.list);
   $('ops-sum').textContent = opsWord(Ops.list.length) + (s.exp ? ` · расходы ${fmtShort(s.exp)}` : '') + (s.inc ? ` · доходы ${fmtShort(s.inc)}` : '');
-  const chips = [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && nameOf('kinds', f.k), 'k'], [f.i && (refs().items.get(f.i) || refs().srcs.get(f.i))?.n, 'i'], [f.p && nameOf('parties', f.p), 'p'],
-    [(f.from || f.to) && (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
+  const chips = opsChips(f);
   $('ops-chips').innerHTML = chips.length ? `<div class="chips">${chips.map(([n, k]) => `<button type="button" class="chip on" data-act="opsDrop" data-k="${k}" aria-label="Убрать отбор: ${esc(n)}">${esc(n)}${ic('close')}</button>`).join('')}<button type="button" class="link" data-act="opsReset">Сбросить</button></div>` : '';
   $('ops-list').innerHTML = Ops.list.length ? '' : `<p class="empty">${D.tx.length ? 'Под отбор ничего не подошло' : 'Операций пока нет — нажмите «+»'}</p>`;
   Ops.shown = 0; Ops.day = ''; moreOps();
@@ -55,7 +58,7 @@ function moreOps() {
 /** Открыть ленту с отбором: { w, k, i, p, m — месяц или год }. */
 Acts.openOps = d => {
   Ops.f = { type: d.t || '', q: '', w: d.w || '', k: d.k || '', i: d.i || '', p: d.p || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
-  go('ops');
+  Grid.reset('ops'); go('ops');
 };
 Acts.opsType = d => { Ops.f.type = d.v; document.querySelectorAll('.tools .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); drawOps(); drawFab(); };
 Acts.opsDrop = d => { Ops.f[d.k] = ''; if (d.k === 'from') Ops.f.to = ''; drawOps(); };

@@ -71,15 +71,21 @@ const KINDS = {
   path:   { n: 'Дорожка', g: 'decor', s: 1, lvl: 1, cost: 4, b: .2 },
   fence:  { n: 'Забор', g: 'decor', s: 1, lvl: 1, cost: 6, b: .3 },
   flowers:{ n: 'Клумба', g: 'decor', s: 1, lvl: 2, cost: 25, b: 1 },
+  tub:    { n: 'Бочка с цветами', g: 'decor', s: 1, lvl: 3, cost: 45, b: 1.5 },
   bush:   { n: 'Куст роз', g: 'decor', s: 1, lvl: 4, cost: 60, b: 2 },
   hay:    { n: 'Стог сена', g: 'decor', s: 1, lvl: 5, cost: 80, b: 2 },
   scare:  { n: 'Пугало', g: 'decor', s: 1, lvl: 5, cost: 110, b: 3 },
   bench:  { n: 'Скамейка', g: 'decor', s: 1, lvl: 6, cost: 140, b: 3 },
+  sign:   { n: 'Указатель', g: 'decor', s: 1, lvl: 6, cost: 120, b: 3 },
   lamp:   { n: 'Фонарь', g: 'decor', s: 1, lvl: 7, cost: 220, b: 4 },
   fir:    { n: 'Тянь-шаньская ель', g: 'decor', s: 1, lvl: 7, cost: 180, b: 3 },
+  garl:   { n: 'Гирлянда', g: 'decor', s: 1, lvl: 8, cost: 260, b: 4 },
   well:   { n: 'Колодец', g: 'decor', s: 1, lvl: 9, cost: 480, b: 7 },
+  arch:   { n: 'Арка с розами', g: 'decor', s: 1, lvl: 10, cost: 620, b: 8 },
   pond:   { n: 'Пруд', g: 'decor', s: 2, lvl: 11, cost: 1500, b: 14 },
+  wagon:  { n: 'Цветочная телега', g: 'decor', s: 2, lvl: 12, cost: 1900, b: 16 },
   swing:  { n: 'Качели', g: 'decor', s: 2, lvl: 13, cost: 2400, b: 18 },
+  gazebo: { n: 'Беседка', g: 'decor', s: 2, lvl: 14, cost: 3600, b: 25 },
   yurt:   { n: 'Юрта', g: 'decor', s: 3, lvl: 15, cost: 6500, b: 40 },
   fount:  { n: 'Фонтан', g: 'decor', s: 2, lvl: 18, cost: 9500, b: 45 },
   house:  { n: 'Дом', s: 3, fixed: 1 }, barn: { n: 'Амбар', s: 3, fixed: 1 }, stall: { n: 'Рынок', s: 2, fixed: 1 }, board: { n: 'Доска заказов', s: 1, fixed: 1 }
@@ -92,7 +98,8 @@ const PEN_CAP = [0, 3, 5, 8], FAC_SLOTS = [0, 2, 3, 5], SPEED = [0, 1, .8, .62];
 const LAND_COST = [250, 600, 1200, 2200, 3800, 6000, 9000, 13000, 18000, 25000, 34000, 45000], LAND_LVL = [3, 5, 7, 9, 10, 12, 13, 15, 16, 18, 19, 20];
 const HOUSE = [null, null, { cost: 700, lvl: 6 }, { cost: 5000, lvl: 12 }, { cost: 20000, lvl: 18 }];
 const FOLK = [['👵', 'Бабушка Сайра'], ['👨‍🍳', 'Повар Марат'], ['👩‍🏫', 'Учительница Айгуль'], ['👴', 'Дедушка Бакыт'], ['👷', 'Строитель Тимур'], ['👩‍⚕️', 'Врач Нина'], ['🧒', 'Школьник Азат'], ['👮', 'Сержант Эрмек'], ['👩‍🌾', 'Соседка Гуля'], ['🧑‍🎨', 'Художница Лия'], ['🚜', 'Кооператив'], ['🏪', 'Магазин «Ала-Тоо»']];
-const TURNS = k => !['bed', 'path', 'fence', 'flowers', 'bush', 'sprink', 'lamp', 'fir', 'well', 'pond', 'fount'].includes(k) && (!KINDS[k].tree || k === 'hive');      // что имеет перёд и может повернуться
+const TURNS = k => !['bed', 'path', 'fence', 'flowers', 'tub', 'bush', 'sprink', 'lamp', 'fir', 'well', 'pond', 'fount'].includes(k) && (!KINDS[k].tree || k === 'hive');      // что имеет перёд и может повернуться
+const OPEN = { bed: 1, path: 1, flowers: 1, arch: 1, garl: 1 };      // по чему и подо что можно пройти
 const MAX_LVL = 30;
 const lvlNeed = l => Math.round(17 * Math.pow(l, 1.9) + 4 * l);     // опыта от уровня l до l + 1
 const xpAt = (() => { const a = [0, 0]; for (let l = 1; l < MAX_LVL; l++) a[l + 1] = a[l] + lvlNeed(l); return a; })();

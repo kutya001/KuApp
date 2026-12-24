@@ -2,8 +2,8 @@
 /* ═══ ИГРА: состояние, ввод, окна ═══ */
 const SKEY = 'farm_save', CKEY = 'farm_settings';
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
-var cfg = { view: '3d', snd: true, shadow: true, low: false, night: true, grass: true, lock: true, invY: false, sens: 1, seed: 'wheat' }, FLAGS = ['snd', 'shadow', 'low', 'night', 'grass', 'lock', 'invY'];
-try { const c = JSON.parse(store.get(CKEY)) || {}; if (['3d', 'iso', '2d'].includes(c.view)) cfg.view = c.view; for (const k of FLAGS) if (typeof c[k] === 'boolean') cfg[k] = c[k]; if (c.sens >= .2 && c.sens <= 3) cfg.sens = c.sens; if (CROPS[c.seed]) cfg.seed = c.seed; } catch (e) {}
+var cfg = { view: '3d', snd: true, shadow: true, low: false, night: true, grass: true, lock: true, invY: false, sens: 1, seed: 'wheat', lv: 0 }, FLAGS = ['snd', 'shadow', 'low', 'night', 'grass', 'lock', 'invY'];
+try { const c = JSON.parse(store.get(CKEY)) || {}; if (['3d', 'iso', '2d'].includes(c.view)) cfg.view = c.view; for (const k of FLAGS) if (typeof c[k] === 'boolean') cfg[k] = c[k]; if (c.sens >= .2 && c.sens <= 3) cfg.sens = c.sens; if (CROPS[c.seed]) cfg.seed = c.seed; if (c.lv > 0 && c.lv < 5) cfg.lv = c.lv | 0; } catch (e) {}
 const saveCfg = () => store.set(CKEY, JSON.stringify(cfg));
 let S = null, F = null, hasSave = false, away = null, lastNow = Date.now(), playing = false, saveT = 0;
 function useState(s) { S = s; F = farm(S); }
@@ -30,10 +30,10 @@ const thumbs = new Map(); function thumb(k) { if (!thumbs.has(k)) { const D = KI
 let agents = [], fx = [], ghost = null, tool = null, panel = null, bubbles = [];
 const farmer = { k: 'man', v: 0, x: 12.5, z: 10.8, ry: -1.57, f: 0, R: .24, path: [], s: 1 }, dog = { k: 'dog', v: 0, x: 11.4, z: 11.2, ry: 0, f: 0, R: .24, wait: 0, s: 1 };
 const AK = { hen: ['hen', .2, .5], cow: ['cow', .42, .35], sheep: ['sheepA', .3, .4], horse: ['horse', .42, .6] };
-function syncAgents() { const keep = [farmer, dog]; for (const o of S.objs) if (o.n) { const [k, R, v] = AK[KINDS[o.k].pen], mine = agents.filter(a => a.o === o); for (let i = 0; i < o.n; i++) keep.push(mine[i] || { o, k, v: (o.id + i) % 3 === 0 ? 1 : 0, R, sp: v, ...(([x, z]) => ({ x, z }))(spotOf(o, .5 + Math.random() * 2, 1.6 + Math.random() * .8)), ry: Math.random() * 6, f: 0, wait: Math.random() * 3, s: 1 }); } agents = keep; }
+function syncAgents() { const keep = [farmer, dog, cat]; for (const o of S.objs) if (o.n) { const [k, R, v] = AK[KINDS[o.k].pen], mine = agents.filter(a => a.o === o); for (let i = 0; i < o.n; i++) keep.push(mine[i] || { o, k, v: (o.id + i) % 3 === 0 ? 1 : 0, R, sp: v, ...(([x, z]) => ({ x, z }))(spotOf(o, .5 + Math.random() * 2, 1.6 + Math.random() * .8)), ry: Math.random() * 6, f: 0, wait: Math.random() * 3, s: 1, eat: true, ph: Math.random() * 4 }); } agents = keep; }
 function walk(a, tx, tz, v, dt) { const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz); if (d < .06) { a.move = false; return true; } const st = Math.min(d, v * dt); a.x += dx / d * st; a.z += dz / d * st; let q = Math.atan2(-dz, dx) - a.ry; q = Math.atan2(Math.sin(q), Math.cos(q)); a.ry += q * Math.min(1, dt * 9); a.f = (a.f + st * (a.k === 'hen' ? 4 : 1.6)) % 1; a.move = true; return false; }
 function stepAgents(dt) {
-  for (const a of agents) if (a.o) { if (a.tx === undefined) { a.move = false; if ((a.wait -= dt) < 0) [a.tx, a.tz] = spotOf(a.o, .4 + Math.random() * 2.2, 1.5 + Math.random() * 1.1); } else if (walk(a, a.tx, a.tz, a.sp, dt)) { a.tx = undefined; a.wait = 1 + Math.random() * 5; } }
+  for (const a of agents) if (a.o) { if (a.tx === undefined) { a.move = false; if ((a.wait -= dt) < 0) [a.tx, a.tz] = spotOf(a.o, .4 + Math.random() * 2.2, 1.5 + Math.random() * 1.1); } else if (walk(a, a.tx, a.tz, a.sp, dt)) { a.tx = undefined; a.wait = 2 + Math.random() * 7; a.eat = Math.random() < .75; } } catStep(dt);
   if (farmer.path.length) { const [x, z] = farmer.path[0]; if (walk(farmer, x, z, 3.4, dt)) farmer.path.shift(); farmer.run = false; } else farmer.move = false;
   if (farmer.next && !farmer.path.length) { const g = farmer.next; farmer.next = null; gesture(...g); } const A = farmer.act; if (A && (A.t += dt) >= A.d) farmer.act = null;
   const d = Math.hypot(dog.x - farmer.x, dog.z - farmer.z); if (d > 1.3) { if (walk(dog, farmer.x + .5, farmer.z + .4, Math.min(5, 1 + d * 1.3), dt)) dog.move = false; } else dog.move = false;
@@ -41,7 +41,7 @@ function stepAgents(dt) {
 /** Движение фермера за работой: pick — собрать, sow — посеять, water — полить, hit — строить, use — погладить. В обзоре — когда дойдёт. */
 function gesture(k, x, z, t) { if (farmer.path.length && !cam.walk) { farmer.next = [k, x, z, t]; return; } const A = farmer.act; if (A && A.k === k && A.tool === t) { if (A.t > A.d * .5) A.t = A.d * .3; A.x = x; A.z = z; } else farmer.act = { k, x, z, tool: t, t: 0, d: k === 'water' ? .75 : k === 'hit' ? .7 : .55 }; if (x !== undefined && Math.hypot(x - farmer.x, z - farmer.z) > .25) farmer.face = Math.atan2(-(z - farmer.z), x - farmer.x); if (!cam.walk && farmer.face !== undefined) { farmer.ry = farmer.face; farmer.face = undefined; } }
 const mid = o => { const s = KINDS[o.k].s / 2; return [o.x + s, o.z + s]; };
-const solid = (x, z) => { const o = F.at(x, z); return !!o && !['bed', 'path', 'flowers'].includes(o.k); };
+const solid = (x, z) => { const o = F.at(x, z); return !!o && !OPEN[o.k]; };
 function sendFarmer(o, force) { // путь по клеткам в обход построек; на прогулке фермером правит игрок
   if (cam.walk && !force) return;
   const s = KINDS[o.k].s, near = []; for (let a = -1; a <= s; a++) for (let b = -1; b <= s; b++) { const x = o.x + a, z = o.z + b, in_ = a >= 0 && b >= 0 && a < s && b < s; if (inMap(x, z) && !solid(x, z) && (!in_ || o.k === 'bed')) near.push(z * N + x); } if (!near.length) return; const sx = Math.max(0, Math.min(N - 1, Math.floor(farmer.x))), sz = Math.max(0, Math.min(N - 1, Math.floor(farmer.z))), st = sz * N + sx, prev = new Int16Array(N * N).fill(-1), q = [st], want = new Set(near); prev[st] = st; let end = -1;
@@ -52,16 +52,16 @@ function sendFarmer(o, force) { // путь по клеткам в обход п
 /* ── Кадр ── */
 const seen = new Map(); function sync() { const now = new Set(); for (const o of S.objs) { const k = vis(o).key + '@' + o.x + ',' + o.z + '@' + (o.r || 0); now.add(o.id); const p = seen.get(o.id); if (!p || p.k !== k) { if (p && (p.x !== o.x || p.z !== o.z)) touch({ k: o.k, x: p.x, z: p.z }); touch(o); seen.set(o.id, { k, x: o.x, z: o.z, kind: o.k }); } } for (const [id, p] of seen) if (!now.has(id)) { touch({ k: p.kind, x: p.x, z: p.z }); seen.delete(id); } syncAgents(); }
 function applyView(m) { if (m !== '2d' && !initGL()) { if (playing) toast('3D на этом устройстве недоступен — остаёмся в 2D', 'bad'); m = '2d'; } cam.mode = m; cvG.style.display = m === '2d' ? 'none' : ''; cv2.style.display = m === '2d' ? '' : 'none'; touch(); document.querySelectorAll('[data-view]').forEach(b => { b.classList.toggle('active', b.dataset.view === m); b.setAttribute('aria-pressed', b.dataset.view === m); }); if (m !== '3d') setWalk(false); $('btn-rot').hidden = m === '2d' || cam.walk; $('btn-walk').hidden = m !== '3d'; if (tool || cam.walk) toolbar(); clampCam(); }
-function resize() { W = innerWidth; H = innerHeight; DPR = Math.min(cfg.low ? 1.25 : 2, devicePixelRatio || 1); cvO.width = W * DPR; cvO.height = H * DPR; }
+function resize() { W = innerWidth; H = innerHeight; DPR = Math.min(cfg.low ? 1.25 : 2, devicePixelRatio || 1, Math.sqrt(5e6 / (W * H))); cvO.width = W * DPR; cvO.height = H * DPR; }
 function clampCam() { if (cam.walk) return; cam.x = Math.max(1, Math.min(N - 1, cam.x)); cam.z = Math.max(1, Math.min(N - 1, cam.z)); cam.dist = Math.max(7, Math.min(42, cam.dist)); cam.zoom = Math.max(.45, Math.min(3, cam.zoom)); cam.pitch = Math.max(.3, Math.min(1.35, cam.pitch)); }
-let lastT = 0, acc = 0, slow = 0, menuCam = 0, fail = 0;
+let lastT = 0, acc = 0, menuCam = 0;
 function frame(t) {
   requestAnimationFrame(frame); let dt = Math.min(.1, Math.max(0, (t - lastT) / 1000)); lastT = t; if (document.hidden) return; tNow = t / 1000; acc += dt;
   if (acc > .25) { const now = Date.now(); if (playing) { F.advance(now - lastNow); F.newDay(localDay()); events(); } lastNow = now; acc = 0; sync(); hud(); timers(); if (saveT && now > saveT) save(); }
-  if (dt < .1 && playing && !cfg.low && cam.mode !== '2d') { slow = slow * .97 + (dt > .034 ? .03 : 0); if (slow > .8) { slow = 0; if (DPR > 1.3) { DPR = 1.25; } else if (!noGrass) noGrass = true; else if (cfg.shadow && fail++ === 0) { cfg.shadow = false; } } }
+  if (playing) GOV.step(dt);
   daylight(dt); stepAgents(dt); walkStep(dt); if (!playing && !reduced) { menuCam += dt * .05; }
   const keep = Object.assign({}, cam); if (!playing) { cam.walk = false; cam.x = 12; cam.z = 11; cam.yaw = .5 + Math.sin(menuCam) * .7; cam.pitch = .62; cam.dist = W < H ? 25 : 19;  cam.zoom = W < H ? .9 : 1.1; }
-  try { if (cam.mode === '2d') render2D(); else { setCamera(); renderGL(); } } catch (e) { if (cam.mode !== '2d') { console.error(e); glDead = true; gl = null; applyView('2d'); } else throw e; } over(dt); if (!playing) Object.assign(cam, keep);
+  try { if (cam.mode === '2d') render2D(); else { setCamera(); renderGL(); if (gl) warm(); } } catch (e) { if (cam.mode !== '2d') { console.error(e); glDead = true; gl = null; applyView('2d'); } else throw e; } over(dt); if (!playing) Object.assign(cam, keep);
 }
 const reduced = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const pops = (o, it, txt, col) => { const s = KINDS[o.k].s / 2; if (o.k === 'bed') spark(o.x + .5, .25, o.z + .5, txt === '💧' ? 12 : 9, txt === '💧' ? 0x9fdcff : it ? 0xffd86b : 0x9b6b42, txt === '💧' ? 1 : 1.5); else spark(o.x + s, .8, o.z + s, 14, 0xffe08a, 1.8); if (fx.length < 80) fx.push({ x: o.x + s, z: o.z + s, y: .6, it, txt, col: col || '#fff', t: 0 }); };
@@ -217,7 +217,7 @@ $('btn-menu').onclick = () => { save(); ov('ov-pause', true); }; $('ps-go').oncl
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('.ku-overlay').classList.remove('open'); }); document.querySelectorAll('.ku-overlay').forEach(o => o.addEventListener('pointerdown', e => { if (e.target === o && !o.dataset.keep) o.classList.remove('open'); }));
 function settings() { for (const k of FLAGS) $('set-' + k).checked = cfg[k]; $('set-sens').value = cfg.sens; $('sens-v').textContent = cfg.sens.toFixed(2).replace('.', ','); ov('ov-set', true); }
 $('set-sens').oninput = e => { cfg.sens = +e.target.value; $('sens-v').textContent = cfg.sens.toFixed(2).replace('.', ','); saveCfg(); };
-for (const k of FLAGS) $('set-' + k).onchange = e => { cfg[k] = e.target.checked; if (k === 'lock') wk.noLock = false; noGrass = false; saveCfg(); audio(); shadowDirty = true; resize(); };
+for (const k of FLAGS) $('set-' + k).onchange = e => { cfg[k] = e.target.checked; if (k === 'lock') wk.noLock = false; if (k !== 'snd' && k !== 'lock' && k !== 'invY') GOV.reset(); saveCfg(); audio(); shadowDirty = true; resize(); };
 $('btn-reset').onclick = async () => { if (!await KuArcade.confirm('Постройки, деньги и уровень пропадут. Вернуть их будет нельзя.', { title: 'НАЧАТЬ ЗАНОВО?', ok: 'Стереть ферму', danger: true })) return; ov('ov-set', false); useState(newState(Date.now() >>> 0)); seen.clear(); agents = []; touch(); lvlQ.length = 0; setWalk(false); farmer.x = 12.5; farmer.z = 10.8; farmer.path = []; hasSave = true; const p = playing; playing = true; save(); playing = p; close(); setTool(null); screens(); toast('Новая ферма готова', 'good'); };
 function screens() { document.body.classList.toggle('play', playing); $('screen-menu').classList.toggle('active', !playing); $('game').hidden = !playing; $('play-t').textContent = hasSave ? '▶ Продолжить' : '▶ Играть'; $('play-s').textContent = hasSave ? `Уровень ${F.lvl()} · ${fmt(S.coins)} монет` : 'Новая ферма'; hud(); }
 $('btn-play').onclick = () => { audio(); playing = true; lastNow = Date.now(); clampCam(); screens(); snd('click'); saveT = Date.now() + 500; if (away) { $('away-t').textContent = `Прошло ${dur(away.ms)}. ${away.n > 0 ? `Готово к сбору: ${S.objs.filter(F.ready).length}.` : 'Ферма ждёт вас.'}`; away = null; ov('ov-away', true); } };

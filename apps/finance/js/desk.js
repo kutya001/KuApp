@@ -1,0 +1,224 @@
+'use strict';
+/* Экраны для компьютера: те же данные и действия, что на телефоне, но списки — таблицами (js/table.js), а Обзор и Отчёты — на всю ширину. */
+(() => {
+  const D = () => Store.data, sumOf = (l, f) => l.reduce((s, x) => s + (f(x) || 0), 0), fold = (n, v, cls = '') => `${n} <b class="${cls}">${v}</b>`, one = (list, id) => refs()[list].get(id);
+  const optsOf = (list, k, sub) => y => visible(list, y[k]).map(x => ({ id: x.id, n: x.n, sub: sub?.(x) }));
+  const neu = list => (n, y, done) => editRef(list, null, { n, k: list === 'items' ? y.k : '', t: y.t }, done);
+  const page = (name, draw) => { const was = Pages[name].phone = Pages[name].draw; Pages[name].draw = main => Desk.on && !(Store.empty && name === 'home') ? draw(main) : was(main); };
+  /** Действие «добавить» на компьютере ставит на строку добавления, если таблица на экране; иначе — обычное окно. */
+  const toRow = (act, id, preset) => { const was = Acts[act]; Acts[act] = d => { const g = Desk.on && Grid.of(typeof id === 'function' ? id(d) : id); if (g) g.add(preset?.(d) || {}); else was(d); }; };
+  const undoable = (put, was, text) => { if (!put(was, null)) return; refresh(); toast(text, 'Отменить', () => { if (put(null, was)) refresh(); }); };
+
+  /* ── Операции ── */
+  const defWallet = () => (D().ref.wallets.find(w => w.def && !w.off) || D().ref.wallets.find(w => !w.off))?.id || '', CLS = { e: 'exp', i: 'inc', a: 'soft', h: 'soft', m: 'soft' };
+  const OPS = [
+    { k: 'd', n: 'Дата', t: 'date', get: x => x.d, set: (y, v, fresh) => { if (fresh && y.m === y.d.slice(0, 7)) y.m = v.slice(0, 7); y.d = v; } },
+    { k: 't', n: 'Тип', t: 'pick', fit: 1, get: x => x.t, show: x => FinCore.TYPES[x.t], pad: 17, html: x => `<i class="key ${CLS[x.t]}"></i>${FinCore.TYPES[x.t]}`, opts: () => Object.entries(FinCore.TYPES).map(([id, n]) => ({ id, n })),
+      set: (y, v) => { if ((v === 'e') !== (y.t === 'e') || v === 'm' || y.t === 'm') { y.i = ''; y.k = ''; } y.t = v; if (v === 'm') { y.p = ''; y.m = ''; if (y.w2 === y.w) y.w2 = ''; } else y.w2 = ''; if (v === 'e') y.m = ''; else if (v !== 'm') y.m = y.m || y.d.slice(0, 7); y.w = 'ah'.includes(v) ? '' : y.w || defWallet(); } },
+    { k: 'i', n: 'Статья', t: 'pick', get: x => x.i, show: x => x.t === 'e' ? nameOf('items', x.i) : x.t === 'm' ? '' : nameOf('srcs', x.i), none: 'Без статьи', can: x => x.t !== 'm',
+      opts: y => y.t === 'e' ? optsOf('items', 'i', x => nameOf('kinds', x.k))(y) : visible('srcs', y.i).sort((a, b) => (b.t === y.t) - (a.t === y.t)).map(x => ({ id: x.id, n: x.n, sub: FinCore.TYPES[x.t] })),
+      neu: (n, y, done) => neu(y.t === 'e' ? 'items' : 'srcs')(n, y, done), set: (y, v, fresh) => { y.i = v; if (y.t === 'e') y.k = v ? one('items', v)?.k || '' : fresh ? '' : y.k; else if (fresh && v) y.t = one('srcs', v)?.t || y.t; if ('ah'.includes(y.t)) y.w = ''; } },
+    { k: 'k', n: 'Вид расхода', t: 'pick', get: x => x.k, show: x => nameOf('kinds', x.k), none: 'Без вида', can: x => x.t === 'e', skip: y => !!y.i, opts: optsOf('kinds', 'k'), neu: neu('kinds'), set: (y, v) => { y.k = v; if (y.i && one('items', y.i)?.k !== v) y.i = ''; } },
+    { k: 'w', n: 'Кошелёк', t: 'pick', get: x => x.w, show: x => 'eim'.includes(x.t) || x.w ? walletName(x.w) : '', can: x => 'eim'.includes(x.t), opts: optsOf('wallets', 'w'), neu: neu('wallets'), set: (y, v) => { if (y.t === 'm' && y.w2 === v) y.w2 = y.w; y.w = v; } },
+    { k: 'w2', n: 'Куда', t: 'pick', get: x => x.w2, show: x => x.w2 ? walletName(x.w2) : '', can: x => x.t === 'm', opts: optsOf('wallets', 'w2'), neu: neu('wallets'), set: (y, v) => { if (y.w === v) y.w = y.w2; y.w2 = v; } },
+    { k: 'p', n: 'Контрагент', t: 'pick', get: x => x.p, show: x => nameOf('parties', x.p), none: 'Не указан', can: x => x.t !== 'm', opts: optsOf('parties', 'p', x => nameOf('pkinds', x.k)), neu: neu('parties'), set: (y, v) => { y.p = v; } },
+    { k: 'm', n: 'За месяц', t: 'month', get: x => x.m, can: x => 'iah'.includes(x.t), set: (y, v) => { y.m = v; } },
+    { k: 'n', n: 'Примечание', t: 'text', len: 500, get: x => x.n, none: '', set: (y, v) => { y.n = v; } },
+    { k: 'a', n: 'Сумма', t: 'money', get: x => x.a, show: x => x.a ? amount(x).replace(/<[^>]+>/g, '') : '', html: amount, set: (y, v) => { y.a = v; } }
+  ];
+  const checkTx = (y, x) => !y.a ? ['a', 'Введите сумму'] : y.t === 'm' && (!y.w || !y.w2) ? [y.w ? 'w2' : 'w', 'Выберите, откуда и куда перевод'] : y.t === 'm' && y.w === y.w2 ? ['w2', 'Кошельки должны быть разными'] : 'ei'.includes(y.t) && !y.w && !(x && !x.w && x.t === y.t) ? ['w', 'Выберите кошелёк'] : null;
+  const putTx = (from, to) => Store.change(S => {
+    const i = from ? S.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return;
+    if (to) { const { id, t, d, a, w, w2, k, i: it, p, n, m } = to, y = { id, t, d, a, w: w || '', w2: t === 'm' ? w2 : '', k: t === 'e' ? k || '' : '', i: t === 'm' ? '' : it || '', p: t === 'm' ? '' : p || '', n: n || '', m: 'iah'.includes(t) ? m || d.slice(0, 7) : '' }, ts = to.ts || !from && FinCore.nowStamp(); if (ts) y.ts = ts; if (from) S.tx[i] = y; else S.tx.push(y); } else S.tx.splice(i, 1);
+  });
+  const blankTx = prev => { const t = prev?.t || Pages.ops.add()[0].t, d = prev?.d || FinCore.today(); return { id: FinCore.newId(), t, d, a: 0, w: 'ah'.includes(t) ? '' : prev?.w || defWallet(), w2: prev?.w2 || '', k: '', i: '', p: '', n: '', m: 'iah'.includes(t) ? prev?.m || d.slice(0, 7) : '' }; };
+  page('ops', main => {
+    const f = Ops.f, now = Object.keys(PERIODS).find(k => k !== 'own' && periodOf(k)[0] === (f.from || '') && periodOf(k)[1] === (f.to || '')); main.className = 'full'; Grid.state('ops').q = f.q || '';
+    Grid.mount(main, {
+      id: 'ops', label: 'Операции', find: 'Поиск: статья, сумма, примечание', cols: innerWidth < 1200 ? [...OPS.slice(0, 3), OPS.at(-1), ...OPS.slice(3, -1)] : OPS,         // в узком окне сумма ближе: остальное листается вбок
+      none: 'Операций пока нет — заполните первую строку', text: searchText, onq: q => { Ops.f.q = q; },
+      slot: `${seg('opsType', [['', 'Все'], ['exp', 'Расходы'], ['inc', 'Доходы'], ['mov', 'Переводы'], ['calc', 'Расчёты']], f.type || '', 'Вид операций')}<select id="ops-per" aria-label="Период">${Object.entries(PERIODS).filter(([k]) => k !== 'own').map(([k, n]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${n}</option>`).join('')}${now === undefined ? `<option value="own" selected>${esc(opsChips(f).find(c => c[1] === 'from')?.[0] || 'Свой период')}</option>` : ''}</select>`,
+      chips: () => opsChips(f).filter(c => c[1] !== 'from').map(([n, k]) => `<button type="button" class="chip on" data-act="opsDrop" data-k="${k}" aria-label="Убрать отбор: ${esc(n)}">${esc(n)}${ic('close')}</button>`).join(''),
+      rows: () => FinCore.filter(D().tx, { ...f, q: '' }, searchText), row: (x, was, s) => was && was.d !== x.d && (!s || s.k === 'd') ? 'day-1' : '',
+      foot: l => { const s = FinCore.totals(l), rest = t => sumOf(l, x => x.t === t && x.a); return [opsWord(l.length), rest('m') && fold('Переводы', fmtShort(rest('m'))), rest('a') && fold('Начислено', fmtShort(rest('a'))), rest('h') && fold('Удержано', fmtShort(rest('h'))), fold('Доходы', fmtShort(s.inc), 'good'), fold('Расходы', fmtShort(s.exp)), fold('Итог', signed(s.inc - s.exp))]; },
+      blank: blankTx, first: 'i', stop: 'a', check: checkTx, save: putTx, said: (x, y) => `${x ? 'Изменено' : 'Записано'}: ${itemName(y).toLowerCase()}, ${fmtShort(y.a)}`,
+      open: x => Acts.openTx({ id: x.id }), copy: x => ({ ...x, id: FinCore.newId(), d: FinCore.today(), m: x.m ? FinCore.today().slice(0, 7) : '', w: one('wallets', x.w)?.off ? defWallet() : x.w, ts: undefined }), del: x => Acts.delTx({ id: x.id })
+    });
+    $('ops-per').onchange = e => { if (e.target.value !== 'own') [Ops.f.from, Ops.f.to] = periodOf(e.target.value); refresh(); };
+  });
+  toRow('addTx', 'ops', d => d.t ? blankTx({ t: d.t }) : {});
+
+  /* ── Закупки: план и факт рядом ── */
+  const DONE = x => x.s === 'd', BUYS = [
+    { k: 'p', n: 'Продукт', t: 'pick', get: x => x.p, show: x => nameOf('prods', x.p), opts: optsOf('prods', 'p', x => nameOf('pcats', x.k)), neu: neu('prods'), set: (y, v) => { y.p = v; } },
+    { k: 'c', n: 'Категория', t: 'pick', get: x => one('prods', x.p)?.k || '', show: x => nameOf('pcats', one('prods', x.p)?.k) },
+    { k: 's', n: 'Статус', t: 'pick', fit: 1, get: x => x.s, show: x => BUY_ST[x.s], pad: 18, html: x => `<span class="tag ${x.s}">${BUY_ST[x.s]}</span>`, opts: () => Object.entries(BUY_ST).map(([id, n]) => ({ id, n })), skip: () => true,
+      set: (y, v) => { if (v === 'd' && y.s !== 'd') Object.assign(y, { d2: FinCore.today(), q2: y.q, a2: y.a }); if (v !== 'd') { delete y.d2; delete y.q2; delete y.a2; } y.s = v; } },
+    { k: 'd', n: 'Нужно', u: 'план', t: 'date', get: x => x.d, set: (y, v) => { y.d = v; } },
+    { k: 'q', n: 'Кол-во', u: 'план', t: 'num', get: x => x.q, show: x => qty(x.q), set: (y, v, fresh) => { if (fresh && y.s === 'd' && y.q2 === y.q) y.q2 = v; y.q = v; } },
+    { k: 'a', n: 'Цена', u: 'план', t: 'money', none: '', get: x => x.a, set: (y, v, fresh) => { if (fresh && y.s === 'd' && y.a2 === y.a) y.a2 = v; y.a = v; } },
+    { k: 'x1', n: 'Сумма', u: 'план', t: 'money', get: x => Math.round(x.q * x.a) },
+    { k: 'd2', n: 'Куплено', u: 'факт', t: 'date', get: x => DONE(x) ? x.d2 || '' : '', can: DONE, set: (y, v) => { y.d2 = v; } },
+    { k: 'q2', n: 'Кол-во', u: 'факт', t: 'num', get: x => DONE(x) ? x.q2 ?? x.q : '', show: x => DONE(x) ? qty(x.q2 ?? x.q) : '', can: DONE, set: (y, v) => { y.q2 = v; } },
+    { k: 'a2', n: 'Цена', u: 'факт', t: 'money', none: '', get: x => DONE(x) ? x.a2 ?? x.a : 0, can: DONE, set: (y, v) => { y.a2 = v; } },
+    { k: 'x2', n: 'Сумма', u: 'факт', t: 'money', get: x => DONE(x) ? FinCore.buySum(x) : 0, cls: x => DONE(x) && x.a && FinCore.buySum(x) > Math.round(x.q * x.a) ? 'bad' : '' },
+    { k: 'n', n: 'Примечание', t: 'text', len: 300, none: '', get: x => x.n, set: (y, v) => { y.n = v; } }
+  ];
+  const checkBuy = y => !y.p ? ['p', 'Выберите продукт'] : !y.q ? ['q', 'Введите количество'] : y.a < 0 ? ['a', 'Цена не может быть меньше нуля'] : y.s === 'd' && !y.q2 ? ['q2', 'Введите, сколько купили'] : y.s === 'd' && y.a2 < 0 ? ['a2', 'Цена не может быть меньше нуля'] : null;
+  page('buys', main => {
+    const B = D().buys, n = s => B.filter(x => s === 'o' ? x.s === 'o' : x.s !== 'o').length, T = Buys.tab; main.className = 'full';
+    Grid.mount(main, {
+      id: 'buys', label: 'Закупки', cols: T === 'o' ? BUYS.filter(c => c.u !== 'факт') : BUYS, none: T === 'o' ? 'Покупать нечего. Впишите продукт в первую строку' : 'Прошлых закупок нет', actW: 126, slot: seg('buyTab', [['o', `Купить · ${n('o')}`], ['d', `Прошлые · ${n('d')}`], ['a', 'Все']], T, 'Какие закупки показать'),
+      rows: () => T === 'o' ? B.filter(x => x.s === 'o').sort((a, b) => nameOf('pcats', one('prods', a.p)?.k).localeCompare(nameOf('pcats', one('prods', b.p)?.k), 'ru') || nameOf('prods', a.p).localeCompare(nameOf('prods', b.p), 'ru')) : B.filter(x => T === 'a' || x.s !== 'o').sort((a, b) => buyDay(a) < buyDay(b) ? 1 : buyDay(a) > buyDay(b) ? -1 : 0),
+      row: x => x.s === 'x' ? 'off' : '', foot: l => { const on = l.filter(x => x.s !== 'x'), done = on.filter(DONE), plan = sumOf(on, x => Math.round(x.q * x.a)), a = sumOf(done, x => Math.round(x.q * x.a)), b = sumOf(done, FinCore.buySum); return [`${Grid.num(l.length)} ${plural(l.length, 'закупка', 'закупки', 'закупок')}`, fold('По плану', fmtShort(plan)), done.length && fold('Куплено', fmtShort(b)), done.length && a !== b && fold(b > a ? 'Дороже плана на' : 'Дешевле плана на', fmtShort(Math.abs(b - a)), b > a ? 'bad' : 'good')]; },
+      blank: p => ({ id: FinCore.newId(), s: T === 'd' ? 'd' : 'o', d: p?.d || FinCore.today(), p: '', q: 1, a: 0, n: '', ...(T === 'd' ? { d2: p?.d2 || FinCore.today(), q2: 1, a2: 0 } : {}) }), first: 'p', stop: 'q', check: checkBuy, save: putBuy, said: (x, y) => `${x ? 'Изменено' : 'Записано'}: ${nameOf('prods', y.p)}`,
+      acts: x => x.s === 'o' ? Grid.btn('buyDone', x.id, 'check', 'Куплено') : '', open: x => Acts.openBuy({ id: x.id }), copy: x => { const { d2, q2, a2, ...y } = x; return { ...y, id: FinCore.newId(), d: FinCore.today(), ...(T === 'd' ? { s: 'd', d2: FinCore.today(), q2: q2 ?? x.q, a2: a2 ?? x.a } : { s: 'o' }) }; }, del: x => Acts.delBuy({ id: x.id })
+    });
+  });
+  toRow('addBuy', 'buys');
+
+  /* ── Авто: машины и напоминания слева, пробег справа ── */
+  const byDay = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.km - b.km, inList = (list, pre) => (from, to) => Store.change(S => {
+    const L = S.auto[list], i = from ? L.findIndex(x => x.id === from.id) : -1; if (from && i < 0) return;
+    if (from && to) L[i] = to; else if (to) { L.push(to); S.ref.dead = S.ref.dead.filter(id => id !== to.id); } else { L.splice(i, 1); if (pre && from.id.startsWith(pre)) S.ref.dead.push(from.id); }
+    if (list === 'log') L.sort(byDay);
+  });
+  const putKm = inList('log', 'O'), putEv = inList('ev', 'V'), putCar = inList('cars'), carName = id => D().auto.cars.find(c => c.id === id)?.n || (id ? 'Не найдена' : '');
+  const carCol = { k: 'c', n: 'Машина', t: 'pick', get: x => x.c, show: x => carName(x.c), opts: y => D().auto.cars.filter(c => !c.off || c.id === y.c).map(c => ({ id: c.id, n: c.n })), neu: (n, y, done) => { const id = FinCore.newId(); if (putCar(null, { id, n })) { refresh(); done(id); } }, set: (y, v) => { y.c = v; } };
+  const newCar = () => lastCar() || D().auto.cars.find(c => !c.off)?.id || '';
+  page('auto', main => {
+    const A = D().auto, cm = thisMonth(), prev = new Map(), was = new Map(), month = new Map(); main.className = 'full';
+    for (const x of A.log) { const p = was.get(x.c); if (p !== undefined) { prev.set(x.id, x.km - p); const k = x.d.slice(0, 7) + x.c; month.set(k, (month.get(k) || 0) + x.km - p); } was.set(x.c, x.km); }
+    const live = A.cars.filter(c => !c.off), ms = Array.from({ length: 12 }, (_, i) => FinCore.addMonths(cm, i - 11)), run = m => live.reduce((s, c) => s + (month.get(m + c.id) || 0), 0), chart = ms.some(run);
+    main.innerHTML = `<div class="duo auto"><div class="col"><div id="g-ev" class="fill"></div><div id="g-cars"></div></div><div class="col">${chart ? `<section class="card"><h3>Пройдено за месяц, км</h3><div class="chart" data-h="170"></div><p class="hint read" aria-live="polite"></p></section>` : ''}<div id="g-log" class="fill"></div></div></div>`;
+    if (chart) Chart.bars(main.querySelector('.chart'), ms.map(m => ({ key: m, name: m, tick: FinCore.monthShort(m), v: [run(m) * 100] })), { cls: ['net'], label: 'Пройдено за месяц', on: cm, read: r => `<b>${monthName(r.key)}:</b> ${kmText(r.v[0] / 100)}` });
+    const left = x => FinCore.due(A, x);
+    Grid.mount($('g-ev'), { id: 'ev', title: 'Напоминания', label: 'Напоминания по пробегу', none: 'Напоминаний нет', cols: [
+      { k: 'n', n: 'Что сделать', t: 'text', len: 200, get: x => x.n, set: (y, v) => { y.n = v; } }, carCol,
+      { k: 'km', n: 'Пробег', u: 'когда, км', t: 'num', int: 1, get: x => x.km || '', set: (y, v) => { y.km = v; } }, { k: 'b', n: 'Заранее', u: 'за, км', t: 'num', int: 1, none: '', get: x => x.b || 0, set: (y, v) => { y.b = v; } },
+      { k: 'l', n: 'Осталось', u: 'км', t: 'num', get: x => left(x).left ?? '', show: x => { const r = left(x); return x.ok ? '' : r.left === null ? '' : Grid.num(r.left).replace('-', '−'); }, cls: x => !x.ok && ['late', 'soon'].includes(left(x).st) ? 'bad' : '' },
+      { k: 'x', n: 'Примечание', t: 'text', len: 300, none: '', get: x => x.x, set: (y, v) => { y.x = v; } }, { k: 'ok', n: 'Сделано', t: 'check', get: x => x.ok, set: (y, v) => { if (v) y.ok = 1; else delete y.ok; } }],
+      rows: () => [...A.ev].sort((a, b) => (a.ok || 0) - (b.ok || 0) || a.km - b.km), row: x => x.ok ? 'off' : '', blank: p => ({ id: FinCore.newId(), n: '', km: 0, b: p?.b ?? 500, c: p?.c || newCar(), x: '' }), first: 'n',
+      check: y => !y.n ? ['n', 'Напишите, что сделать'] : !y.km ? ['km', 'Введите, на каком пробеге'] : null, save: (from, to) => putEv(from, to && !from && !to.ts ? { ...to, ts: FinCore.nowStamp() } : to), open: x => Acts.openEv({ id: x.id }), copy: x => { const { ok, ts, ...y } = x; return { ...y, id: FinCore.newId() }; }, stop: 'km', del: x => Acts.delEv({ id: x.id }), actW: 98 });
+    Grid.mount($('g-cars'), { id: 'cars', title: 'Машины', label: 'Машины', none: 'Впишите машину в первую строку', cols: [{ k: 'n', n: 'Название', t: 'text', len: 80, get: x => x.n, set: (y, v) => { y.n = v; } }, { k: 'buy', n: 'Куплена', t: 'date', none: '', get: x => x.buy || '', set: (y, v) => { if (v) y.buy = v; else delete y.buy; } },
+      { k: 'km', n: 'Пробег сейчас', t: 'num', get: x => FinCore.lastKm(A, x.id) ?? '' }, { k: 'mo', n: 'За месяц', t: 'num', get: x => month.get(cm + x.id) || 0 }, { k: 'off', n: 'Не ездим', t: 'check', get: x => x.off, set: (y, v) => { if (v) y.off = 1; else delete y.off; } }],
+      rows: () => [...A.cars].sort((a, b) => (a.off || 0) - (b.off || 0)), row: x => x.off ? 'off' : '', blank: () => ({ id: FinCore.newId(), n: '' }), first: 'n', check: y => !y.n ? ['n', 'Введите название'] : null, save: putCar, actW: 48, quiet: 1,
+      del: x => A.log.some(l => l.c === x.id) || A.ev.some(l => l.c === x.id) ? toast('Удалить нельзя: есть пробег или напоминания. Можно отметить «Не ездим»') : undoable(putCar, x, 'Машина удалена') });
+    Grid.mount($('g-log'), { id: 'log', title: 'Пробег', label: 'Записи пробега', none: 'Впишите пробег в первую строку', cols: [{ k: 'd', n: 'Дата', t: 'date', get: x => x.d, set: (y, v) => { y.d = v; } }, carCol, { k: 'km', n: 'Пробег', t: 'num', int: 1, get: x => x.km || '', set: (y, v) => { y.km = v; } },
+      { k: 'run', n: 'Пройдено', t: 'num', get: x => prev.get(x.id) ?? '', cls: x => prev.get(x.id) < 0 ? 'bad' : '' }, { k: 'n', n: 'Примечание', t: 'text', len: 200, none: '', get: x => x.n || '', set: (y, v) => { y.n = v; } }],
+      rows: () => [...A.log].reverse(), foot: l => [`${Grid.num(l.length)} ${plural(l.length, 'запись', 'записи', 'записей')}`, fold('Пройдено', kmText(sumOf(l, x => prev.get(x.id))))], blank: p => ({ id: FinCore.newId(), d: FinCore.today(), c: p?.c || newCar(), km: 0, n: '' }), first: 'km', actW: 68, quiet: 1,
+      check: y => !y.c ? ['c', 'Выберите машину'] : !y.km ? ['km', 'Введите пробег целым числом'] : null, save: putKm, copy: x => ({ ...x, id: FinCore.newId(), d: FinCore.today() }), stop: 'km', del: x => undoable(putKm, x, 'Запись удалена') });
+  });
+  toRow('addKm', 'log'); toRow('addEv', 'ev', d => d.c ? { c: d.c } : {}); toRow('addCar', 'cars');
+
+  /* ── Справочники ── */
+  const TABS = { wallets: ['wallets'], kinds: ['kinds', 'items'], srcs: ['srcs'], parties: ['parties', 'pkinds'], pcats: ['prods', 'pcats'] }, tabOf = l => Object.keys(TABS).find(t => TABS[t].includes(l)) || 'wallets';
+  const TITLE = { wallets: 'Кошельки', kinds: 'Виды расходов', items: 'Статьи расходов', srcs: 'Статьи доходов', parties: 'Контрагенты', pkinds: 'Виды контрагентов', prods: 'Продукты', pcats: 'Категории' };
+  /** Суммы по справочникам за этот месяц и за 12 месяцев. */
+  const stat = () => {
+    if (stat.rev === Store.rev) return stat.map; const cm = thisMonth(), y = FinCore.addMonths(cm, -11), m = new Map(), add = (k, x) => { const r = m.get(k) || { m: 0, y: 0 }; r.y += x.a; if (x.d.startsWith(cm)) r.m += x.a; m.set(k, r); };
+    for (let i = D().tx.length - 1; i >= 0; i--) { const x = D().tx[i], M = x.d.slice(0, 7); if (M < y) break; if (M > cm) continue; if (x.t === 'e') { add('kinds' + x.k, x); add('items' + x.i, x); add('out' + x.w, x); if (x.p) add('paid' + x.p, x); } else if (x.t === 'm') { add('out' + x.w, x); add('in' + x.w2, x); } else { add('srcs' + x.i, x); if (x.t === 'i') { add('in' + x.w, x); if (x.p) add('got' + x.p, x); } } }
+    stat.rev = Store.rev; return (stat.map = m);
+  };
+  const clean = o => { const y = { ...o }; for (const f of ['k', 'b', 'open', 'def', 'off']) if (!y[f]) delete y[f]; return y; };
+  /** Заменить, добавить или убрать запись справочника. Возвращает отмену: вместе с записью вернутся прежний кошелёк по умолчанию и виды у операций. */
+  const putRef = l => (from, to) => {
+    const at = from ? D().ref[l].findIndex(x => x.id === from.id) : -1, def = D().ref.wallets.find(w => w.def)?.id, moved = new Map(); if (from && at < 0) return false;
+    const setDef = (S, id) => { S.ref.wallets = S.ref.wallets.map(w => { const { def: _, ...y } = w; return w.id === id ? { ...y, def: 1 } : w.def ? y : w; }); };
+    if (!Store.change(S => {
+      const L = S.ref[l]; if (from && to) L[at] = clean(to); else if (to) L.push(clean(to)); else L.splice(at, 1);
+      if (l === 'wallets' && to?.def && !from?.def) setDef(S, to.id);
+      if (l === 'items' && from && to && (from.k || '') !== (to.k || '')) S.tx.forEach((x, i) => { if (x.t === 'e' && x.i === to.id) { moved.set(x.id, x.k); S.tx[i] = { ...x, k: to.k || '' }; } });      // статья переехала — операции за ней
+    })) return false;
+    return () => Store.change(S => { const L = S.ref[l], i = to ? L.findIndex(x => x.id === to.id) : -1; if (from && to) L[i] = from; else if (to) L.splice(i, 1); else L.splice(at, 0, from); if (l === 'wallets') setDef(S, def); if (moved.size) S.tx.forEach((x, i) => { if (moved.has(x.id)) S.tx[i] = { ...x, k: moved.get(x.id) }; }); });
+  };
+  function refGrid(box, l) {
+    const U = usage(), R = stat(), up = FinCore.NEST[l], bal = l === 'wallets' && FinCore.balances(D()), used = x => U.get(l + x.id) || 0, S = (k, f) => x => R.get(k + x.id)?.[f] || 0, kids = CHILD[l] && new Map(); if (kids) for (const x of D().ref[CHILD[l]]) kids.set(x.k, (kids.get(x.k) || 0) + 1);
+    const name = { k: 'n', n: 'Название', t: 'text', len: 80, get: x => x.n || '', set: (y, v) => { y.n = v; } }, count = n => ({ k: 'c', n, t: 'num', get: used }), off = { k: 'off', n: 'Скрыть', t: 'check', get: x => x.off, set: (y, v) => { y.off = v; } }, sum = (k, n, u, get, cls) => ({ k, n, u, t: 'money', get, cls }), pick = (n, list, none) => ({ k: 'k', n, t: 'pick', get: x => x.k || '', show: x => nameOf(list, x.k), none, opts: optsOf(list, 'k'), neu: neu(list), set: (y, v) => { y.k = v; } });
+    const cols = {
+      wallets: () => [name, { ...sum('bal', 'Остаток', 'сейчас', x => bal.get(x.id) || 0, x => bal.get(x.id) < 0 ? 'bad' : ''), show: x => fmtShort(bal.get(x.id) || 0) }, { ...sum('open', 'Сальдо', 'на начало', x => x.open || 0), none: '', set: (y, v) => { y.open = v; } }, sum('in', 'Пришло', 'за месяц', S('in', 'm')), sum('out', 'Ушло', 'за месяц', S('out', 'm')), count('Операций'), { k: 'def', n: 'Основной', t: 'check', get: x => x.def, set: (y, v) => { y.def = v; } }, off],
+      kinds: () => [name, { ...sum('b', 'Лимит', 'в месяц', x => x.b || 0), none: '', ph: 'Нет', set: (y, v) => { y.b = Math.max(0, v); } }, sum('m', 'Траты', 'за месяц', S('kinds', 'm'), x => x.b && S('kinds', 'm')(x) > x.b ? 'bad' : ''), sum('y', 'Траты', 'за год', S('kinds', 'y')), { k: 'kid', n: 'Статей', t: 'num', get: x => kids.get(x.id) || 0 }, off],
+      items: () => [name, pick('Вид расхода', 'kinds', 'Без вида'), sum('m', 'Траты', 'за месяц', S('items', 'm')), sum('y', 'Траты', 'за год', S('items', 'y')), count('Операций'), off],
+      srcs: () => [name, { k: 't', n: 'Вид операции', t: 'pick', fit: 1, get: x => x.t || 'i', show: x => FinCore.TYPES[x.t || 'i'], opts: () => ['i', 'a', 'h'].map(id => ({ id, n: FinCore.TYPES[id] })), set: (y, v) => { y.t = v; } }, sum('m', 'Сумма', 'за месяц', S('srcs', 'm')), sum('y', 'Сумма', 'за год', S('srcs', 'y')), count('Операций'), off],
+      parties: () => [name, pick('Вид', 'pkinds', 'Не указан'), sum('p', 'Заплачено', 'за год', S('paid', 'y')), sum('g', 'Получено', 'за год', S('got', 'y')), count('Операций'), off],
+      pkinds: () => [name, count('Контрагентов'), off], pcats: () => [name, count('Продуктов'), off],
+      prods: () => { const last = new Map(); for (const b of D().buys) if (b.s !== 'x') last.set(b.p, b.s === 'd' ? b.a2 ?? b.a : b.a); return [name, pick('Категория', 'pcats', 'Без категории'), sum('a', 'Цена', 'последняя', x => last.get(x.id) || 0), count('Закупок'), off]; }
+    }[l]();
+    Grid.mount(box, {
+      id: 'ref-' + l, title: TABS[tabOf(l)].length > 1 ? TITLE[l] : '', label: TITLE[l], cols, none: 'Список пуст — впишите название в первую строку', actW: ['pkinds', 'pcats'].includes(l) ? 48 : 68, quiet: ['items', 'pkinds', 'pcats'].includes(l), slot: l === 'wallets' ? `<label class="g-cur">Валюта <select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : '',
+      rows: () => [...D().ref[l]].sort((a, b) => (a.off || 0) - (b.off || 0) || a.n.localeCompare(b.n, 'ru')), row: x => x.off ? 'off' : '', blank: p => ({ id: FinCore.newId(), n: '', ...(up || l === 'parties' ? { k: p?.k || '' } : {}), ...(l === 'srcs' ? { t: p?.t || 'i' } : {}) }), first: 'n',
+      check: y => !y.n ? ['n', 'Введите название'] : D().ref[l].some(o => o.id !== y.id && FinCore.norm(o.n) === FinCore.norm(y.n) && (!up || (o.k || '') === (y.k || ''))) ? ['n', 'Такое название уже есть'] : null, save: putRef(l), said: (x, y) => `${x ? 'Изменено' : 'Добавлено'}: ${y.n}`,
+      foot: n => [`${Grid.num(n.length)} в списке`, l === 'wallets' && fold('Всего', fmtShort(sumOf(n, x => bal.get(x.id)))), l === 'kinds' && n.some(x => x.b) && fold('Лимиты', fmtShort(sumOf(n, x => x.b))), ['kinds', 'items'].includes(l) && fold('За месяц', fmtShort(sumOf(n, S(l, 'm'))))],
+      open: ['pkinds', 'pcats'].includes(l) ? null : x => Acts.openRef({ l, id: x.id }),
+      del: x => { if (used(x) || kids?.get(x.id)) return toast('Удалить нельзя: запись используется. Её можно скрыть'); const back = putRef(l)(x, null); if (back) { refresh(); toast(`«${x.n}» удалено`, 'Отменить', () => { if (back()) refresh(); }); } }
+    });
+    if ($('cur')) $('cur').onchange = e => { if (Store.change(S => { S.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
+  }
+  page('list', main => {
+    const t = tabOf(pageArg), L = TABS[t]; main.className = 'full';
+    main.innerHTML = `<div class="tabs">${seg('listTab', [['wallets', 'Кошельки'], ['kinds', 'Расходы'], ['srcs', 'Доходы'], ['parties', 'Контрагенты'], ['pcats', 'Продукты']], t, 'Справочник')}</div><div class="${L.length > 1 ? 'duo' : 'solo'} ${t}">${L.map(l => `<div class="fill" id="g-${l}"></div>`).join('')}</div>`; for (const l of L) refGrid($('g-' + l), l);
+  });
+  Acts.listTab = d => go('list', d.v);
+  { const was = Pages.list.add; Pages.list.add = () => Desk.on ? TABS[tabOf(pageArg)].map(l => ({ act: 'addRef', l, n: LIST_INFO[l].one2, ic: LIST_INFO[l].ic || 'plus' })) : was(); }
+  toRow('addRef', d => 'ref-' + d.l, d => d.k ? { k: d.k } : {});
+
+  /* ── Просмотры резюме ── */
+  page('views', main => {
+    const V = D().views; if (!V.rows.length) { main.innerHTML = '<section class="card"><p class="empty">Просмотров нет. Они появятся после переноса таблицы с листом «Просмотры Резюме»</p></section>'; return; }
+    const at = new Map(V.cols.map((c, i) => [FinCore.norm(c), i])), val = n => { const i = at.get(FinCore.norm(n)); return x => { const v = x.r[i]; return v === null || v === undefined || v === '—' || v === 'Unknown' ? '' : v; }; };
+    const c = (k, n, name, t = 'text', e = {}) => at.has(FinCore.norm(name)) && { k, n, t, get: val(name), ...e }, when = val('Дата записи'), ref = val('Источник (Ref)'), word = v => typeof v === 'boolean' ? v ? 'Да' : 'Нет' : String(v), brand = val('Бренд'), model = val('Полное имя модели'), rows = V.rows.map((r, i) => ({ id: 'v' + i, i, r })).reverse();
+    const cols = [{ k: 'at', n: 'Когда', t: 'text', fit: 1, get: x => String(when(x)), key: x => String(when(x)), show: x => { const s = String(when(x)); return FinCore.isDate(s.slice(0, 10)) ? dateRu(s.slice(0, 10)) + ' ' + s.slice(11, 16) : s; } }, c('co', 'Страна', 'Страна'), c('ci', 'Город', 'Город'), c('ref', 'Источник', 'Источник (Ref)', 'text', { show: x => viewSrc(String(ref(x))) }), c('ty', 'Устройство', 'Тип устройства'), (at.has(FinCore.norm('Полное имя модели')) || at.has(FinCore.norm('Бренд'))) && { k: 'mo', n: 'Модель', t: 'text', get: x => String(model(x) || brand(x)) },
+      c('os', 'ОС', 'ОС'), c('app', 'Приложение', 'Приложение'), c('sec', 'Секунд', 'Время на странице (с)', 'num'), c('scr', 'Прокрутка', 'Глубина скролла (%)', 'num', { u: '%' }), c('cl', 'Кликнул', 'Кликнул', 'text', { show: x => word(val('Кликнул')(x)) }), c('lg', 'Язык', 'Язык / Регион'), c('ip', 'IP-адрес', 'IP-адрес', 'text', { fit: 1 })].filter(Boolean);
+    const count = fn => { const m = new Map(); for (const x of rows) { const k = fn(x); m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); }, top = (n, l) => `<section class="card"><h3>${n}</h3>${l.slice(0, 3).map(([k, v]) => `<div class="meter"><span class="line"><span>${esc(k || 'Не указано')}</span><span class="sum">${Grid.num(v)}</span></span>${bar(v / l[0][1], 'net')}</div>`).join('')}</section>`;
+    const ms = new Map(count(x => String(when(x)).slice(0, 7)).filter(m => FinCore.isMonth(m[0]))), end = [...ms.keys()].sort().at(-1), line = end ? Array.from({ length: 12 }, (_, i) => FinCore.addMonths(end, i - 11)) : []; main.className = 'full';
+    main.innerHTML = `<div class="trio-c">${end ? '<section class="card"><h3>По месяцам</h3><div class="chart" data-h="120"></div><p class="hint read" aria-live="polite"></p></section>' : ''}${top('Откуда перешли', count(x => viewSrc(String(ref(x)))))}${top('Города', count(x => [val('Город')(x), val('Страна')(x)].filter(Boolean).join(', ')))}</div><div class="fill" id="g-views"></div>`;
+    if (end) Chart.bars(main.querySelector('.chart'), line.map(m => ({ key: m, name: m, tick: FinCore.monthShort(m), v: [(ms.get(m) || 0) * 100] })), { cls: ['net'], label: 'Просмотры по месяцам', on: end, read: r => `<b>${monthName(r.key)}:</b> ${Grid.num(r.v[0] / 100)}` });
+    Grid.mount($('g-views'), { id: 'views', label: 'Просмотры резюме', cols, rows: () => rows, tap: 1, open: x => Acts.openView({ i: x.i }), actW: 40, foot: l => [`${Grid.num(l.length)} ${plural(l.length, 'просмотр', 'просмотра', 'просмотров')}`, fold('Разных адресов', Grid.num(new Set(l.map(x => String(val('IP-адрес')(x))).filter(Boolean)).size))] });
+  });
+
+  /* ── Обзор ── */
+  page('home', main => {
+    const P = homeParts(), cm = thisMonth(), all = FinCore.months(D().tx), ms = Array.from({ length: 12 }, (_, i) => FinCore.addMonths(cm, i - 11)).map(m => ({ m, inc: 0, exp: 0, ...all.get(m) }));
+    main.innerHTML = `<div class="board"><div class="wide-c"><div class="pair-c"><section class="card">${P.hero}</section>${P.month}</div>
+        <section class="card"><h3>Доходы и расходы за год</h3>${legend([['inc', 'Доходы'], ['exp', 'Расходы']])}${all.size ? `<div class="chart" data-h="${innerHeight > 900 ? 270 : 210}"></div><p class="hint read" aria-live="polite"></p>` : '<p class="empty">График появится после первой операции</p>'}</section>
+        <section class="card flat"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все операции</button></div><div id="g-last"></div></section></div>
+      <div class="side-c">${P.cloud}${P.alarms}<section class="card"><h3>Кошельки</h3><div class="rows">${P.list.map(([id, a]) => `<button type="button" class="row" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><span>${esc(walletName(id))}</span><span class="sum ${a < 0 ? 'bad' : ''}"><b>${fmt(a)}</b></span></button>`).join('')}</div></section>${P.limits}${P.top}</div></div>`;
+    if (all.size) Chart.bars(main.querySelector('.chart'), ms.map(r => ({ key: r.m, name: r.m, tick: FinCore.monthShort(r.m), v: [r.inc, r.exp] })), { cls: ['inc', 'exp'], label: 'Доходы и расходы за 12 месяцев', on: cm, read: r => pairRead(monthName(r.key), ms.find(x => x.m === r.key)), open: m => Acts.repMonth({ m }) });
+    Grid.mount($('g-last'), { id: 'last', label: 'Последние операции', bare: 1, tap: 1, cols: ['d', 'i', 'k', 'w', 'p', 'n', 'a'].map(k => k === 'i' ? { ...OPS.find(c => c.k === k), show: itemName } : OPS.find(c => c.k === k)), rows: () => D().tx.slice(-12).reverse(), open: x => Acts.openTx({ id: x.id }), none: 'Пока пусто', actW: 40 });
+  });
+
+  page('reports', main => {
+    Pages.reports.phone(main); const tx = D().tx, cm = thisMonth(); if (!tx.length) return; const line = FinCore.balanceLine(D(), cm).slice(-13), from = FinCore.addMonths(cm, -11), year = new Map(); for (const x of tx) if (x.t === 'e' && x.d.slice(0, 7) >= from && x.d.slice(0, 7) <= cm) year.set(x.k, (year.get(x.k) || 0) + x.a);
+    const top = [...year].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    main.insertAdjacentHTML('beforeend', `<div class="pair-c more-c"><section class="card"><h3>Остаток за год</h3><div class="chart" data-h="240"></div><p class="hint read" aria-live="polite"></p></section><section class="card"><h3>Куда уходят деньги, за 12 месяцев</h3>${top.map(([k, a]) => `<div class="meter"><span class="line"><span>${esc(nameOf('kinds', k) || 'Без вида')}</span><span class="sum">${fmtShort(round(a))}</span></span>${bar(a / top[0][1])}</div>`).join('') || '<p class="empty">Трат нет</p>'}</section></div>`);
+    if (line.length) Chart.line(main.querySelector('.chart'), { lines: [{ cls: 'net', v: line.map(r => r.a) }], area: true, label: 'Остаток на конец месяца', tick: i => i % 2 === 0 ? FinCore.monthShort(line[i].m) : '', read: i => `<b>${monthName(line[i].m)}:</b> ${fmtShort(line[i].a)}` });
+  });
+
+  /* ── Отчёты: переключатель сверху, острова рядом, списки — таблицами ── */
+  const WIDE = new Set(['kinds', 'flow', 'who', 'top']);
+  { const was = Pages.rep.draw; Pages.rep.draw = main => { if (!Desk.on) return was(main);
+    main.innerHTML = `<div class="tabs">${seg('repTab', Object.entries(REPORTS).map(([id, r]) => [id, r.n]), pageArg, 'Отчёт')}</div><div class="report r-${pageArg}" id="rep"></div>`; if (WIDE.has(pageArg)) main.className = 'full'; REPORTS[pageArg].draw($('rep'), repPeriod()); }; }
+  Acts.repTab = d => go('rep', d.v);
+  const rep = (id, draw) => { const was = REPORTS[id].draw; REPORTS[id].draw = (box, p) => Desk.on ? draw(box, p) : was(box, p); };
+  const pct = (a, all) => ({ k: 'pc', n: 'Доля', t: 'num', get: x => all > 0 ? x.a / all : 0, show: x => share(x.a, all) }), money = (k, n, u, e) => ({ k, n, u, t: 'money', get: x => x[k], ...e }), num = (k, n) => ({ k, n, t: 'num', get: x => x[k] }), diff = { k: 'df', n: 'Изменение', t: 'money', get: x => x.a - x.b, show: x => (x.a > x.b ? '+' : '') + fmtShort(x.a - x.b) };
+  rep('kinds', (box, p) => {
+    const t = Rep.kind, tx = D().tx, prev = p.length === 7 ? FinCore.addMonths(p, -1) : p ? String(+p - 1) : null, now = FinCore.byKind(tx, p, t), was = prev ? FinCore.byKind(tx, prev, t) : [], all = sumOf(now, k => k.a), old = sumOf(was, k => k.a);
+    const flat = (l, items) => { const m = new Map(); for (const [src, f] of [[now, 'a'], [was, 'b']]) for (const k of src) for (const i of items ? k.items : [{ id: k.id, a: k.a, c: sumOf(k.items, i => i.c) }]) { const id = items && t === 'e' ? k.id + '/' + i.id : i.id, r = m.get(id) || { id: 'r' + id, ref: i.id, k: k.id, a: 0, b: 0, c: 0 }; r[f] += i.a; if (f === 'a') r.c += i.c; m.set(id, r); } return [...m.values()].sort((x, y) => y.a - x.a || y.b - x.b); };
+    const kinds = flat(now, false), items = flat(now, true), list = t === 'e' ? 'items' : 'srcs', part = { ...pct(null, all), pad: 64, html: x => `<span class="share">${bar(all > 0 ? x.a / all : 0, t === 'i' ? 'inc' : '')}<span>${share(x.a, all)}</span></span>` };
+    const foot = l => [fold('Итого', fmtShort(sumOf(l, x => x.a))), prev && fold('Раньше', fmtShort(sumOf(l, x => x.b)))], tail = [...(innerWidth < 1500 ? [] : [num('c', 'Операций')]), money('a', 'Сумма'), part, ...(prev ? [money('b', 'Раньше', p.length === 4 ? 'год назад' : 'месяц назад'), { ...diff, cls: x => x.a === x.b ? '' : x.a > x.b === (t === 'i') ? 'good' : 'bad' }] : [])];
+    box.innerHTML = `<div class="strip">${expInc()}<p class="big">${fmtShort(all)} <small>${curShort()}</small></p>${prev && old ? `<p class="hint">${p.length === 4 ? 'Годом' : 'Месяцем'} раньше — ${fmtShort(old)}${all !== old ? `, ${all > old ? 'больше' : 'меньше'} на ${fmtShort(Math.abs(all - old))} (${Math.round(Math.abs(all - old) / Math.abs(old) * 100)}%)` : ''}</p>` : ''}</div><div class="${t === 'e' ? 'duo' : 'solo'}">${t === 'e' ? '<div class="fill" id="g-k"></div>' : ''}<div class="fill" id="g-i"></div></div>`;
+    const open = x => Acts.openOps({ t: t === 'e' ? 'exp' : 'inc', k: t === 'e' ? x.k : '', m: p, i: x.i });
+    if (t === 'e') Grid.mount($('g-k'), { id: 'rep-k', title: 'Виды расходов', label: 'Виды расходов', none: 'За этот период записей нет', tap: 1, cols: [{ k: 'n', n: 'Вид', t: 'text', get: x => nameOf('kinds', x.k) || 'Без вида' }, ...tail], rows: () => kinds, foot, open: x => open({ k: x.k }), actW: 40 });
+    Grid.mount($('g-i'), { id: 'rep-i-' + t, title: t === 'e' ? 'Статьи' : 'Статьи доходов', label: 'Статьи', none: 'За этот период записей нет', tap: 1, cols: [{ k: 'n', n: 'Статья', t: 'text', get: x => nameOf(list, x.ref) || 'Без статьи' }, ...(t === 'e' ? [{ k: 'k', n: 'Вид', t: 'text', get: x => nameOf('kinds', x.k) || 'Без вида' }] : []), ...tail.map(c => c === part ? pct(null, all) : c)], rows: () => items, foot, open: x => open({ k: x.k, i: x.ref }), actW: 40 });
+  });
+  rep('flow', (box, p) => {
+    const rows = FinCore.turnover(D(), p).map(r => ({ ...r, wid: r.id, id: 'w' + r.id })), z = (k, n, e) => money(k, n, '', { show: x => fmtShort(x[k]), ...e });
+    box.innerHTML = '<div class="fill" id="g-f"></div>'; Grid.mount($('g-f'), { id: 'rep-f', label: 'Кошельки за период', none: 'Кошельков с деньгами нет', tap: 1, rows: () => rows, open: x => Acts.openOps({ w: x.wid || '-', m: p }), actW: 40, cols: [{ k: 'n', n: 'Кошелёк', t: 'text', get: x => walletName(x.wid) }, z('open', 'Было'), z('inc', 'Пришло', { cls: x => x.inc ? 'good' : '' }), z('exp', 'Ушло'), z('into', 'Переведено сюда'), z('out', 'Переведено отсюда'), { ...diff, get: x => x.close - x.open, html: x => signed(x.close - x.open), show: x => (x.close > x.open ? '+' : '') + fmtShort(x.close - x.open) }, z('close', 'Стало', { cls: x => x.close < 0 ? 'bad' : 'strong' })],
+      foot: l => [fold('Было', fmtShort(sumOf(l, x => x.open))), fold('Пришло', fmtShort(sumOf(l, x => x.inc)), 'good'), fold('Ушло', fmtShort(sumOf(l, x => x.exp))), fold('Стало', fmtShort(sumOf(l, x => x.close)))] });
+  });
+  const both = (box, make) => { box.innerHTML = '<div class="duo"><div class="fill" id="g-e"></div><div class="fill" id="g-in"></div></div>'; make($('g-e'), 'e', 'exp'); make($('g-in'), 'i', 'inc'); };
+  rep('who', (box, p) => both(box, (el, t, type) => { const rows = FinCore.byParty(D().tx, p, t).map(r => ({ ...r, pid: r.id, id: 'p' + r.id })), all = sumOf(rows, r => r.a);
+    Grid.mount(el, { id: 'rep-w-' + t, title: t === 'e' ? 'Кому заплатили' : 'От кого получили', label: t === 'e' ? 'Кому заплатили' : 'От кого получили', none: 'За этот период записей нет', tap: 1, rows: () => rows, actW: 40, open: x => x.pid && Acts.openOps({ t: type, p: x.pid, m: p }), cols: [{ k: 'n', n: 'Контрагент', t: 'text', get: x => nameOf('parties', x.pid) || 'Не указан' }, num('c', 'Операций'), money('a', 'Сумма'), pct(null, all)], foot: l => [`${Grid.num(l.length)} в списке`, fold('Всего', fmtShort(sumOf(l, x => x.a)))] }); }));
+  rep('top', (box, p) => both(box, (el, t) => { const rows = FinCore.largest(D().tx, p, t, 200);
+    Grid.mount(el, { id: 'rep-t-' + t, title: t === 'e' ? 'Крупные расходы' : 'Крупные доходы', label: t === 'e' ? 'Крупные расходы' : 'Крупные доходы', none: 'За этот период записей нет', tap: 1, rows: () => rows, actW: 40, open: x => Acts.openTx({ id: x.id }), cols: ['d', 'i', 'p', 'n', 'a'].map(k => OPS.find(c => c.k === k)), foot: l => [opsWord(l.length), fold('Всего', fmtShort(sumOf(l, x => x.a)))] }); }));
+})();
