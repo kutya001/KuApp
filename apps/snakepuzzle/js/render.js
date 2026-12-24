@@ -13,9 +13,61 @@ function rnd(x, y, n) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/* ── Краски мира: ночь — неоновая графика, день — оригинальная ── */
+const NIGHT = {
+  soil: ['#64529f', '#2b2162'], pit: '255,70,110', pitA: 0.42, shade: '4,6,26', shadeA: 0.5, dot: 'rgba(255,255,255,.17)',
+  stone: ['rgba(12,8,40,.35)', 'rgba(140,124,214,.5)', 'rgba(206,196,255,.32)'], lit: 'rgba(190,176,255,.32)', dim: 'rgba(8,4,34,.5)', low: 'rgba(8,4,34,.6)',
+  blade: ['#37d67a', '#6df0a0'], turf: ['#9dffc0', '#4fe58c', '#179a52'], turfShade: 'rgba(10,6,40,.38)', stem: '#2fbf6b',
+  rock: ['#e6eaf6', '#a3abc4', '#565e7d'], dust: ['rgba(190,255,214,.75)', 'rgba(200,196,240,.7)'], apple: 'rgba(4,6,26,.3)'
+};
+const DAYTIME = {
+  soil: ['#b9814a', '#7d4f2c'], pit: '104,18,30', pitA: 0.78, shade: '40,40,60', shadeA: 0.13, dot: 'rgba(255,255,255,.75)',
+  stone: ['rgba(60,30,10,.3)', 'rgba(214,170,116,.75)', 'rgba(255,232,196,.6)'], lit: 'rgba(255,226,176,.45)', dim: 'rgba(66,32,10,.42)', low: 'rgba(66,32,10,.5)',
+  blade: ['#5fa62a', '#8fd044'], turf: ['#c8ec6a', '#86c93a', '#4d9722'], turfShade: 'rgba(66,32,10,.4)', stem: '#4d9722',
+  rock: ['#efebe2', '#b5aea1', '#6f685d'], dust: ['rgba(168,124,78,.8)', 'rgba(222,196,156,.85)'], apple: 'rgba(40,40,60,.25)'
+};
+let DAY = false, WORLD = NIGHT;
+function pickWorld() { DAY = KuTheme.art() === 'original'; WORLD = DAY ? DAYTIME : NIGHT; }
+pickWorld();
+
+/* Дневное небо: солнце, облака, холмы и дальний лесок */
+function drawDay(g, lv, cs, w, h) {
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#55b4ec'); bg.addColorStop(0.65, '#a9ddf6'); bg.addColorStop(1, '#e2f4f7');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const mx = w * 0.82, my = Math.min(h * 0.2, cs * 1.5), mr = cs * 0.55;
+  const gr = g.createRadialGradient(mx, my, mr * 0.6, mx, my, cs * 2.6);
+  gr.addColorStop(0, 'rgba(255,246,190,.85)'); gr.addColorStop(1, 'rgba(255,246,190,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffd94a'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+  g.fillStyle = '#ffe98a'; g.beginPath(); g.arc(mx - mr * 0.15, my - mr * 0.15, mr * 0.72, 0, 7); g.fill();
+  const n = Math.max(2, Math.round(lv.W / 4));
+  for (let i = 0; i < n; i++) {                                // облака: круги на ровном основании
+    const s = cs * (0.42 + rnd(i, lv.W, 5) * 0.35), x = w * ((i + 0.15 + rnd(i, lv.H, 6) * 0.5) / n), y = h * (0.1 + rnd(i, lv.W, 7) * 0.3) + s;
+    for (const [c, dy] of [['rgba(126,178,212,.45)', s * 0.12], ['rgba(255,255,255,.92)', 0]]) {
+      g.fillStyle = c; g.beginPath();
+      for (const [a, b, r] of [[-0.95, -0.28, 0.32], [-0.35, -0.55, 0.55], [0.35, -0.42, 0.45], [0.95, -0.24, 0.28]]) { g.moveTo(x + (a + r) * s, y + b * s + dy); g.arc(x + a * s, y + b * s + dy, r * s, 0, 7); }
+      g.rect(x - 0.95 * s, y - 0.4 * s + dy, 1.9 * s, 0.4 * s); g.fill();
+    }
+  }
+  [['#a7d4c4', 0.56, 0.09, 1.1], ['#8cc6a0', 0.7, 0.07, 1.9]].forEach(([c, y0, amp, f], k) => {
+    const top = u => h * (y0 - amp * Math.sin(u * 6.28 * f + k * 2 + lv.W) - amp * 0.4 * Math.sin(u * 15 * f + k));
+    g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let i = 0; i <= 40; i++) g.lineTo(i / 40 * w, top(i / 40)); g.lineTo(w, h); g.closePath(); g.fill();
+    if (k) for (let i = 0; i < lv.W; i++) {                    // деревца на ближнем холме
+      if (rnd(i, 3, 8) < 0.45) continue;
+      const u = (i + rnd(i, 4, 9)) / lv.W, x = u * w, y = top(u), r = cs * (0.13 + rnd(i, 5, 10) * 0.1);
+      g.fillStyle = '#79b48c'; g.beginPath(); g.moveTo(x, y - r * 3.4); g.lineTo(x + r, y + 1); g.lineTo(x - r, y + 1); g.fill();
+    }
+  });
+}
+
 /* ── Поле ── */
 function drawStatic(g, lv, cs) {
   const w = lv.W * cs, h = lv.H * cs;
+  if (DAY) drawDay(g, lv, cs, w, h); else drawNight(g, lv, cs, w, h);
+  drawLand(g, lv, cs, h);
+}
+function drawNight(g, lv, cs, w, h) {
   const bg = g.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#0d1444'); bg.addColorStop(0.6, '#1c2368'); bg.addColorStop(1, '#2a1f5c');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -37,21 +89,24 @@ function drawStatic(g, lv, cs) {
     for (let i = 0; i <= 40; i++) { const u = i / 40; g.lineTo(u * w, h * (y0 - amp * Math.sin(u * 6.28 * f + n * 2 + lv.W) - amp * 0.4 * Math.sin(u * 15 * f + n))); }
     g.lineTo(w, h); g.closePath(); g.fill();
   });
+}
+function drawLand(g, lv, cs, h) {
+  let gr;
   // точки по клеткам: помогают считать шаги
   const dot = Math.max(1, cs * 0.032);
-  g.fillStyle = 'rgba(255,255,255,.17)';
+  g.fillStyle = WORLD.dot;
   for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++)
     if (!lv.T[y * lv.W + x]) { g.beginPath(); g.arc(x * cs + cs / 2, y * cs + cs / 2, dot, 0, 7); g.fill(); }
-  // пропасть: красная дымка у нижнего края там, где нет земли
+  // пропасть: тёмно-красная дымка у нижнего края там, где нет земли
   for (let x = 0; x < lv.W; x++) if (lv.T[(lv.H - 1) * lv.W + x] !== WALL) {
     gr = g.createLinearGradient(0, h - cs * 1.5, 0, h);
-    gr.addColorStop(0, 'rgba(255,70,110,0)'); gr.addColorStop(1, 'rgba(255,70,110,.42)');
+    gr.addColorStop(0, `rgba(${WORLD.pit},0)`); gr.addColorStop(1, `rgba(${WORLD.pit},${WORLD.pitA})`);
     g.fillStyle = gr; g.fillRect(x * cs, h - cs * 1.5, cs, cs * 1.5);
   }
   // тень под нависающей землёй
   for (let y = 1; y < lv.H; y++) for (let x = 0; x < lv.W; x++) if (lv.T[y * lv.W + x] !== WALL && lv.T[(y - 1) * lv.W + x] === WALL) {
     gr = g.createLinearGradient(0, y * cs, 0, (y + 0.5) * cs);
-    gr.addColorStop(0, 'rgba(4,6,26,.5)'); gr.addColorStop(1, 'rgba(4,6,26,0)');
+    gr.addColorStop(0, `rgba(${WORLD.shade},${WORLD.shadeA})`); gr.addColorStop(1, `rgba(${WORLD.shade},0)`);
     g.fillStyle = gr; g.fillRect(x * cs, y * cs, cs, cs * 0.5);
   }
   for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) if (lv.T[y * lv.W + x] === SPIKE) drawSpike(g, lv, x, y, cs);
@@ -62,7 +117,7 @@ function drawWall(g, lv, x, y, cs) {
   const up = isWall(lv, x, y - 1), dn = isWall(lv, x, y + 1), lf = isWall(lv, x - 1, y), rt = isWall(lv, x + 1, y);
   const R = cs * 0.28, px = x * cs, py = y * cs, rad = [!up && !lf ? R : 0, !up && !rt ? R : 0, !dn && !rt ? R : 0, !dn && !lf ? R : 0];
   // ниже — темнее; цвет зависит только от высоты, поэтому соседние клетки сливаются без стыков
-  const d = y, tone = k => mixHex('#64529f', '#2b2162', Math.max(0, Math.min(1, k / lv.H * 1.5 - 0.5)));
+  const d = y, tone = k => mixHex(...WORLD.soil, Math.max(0, Math.min(1, k / lv.H * 1.5 - 0.5)));
   g.save(); g.beginPath(); rr(g, px, py, cs + (rt ? 0.6 : 0), cs + (dn ? 0.6 : 0), rad); g.clip();
   let gr = g.createLinearGradient(0, py, 0, py + cs);
   gr.addColorStop(0, tone(d)); gr.addColorStop(1, tone(d + 1));
@@ -71,15 +126,15 @@ function drawWall(g, lv, x, y, cs) {
   for (let i = 0; i < 3; i++) {
     if (rnd(x, y, i) < 0.35) continue;
     const ox = px + cs * (0.16 + rnd(x, y, i + 10) * 0.68), oy = py + cs * (up ? 0.12 + rnd(x, y, i + 20) * 0.74 : 0.46 + rnd(x, y, i + 20) * 0.38), r = cs * (0.045 + rnd(x, y, i + 30) * 0.06);
-    g.fillStyle = 'rgba(12,8,40,.35)'; g.beginPath(); g.ellipse(ox, oy + r * 0.35, r * 1.2, r * 0.85, 0, 0, 7); g.fill();
-    g.fillStyle = 'rgba(140,124,214,.5)'; g.beginPath(); g.ellipse(ox, oy, r * 1.15, r * 0.8, 0, 0, 7); g.fill();
-    g.fillStyle = 'rgba(206,196,255,.32)'; g.beginPath(); g.ellipse(ox - r * 0.25, oy - r * 0.25, r * 0.55, r * 0.3, 0, 0, 7); g.fill();
+    g.fillStyle = WORLD.stone[0]; g.beginPath(); g.ellipse(ox, oy + r * 0.35, r * 1.2, r * 0.85, 0, 0, 7); g.fill();
+    g.fillStyle = WORLD.stone[1]; g.beginPath(); g.ellipse(ox, oy, r * 1.15, r * 0.8, 0, 0, 7); g.fill();
+    g.fillStyle = WORLD.stone[2]; g.beginPath(); g.ellipse(ox - r * 0.25, oy - r * 0.25, r * 0.55, r * 0.3, 0, 0, 7); g.fill();
   }
   // открытые бока: слева свет, справа и снизу тень
   const side = (x0, y0, x1, y1, c, X, Y, W, H) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, c); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(X, Y, W, H); };
-  if (!lf) side(px, 0, px + cs * 0.22, 0, 'rgba(190,176,255,.32)', px, py, cs * 0.22, cs + 1);
-  if (!rt) side(px + cs, 0, px + cs * 0.74, 0, 'rgba(8,4,34,.5)', px + cs * 0.74, py, cs * 0.26, cs + 1);
-  if (!dn) side(0, py + cs, 0, py + cs * 0.68, 'rgba(8,4,34,.6)', px, py + cs * 0.68, cs + 1, cs * 0.32);
+  if (!lf) side(px, 0, px + cs * 0.22, 0, WORLD.lit, px, py, cs * 0.22, cs + 1);
+  if (!rt) side(px + cs, 0, px + cs * 0.74, 0, WORLD.dim, px + cs * 0.74, py, cs * 0.26, cs + 1);
+  if (!dn) side(0, py + cs, 0, py + cs * 0.68, WORLD.low, px, py + cs * 0.68, cs + 1, cs * 0.32);
   g.restore();
 }
 function drawGrass(g, lv, x, y, cs) {
@@ -89,7 +144,7 @@ function drawGrass(g, lv, x, y, cs) {
   for (let i = 0; i < 6; i++) {
     const bx = px + cs * (0.08 + (i + rnd(x, y, 40 + i) * 0.7) / 6.6), bh = cs * (0.07 + rnd(x, y, 50 + i) * 0.1), lean = (rnd(x, y, 60 + i) - 0.5) * cs * 0.1;
     if ((L && bx < px + R * 0.6) || (Rr && bx > px + cs - R * 0.6)) continue;
-    g.fillStyle = i % 2 ? '#37d67a' : '#6df0a0';
+    g.fillStyle = WORLD.blade[+!(i % 2)];
     g.beginPath(); g.moveTo(bx - cs * 0.028, py + 1.5); g.quadraticCurveTo(bx, py - bh * 0.5, bx + lean, py - bh); g.quadraticCurveTo(bx + cs * 0.03, py - bh * 0.4, bx + cs * 0.028, py + 1.5); g.fill();
   }
   g.save(); g.beginPath(); rr(g, px, py, cs + (rt ? 0.6 : 0), cs, [L ? R : 0, Rr ? R : 0, 0, 0]); g.clip();
@@ -99,16 +154,16 @@ function drawGrass(g, lv, x, y, cs) {
     for (let i = 5; i >= 0; i--) { const a = px + cs * i / 5, w = cs / 5, dp = cs * (0.05 + rnd(x, y, 70 + i) * 0.12); g.quadraticCurveTo(a + w * 0.5, py + gh + dy + dp * 1.6, a, py + gh + dy); }
     g.lineTo(px - 1, py + gh + dy); g.closePath(); g.fill();
   };
-  fringe(cs * 0.06, 'rgba(10,6,40,.38)');
+  fringe(cs * 0.06, WORLD.turfShade);
   const gg = g.createLinearGradient(0, py, 0, py + gh * 1.7);
-  gg.addColorStop(0, '#9dffc0'); gg.addColorStop(0.25, '#4fe58c'); gg.addColorStop(1, '#179a52');
+  gg.addColorStop(0, WORLD.turf[0]); gg.addColorStop(0.25, WORLD.turf[1]); gg.addColorStop(1, WORLD.turf[2]);
   fringe(0, gg);
   g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px, py, cs + 1, Math.max(1, cs * 0.03));
   g.restore();
   // изредка цветок
   if (rnd(x, y, 90) > 0.86 && !lv.T[Math.max(0, y - 1) * lv.W + x]) {
     const fx = px + cs * (0.25 + rnd(x, y, 91) * 0.5), fy = py - cs * 0.13, c = ['#ff8fc7', '#ffe27a', '#a7c4ff'][(rnd(x, y, 92) * 3) | 0];
-    g.strokeStyle = '#2fbf6b'; g.lineWidth = Math.max(1, cs * 0.03); g.beginPath(); g.moveTo(fx, py + 1); g.lineTo(fx, fy); g.stroke();
+    g.strokeStyle = WORLD.stem; g.lineWidth = Math.max(1, cs * 0.03); g.beginPath(); g.moveTo(fx, py + 1); g.lineTo(fx, fy); g.stroke();
     g.fillStyle = c; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(fx + Math.cos(i * 1.257) * cs * 0.04, fy + Math.sin(i * 1.257) * cs * 0.04, cs * 0.032, 0, 7); g.fill(); }
     g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(fx, fy, cs * 0.026, 0, 7); g.fill();
   }
@@ -120,9 +175,11 @@ function drawSpike(g, lv, x, y, cs) {
   else if (isWall(lv, x - 1, y)) ang = Math.PI / 2; else if (isWall(lv, x + 1, y)) ang = -Math.PI / 2;
   g.save(); g.translate(x * cs + cs / 2, y * cs + cs / 2); g.rotate(ang);
   const base = cs / 2 + 1;
-  let gr = g.createLinearGradient(0, base, 0, -cs * 0.3);
-  gr.addColorStop(0, 'rgba(255,70,110,.34)'); gr.addColorStop(1, 'rgba(255,70,110,0)');
-  g.fillStyle = gr; g.fillRect(-cs / 2, -cs * 0.3, cs, cs * 0.8);
+  if (!DAY) {
+    const gr = g.createLinearGradient(0, base, 0, -cs * 0.3);
+    gr.addColorStop(0, 'rgba(255,70,110,.34)'); gr.addColorStop(1, 'rgba(255,70,110,0)');
+    g.fillStyle = gr; g.fillRect(-cs / 2, -cs * 0.3, cs, cs * 0.8);
+  }
   const spike = (cx, w, tip) => {
     let q = g.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
     q.addColorStop(0, '#ffffff'); q.addColorStop(0.45, '#c3cbe6'); q.addColorStop(0.5, '#8b95b8'); q.addColorStop(1, '#4b5478');
@@ -141,7 +198,7 @@ function drawSpike(g, lv, x, y, cs) {
 const SPR = new Map();
 let RD = 1;                                                   // плотность точек холста, на который рисуем сейчас
 function sprite(name, cs, half, draw) {
-  const key = name + '|' + cs + '|' + RD;
+  const key = name + '|' + cs + '|' + RD + DAY;
   let c = SPR.get(key);
   if (!c) {
     if (SPR.size > 48) SPR.clear();
@@ -165,7 +222,7 @@ function sprSaw(g, u) {
   g.closePath();
   const gr = g.createRadialGradient(-0.1, -0.1, 0.04, 0, 0, R);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#aab3cf'); gr.addColorStop(0.8, '#7b85a6'); gr.addColorStop(1, '#eef2ff');
-  g.fillStyle = gr; g.shadowColor = 'rgba(255,70,110,.8)'; g.shadowBlur = u * 0.22; g.fill(); g.shadowBlur = 0;
+  g.fillStyle = gr; g.shadowColor = DAY ? 'rgba(40,40,60,.4)' : 'rgba(255,70,110,.8)'; g.shadowBlur = u * (DAY ? 0.08 : 0.22); g.fill(); g.shadowBlur = 0;
   g.strokeStyle = 'rgba(14,16,44,.65)'; g.lineWidth = 0.03; g.stroke();
   g.strokeStyle = 'rgba(20,24,60,.28)'; g.lineWidth = 0.02;
   for (const q of [0.29, 0.23]) { g.beginPath(); g.arc(0, 0, q, 0, 7); g.stroke(); }
@@ -217,8 +274,10 @@ function drawPortal(g, x, y, cs, t, k, boost) {
 }
 function sprApple(g, u) {
   const R = 0.3;
-  const a = g.createRadialGradient(0, 0, 0.1, 0, 0, 0.62); a.addColorStop(0, 'rgba(255,80,100,.5)'); a.addColorStop(1, 'rgba(255,80,100,0)');
-  g.fillStyle = a; g.fillRect(-0.7, -0.7, 1.4, 1.4);
+  if (!DAY) {
+    const a = g.createRadialGradient(0, 0, 0.1, 0, 0, 0.62); a.addColorStop(0, 'rgba(255,80,100,.5)'); a.addColorStop(1, 'rgba(255,80,100,0)');
+    g.fillStyle = a; g.fillRect(-0.7, -0.7, 1.4, 1.4);
+  }
   const shape = () => {
     g.beginPath(); g.moveTo(0, -R * 0.62);
     g.bezierCurveTo(R * 0.5, -R * 1.12, R * 1.28, -R * 0.72, R * 1.14, R * 0.12); g.bezierCurveTo(R * 1.02, R * 0.86, R * 0.42, R * 1.12, 0, R * 0.88);
@@ -236,14 +295,14 @@ function sprApple(g, u) {
 function drawApple(g, x, y, cs, t, i, sc) {
   if (sc <= 0.01) return;
   const b = CALM ? 0 : Math.sin(t * 2.4 + i * 1.7), cx = (x + 0.5) * cs;
-  g.fillStyle = 'rgba(4,6,26,.3)'; g.beginPath(); g.ellipse(cx, (y + 0.93) * cs, cs * (0.2 - b * 0.015) * sc, cs * 0.05 * sc, 0, 0, 7); g.fill();
+  g.fillStyle = WORLD.apple; g.beginPath(); g.ellipse(cx, (y + 0.93) * cs, cs * (0.2 - b * 0.015) * sc, cs * 0.05 * sc, 0, 0, 7); g.fill();
   put(g, sprite('apple', cs, 0.7, sprApple), cx, (y + 0.56 + b * 0.03) * cs, cs, CALM ? 0 : Math.sin(t * 1.6 + i) * 0.06, sc);
 }
 function sprStone(g) {
   const pts = [[-0.3, -0.46], [0.24, -0.47], [0.44, -0.3], [0.47, 0.22], [0.4, 0.48], [-0.4, 0.48], [-0.47, 0.2], [-0.45, -0.28]];
   const shape = k => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = pts[i], b = pts[(i + 1) % 8], m = [(a[0] + b[0]) / 2 * k, (a[1] + b[1]) / 2 * k], p = pts[(i + 7) % 8]; if (!i) g.moveTo((a[0] + p[0]) / 2 * k, (a[1] + p[1]) / 2 * k); g.quadraticCurveTo(a[0] * k, a[1] * k, m[0], m[1]); } g.closePath(); };
   let gr = g.createLinearGradient(-0.3, -0.48, 0.3, 0.48);
-  gr.addColorStop(0, '#e6eaf6'); gr.addColorStop(0.45, '#a3abc4'); gr.addColorStop(1, '#565e7d');
+  gr.addColorStop(0, WORLD.rock[0]); gr.addColorStop(0.45, WORLD.rock[1]); gr.addColorStop(1, WORLD.rock[2]);
   shape(1); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(16,18,46,.75)'; g.lineWidth = 0.04; g.stroke();
   g.save(); shape(0.97); g.clip();
   g.fillStyle = 'rgba(255,255,255,.34)'; g.beginPath(); g.moveTo(-0.5, -0.5); g.lineTo(0.5, -0.5); g.lineTo(0.3, -0.33); g.lineTo(-0.3, -0.3); g.lineTo(-0.36, 0.3); g.lineTo(-0.5, 0.5); g.fill();
@@ -277,7 +336,7 @@ const shades = s => SHADES[s.body] || (SHADES[s.body] = { mid: mixHex(s.body, s.
  * o: ang — угол головы, dead, hideHead, look — куда смотреть, mouth — открыт рот 0…1, bulges — «комки» съеденного */
 function drawSnake(g, segs, pts, cs, skin, dir, t, o) {
   if (!segs.length) return;
-  o = o || {};
+  o = o || {}; if (DAY) skin = skin.day;                        // днём — спокойные краски без свечения
   const S = shades(skin), P = bodyLine(pts), len = P[P.length - 1].d, C = v => (v + 0.5) * cs;
   const tail = Math.min(1.1, len * 0.6);
   const rad = P.map(p => {
@@ -370,9 +429,9 @@ function drawHead(g, hx, hy, cs, skin, S, ang, t, o) {
   g.restore();
 }
 function sprHint(g, u) {
-  g.fillStyle = '#ffd60a'; g.shadowColor = '#ffd60a'; g.shadowBlur = u * 0.3;
+  g.fillStyle = '#ffd60a'; g.shadowColor = '#ffd60a'; g.shadowBlur = DAY ? 0 : u * 0.3;
   g.beginPath(); g.moveTo(0.34, 0); g.lineTo(-0.12, -0.3); g.lineTo(-0.02, 0); g.lineTo(-0.12, 0.3); g.closePath(); g.fill(); g.shadowBlur = 0;
-  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.03; g.stroke();
+  g.strokeStyle = DAY ? '#7a4200' : 'rgba(255,255,255,.8)'; g.lineWidth = DAY ? 0.05 : 0.03; g.stroke();
 }
 function drawHint(g, h, d, cs, t) {
   const [dx, dy] = DIRS[d], q = CALM ? 0 : 0.07 * Math.sin(t * 7);

@@ -148,3 +148,56 @@ html,body{height:100%;overflow:hidden}
   .bn-acts.two{grid-template-columns:repeat(3,minmax(0,1fr))}
   .bn-acts.two .bn-wide:not(.primary){grid-column:auto}
 }
+
+/* ═══ Оригинальная графика: игра из кнопочного телефона ═══
+ * Экран игры — синий корпус телефона (класс ku-night ставит ui.js) с серебристой рамкой и клавишами;
+ * поле рисует render.js. Меню и окна — на темах платформы, вывеска и значки — свои. */
+html[data-art=original]{--case-1:#2c4a86;--case-2:#14264f;--sil-1:#f7f9fc;--sil-2:#c3ccda;--sil-3:#8593aa;--ink:#16213c;--lcd:#0e2b57}
+html[data-art=original] #screen-game{background:radial-gradient(130% 80% at 50% 0,var(--case-1),var(--case-2) 80%)}
+html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+html[data-art=original] #screen-game .ku-top-title .s{color:#ffd84a}
+html[data-art=original] #screen-game .ku-hud{gap:0;padding:2px 6px;border-radius:9px;background:var(--lcd);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.22)}
+html[data-art=original] #screen-game .ku-stat{background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:4px 10px}
+html[data-art=original] #screen-game .ku-stat+.ku-stat{border-left:1px solid rgba(255,255,255,.16)}
+html[data-art=original] #screen-game .ku-stat span{color:#a9c6ee}
+html[data-art=original] #screen-game .ku-stat b{color:#fff}
+html[data-art=original] #screen-game .ku-stat.gold b{color:#ffd21f}
+html[data-art=original] #hud-lives{display:flex;gap:3px;min-height:20px;align-items:center}
+.bl{display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 10%,#ff6b58 14%,#e0201c 55%,#8a0b0b);box-shadow:0 0 0 1px #3a0303}
+html[data-art=original] #board{padding:7px;border:0;border-radius:14px;background:linear-gradient(160deg,var(--sil-1),var(--sil-2) 45%,var(--sil-3));
+  box-shadow:0 0 0 1px #0b1734,0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 #fff}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #board canvas{border-radius:7px}
+html[data-art=original] #screen-game .ku-btn.icon,html[data-art=original] .bn-key{color:var(--ink);border:1px solid #0b1734;
+  background:linear-gradient(180deg,var(--sil-1),var(--sil-2) 55%,var(--sil-3));box-shadow:inset 0 2px 0 rgba(255,255,255,.9),0 4px 0 #0b1734}
+html[data-art=original] .bn-key.jump{color:#fff;background:linear-gradient(180deg,#ff8372,#e0201c 50%,#9c0d0d);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 #0b1734}
+html[data-art=original] .bn-key.on{transform:translateY(3px);filter:brightness(1.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 1px 0 #0b1734}
+html[data-art=original] .bn-timer span{background:rgba(14,43,87,.92);color:#ffe14a;border-color:#ffe14a;box-shadow:none}
+html[data-art=original] .bn-hint{background:rgba(14,43,87,.94);border:2px solid #fff;border-radius:9px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+/* вывеска: небо, облака, кирпичный пол и красные буквы */
+html[data-art=original] #screen-menu .ku-logo{box-sizing:border-box;flex:none;width:min(520px,100%);padding:20px 12px 42px;border-radius:16px;overflow:hidden;font-size:clamp(28px,8vw,50px);
+  border:3px solid #16213c;background:
+    linear-gradient(#4a1508,#4a1508) 0 calc(100% - 26px)/100% 2px no-repeat,
+    linear-gradient(#ffd9a0,#ffd9a0) 0 calc(100% - 22px)/100% 4px no-repeat,
+    linear-gradient(90deg,#f0cfa9 2px,transparent 2px) 0 100%/28px 11px repeat-x,
+    linear-gradient(90deg,#f0cfa9 2px,transparent 2px) 14px calc(100% - 13px)/28px 11px repeat-x,
+    linear-gradient(#f0cfa9,#f0cfa9) 0 calc(100% - 11px)/100% 2px no-repeat,
+    linear-gradient(#d1603a,#d1603a) 0 100%/100% 26px no-repeat,
+    radial-gradient(closest-side,#fff 96%,transparent) 8% 18%/56px 26px no-repeat,radial-gradient(closest-side,#fff 96%,transparent) 14% 8%/40px 30px no-repeat,
+    radial-gradient(closest-side,#fff 96%,transparent) 90% 38%/64px 28px no-repeat,radial-gradient(closest-side,#fff 96%,transparent) 84% 28%/38px 30px no-repeat,
+    linear-gradient(180deg,#6fc3ef,#d6f1fc)}
+html[data-art=original] #screen-menu .ku-logo .ch{color:#e0201c;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 3px 0 #7a0a0a,0 5px 4px rgba(20,40,80,.35)}
+html[data-art=original] #screen-menu .ku-btn.big{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);border:2px solid #16213c;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 4px 0 #16213c}
+html[data-art=original] #screen-menu .ku-btn.big .best{opacity:1}
+html[data-art=original] #screen-menu .ku-btn.primary{background:linear-gradient(180deg,#e0372c,#b81414)}
+html[data-art=original] #screen-menu .ku-btn.accent2{background:linear-gradient(180deg,#2f7bd2,#1c559f)}
+html[data-art=original][data-theme] #screen-menu .ku-btn.big:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 1px 0 #16213c}
+/* значки правил — как на поле, без свечения */
+html[data-art=original] .bn-ico{box-shadow:none!important;filter:none!important}
+html[data-art=original] .bn-ico.ring{border-color:#f0b400;outline:1px solid #6b3f00;outline-offset:0}
+html[data-art=original] .bn-ico.spike{border-bottom-color:#6f7a8e}
+html[data-art=original] .bn-ico.check{background:linear-gradient(135deg,#e3f8ff,#2f93d8 55%,#1465b0);outline:1px solid #0c3a6b}
+html[data-art=original] .bn-ico.rubber{background:linear-gradient(180deg,#d6ecff 0 20%,#2f74e6 20%,#1a3f9c)}
+html[data-art=original] .bn-ico.jack{background:linear-gradient(#5a6274,#5a6274) center/100% 4px no-repeat,linear-gradient(#5a6274,#5a6274) center/4px 100% no-repeat,radial-gradient(circle,#20242e 32%,transparent 35%)}
+html[data-art=original] .bn-ico.life{background:radial-gradient(circle,#e0201c 38%,#d6f0ff 42%,#6eb4e6);outline:1px solid #1b5d94}
+html[data-art=original] .bn-ico.door{border-radius:6px 6px 0 0;background:#ffd54a;border:2px solid #8b94a6}

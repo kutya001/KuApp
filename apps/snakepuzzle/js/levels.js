@@ -210,10 +210,11 @@ const LEVELS = [
 ];
 const CHAPTERS = [{ name: 'Первые шаги', from: 0 }, { name: 'Камни', from: 10 }, { name: 'Шипы и пилы', from: 17 }];
 // need — индекс уровня, после прохождения которого открывается скин (-1 — открыт сразу)
+// day — те же окраски для дневного мира оригинальной графики
 const SKINS = [
-  { id: 'green', name: 'Изумрудная', need: -1, body: '#51f58b', dark: '#138a4a' },
-  { id: 'stripe', name: 'Полосатая', need: 9, body: '#ffb04a', dark: '#9a5410', stripe: '#6b3a0c' },
-  { id: 'neon', name: 'Неоновая', need: 16, body: '#00e5ff', dark: '#2340b8', stripe: '#ff4dd2', glow: true },
-  { id: 'gold', name: 'Золотая', need: 23, body: '#ffd60a', dark: '#a87300', glow: true },
+  { id: 'green', name: 'Изумрудная', need: -1, body: '#51f58b', dark: '#138a4a', day: { body: '#5fbf3f', dark: '#23701f' } },
+  { id: 'stripe', name: 'Полосатая', need: 9, body: '#ffb04a', dark: '#9a5410', stripe: '#6b3a0c', day: { body: '#f2a03c', dark: '#97500e', stripe: '#6b3a0c' } },
+  { id: 'neon', name: 'Неоновая', need: 16, body: '#00e5ff', dark: '#2340b8', stripe: '#ff4dd2', glow: true, day: { body: '#2fc3e6', dark: '#1d4fa8', stripe: '#e8459f' } },
+  { id: 'gold', name: 'Золотая', need: 23, body: '#ffd60a', dark: '#a87300', glow: true, day: { body: '#f7c91c', dark: '#9a6a00' } },
 ];
-const DEAD_SKIN = { body: '#8b93ad', dark: '#4b5270' };
+const DEAD_SKIN = { body: '#8b93ad', dark: '#4b5270', day: { body: '#b3ada2', dark: '#625c52' } };

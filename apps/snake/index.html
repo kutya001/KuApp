@@ -3,20 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Neon Snake — Змейка</title>
+<title>Змейка</title>
 <script src="../../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../../shared/css/themes.css">
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku">
 <main class="ku-app">
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
-    <h1 class="ku-logo">NEON SNAKE</h1>
-    <p class="ku-tagline">Змейка • 5 режимов • 24 лабиринта</p>
+    <h1 class="ku-logo art-neon">NEON SNAKE</h1>
+    <h1 class="ku-logo art-orig">ЗМЕЙКА</h1>
+    <p class="ku-tagline"><span class="art-neon">Змейка • </span>5 режимов • 24 лабиринта</p>
+    <svg class="sn-hero art-orig" viewBox="0 0 360 100" aria-hidden="true">
+      <defs><pattern id="hg" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#a9d65a"/><path d="M0 0h20v20H0zM20 20h20v20H20z" fill="#9ecb4e"/></pattern></defs>
+      <rect width="360" height="100" rx="12" fill="url(#hg)"/>
+      <path d="M30 34h60a16 16 0 0 1 16 16v4a16 16 0 0 0 16 16h50a16 16 0 0 0 16-16v-8a16 16 0 0 1 16-16h46" transform="translate(2 5)" fill="none" stroke="#283214" stroke-opacity=".28" stroke-width="22" stroke-linecap="round"/>
+      <g fill="none" stroke-linecap="round"><path d="M30 34h60a16 16 0 0 1 16 16v4a16 16 0 0 0 16 16h50a16 16 0 0 0 16-16v-8a16 16 0 0 1 16-16h46" stroke="#164522" stroke-width="23"/><path d="M30 34h60a16 16 0 0 1 16 16v4a16 16 0 0 0 16 16h50a16 16 0 0 0 16-16v-8a16 16 0 0 1 16-16h46" stroke="#2c8a43" stroke-width="18"/>
+      <path d="M36 30h54a20 20 0 0 1 20 18M122 66h50a12 12 0 0 0 12-12M210 26h40" stroke="#9be08f" stroke-opacity=".6" stroke-width="4"/></g>
+      <path d="M236 30c0-22 38-22 46-6 3 6 0 14-6 18-14 8-40 6-40-12z" fill="#2c8a43" stroke="#164522" stroke-width="3"/>
+      <g fill="#fff" stroke="#164522" stroke-width="2"><circle cx="258" cy="21" r="7"/><circle cx="258" cy="41" r="7"/></g><g fill="#12240f"><circle cx="261" cy="21" r="3.5"/><circle cx="261" cy="41" r="3.5"/></g>
+      <path d="M284 32h14l6-4m-6 4 6 4" fill="none" stroke="#d8324a" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="328" cy="48" rx="13" ry="4" fill="#283214" fill-opacity=".28"/><path d="M328 20c6-5 17-2 16 10-1 11-8 18-16 15-8 3-15-4-16-15-1-12 10-15 16-10z" fill="#e0352b" stroke="#7c1410" stroke-width="2"/><path d="M328 20c0-5 1-8 4-10" stroke="#6d4425" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M331 14c4-6 10-6 13-3-3 5-8 6-13 3z" fill="#3f9a34"/><ellipse cx="321" cy="27" rx="2.5" ry="4.5" fill="#fff" fill-opacity=".7" transform="rotate(25 321 27)"/>
+    </svg>
     <div class="ku-pills"><span>🧱 24 уровня</span><span>📟 Как на Nokia</span><span>🤖 Против ИИ</span><span>⏱️ На время</span><span>🍎 5 видов еды</span><span>🏅 Достижения</span></div>
     <div class="ku-menu-btns">
       <button class="ku-btn big primary" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">24 уровня</span></button>
@@ -209,6 +222,10 @@
   <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
     <h3>Поле</h3>
+    <div data-ku-art></div>
+    <div class="ku-field art-orig"><div class="ku-label">Вид поля</div>
+      <div class="ku-seg" id="set-look"><button type="button" data-v="auto">По режиму</button><button type="button" data-v="lawn">Лужайка</button><button type="button" data-v="lcd">ЖК-экран</button></div></div>
+    <p class="set-note art-orig">«По режиму»: «Классика» — на экране старого телефона, остальные — на лужайке.</p>
     <div class="ku-field"><div class="ku-label">Размер поля</div>
       <div class="ku-seg" id="set-size"><button data-v="S">S · 15×23</button><button data-v="M">M · 19×29</button><button data-v="L">L · 23×35</button></div></div>
     <p class="set-note" id="size-note">Размер меняется со следующей партии.</p>

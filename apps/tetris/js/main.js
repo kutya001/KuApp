@@ -98,7 +98,7 @@ $('#btnWipe').addEventListener('click',()=>askConfirm('Полный сброс?'
   settings=Object.assign({},DEF_SETTINGS);
   best=Object.assign({},DEF_BEST);
   history=[];unlocked={};stats=Object.assign({},DEF_STATS);
-  applyTheme('neon');applyFieldSize();applyVolumes();applyHandling();updatePadVisibility();
+  applyTheme('neon');redrawLook();applyFieldSize();applyVolumes();applyHandling();updatePadVisibility();
   renderThemes();refreshSettingsUI();refreshMenuStats();updateStorageInfo();
   toast('Все данные удалены');
 }));
@@ -124,7 +124,7 @@ $('#importFile').addEventListener('change',e=>{
       if(d.unlocked&&typeof d.unlocked==='object')unlocked=cleanAch(d.unlocked);
       if(d.stats&&typeof d.stats==='object')stats=sanitizeNums(Object.assign({},DEF_STATS,obj(d.stats)),DEF_STATS);
       saveSettings();saveBest();store.set('t_history',history);store.set('t_ach',unlocked);saveStats();
-      applyTheme(settings.theme);applyFieldSize();applyVolumes();applyHandling();updatePadVisibility();
+      applyTheme(settings.theme);redrawLook();applyFieldSize();applyVolumes();applyHandling();updatePadVisibility();
       renderThemes();refreshSettingsUI();refreshMenuStats();updateStorageInfo();
       toast('Данные импортированы ✅');
     }catch(err){toast('Ошибка импорта ❌');}

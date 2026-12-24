@@ -1,0 +1,255 @@
+'use strict';
+/* Логика «Моего учёта» без DOM: деньги, даты, хранение, остатки, отчёты, выгрузка. Проверяется в node.
+ *
+ * Деньги — целые тыйыны. Даты — строки «ГГГГ-ММ-ДД», месяцы — «ГГГГ-ММ»: они сравниваются и сортируются как текст.
+ * Операция: { id, t, d, a, w, w2, k, i, p, n, m }
+ *   t — вид: e расход, i выплата (доход в кошелёк), a начисление, h удержание, m перевод;
+ *   d дата, a сумма, w кошелёк (у перевода — откуда), w2 куда, k вид расхода, i статья (расхода или дохода),
+ *   p контрагент, n примечание, m месяц начисления.
+ * Деньги кошелька = сальдо на начало + выплаты − расходы ± переводы. Начисление и удержание — расчёты с работодателем:
+ * в остаток не входят, начислено − удержано − выплачено = долг контрагента. */
+const FinCore = (() => {
+  const TYPES = { e: 'Расход', i: 'Выплата', a: 'Начисление', h: 'Удержание', m: 'Перевод' }, ORDER = 'eiahm';
+  const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  const MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const DAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const VERSION = 1, MAX_VALUE = 900000, PART = 850000, MAX_SUM = 1e13;
+  const NB = '\u00a0', MINUS = '\u2212', pad = n => String(n).padStart(2, '0');
+  /** Для сравнения названий: без регистра, «ё», пробелов и знаков. */
+  const norm = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9ңөү]+/g, '');
+
+  /* ── Деньги ── */
+  /** Число или запись вида «5 000,00», «1,234.50», «(300)» → тыйыны; не сумма → null. */
+  function parseMoney(v) {
+    if (typeof v === 'number') return Number.isFinite(v) && Math.abs(v) < MAX_SUM / 100 ? Math.round(v * 100) + 0 : null;
+    let s = String(v ?? '').trim(), neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+    s = s.replace(/[\s\u00a0\u202f']/g, '').replace(/(сом|kgs|с\.?|руб\.?|₽|₸|\$|€)$/i, '').replace(/^[$€₽₸]/, '');
+    if (/^[-−–]/.test(s)) { neg = !neg; s = s.slice(1); }
+    s = s.replace(/^\+/, '');
+    if (!/^\d[\d.,]*$|^[.,]\d+$/.test(s)) return null;
+    const c = s.lastIndexOf(','), p = s.lastIndexOf('.'), many = ch => s.split(ch).length > 2;
+    let dec = Math.max(c, p);
+    if (c >= 0 && p >= 0) { if (many(s[dec])) return null; }
+    else if (dec >= 0 && (many(s[dec]) || (s.length - dec - 1 === 3 && !/^0?[.,]/.test(s)))) dec = -1;      // 1,234 — разделитель тысяч
+    let whole = dec < 0 ? s : s.slice(0, dec);
+    if (/[.,]/.test(whole) && !/^\d{1,3}([.,]\d{3})+$/.test(whole)) return null;                                   // «1.2.3» — не сумма
+    whole = whole.replace(/[.,]/g, '') || '0';
+    const frac = dec < 0 ? '' : s.slice(dec + 1);
+    if (whole.length > 11) return null;
+    const x = Number(whole) * 100 + Math.round(Number('0.' + (frac || '0')) * 100);
+    return neg && x ? -x : x;
+  }
+  const group = n => String(n).replace(/\B(?=(\d{3})+$)/g, NB);
+  /** 1 234,50 */
+  const fmt = a => { const x = Math.abs(a); return (a < 0 ? MINUS : '') + group(Math.floor(x / 100)) + ',' + pad(x % 100); };
+  /** То же, но без «,00» у целых сумм — для таблиц и подписей. */
+  const fmtShort = a => fmt(a).replace(/,00$/, '');
+  /** Для осей графика: 12 тыс., 1,5 млн. */
+  function fmtAxis(a) {
+    const x = Math.abs(a) / 100, cut = v => String(Math.round(v * 10) / 10).replace('.', ',');
+    return (a < 0 ? MINUS : '') + (x >= 1e6 ? cut(x / 1e6) + NB + 'млн' : x >= 1e4 ? cut(x / 1e3) + NB + 'тыс.' : group(Math.round(x)));
+  }
+
+  /* ── Даты ── */
+  const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const iso = (y, m, d) => (y = +y, m = +m, d = +d, y >= 1970 && y <= 2199 && m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m)) ? `${y}-${pad(m)}-${pad(d)}` : null;
+  const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && iso(...s.split('-')) === s;
+  const isMonth = s => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+  /** Число Excel → дата. */
+  function fromSerial(n, d1904) {
+    if (!(n > 0) || n > 110000) return null;
+    const t = new Date(Date.UTC(1899, 11, 30) + Math.floor(n + (d1904 ? 1462 : 0) + 1e-6) * 864e5);
+    return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+  }
+  /** Число Excel, «31.12.2026», «31.12.2026 10:20», «2026-12-31», «31/12/2026» (mdy — месяц впереди) → «ГГГГ-ММ-ДД» или null. */
+  function parseDate(v, o = {}) {
+    if (typeof v === 'number') return v >= 25569 ? fromSerial(v, o.d1904) : null;
+    const s = String(v ?? '').trim(); let m;
+    if ((m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?=$|[T\s])/.exec(s))) return iso(m[1], m[2], m[3]);
+    if ((m = /^(\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d\d)(?=$|[,\s])/.exec(s))) {
+      const y = m[4].length === 2 ? 2000 + +m[4] : m[4];
+      return m[2] === '/' && o.mdy ? iso(y, m[1], m[3]) : iso(y, m[3], m[1]);
+    }
+    if (/^\d{5}(\.\d+)?$/.test(s)) return parseDate(Number(s), o);
+    return null;
+  }
+  /** «Январь 2026», «01.2026», «2026-01» или дата → «ГГГГ-ММ». */
+  function parseMonth(v, o) {
+    const d = parseDate(v, o); if (d) return d.slice(0, 7);
+    const s = String(v ?? '').trim().toLowerCase(); let m;
+    if ((m = /^(\d{4})[-./](\d{1,2})$/.exec(s)) || (m = /^(\d{1,2})[-./](\d{4})$/.exec(s) && [0, s.slice(-4), s.split(/[-./]/)[0]])) { const r = iso(m[1], m[2], 1); return r && r.slice(0, 7); }
+    if ((m = /^([а-я]+)\.?[\s,]*(\d{4})/.exec(s))) {
+      const i = MONTHS.findIndex(x => x.toLowerCase().slice(0, 3) === (m[1] === 'мая' ? 'май' : m[1].slice(0, 3)));
+      if (i >= 0) return m[2] + '-' + pad(i + 1);
+    }
+    return null;
+  }
+  const addMonths = (ym, n) => { const i = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return Math.floor(i / 12) + '-' + pad(i % 12 + 1); };
+  const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const today = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+  const monthName = ym => MONTHS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+  const monthShort = ym => MONTHS[+ym.slice(5, 7) - 1].slice(0, 3).toLowerCase();
+  const dateRu = d => d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+  function dayName(d, now) {
+    const s = +d.slice(8) + ' ' + MON_GEN[+d.slice(5, 7) - 1] + (now && d.slice(0, 4) === now.slice(0, 4) ? '' : ' ' + d.slice(0, 4)) + ', ' + DAYS[new Date(d + 'T00:00:00Z').getUTCDay()];
+    return now === d ? 'Сегодня, ' + s : now && addDays(now, -1) === d ? 'Вчера, ' + s : s;
+  }
+
+  /* ── Данные ──
+   * Справочники: { id, n название, off скрыт, … }: кошельки open сальдо, def по умолчанию; статьи расхода k вид; статьи дохода t вид операции;
+   * контрагенты k вид, inc вид дохода; виды расхода b лимит в месяц. src — прежний ID из таблицы, если запись совмещена с местной. */
+  const LISTS = ['wallets', 'kinds', 'items', 'srcs', 'parties', 'pkinds', 'ikinds'];
+  const emptyRef = () => ({ wallets: [], kinds: [], items: [], srcs: [], parties: [], pkinds: [], ikinds: [], dead: [], cur: 'сом' });
+  const emptyData = () => ({ ref: emptyRef(), tx: [], auto: { cars: [], log: [] } });
+  let seq = 0;
+  const newId = () => 'L' + Date.now().toString(36) + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
+  const starter = () => {
+    const ref = emptyRef(), add = (list, o) => { o.id = newId(); ref[list].push(o); return o.id; };
+    add('wallets', { n: 'Наличные', def: 1 }); add('wallets', { n: 'Карта' });
+    for (const [k, items] of [['Питание', ['Продукты', 'Кафе и обеды']], ['Транспорт', ['Проезд', 'Такси', 'Топливо']], ['Жильё', ['Аренда', 'Коммунальные услуги', 'Связь и интернет']],
+      ['Здоровье', ['Аптека', 'Врачи']], ['Личное', ['Одежда', 'Подарки', 'Развлечения']], ['Прочее', ['Разное']]]) { const id = add('kinds', { n: k }); for (const n of items) add('items', { n, k: id }); }
+    add('srcs', { n: 'Зарплата', t: 'a' }); add('srcs', { n: 'Аванс', t: 'i' }); add('srcs', { n: 'Выплата зарплаты', t: 'i' }); add('srcs', { n: 'Налоги', t: 'h' }); add('srcs', { n: 'Прочий доход', t: 'i' });
+    return { ref, tx: [], auto: { cars: [], log: [] } };
+  };
+  /** По дате; внутри дня порядок не меняется. */
+  const sortTx = list => list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+
+  /* ── Хранение ──
+   * finance_ref  {v, ref}; finance_auto {v, cars, log}; finance_tx_2026 (и finance_tx_2026_2, если год не поместился) {v, y, r, t}:
+   *   r — встреченные в файле ID справочников, t — строки [вид, id, ММДД, сумма, w, w2|k, i, p, примечание, ГГГГММ];
+   *   ссылка — номер в r, начиная с 1 (0 — нет); пустой хвост строки отброшен; месяц пишется, только если не совпал с датой. */
+  function packYear(y, list) {
+    const r = [], at = new Map(), ref = id => { if (!id) return 0; let n = at.get(id); if (!n) { r.push(id); at.set(id, n = r.length); } return n; };
+    const t = list.map(x => {
+      const row = [ORDER.indexOf(x.t), x.id, +(x.d.slice(5, 7) + x.d.slice(8)), x.a, ref(x.w), ref(x.t === 'm' ? x.w2 : x.k), ref(x.i), ref(x.p), x.n || '', x.m && x.m !== x.d.slice(0, 7) ? +x.m.replace('-', '') : 0];
+      while (!row[row.length - 1] && row.length > 4) row.pop();
+      return row;
+    });
+    return { v: VERSION, y, r, t };
+  }
+  const unpackErr = m => { const e = new Error(m); e.code = 'BAD_DATA'; return e; };
+  function unpackYear(o) {
+    if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
+    if (!Array.isArray(o.t) || !Array.isArray(o.r) || !/^\d{4}$/.test(o.y)) throw unpackErr('Незнакомый формат');
+    const ref = n => { if (!n) return ''; const id = o.r[n - 1]; if (typeof id !== 'string') throw unpackErr('Битая ссылка'); return id; };
+    return o.t.map(row => {
+      const t = Array.isArray(row) && ORDER[row[0]], md = t && String(row[2]).padStart(4, '0'), d = t && iso(o.y, md.slice(0, 2), md.slice(2));
+      if (!d || typeof row[1] !== 'string' || !Number.isSafeInteger(row[3])) throw unpackErr('Битая строка');
+      const x = { id: row[1], t, d, a: row[3], w: ref(row[4]), w2: '', k: '', i: ref(row[6]), p: ref(row[7]), n: String(row[8] || ''), m: '' };
+      x[t === 'm' ? 'w2' : 'k'] = ref(row[5]);
+      if ('iah'.includes(t)) x.m = row[9] ? String(row[9]).slice(0, 4) + '-' + String(row[9]).slice(4) : d.slice(0, 7);
+      return x;
+    });
+  }
+  const PFX = 'finance_tx_';
+  /** Все данные → { ключ: строка }. */
+  function serialize(data) {
+    const out = { finance_ref: JSON.stringify({ v: VERSION, ref: data.ref }) }, years = new Map();
+    if (data.auto.cars.length || data.auto.log.length) out.finance_auto = JSON.stringify({ v: VERSION, cars: data.auto.cars, log: data.auto.log });
+    for (const x of data.tx) { const y = x.d.slice(0, 4); if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
+    for (const [y, list] of years) {
+      let parts = [list], json = [JSON.stringify(packYear(+y, list))];
+      while (json.some(s => s.length > PART)) {
+        const size = Math.ceil(list.length / (parts.length + 1)); parts = Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
+        json = parts.map(p => JSON.stringify(packYear(+y, p)));
+      }
+      json.forEach((s, i) => { out[PFX + y + (i ? '_' + (i + 1) : '')] = s; });
+    }
+    return out;
+  }
+  function checkRef(o) {
+    if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
+    const ref = o.ref; if (!ref || LISTS.some(l => !Array.isArray(ref[l]) || ref[l].some(x => !x || typeof x.id !== 'string' || typeof x.n !== 'string'))) throw unpackErr('Незнакомый формат');
+    return Object.assign(emptyRef(), ref, { dead: Array.isArray(ref.dead) ? ref.dead : [] });
+  }
+  function checkAuto(o) {
+    if (!o || o.v > VERSION || !Array.isArray(o.cars) || !Array.isArray(o.log) || o.log.some(x => !x || !isDate(x.d) || !Number.isFinite(x.km))) throw unpackErr('Незнакомый формат');
+    return { cars: o.cars, log: o.log };
+  }
+  /** { ключ: строка } → { data, bad: { ключ: причина } }. Нечитаемое не выбрасывается: ключ попадает в bad и дальше не перезаписывается. */
+  function deserialize(raw) {
+    const data = emptyData(), bad = {}, seen = new Set();
+    for (const key of Object.keys(raw).sort((a, b) => a.length - b.length || (a < b ? -1 : 1))) {
+      try {
+        const o = JSON.parse(raw[key]);
+        if (key === 'finance_ref') data.ref = checkRef(o);
+        else if (key === 'finance_auto') data.auto = checkAuto(o);
+        else if (key.startsWith(PFX)) for (const x of unpackYear(o)) if (!seen.has(x.id)) { seen.add(x.id); data.tx.push(x); }
+      } catch (e) { bad[key] = e.code === 'BAD_DATA' ? e.message : 'Запись повреждена'; }
+    }
+    sortTx(data.tx);
+    return { data, bad };
+  }
+
+  /* ── Расчёты ── */
+  /** Как операция меняет кошельки: fn(кошелёк, изменение). */
+  function flow(x, fn) {
+    if (x.t === 'e') fn(x.w, -x.a); else if (x.t === 'i') fn(x.w, x.a); else if (x.t === 'm') { fn(x.w, -x.a); fn(x.w2, x.a); }
+  }
+  /** Остатки кошельков (на конец дня upto, если задан): Map id → тыйыны. */
+  function balances(data, upto) {
+    const m = new Map(data.ref.wallets.map(w => [w.id, w.open || 0]));
+    for (const x of data.tx) { if (upto && x.d > upto) break; flow(x, (w, a) => m.set(w, (m.get(w) || 0) + a)); }
+    return m;
+  }
+  /** Доходы (выплаты) и расходы по месяцам: Map «ГГГГ-ММ» → { inc, exp }. */
+  function months(tx) {
+    const m = new Map();
+    for (const x of tx) if (x.t === 'e' || x.t === 'i') { const k = x.d.slice(0, 7); let r = m.get(k); if (!r) m.set(k, r = { inc: 0, exp: 0 }); r[x.t === 'e' ? 'exp' : 'inc'] += x.a; }
+    return m;
+  }
+  /** Расходы периода по видам и статьям, крупные сверху: [{ id, a, items: [{ id, a, c }] }]. period — «ГГГГ-ММ» или «ГГГГ». */
+  function byKind(tx, period, t = 'e') {
+    const m = new Map();
+    for (const x of tx) if (x.t === t && x.d.startsWith(period)) {
+      let r = m.get(x.k); if (!r) m.set(x.k, r = { id: x.k, a: 0, items: new Map() });
+      r.a += x.a; const it = r.items.get(x.i) || { id: x.i, a: 0, c: 0 }; it.a += x.a; it.c++; r.items.set(x.i, it);
+    }
+    return [...m.values()].map(r => ({ ...r, items: [...r.items.values()].sort((a, b) => b.a - a.a) })).sort((a, b) => b.a - a.a);
+  }
+  /** Расчёты с контрагентами: [{ p, acc, hold, paid, debt, months: [{ m, acc, hold, paid, debt }] }]. debt — сколько ещё должны выплатить. */
+  function settle(tx, period = '') {
+    const m = new Map(), blank = o => ({ ...o, acc: 0, hold: 0, paid: 0, debt: 0 }), F = { a: 'acc', h: 'hold', i: 'paid' };
+    for (const x of tx) if (F[x.t] && (x.m || x.d).startsWith(period)) {
+      let r = m.get(x.p); if (!r) m.set(x.p, r = blank({ p: x.p, months: new Map() }));
+      const k = x.m || x.d.slice(0, 7); let q = r.months.get(k); if (!q) r.months.set(k, q = blank({ m: k }));
+      for (const o of [r, q]) { o[F[x.t]] += x.a; o.debt = o.acc - o.hold - o.paid; }
+    }
+    return [...m.values()].map(r => ({ ...r, months: [...r.months.values()].sort((a, b) => a.m < b.m ? 1 : -1) })).sort((a, b) => b.acc - a.acc || b.paid - a.paid);
+  }
+  /** Отбор ленты, новые сверху. f: { type, w, k, i, p, from, to, q }; w «-» — без кошелька; type «inc» — выплаты, «calc» — начисления и удержания. */
+  function filter(tx, f, text) {
+    const T = { exp: 'e', inc: 'i', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
+    for (let n = tx.length - 1; n >= 0; n--) {
+      const x = tx[n];
+      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && x.i !== f.i || f.p && x.p !== f.p) continue;
+      if (f.from && x.d < f.from || f.to && x.d > f.to) continue;
+      if (words.length) { const s = text(x); if (!words.every(w => s.includes(w))) continue; }
+      out.push(x);
+    }
+    return out;
+  }
+  const totals = list => { const r = { inc: 0, exp: 0 }; for (const x of list) if (x.t === 'i') r.inc += x.a; else if (x.t === 'e') r.exp += x.a; return r; };
+
+  /* ── Выгрузка ── */
+  const CSV_HEAD = ['Дата', 'Тип', 'Сумма', 'Кошелёк', 'Кошелёк на', 'Вид расхода', 'Статья', 'Контрагент', 'Месяц начисления', 'Примечание', 'ID'];
+  function toCsv(tx, name) {
+    const cell = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[";\r\n]/.test(v) || v !== v.trim() ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const sum = a => (a < 0 ? '-' : '') + Math.floor(Math.abs(a) / 100) + ',' + pad(Math.abs(a) % 100);
+    return '\ufeff' + [CSV_HEAD.join(';'), ...tx.map(x => [cell(dateRu(x.d)), TYPES[x.t], sum(x.a), cell(name('wallets', x.w)), cell(name('wallets', x.w2)), cell(name('kinds', x.k)),
+      cell(name(x.t === 'e' ? 'items' : 'srcs', x.i)), cell(name('parties', x.p)), x.m ? x.m.slice(5) + '.' + x.m.slice(0, 4) : '', cell(x.n), x.id].join(';'))].join('\r\n') + '\r\n';
+  }
+  const makeBackup = data => JSON.stringify({ app: 'kuapp-finance', v: VERSION, at: new Date().toISOString(), data: serialize(data) });
+  function readBackup(text) {
+    let o; try { o = JSON.parse(text); } catch { throw new Error('Это не резервная копия «Моего учёта»: файл не читается'); }
+    if (!o || o.app !== 'kuapp-finance' || !o.data) throw new Error('Это не резервная копия «Моего учёта»');
+    if (o.v > VERSION) throw new Error('Копия сделана более новой версией приложения — обновите KuApp');
+    const r = deserialize(Object.fromEntries(Object.entries(o.data).filter(([k, v]) => k.startsWith('finance_') && typeof v === 'string')));
+    if (Object.keys(r.bad).length) throw new Error('Резервная копия повреждена: ' + Object.keys(r.bad).join(', '));
+    return { data: r.data, at: o.at };
+  }
+
+  return { TYPES, MONTHS, LISTS, VERSION, MAX_VALUE, MAX_SUM, PFX, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
+    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, CSV_HEAD, toCsv, makeBackup, readBackup };
+})();

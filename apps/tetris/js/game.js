@@ -8,6 +8,8 @@ function applyFieldSizeSettings(){
   BS=clamp(settings.blastSize|0||8,6,10);
   settings.fieldW=COLS;settings.fieldH=ROWS;settings.blastSize=BS;
 }
+/* толщина рамки поля с обеих сторон: в неоне 3+3 и линия 1+1, в оригинальной — кирпич/корпус */
+const frameW=()=>isOriginal()?16:8;
 /* масштаб поля Тетриса: в компактной раскладке берём реальное место, которое осталось сетке между шапкой,
    кнопками и подсказкой; на компьютере — окно минус шапка/поля (и минус экранные кнопки, если включены) */
 function classicScale(){
@@ -16,11 +18,11 @@ function classicScale(){
   const pad=padShown(), side=pad&&SIDE_PAD_MQ.matches;
   let availH,availW;
   if(isMobile&&currentScreen==='classic'&&lay.clientHeight>0){
-    availH=lay.clientHeight-8;                        // рамка поля 3+3 и 1+1
-    availW=lay.clientWidth-2*58-2*4-8;
+    availH=lay.clientHeight-frameW();
+    availW=lay.clientWidth-2*58-2*4-frameW();
   }else if(isMobile){availH=window.innerHeight-124-(pad&&!side?126:0);availW=window.innerWidth-144;}
   else{availH=window.innerHeight-185-(pad?padHeight()+8:0);availW=window.innerWidth-390;}
-  if(side)availW=Math.min(availW,window.innerWidth-2*(padClusterW()+16)-2*58-2*4-8);   // кнопки по бокам
+  if(side)availW=Math.min(availW,window.innerWidth-2*(padClusterW()+16)-2*58-2*4-frameW());   // кнопки по бокам
   const fit=Math.min(availH/(ROWS*CELL),availW/(COLS*CELL));
   return clamp(Math.min(settings.scale,fit),0.25,2.5);
 }
@@ -239,8 +241,39 @@ function cached(key,size,paint){
   c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'));
   blockCache.set(key,c);return c;
 }
+/* Классические блоки: brick — плотный квадрат с фаской; pocket — узоры четырёх оттенков карманной приставки; term — «[ ]» терминала */
+const POCKET=['#26320f','#55692f','#8c9d58','#bfcc92'];
+function classicBlock(g,s,color){
+  const st=THEME.style,box=(c,k)=>{g.fillStyle=c;const m=Math.round(s*k);g.fillRect(m,m,s-2*m,s-2*m);};
+  if(st==='term'){
+    g.strokeStyle=color;g.lineWidth=Math.max(1,s*.09);g.lineCap='butt';g.beginPath();
+    for(const d of [-1,1]){const x=s/2+d*s*.36,q=x-d*s*.17;g.moveTo(q,s*.18);g.lineTo(x,s*.18);g.lineTo(x,s*.82);g.lineTo(q,s*.82);}
+    g.stroke();return;
+  }
+  if(st==='pocket'){
+    const P=POCKET,i=Object.values(THEME.pieces).indexOf(color);
+    box(P[0],0);
+    if(i===0){box(P[1],.1);box(P[2],.3);}
+    else if(i===1){box(P[3],.1);box(P[0],.32);}
+    else if(i===2){box(P[2],.1);box(P[0],.26);box(P[2],.36);}
+    else if(i===3){box(P[2],.1);box(P[1],.28);}
+    else if(i===4){box(P[1],.1);box(P[3],.24);box(P[0],.36);}
+    else if(i===5){box(P[1],.1);g.fillStyle=P[3];g.fillRect(Math.round(s*.2),Math.round(s*.2),Math.round(s*.26),Math.round(s*.26));}
+    else if(i===6){box(P[3],.1);box(P[2],.24);}
+    else{box(P[2],.1);g.fillStyle=P[1];g.fillRect(s*.1,s*.46,s*.8,Math.max(1,s*.09));}   // мусор
+    return;
+  }
+  const e=Math.max(1,Math.round(s*.035)),q=Math.round(s*.17),a=e,b=s-e;
+  g.fillStyle='#050507';g.fillRect(0,0,s,s);
+  const poly=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();};
+  g.fillStyle=color;g.fillRect(a,a,b-a,b-a);
+  poly(shade(color,.58),[a,a],[b,a],[b-q,a+q],[a+q,a+q]);poly(shade(color,.3),[a,a],[a+q,a+q],[a+q,b-q],[a,b]);
+  poly(shade(color,-.32),[b,a],[b,b],[b-q,b-q],[b-q,a+q]);poly(shade(color,-.52),[a,b],[a+q,b-q],[b-q,b-q],[b,b]);
+  g.fillStyle=shade(color,.75);const h=Math.max(1,Math.round(s*.08));g.fillRect(a+q+h*.6,a+q+h*.6,h*2,h);g.fillRect(a+q+h*.6,a+q+h*.6,h,h*2);   // уголок-блик, как на старых спрайтах
+}
 function blockSprite(color,s){
-  return cached(color+'|'+s,s,g=>{
+  return cached((THEME.style||'')+color+'|'+s,s,g=>{
+    if(THEME.style){classicBlock(g,s,color);return;}
     const e=Math.max(.5,s*.03),r=s*.2,q=s*.12,lin=(y0,y1,a,b,m)=>{const l=g.createLinearGradient(0,y0,0,y1);l.addColorStop(0,a);if(m)l.addColorStop(.5,m);l.addColorStop(1,b);return l;};
     g.fillStyle=lin(0,s,shade(color,.55),shade(color,-.55),shade(color,-.05));roundRect(g,e,e,s-2*e,s-2*e,r);g.fill();   // ободок: свет сверху, тень снизу
     g.save();roundRect(g,q,q*.9,s-2*q,s-2*q,r*.72);g.clip();                                        // лицевая грань
@@ -268,16 +301,18 @@ function drawShape(ctx,m,px,py,type,ang){
   for(const f of [drawGlow,drawBlock])for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x])f(ctx,x*CELL-w,y*CELL-h,CELL,color);
   ctx.restore();
 }
+/* светлее на треть, чтобы контур читался на чёрном */
+function mixWhite(hex){const c=hexToRgb(hex),f=v=>Math.round(v+(255-v)*.35).toString(16).padStart(2,'0');return'#'+f(c.r)+f(c.g)+f(c.b);}
 /* место приземления: общий контур фигуры, а не отдельные клетки */
 function drawGhost(ctx,m,px,py,type,ts){
-  const color=cellColor(type),at=(x,y)=>m[y]&&m[y][x],p=3;
+  const color=THEME.ghost||cellColor(type),at=(x,y)=>m[y]&&m[y][x],p=THEME.style?2:3;
   ctx.save();ctx.translate(px*CELL,(py-E.hidden)*CELL);
   ctx.beginPath();
   for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){
     const l=at(x-1,y)?0:p,r=at(x+1,y)?0:p,t=at(x,y-1)?0:p,b=at(x,y+1)?0:p;
     ctx.rect(x*CELL+l,y*CELL+t,CELL-l-r,CELL-t-b);
   }
-  ctx.fillStyle=alphaC(color,.15);ctx.fill();
+  ctx.fillStyle=alphaC(color,THEME.style?.22:.15);ctx.fill();
   ctx.beginPath();
   for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++)if(m[y][x]){
     const L=!at(x-1,y),R=!at(x+1,y),T=!at(x,y-1),B=!at(x,y+1),x0=x*CELL,y0=y*CELL,x1=x0+CELL,y1=y0+CELL;
@@ -288,16 +323,29 @@ function drawGhost(ctx,m,px,py,type,ts){
     if(L)line(x0+p,T?y0+p:y0-(at(x-1,y-1)?p:0),x0+p,B?y1-p:y1+(at(x-1,y+1)?p:0));
     if(R)line(x1-p,T?y0+p:y0-(at(x+1,y-1)?p:0),x1-p,B?y1-p:y1+(at(x+1,y+1)?p:0));
   }
-  ctx.strokeStyle=alphaC(color,.7+(CALM?0:.18*Math.sin(ts*.006)));ctx.lineWidth=2.2;ctx.lineCap=ctx.lineJoin='round';ctx.stroke();
+  ctx.strokeStyle=alphaC(THEME.style==='brick'?mixWhite(color):color,THEME.style?.95:.7+(CALM?0:.18*Math.sin(ts*.006)));ctx.lineWidth=2.2;ctx.lineCap=ctx.lineJoin=THEME.style?'square':'round';ctx.stroke();
   ctx.restore();
 }
 /* пустое поле: свет сверху, лунки клеток, затемнение по краям. Меняется только с размером и темой — рисуется один раз */
 const fields=new WeakMap();
+function classicField(g,W,H,cols,rows,cell){
+  const st=THEME.style;g.fillStyle=THEME.bg[0];g.fillRect(0,0,W,H);
+  if(st==='term'){   // как на первой «Электронике»: точка в каждой пустой клетке
+    g.fillStyle='#1f7a39';for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)g.fillRect((x+.5)*cell-1.5,(y+.72)*cell,3,3);
+    g.fillStyle='rgba(0,0,0,.28)';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1.4);
+    return;
+  }
+  g.fillStyle=st==='pocket'?'rgba(38,50,15,.10)':'rgba(255,255,255,.085)';
+  for(let x=1;x<cols;x++)g.fillRect(x*cell-.5,0,1,H);
+  for(let y=1;y<rows;y++)g.fillRect(0,y*cell-.5,W,1);
+  if(st==='pocket'){const l=g.createLinearGradient(0,0,W,H);l.addColorStop(0,'rgba(255,255,255,.14)');l.addColorStop(.5,'rgba(255,255,255,0)');l.addColorStop(1,'rgba(38,50,15,.10)');g.fillStyle=l;g.fillRect(0,0,W,H);}
+}
 function drawField(ctx,cv,cols,rows,cell,r){
   const key=[cv.width,cv.height,cols,rows,THEME.name].join();let f=fields.get(cv);
   if(!f||f.key!==key){
     const c=document.createElement('canvas'),W=cv._w,H=cv._h;c.width=cv.width;c.height=cv.height;
     const g=c.getContext('2d');g.scale(cv.width/W,cv.height/H);
+    if(THEME.style)classicField(g,W,H,cols,rows,cell);else{
     const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,alphaC(THEME.accent,.13));l.addColorStop(.5,alphaC(THEME.accent,.03));l.addColorStop(1,alphaC(THEME.accent2,.11));
     g.fillStyle=l;g.fillRect(0,0,W,H);
     for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
@@ -307,6 +355,7 @@ function drawField(ctx,cv,cols,rows,cell,r){
     }
     const v=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.78);
     v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.34)');g.fillStyle=v;g.fillRect(0,0,W,H);
+    }
     fields.set(cv,f={key,c});
   }
   ctx.drawImage(f.c,0,0,cv._w,cv._h);
@@ -318,8 +367,8 @@ function drawFloaters(ctx,list,W,y0,max){
     const k=f.t/1000,fs=Math.max(12,Math.min(max,W/(f.text.length*.62)))*(CALM?1:.5+.5*easeBack(Math.min(1,k*5)));   // длинная надпись ужимается по ширине поля
     ctx.globalAlpha=k>.6?(1-k)/.4:1;ctx.font='400 '+fs.toFixed(1)+'px "Russo One"';
     const y=y0-easeOut(k)*46+(f.row||0)*30;
-    ctx.lineWidth=fs*.24;ctx.strokeStyle='rgba(5,7,26,.82)';ctx.strokeText(f.text,W/2,y);
-    ctx.fillStyle=f.color;ctx.fillText(f.text,W/2,y);
+    ctx.lineWidth=fs*.24;ctx.strokeStyle=THEME.style==='pocket'?'#26320f':'rgba(5,7,26,.82)';ctx.strokeText(f.text,W/2,y);
+    ctx.fillStyle=THEME.mono||f.color;ctx.fillText(f.text,W/2,y);
   }
   ctx.globalAlpha=1;
 }
@@ -327,16 +376,16 @@ function drawParticles(ctx,list){
   for(const p of list){
     if(p.t<0)continue;
     const k=p.t/p.life,s=p.s*(1-k*.5);
-    ctx.globalAlpha=1-k*k;ctx.fillStyle=p.color;ctx.fillRect(p.x-s/2,p.y-s/2,s,s);
+    ctx.globalAlpha=1-k*k;ctx.fillStyle=THEME.mono&&p.color==='#ffffff'?THEME.mono:p.color;ctx.fillRect(p.x-s/2,p.y-s/2,s,s);
   }
   ctx.globalAlpha=1;
 }
 /* исчезающий блок: k 0…1 — вспышка, рост, сжатие с поворотом */
 function drawVanish(ctx,x,y,s,color,k,spin){
   const z=k<.22?1+.7*k:1.15*(1-easeOut((k-.22)/.78));if(z<=.02)return;
-  ctx.save();ctx.translate(x+s/2,y+s/2);if(!CALM)ctx.rotate(spin*k*k);
+  ctx.save();ctx.translate(x+s/2,y+s/2);if(!CALM&&!THEME.style)ctx.rotate(spin*k*k);
   ctx.globalAlpha=1-k*k;const px=pxOf(ctx,s);ctx.scale(z,z);ctx.drawImage(blockSprite(color,px),-s/2,-s/2,s,s);
-  ctx.fillStyle=`rgba(255,255,255,${(.9*(1-k)).toFixed(3)})`;roundRect(ctx,-s/2+1,-s/2+1,s-2,s-2,s*.2);ctx.fill();
+  ctx.fillStyle=`rgba(255,255,255,${(.9*(1-k)).toFixed(3)})`;roundRect(ctx,-s/2+1,-s/2+1,s-2,s-2,THEME.style?0:s*.2);ctx.fill();
   ctx.restore();
 }
 function classicDraw(ts){
@@ -344,18 +393,19 @@ function classicDraw(ts){
   ctx.clearRect(0,0,W,H);
   drawField(ctx,playCv,COLS,ROWS,CELL,5);
   if(!E)return;
+  const cls=!!THEME.style,rad=cls?0:6;   // классика: без столбов света и волн, углы прямые
   const hid=E.hidden,B=E.board,c=E.cur,v=G.vis&&G.vis.ref===c?G.vis:null;
   let topFilled=E.total;
   for(let y=0;y<E.total;y++){if(B[y].some(v=>v)){topFilled=y;break;}}
   const danger=E.mode==='zen'?0:clamp(1-(topFilled-hid)/(ROWS*0.5),0,1);   // в «Дзене» без тревожной подсветки
-  if(danger>0){
+  if(danger>0&&!THEME.mono){
     const a=(0.12+0.10*Math.sin(ts*0.004))*danger;
     const dg=ctx.createLinearGradient(0,0,0,H*0.45);
     dg.addColorStop(0,`rgba(255,60,80,${a})`);dg.addColorStop(1,'rgba(255,60,80,0)');
     ctx.fillStyle=dg;ctx.fillRect(0,0,W,H*0.45);
   }
   /* столб света под фигурой — видно, над какими столбцами она висит */
-  if(c&&v&&E.state==='fall'){
+  if(c&&v&&!cls&&E.state==='fall'){
     let x0=9,x1=-1;c.m.forEach(r=>r.forEach((q,x)=>{if(q){x0=Math.min(x0,x);x1=Math.max(x1,x);}}));
     const y0=Math.max(0,(v.y-hid+1)*CELL),lg=ctx.createLinearGradient(0,y0,0,H);
     lg.addColorStop(0,alphaC(cellColor(c.type),.13));lg.addColorStop(1,alphaC(cellColor(c.type),.02));
@@ -370,7 +420,7 @@ function classicDraw(ts){
       if(k>0){if(k<1)drawVanish(ctx,x*CELL,Y,CELL,cellColor(t),k,x<COLS/2?-1:1);}
       else drawBlock(ctx,x*CELL,Y,CELL,cellColor(t));
     }
-    if(gone){   // луч вдоль ряда от середины к краям
+    if(gone&&!cls){   // луч вдоль ряда от середины к краям
       const w=W*easeOut(Math.min(1,ck*2.2))/2,h=CELL*.9*(1-ck),a=.75*(1-ck),bg=ctx.createLinearGradient(W/2-w,0,W/2+w,0);
       bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(.5,`rgba(255,255,255,${a})`);bg.addColorStop(1,'rgba(255,255,255,0)');
       ctx.fillStyle=bg;ctx.fillRect(W/2-w,Y+(CELL-h)/2,w*2,h);ctx.fillRect(W/2-w,Y+(CELL-h/4)/2,w*2,h/4);
@@ -395,7 +445,7 @@ function classicDraw(ts){
     /* перед фиксацией фигура светлеет: видно, сколько осталось времени её сдвинуть */
     if(E.lockT>0&&E.state==='fall'){
       ctx.fillStyle=`rgba(255,255,255,${(.32*Math.min(1,E.lockT/TE.LOCK_DELAY)).toFixed(3)})`;
-      for(let y=0;y<c.m.length;y++)for(let x=0;x<c.m[y].length;x++)if(c.m[y][x]&&c.y+y>=hid&&!(v&&v.ang)){roundRect(ctx,((v?v.x:c.x)+x)*CELL+1,((v?v.y:c.y)+y-hid)*CELL+1,CELL-2,CELL-2,6);ctx.fill();}
+      for(let y=0;y<c.m.length;y++)for(let x=0;x<c.m[y].length;x++)if(c.m[y][x]&&c.y+y>=hid&&!(v&&v.ang)){roundRect(ctx,((v?v.x:c.x)+x)*CELL+1,((v?v.y:c.y)+y-hid)*CELL+1,CELL-2,CELL-2,rad);ctx.fill();}
     }
     /* часть фигуры ещё над полем (при высокой стопке она может появиться целиком в строках 21–22) —
        полоска её цвета у верхнего края в этих столбцах */
@@ -412,7 +462,7 @@ function classicDraw(ts){
     const k=G.lockFlash.t/180;
     ctx.fillStyle=`rgba(255,255,255,${0.6*(1-k)*(1-k)})`;
     for(const cl of G.lockFlash.cells){
-      roundRect(ctx,cl.x*CELL+1,(cl.y-hid)*CELL+1,CELL-2,CELL-2,6);ctx.fill();
+      roundRect(ctx,cl.x*CELL+1,(cl.y-hid)*CELL+1,CELL-2,CELL-2,rad);ctx.fill();
     }
   }
   for(const tr of G.trails){
@@ -421,7 +471,7 @@ function classicDraw(ts){
     gr.addColorStop(0,alphaC(tr.color,0));gr.addColorStop(1,alphaC(tr.color,a));
     ctx.fillStyle=gr;ctx.fillRect(tr.x+(CELL-w)/2,y0,w,tr.y1-y0);
   }
-  if(G.wave){   // новый уровень и «тетрис» — цветная волна снизу вверх
+  if(G.wave&&!cls){   // новый уровень и «тетрис» — цветная волна снизу вверх
     const k=G.wave.t/600,y=H*(1-easeOut(k)*1.3),wg=ctx.createLinearGradient(0,y,0,y+H*.32),a=.45*(1-k);
     wg.addColorStop(0,alphaC(G.wave.color,0));wg.addColorStop(.12,alphaC(G.wave.color,a));wg.addColorStop(1,alphaC(G.wave.color,0));
     ctx.fillStyle=wg;ctx.fillRect(0,y,W,H*.32);
@@ -434,7 +484,8 @@ function classicDraw(ts){
     const n=3-Math.floor(E.countT/550),k=(E.countT%550)/550,z=CALM?1:1.5-.5*easeOut(Math.min(1,k*2.2));
     ctx.save();ctx.translate(W/2,H/2);ctx.scale(z,z);ctx.globalAlpha=Math.min(1,k*6)*(k>.7?(1-k)/.3:1);
     ctx.font='400 84px "Russo One"';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.shadowColor=THEME.accent;ctx.shadowBlur=34;ctx.fillStyle=THEME.accent;
+    if(cls){ctx.lineJoin='round';ctx.lineWidth=12;ctx.strokeStyle='#0a0a0c';ctx.strokeText(n>0?n:'GO!',0,0);}else{ctx.shadowColor=THEME.accent;ctx.shadowBlur=34;}
+    ctx.fillStyle=THEME.accent;
     ctx.fillText(n>0?n:'GO!',0,0);ctx.restore();
     if(E.mode==='marathon'||E.mode==='classic'){
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='400 18px "Russo One"';ctx.fillStyle=THEME.text;ctx.globalAlpha=.85;

@@ -25,7 +25,7 @@ function frameDone(a, b, now) {
       if (!CALM) bulges.push(now);
       if (allEaten(b.e) && lv.portal) { emit(16, lv.portal.x, lv.portal.y, ['#e3b8ff', '#a94dff'], { v: 2.6, g: 0, life: 700 }); ring(lv.portal.x, lv.portal.y, '#c77dff', 1.1); }
     }
-    for (const o of b.b) { const p = a.b.find(z => z.id === o.id); if (p && p.x !== o.x) emit(4, o.x - (o.x - p.x) * 0.4, o.y + 0.42, ['rgba(200,196,240,.7)'], { v: 1.1, up: true, g: 3, r: 0.06, life: 380 }); }
+    for (const o of b.b) { const p = a.b.find(z => z.id === o.id); if (p && p.x !== o.x) emit(4, o.x - (o.x - p.x) * 0.4, o.y + 0.42, [WORLD.dust[1]], { v: 1.1, up: true, g: 3, r: 0.06, life: 380 }); }
   }
 }
 // Приземление: тело пружинит, из-под опоры — пыль, тяжёлое падение встряхивает поле
@@ -33,7 +33,7 @@ function landed(f, now) {
   const n = (f.n || 0) + 1, p = Math.min(1, 0.35 + n * 0.16);
   if (CALM) return;
   land = { t0: now, p }; if (n > 1) quake = { t0: now, p: Math.min(1, n * 0.2) };
-  const dust = ['rgba(190,255,214,.75)', 'rgba(200,196,240,.7)'];
+  const dust = WORLD.dust;
   for (const q of f.s) if (tileAt(lv, q.x, q.y + 1) === WALL) emit(3, q.x, q.y + 0.42, dust, { v: 1.3 + p, up: true, g: 4, r: 0.06, w: 0.9, life: 420, flat: 0.6 });
   for (const q of f.b) if (tileAt(lv, q.x, q.y + 1) === WALL && !lv.start.b.some(z => z.id === q.id && z.x === q.x && z.y === q.y)) emit(3, q.x, q.y + 0.42, dust, { v: 1.4, up: true, g: 4, r: 0.06, w: 0.9, life: 420 });
 }
@@ -106,7 +106,7 @@ function render(now) {
   drawParts(g, cs, now);
   if (dead && state.deadAt) {
     const age = (now - deathAt) / 1000, p = state.deadAt;
-    g.save(); g.strokeStyle = '#ff5d7d'; g.lineWidth = Math.max(2, cs * 0.08); g.globalAlpha = 0.5 + 0.5 * Math.sin(age * 7);
+    g.save(); g.strokeStyle = DAY ? '#d3142f' : '#ff5d7d'; g.lineWidth = Math.max(2, cs * 0.08); g.globalAlpha = 0.5 + 0.5 * Math.sin(age * 7);
     g.beginPath(); g.arc(p.x * cs + cs / 2, p.y * cs + cs / 2, cs * (0.42 + 0.06 * Math.sin(age * 7)), 0, 7); g.stroke(); g.restore();
   }
   if (hintDir && !anim && now < hintUntil) drawHint(g, state.s[0], hintDir, cs, t);

@@ -322,6 +322,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 #toast.top{bottom:auto;top:var(--safe-top);transform:translate(-50%,-12px);max-width:calc(100vw - 136px);min-height:44px;
   padding:5px 14px;font-size:13px;line-height:1.3;display:flex;align-items:center;justify-content:center;background:#0b0f26}
 #toast.top.show{transform:translate(-50%,0)}
+#toast.top.two{left:calc(50% - 26px);max-width:calc(100vw - 196px)}   /* в Blast справа две кнопки */
 /* подтверждение в стиле игры вместо системного confirm() (раньше внутри платформы он молча возвращал false) */
 #confirmOverlay{z-index:75}
 .confirm-text{color:var(--muted);font-size:14px;line-height:1.5;max-width:300px;margin:0 auto}

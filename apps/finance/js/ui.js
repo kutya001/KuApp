@@ -1,0 +1,120 @@
+'use strict';
+/* Общее для экранов: значки, имена из справочников, окна, выбор из списка, сообщения, переходы. */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const { fmt, fmtShort, monthName, dateRu } = FinCore;
+const plural = (n, one, few, many) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+const opsWord = n => n.toLocaleString('ru-RU') + ' ' + plural(n, 'операция', 'операции', 'операций');
+const cur = () => Store.data.ref.cur || 'сом';
+
+const ICONS = {
+  home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20h16M7 20v-7M12 20V5M17 20v-10', more: 'M4 7h16M4 12h16M4 17h16',
+  plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', filter: 'M4 6h16M7 12h10M10 18h4', close: 'M6 6l12 12M18 6 6 18',
+  down: 'M6 9l6 6 6-6', swap: 'M4 8h14l-4-4M20 16H6l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', erase: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4', check: 'M5 13l5 5L19 7', wallet: 'M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01',
+  tag: 'M4 12V4h8l8 8-8 8zM8 8h.01', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', income: 'M12 4v12M7 11l5 5 5-5M5 20h14', file: 'M6 3h8l5 5v13H6zM14 3v5h5', save: 'M12 4v11M7 11l5 5 5-5M4 19h16',
+  car: 'M4 16v-4l2-5h12l2 5v4zM4 16v3M20 16v3M7.5 13h.01M16.5 13h.01', undo: 'M9 8H4V3M4 8a9 9 0 1 1-1 6', goal: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+
+/* Записи справочников по ID: пересобираются, когда данные изменились */
+let idxRev = -1, idx = {};
+function refs() {
+  if (idxRev !== Store.rev) { idxRev = Store.rev; idx = {}; for (const l of FinCore.LISTS) idx[l] = new Map(Store.data.ref[l].map(x => [x.id, x])); }
+  return idx;
+}
+const nameOf = (list, id) => !id ? '' : refs()[list].get(id)?.n ?? 'Не найдено';
+const walletName = id => id && id !== '-' ? nameOf('wallets', id) : 'Без кошелька';
+const itemName = x => x.t === 'm' ? 'Перевод' : x.t === 'e' ? nameOf('items', x.i) || nameOf('kinds', x.k) || 'Без статьи' : nameOf('srcs', x.i) || FinCore.TYPES[x.t];
+/** Видимые записи списка (и та, что уже выбрана), по алфавиту. */
+const visible = (list, sel) => Store.data.ref[list].filter(x => !x.off || x.id === sel).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
+
+/* ── Действия: <button data-act="имя" data-…> ── */
+const Acts = {};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && !el.disabled && Acts[el.dataset.act]) Acts[el.dataset.act](el.dataset, el); });
+
+/* ── Сообщение внизу, можно с кнопкой «Отменить» ── */
+let toastT = 0;
+function toast(text, action, fn) {
+  const el = $('toast'); el.innerHTML = `<span>${esc(text)}</span>` + (action ? `<button type="button">${esc(action)}</button>` : '');
+  if (action) el.lastChild.onclick = () => { el.classList.remove('show'); fn(); };
+  el.classList.toggle('top', sheets.length > 0);                       // в окне низ занят клавиатурой и кнопками
+  el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), action ? 7000 : 3000);
+}
+
+/* ── Окна: снизу на телефоне, по центру на широком экране ── */
+const sheets = [];
+/** openSheet({ title, body, foot, cls, guard }) → { el, close }. guard() → можно ли закрыть без вопроса. */
+function openSheet(o) {
+  const el = document.createElement('div'), from = document.activeElement; el.className = 'sheet-bg ' + (o.cls || '');
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><header><h2>${esc(o.title)}</h2><button type="button" class="icon-btn" aria-label="Закрыть">${ic('close')}</button></header><div class="sheet-body">${o.body}</div>${o.foot ? `<footer>${o.foot}</footer>` : ''}</div>`;
+  const s = { el, $: q => el.querySelector(q), close() {
+    const i = sheets.indexOf(s); if (i < 0) return;
+    sheets.splice(i, 1); el.remove(); inert(); o.onClose?.();
+    if (from && from.isConnected) from.focus({ preventScroll: true });
+  }, async ask() { if (!o.guard || await o.guard()) s.close(); } };
+  el.querySelector('header button').onclick = () => s.ask();
+  el.addEventListener('pointerdown', e => { if (e.target === el) { e.preventDefault(); s.ask(); } });
+  $('toast').classList.remove('show'); sheets.push(s); document.body.appendChild(el); inert();
+  const f = el.querySelector(o.focus || '.sheet-body input, .sheet-body button') || el.querySelector('header button');
+  f.focus({ preventScroll: true });
+  return s;
+}
+function inert() { $('app').inert = sheets.length > 0; sheets.forEach((s, i) => { s.el.inert = i < sheets.length - 1; }); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheets.length) { e.preventDefault(); sheets.at(-1).ask(); } });
+
+/** Выбор из списка с поиском. groups: [{ head: { id, n } | null, list: [{ id, n, sub }] }]; none — строка «без выбора». */
+function openPicker({ title, groups, sel, none, onPick, onNew }) {
+  const total = groups.reduce((s, g) => s + g.list.length + (g.head?.id ? 1 : 0), 0);
+  const s = openSheet({ title, cls: 'pick', focus: total > 12 ? '.search input' : '.opt[aria-pressed=true], .opt',
+    body: `<label class="search">${ic('search')}<input type="search" placeholder="Найти" aria-label="Найти в списке" autocomplete="off"></label><div class="opts"></div>` });
+  const inp = s.$('input'), box = s.$('.opts');
+  const opt = (x, cls = '') => `<button type="button" class="opt ${cls}" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}"><span>${esc(x.n)}</span>${x.id === sel ? ic('check') : ''}</button>`;
+  const draw = () => {
+    const q = FinCore.norm(inp.value); let h = none && !q ? opt({ id: '', n: none }, 'soft') : '';
+    for (const g of groups) {
+      const whole = !!q && !!g.head && FinCore.norm(g.head.n).includes(q), list = g.list.filter(x => !q || whole || FinCore.norm(x.n).includes(q));
+      if (!list.length && !(g.head?.id && (whole || !q))) continue;
+      if (g.head) h += g.head.id ? opt({ id: g.head.id, n: g.head.n }, 'head') : `<div class="opt-head">${esc(g.head.n)}</div>`;
+      h += list.map(x => opt(x)).join('');
+    }
+    box.innerHTML = (h || '<p class="empty">Ничего не нашлось</p>') + (onNew ? `<button type="button" class="opt add">${ic('plus')}<span>${inp.value.trim() ? `Добавить «${esc(inp.value.trim())}»` : 'Добавить новое'}</span></button>` : '');
+  };
+  inp.oninput = draw; draw();
+  box.onclick = e => { const b = e.target.closest('.opt'); if (!b) return; const text = inp.value.trim(); s.close(); if (b.classList.contains('add')) onNew(text); else onPick(b.dataset.id); };
+}
+
+/* ── Экраны ── */
+const Pages = {};                                    // имя → { title, tab, draw(main), head }
+let page = 'home', pageArg = null;
+function go(name, arg) {
+  page = name; pageArg = arg ?? null; render(); $('main').scrollTop = 0;
+}
+Acts.go = d => go(d.page, d.arg);
+function render() {
+  const start = Store.empty && !['data', 'home'].includes(page) ? 'home' : page, p = Pages[start];
+  $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';
+  $('head-back').hidden = !p.up; $('head-back').dataset.page = p.up || '';
+  $('head-extra').innerHTML = p.head ? p.head() : '';
+  for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === (p.tab || start));
+  document.body.classList.toggle('fresh', Store.empty);
+  const bad = Object.keys(Store.bad);
+  $('alert').innerHTML = bad.length && start !== 'data' ? `<button type="button" data-act="go" data-page="data" class="warn-bar">Часть записей не читается (${bad.length}). Они сохранены и не изменяются — посмотреть</button>` : '';
+  p.draw($('main'));
+}
+/** Перерисовать, не сбивая прокрутку. */
+function refresh() { const y = $('main').scrollTop; render(); $('main').scrollTop = y; }
+
+const seg = (act, list, val, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${list.map(([v, n]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${v === val}">${n}</button>`).join('')}</div>`;
+const stepper = (act, text, canNext = true) => `<div class="stepper"><button type="button" class="icon-btn" data-act="${act}" data-v="-1" aria-label="Раньше">${ic('back')}</button><b aria-live="polite">${esc(text)}</b><button type="button" class="icon-btn" data-act="${act}" data-v="1" aria-label="Позже" ${canNext ? '' : 'disabled'}>${ic('next')}</button></div>`;
+const bar = (part, cls = '') => `<i class="bar ${cls}" aria-hidden="true"><i style="width:${Math.max(part > 0 ? 1 : 0, Math.min(100, part * 100)).toFixed(1)}%"></i></i>`;
+/** Сумма операции в ленте: знак и цвет по смыслу. */
+function amount(x) {
+  const s = { e: ['−', ''], i: ['+', 'good'], a: ['', 'soft'], h: ['−', 'soft'], m: ['', 'soft'] }[x.t], neg = x.a < 0 && s[0];
+  return `<span class="sum ${s[1]}">${neg ? (s[0] === '+' ? '−' : '+') + fmt(-x.a) : s[0] + fmt(x.a)}</span>`;
+}
+function txRow(x, withDate) {
+  const w = x.t === 'm' ? `${walletName(x.w)} → ${walletName(x.w2)}` : x.w ? walletName(x.w) : x.t === 'e' || x.t === 'i' ? 'Без кошелька' : '';
+  const kind = x.t === 'e' ? (x.i ? nameOf('kinds', x.k) : '') : x.t === 'm' ? '' : FinCore.TYPES[x.t] + (x.m !== x.d.slice(0, 7) ? ' за ' + monthName(x.m).toLowerCase() : '');
+  const sub = [withDate && dateRu(x.d), kind, w, nameOf('parties', x.p)].filter(Boolean).join(' · ');
+  return `<button type="button" class="tx" data-act="editTx" data-id="${esc(x.id)}"><span class="tx-main"><b>${esc(itemName(x))}</b><small>${esc(sub)}</small>${x.n ? `<small class="note">${esc(x.n)}</small>` : ''}</span>${amount(x)}</button>`;
+}

@@ -112,6 +112,8 @@ function runCheck() {
 /* ═══ Запуск ═══ */
 applySettings(); refreshMenu();
 if (window.ResizeObserver) new ResizeObserver(() => { if (screen === 'game') layout(); }).observe($('stage'));
+// сменили графику: спрайты разделены ключом, поле и картинка меню рисуются заново
+window.addEventListener('ku-art', () => { pickWorld(); bgCanvas = null; fade = null; sizeHero(); layout(); });
 window.addEventListener('resize', () => { sizeHero(); if (screen === 'game') layout(); });
 requestAnimationFrame(loop);
 if (/[?&]check\b/.test(location.search)) runCheck();

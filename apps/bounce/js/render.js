@@ -5,8 +5,8 @@
 const Render = (function () {
   const { T } = BCore;
   const CHUNK = 8;
-  // темы поля: «Неон» (вид набора KuApp, по умолчанию) и «Классика» (как на Nokia: голубое небо, красный кирпич,
-  // стальные иглы). Мяч красный в обеих — и маленький, и большой (большой чуть темнее).
+  // виды поля: «Неон» (вид набора KuApp) и «Оригинальная» (как на Nokia: голубое небо, красный кирпич, стальные иглы) —
+  // выбор общий, KuTheme.art(). Мяч красный в обоих — и маленький, и большой (большой чуть темнее).
   const THEMES = {
     neon: {
       bg: 'rgba(4,6,22,.62)', grid: 'rgba(120,140,255,.05)',
@@ -18,15 +18,11 @@ const Render = (function () {
       ring: '#ffd60a', ringGlow: 'rgba(255,214,10,.8)', ringDone: 'rgba(160,170,210,.35)', check: '#00e5ff', checkOn: '#ffd60a',
       jack: ['#ff5d7d', '#ff9f43', '#fff2a8'], jackGlow: 'rgba(255,93,125,.9)', jackCore: ['#ffd1dc', '#d81b4a', '#4a0718'], textShadow: null
     },
+    // «Оригинальная»: телефонная игра с красным мячом — рисуется своими функциями (cls…), плоско, без свечения
     classic: {
-      bg: null, sky: ['#7fcdf0', '#cdeefa'], grid: null,
-      brickA: '#d4602f', brickB: '#b0441c', seam: 'rgba(255,226,196,.55)', seamW: 1.6, depth: ['rgba(70,14,0,.10)', 'rgba(70,14,0,.18)'],
-      edge: '#5e1806', edgeGlow: null, edgeW: .05,
-      rubberA: '#5b98f5', rubberB: '#2449b5', rubberEdge: '#13286e', rubberGlow: null,
-      spikeA: '#1d2027', spikeB: '#a7b0c2', spikeGlow: null,
-      water: 'rgba(20,90,215,.38)', waterTop: 'rgba(255,255,255,.9)', waterDeep: 'rgba(20,90,215,.12)',
-      ring: '#f0be00', ringGlow: 'rgba(120,80,0,.35)', ringDone: 'rgba(60,70,95,.35)', check: '#1aa7d8', checkOn: '#ffb000',
-      jack: ['#14161c', '#3b4150', '#c9d1e0'], jackGlow: 'rgba(0,0,0,.35)', jackCore: ['#ff9a9a', '#b3122e', '#2a0008'], textShadow: 'rgba(0,0,0,.75)'
+      flat: true, textShadow: 'rgba(0,0,0,.75)',
+      brick: ['#db6a3f', '#b9502f', '#9c4229'], mortar: ['#f0cfa9', '#8f3d25', '#7c3420'], cap: '#ffd9a0', line: '#4a1508',
+      sky: ['#6fc3ef', '#b9e6fa', '#e6f7fd'], hill: ['#b5dff0', '#9ad3e2', '#8ccfae']
     }
   };
   let TH = THEMES.neon, themeName = 'neon';
@@ -52,6 +48,213 @@ const Render = (function () {
     return 2;
   }
 
+
+  /* ═══ Оригинальная графика ═══ */
+  const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function tint(hex, k) {                           // светлее (k > 0) или темнее (k < 0)
+    const n = parseInt(hex.slice(1), 16), t = k > 0 ? 255 : 0, a = Math.abs(k);
+    return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(v + (t - v) * a).toString(16).padStart(2, '0')).join('');
+  }
+  function cellPath(g, t, x, y) {
+    g.beginPath();
+    if (t === T.SL_R) { g.moveTo(x, y + ts); g.lineTo(x + ts, y); g.lineTo(x + ts, y + ts); }
+    else if (t === T.SL_L) { g.moveTo(x, y); g.lineTo(x + ts, y + ts); g.lineTo(x, y + ts); }
+    else if (t === T.CSL_R) { g.moveTo(x, y); g.lineTo(x + ts, y); g.lineTo(x + ts, y + ts); }
+    else if (t === T.CSL_L) { g.moveTo(x, y); g.lineTo(x + ts, y); g.lineTo(x, y + ts); }
+    else g.rect(x - 0.5, y - 0.5, ts + 1, ts + 1);
+    g.closePath();
+  }
+  // кладка: два ряда кирпичей на клетку, каждый своего оттенка; в глубине стены — темнее и спокойнее
+  function clsCell(g, L, t, c, r, x, y) {
+    const full = (cc, rr) => cc >= 0 && rr >= 0 && cc < L.w && rr < L.h && L.tiles[rr * L.w + cc] === T.BRICK ? 1.5 : 0;
+    g.save();
+    if (t === T.BRICK) {                            // к соседним кирпичам — с нахлёстом, чтобы не было швов по клеткам
+      const l = full(c - 1, r), u = full(c, r - 1);
+      g.beginPath(); g.rect(x - l, y - u, ts + l + full(c + 1, r), ts + u + full(c, r + 1));
+    } else cellPath(g, t, x, y);
+    g.clip();
+    if (t === T.RUBBER) {
+      const gr = g.createLinearGradient(0, y, 0, y + ts);
+      gr.addColorStop(0, '#6fb2ff'); gr.addColorStop(.4, '#2f74e6'); gr.addColorStop(1, '#1a3f9c');
+      g.fillStyle = gr; g.fillRect(x - 1, y - 1, ts + 2, ts + 2);
+      g.strokeStyle = '#bfe0ff'; g.lineWidth = Math.max(1.5, ts * .07); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(x, y + ts * .8); g.lineTo(x + ts * .25, y + ts * .42); g.lineTo(x + ts * .5, y + ts * .8); g.lineTo(x + ts * .75, y + ts * .42); g.lineTo(x + ts, y + ts * .8); g.stroke();
+      g.restore(); return;
+    }
+    const d = t === T.BRICK ? depthAt(L, c, r) : 0, m = Math.max(1, ts * .045), h = ts / 2;
+    g.fillStyle = TH.mortar[d]; g.fillRect(x - 2, y - 2, ts + 4, ts + 4);
+    const one = (bx, by, id) => {
+      const col = tint(TH.brick[d], (hash(id, r * 2 + (by > y + 1 ? 1 : 0)) - .5) * (d ? .1 : .2));
+      g.fillStyle = col; g.fillRect(bx + m / 2, by + m / 2, ts - m, h - m);
+      g.fillStyle = tint(col, d ? .1 : .3); g.fillRect(bx + m / 2, by + m / 2, ts - m, m);
+      g.fillStyle = tint(col, -.22); g.fillRect(bx + m / 2, by + h - m * 1.5, ts - m, m);
+    };
+    one(x, y, c); one(x - h, y + h, c); one(x + h, y + h, c + 1);
+    g.restore();
+  }
+  // кромки: сверху — светлая каменная полоса (видно, где пол), по контуру — тёмная линия
+  function clsEdges(g, W, c0, r0, at, atY) {
+    const L = W.L, list = [];
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) for (let r = r0 - 1; r < r0 + CHUNK + 1; r++) for (let c = c0 - 1; c < c0 + CHUNK + 1; c++) {
+      if (c < 0 || r < 0 || c >= L.w || r >= L.h) continue;
+      const t = L.tiles[r * L.w + c]; if (!BCore.isSolidT(t)) continue;
+      list.length = 0; W.edges(c, r, t, list);
+      for (const e of list) {
+        const x0 = at(e[0]), y0 = atY(e[1]), x1 = at(e[2]), y1 = atY(e[3]);
+        if (pass === 0) {
+          if (!(e[5] === 'top' || (e[5] === 'slope' && (t === T.SL_R || t === T.SL_L)))) continue;
+          const l = Math.hypot(x1 - x0, y1 - y0), nx = (y1 - y0) / l, ny = -(x1 - x0) / l, o = ts * .1;
+          g.lineCap = 'butt'; g.strokeStyle = t === T.RUBBER ? '#d6ecff' : TH.cap; g.lineWidth = ts * .15;
+          g.beginPath(); g.moveTo(x0 - nx * o, y0 - ny * o); g.lineTo(x1 - nx * o, y1 - ny * o); g.stroke();
+        } else {
+          g.lineCap = 'round'; g.strokeStyle = t === T.RUBBER ? '#0f2a6e' : TH.line; g.lineWidth = Math.max(1.5, ts * .065);
+          g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        }
+      }
+    }
+  }
+  function clsSpikes(g, t, x, y) {                  // стальные иглы: светлая и тёмная грани
+    g.save(); g.translate(x + ts / 2, y + ts / 2);
+    g.rotate(t === T.SP_U ? 0 : t === T.SP_D ? Math.PI : t === T.SP_L ? -Math.PI / 2 : Math.PI / 2);
+    g.lineJoin = 'round'; g.lineWidth = Math.max(1.2, ts * .045); g.strokeStyle = '#20242e';
+    for (let k = 0; k < 3; k++) {
+      const a = -ts / 2 + ts * k / 3 + ts * .02, b = a + ts / 3 - ts * .04, m = (a + b) / 2, top = -ts * (k === 1 ? .36 : .28), bt = ts / 2;
+      g.fillStyle = '#f2f5fa'; g.beginPath(); g.moveTo(a, bt); g.lineTo(m, top); g.lineTo(m, bt); g.fill();
+      g.fillStyle = '#7d8799'; g.beginPath(); g.moveTo(m, bt); g.lineTo(m, top); g.lineTo(b, bt); g.fill();
+      g.beginPath(); g.moveTo(a, bt); g.lineTo(m, top); g.lineTo(b, bt); g.stroke();
+    }
+    g.fillStyle = '#4c5467'; g.fillRect(-ts / 2, ts * .4, ts, ts * .1);
+    g.restore();
+  }
+  // небо с облаками и далёкими холмами: полоса-картинка, едет медленнее уровня
+  let sky = null, skyKey = '';
+  function clsSky(g, cam, vw, vh) {
+    const w = Math.ceil(26 * ts), h = Math.ceil(vh * ts), key = w + 'x' + h + ':' + dpr;
+    if (skyKey !== key) {
+      skyKey = key; sky = document.createElement('canvas'); sky.width = Math.ceil(w * dpr); sky.height = Math.ceil(h * dpr);
+      const c = sky.getContext('2d'); c.scale(sky.width / w, sky.height / h);
+      const gr = c.createLinearGradient(0, 0, 0, h); TH.sky.forEach((v, i) => gr.addColorStop(i / 2, v)); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      TH.hill.forEach((col, k) => {
+        c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+        for (let x = 0; x < w + 6; x += 6) { const a = x / w * Math.PI * 2; c.lineTo(x, h * (.72 + k * .1) - (Math.sin(a * (2 + k) + k * 2) * .5 + Math.sin(a * (5 - k) + k) * .28) * ts * (1.5 - k * .35)); }
+        c.lineTo(w, h); c.fill();
+      });
+      for (let k = 0; k < 9; k++) {
+        const x = (k + .2 + hash(k, 7) * .5) * w / 9, y = h * (.06 + hash(k, 3) * .5), z = ts * (.45 + hash(k, 5) * .45);
+        for (const ox of [-w, 0, w]) for (const [col, dy] of [['rgba(120,180,215,.45)', .16], ['rgba(255,255,255,.95)', 0]]) {
+          c.fillStyle = col; c.beginPath();
+          for (const [u, v, q] of [[-1.3, .1, .55], [-.5, -.25, .85], [.45, -.1, .75], [1.25, .15, .5]]) { c.moveTo(x + ox + (u + q) * z, y + (v + dy) * z); c.arc(x + ox + u * z, y + (v + dy) * z, q * z, 0, 7); }
+          c.fill();
+        }
+      }
+    }
+    let x = -Math.round(((cam.x * ts * .3) % w) * dpr) / dpr; if (x > 0) x -= w;   // по целым пикселям — без щели на стыке
+    for (; x < vw * ts; x += w) g.drawImage(sky, x, 0, w, h);
+  }
+  function clsRing(g, rg, half, done) {             // золотая трубка: тёмный контур, тело, блик
+    const cx = (rg.vert ? rg.x : rg.x + rg.len / 2) * ts, cy = (rg.vert ? rg.y + rg.len / 2 : rg.y) * ts;
+    const rx = rg.vert ? ts * (rg.big ? .32 : .24) : (rg.span || rg.len) * ts / 2, ry = rg.vert ? rg.len * ts / 2 : ts * (rg.big ? .3 : .22);
+    const a0 = rg.vert ? (half === 'back' ? Math.PI / 2 : -Math.PI / 2) : (half === 'back' ? Math.PI : 0), w = Math.max(3, ts * (rg.big ? .17 : .15));
+    const back = half === 'back', cols = done ? ['#77818f', back ? '#a9b3c0' : '#c9d1db', '#eef2f6'] : ['#6b3f00', back ? '#d99a00' : '#ffc814', '#fff3a6'];
+    g.save(); g.lineCap = 'butt'; if (done) g.globalAlpha = .75;
+    [[cols[0], w + Math.max(2, ts * .07)], [cols[1], w], [cols[2], w * .3]].forEach(([c, lw]) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, a0, a0 + Math.PI); g.stroke(); });
+    g.restore();
+  }
+  function gem(g, x, y, w, h, cols, line) {         // огранённый кристалл
+    const P = [[x, y - h], [x + w, y], [x, y + h], [x - w, y]];
+    P.forEach((p, i) => { const q = P[(i + 1) % 4]; g.fillStyle = cols[i]; g.beginPath(); g.moveTo(x, y - h * .1); g.lineTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.fill(); });
+    g.strokeStyle = line; g.lineWidth = Math.max(1.4, ts * .055); g.lineJoin = 'round';
+    g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+  }
+  function clsCheck(g, ch, now, on) {
+    const x = ch.x * ts, y = ch.y * ts + Math.sin(now * 2.2 + ch.x) * ts * .05, w = ts * .29 * (Math.abs(Math.cos(now * 1.6 + ch.x)) * .35 + .65);
+    g.save();
+    if (on) { g.strokeStyle = '#fff6c2'; g.lineWidth = Math.max(1.5, ts * .06); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + now * .8; g.beginPath(); g.moveTo(x + Math.cos(a) * ts * .5, y + Math.sin(a) * ts * .5); g.lineTo(x + Math.cos(a) * ts * .62, y + Math.sin(a) * ts * .62); g.stroke(); } }
+    gem(g, x, y, w, ts * .43, on ? ['#ffe04a', '#e08a00', '#ffb820', '#fff6c2'] : ['#5cc4f2', '#1465b0', '#2f93d8', '#e3f8ff'], on ? '#6b3f00' : '#0c3a6b');
+    g.restore();
+  }
+  function orb(g, x, y, r, cols, line) {
+    const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = line; g.lineWidth = Math.max(1.3, ts * .05); g.stroke();
+  }
+  function clsItem(g, it, now) {
+    const x = it.x * ts, y = it.y * ts;
+    g.save(); g.lineJoin = g.lineCap = 'round';
+    if (it.k === 'life') {                          // красный мячик в стеклянном шаре
+      const yy = y + Math.sin(now * 3 + it.x) * ts * .06;
+      orb(g, x, yy, ts * .36, ['#ffffff', 'rgba(214,240,255,.75)', 'rgba(110,180,230,.6)'], '#1b5d94');
+      orb(g, x, yy, ts * .18, ['#ff9a8a', '#e0201c', '#8a0b0b'], '#5a0505');
+      g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.5, ts * .06); g.beginPath(); g.arc(x, yy, ts * .27, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+    } else if (it.k === 'big' || it.k === 'small') { // насос и сдуватель: тумба с раструбом и шар со знаком
+      const big = it.k === 'big', by = y + ts * .5, col = big ? '#2fae3f' : '#d8429f', br = ts * .23 * (1 + Math.sin(now * 4 + it.x) * .06), cy = by - ts * .66;
+      g.strokeStyle = '#1c2430'; g.lineWidth = Math.max(1.3, ts * .05);
+      g.fillStyle = tint(col, -.35); roundRect(g, x - ts * .36, by - ts * .16, ts * .72, ts * .15, ts * .04); g.fill(); g.stroke();
+      const pg = g.createLinearGradient(x - ts * .15, 0, x + ts * .15, 0); pg.addColorStop(0, tint(col, .45)); pg.addColorStop(.5, col); pg.addColorStop(1, tint(col, -.45));
+      g.fillStyle = pg; g.beginPath(); g.moveTo(x - ts * .17, by - ts * .16); g.lineTo(x - ts * .1, by - ts * .46); g.lineTo(x + ts * .1, by - ts * .46); g.lineTo(x + ts * .17, by - ts * .16); g.closePath(); g.fill(); g.stroke();
+      orb(g, x, cy, br, big ? ['#fffbd0', '#ffd02a', '#d08a00'] : ['#ffffff', '#ffd9f0', '#e58cc4'], '#1c2430');
+      g.strokeStyle = big ? '#4a2c00' : '#7a0f55'; g.lineWidth = Math.max(1.8, ts * .075);
+      g.beginPath(); g.moveTo(x - ts * .1, cy); g.lineTo(x + ts * .1, cy); if (big) { g.moveTo(x, cy - ts * .1); g.lineTo(x, cy + ts * .1); } g.stroke();
+    } else if (it.k === 'super') {                  // супер-прыжок: фиолетовый кристалл с двойной стрелкой
+      const yy = y + Math.sin(now * 2.6 + it.x) * ts * .07;
+      gem(g, x, yy, ts * .38, ts * .47, ['#b57af2', '#5a1fae', '#8a45dc', '#f1e2ff'], '#2e0b63');
+      for (const [c, w] of [['#2e0b63', .17], ['#ffe14a', .09]]) { g.strokeStyle = c; g.lineWidth = ts * w; for (const o of [.12, -.1]) { g.beginPath(); g.moveTo(x - ts * .14, yy + ts * (o + .08)); g.lineTo(x, yy + ts * (o - .06)); g.lineTo(x + ts * .14, yy + ts * (o + .08)); g.stroke(); } }
+    }
+    g.restore();
+  }
+  function clsJack(g, jx, jy, now) {
+    const R = ts * .5;
+    g.save(); g.translate(jx * ts, jy * ts); g.rotate(now * 1.3 + jx * .7); g.lineJoin = 'round'; g.strokeStyle = '#14161c'; g.lineWidth = Math.max(1.2, ts * .04);
+    for (let k = 0; k < 8; k++) {
+      const l = k % 2 ? R * .64 : R, w = k % 2 ? ts * .12 : ts * .16;
+      g.fillStyle = '#e8edf5'; g.beginPath(); g.moveTo(0, -w); g.lineTo(l, 0); g.lineTo(0, 0); g.fill();
+      g.fillStyle = '#5a6274'; g.beginPath(); g.moveTo(0, w); g.lineTo(l, 0); g.lineTo(0, 0); g.fill();
+      g.beginPath(); g.moveTo(0, -w); g.lineTo(l, 0); g.lineTo(0, w); g.stroke(); g.rotate(Math.PI / 4);
+    }
+    orb(g, 0, 0, ts * .2, ['#c8ced9', '#5b6374', '#20242e'], '#14161c');
+    g.restore();
+  }
+  function clsDoor(g, W, now) {                     // каменная арка: решётка с числом колец, потом свет и стрелка
+    const d = W.L.door, x = d.c * ts, y = d.r * ts, w = d.w * ts, h = d.h * ts, open = W.ringsLeft === 0, b = ts * .13;
+    const arch = (o) => { g.beginPath(); g.moveTo(x + o, y + h); g.lineTo(x + o, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2 - o, Math.PI, 0); g.lineTo(x + w - o, y + h); g.closePath(); };
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'butt';
+    g.fillStyle = '#c9d0dc'; arch(ts * .02); g.fill(); g.strokeStyle = '#2b3140'; g.lineWidth = Math.max(1.4, ts * .055); g.stroke();
+    if (open) {
+      const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#fffbd8'); gr.addColorStop(1, '#ffd54a'); g.fillStyle = gr; arch(b); g.fill(); g.stroke();
+      const o = Math.sin(now * 5) * ts * .06, cx = x + w / 2 + o, cy = y + h * .56;
+      g.fillStyle = '#1f9a3a'; g.strokeStyle = '#0b4a19'; g.lineWidth = Math.max(1.3, ts * .05);
+      g.beginPath(); g.moveTo(cx - ts * .24, cy - ts * .1); g.lineTo(cx, cy - ts * .1); g.lineTo(cx, cy - ts * .26); g.lineTo(cx + ts * .27, cy); g.lineTo(cx, cy + ts * .26); g.lineTo(cx, cy + ts * .1); g.lineTo(cx - ts * .24, cy + ts * .1); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = '#39404f'; arch(b); g.fill(); g.save(); g.clip();
+      g.strokeStyle = '#a5aebd'; g.lineWidth = ts * .08; g.beginPath();
+      for (let k = 1; k < 4; k++) { g.moveTo(x + w * k / 4, y); g.lineTo(x + w * k / 4, y + h); }
+      for (let k = 1; k < 4; k++) { g.moveTo(x, y + h * k / 4); g.lineTo(x + w, y + h * k / 4); } g.stroke(); g.restore();
+      orb(g, x + w / 2, y + h * .5, ts * .32, ['#fff6b8', '#ffc814', '#d08a00'], '#5a3600');
+      g.fillStyle = '#4a2c00'; g.font = `${Math.round(ts * .38)}px 'Russo One', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(W.ringsLeft), x + w / 2, y + h * .5 + ts * .02);
+    }
+    g.restore();
+  }
+  function clsBall(g, W, now) {
+    const x = W.x * ts, y = W.y * ts, r = W.r * ts;
+    g.save(); g.translate(x, y);
+    if (W.superT > 0 && (W.superT > 3 || Math.sin(now * 18) > -.2)) {   // супер-прыжок — золотой ободок со стрелками
+      g.strokeStyle = '#ffd21f'; g.lineWidth = Math.max(2.5, r * .2); g.beginPath(); g.arc(0, 0, r * 1.12, 0, 7); g.stroke();
+      g.strokeStyle = '#7a4a00'; g.lineWidth = Math.max(1, r * .05); g.beginPath(); g.arc(0, 0, r * 1.23, 0, 7); g.stroke();
+    }
+    const sp = Math.hypot(W.vx, W.vy), a = Math.atan2(W.vy, W.vx), st = Math.min(.12, sp * .006) - W.squash;
+    g.rotate(a); g.scale(1 + st, 1 - st); g.rotate(-a);
+    const gr = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r);
+    gr.addColorStop(0, '#ff8f7a'); gr.addColorStop(.4, '#ee2a20'); gr.addColorStop(1, W.big ? '#8a0a0a' : '#a30e0e');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    g.save(); g.clip(); g.rotate(W.rot);            // полоса — видно, как катится
+    g.strokeStyle = 'rgba(110,4,8,.55)'; g.lineWidth = r * .13; g.beginPath(); g.ellipse(0, 0, r * .36, r, 0, 0, 7); g.stroke();
+    g.restore();
+    g.strokeStyle = '#4e0404'; g.lineWidth = Math.max(1.4, ts * .05); g.beginPath(); g.arc(0, 0, r - g.lineWidth / 2, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-r * .38, -r * .44, r * .2, r * .12, -.7, 0, 7); g.fill();
+    g.restore();
+  }
+
   /* ── рельеф одного куска ── */
   function drawChunk(W, kx, ky) {
     const L = W.L, px = Math.ceil(CHUNK * ts * dpr);
@@ -66,6 +269,7 @@ const Render = (function () {
       const t = L.tiles[r * L.w + c];
       if (!BCore.isSolidT(t)) continue;
       const x = at(c), y = atY(r);
+      if (TH.flat) { clsCell(g, L, t, c, r, x, y); continue; }
       const grd = g.createLinearGradient(0, y, 0, y + ts);
       if (t === T.RUBBER) { grd.addColorStop(0, TH.rubberA); grd.addColorStop(1, TH.rubberB); }
       else { grd.addColorStop(0, TH.brickA); grd.addColorStop(1, TH.brickB); }
@@ -93,11 +297,12 @@ const Render = (function () {
         g.beginPath(); g.moveTo(x + ts * .14, y + ts * .64); g.lineTo(x + ts * .86, y + ts * .64); g.stroke();
       }
     }
+    if (TH.flat) clsEdges(g, W, c0, r0, at, atY);
     // открытые рёбра — неоновая линия
     const list = [];
     g.save();
     g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let r = r0 - 1; r < r0 + CHUNK + 1; r++) for (let c = c0 - 1; c < c0 + CHUNK + 1; c++) {
+    if (!TH.flat) for (let r = r0 - 1; r < r0 + CHUNK + 1; r++) for (let c = c0 - 1; c < c0 + CHUNK + 1; c++) {
       if (c < 0 || r < 0 || c >= L.w || r >= L.h) continue;
       const t = L.tiles[r * L.w + c];
       if (!BCore.isSolidT(t)) continue;
@@ -116,7 +321,7 @@ const Render = (function () {
       if (c < 0 || r < 0 || c >= L.w || r >= L.h) continue;
       const t = L.tiles[r * L.w + c];
       if (!BCore.isSpikeT(t)) continue;
-      drawSpikes(g, t, at(c), atY(r));
+      (TH.flat ? clsSpikes : drawSpikes)(g, t, at(c), atY(r));
     }
     return cv;
   }
@@ -152,7 +357,7 @@ const Render = (function () {
 
   function setTheme(name) {
     const n = THEMES[name] ? name : 'neon';
-    if (n !== themeName) { themeName = n; TH = THEMES[n]; chunks.clear(); }
+    if (n !== themeName) { themeName = n; TH = THEMES[n]; chunks.clear(); skyKey = ''; }
   }
 
   function setScale(tileSize, ratio) {
@@ -173,9 +378,8 @@ const Render = (function () {
     g.save();
     g.scale(dpr, dpr);
     // фон
-    if (TH.sky) { const sk = g.createLinearGradient(0, 0, 0, vh * ts); sk.addColorStop(0, TH.sky[0]); sk.addColorStop(1, TH.sky[1]); g.fillStyle = sk; }
-    else g.fillStyle = TH.bg;
-    g.fillRect(0, 0, vw * ts, vh * ts);
+    if (TH.flat) clsSky(g, cam, vw, vh);
+    else { g.fillStyle = TH.bg; g.fillRect(0, 0, vw * ts, vh * ts); }
     if (TH.grid) drawBackdrop(g, cam, vw, vh, now);
     g.translate(-cam.x * ts, -cam.y * ts);
     const c0 = Math.floor(cam.x), c1 = Math.ceil(cam.x + vw), r0 = Math.floor(cam.y), r1 = Math.ceil(cam.y + vh);
@@ -219,24 +423,25 @@ const Render = (function () {
       if (!L.water[r * L.w + c]) continue;
       const x = c * ts, y = r * ts, up = r > 0 ? (r - 1) * L.w + c : -1, surf = up >= 0 && !L.water[up] && !BCore.isSolidT(L.tiles[up]);   // гладь — только под воздухом
       if (!top) {
-        g.fillStyle = TH.water;
+        g.fillStyle = TH.water || 'rgba(30,120,220,.42)';
         if (surf) {
           g.beginPath(); g.moveTo(x, y + ts);
           for (let k = 0; k <= 4; k++) { const xx = x + ts * k / 4; g.lineTo(xx, y + ts * .12 + Math.sin(now * 2.6 + xx / ts * 1.7) * ts * .06); }
           g.lineTo(x + ts, y + ts); g.closePath(); g.fill();
         } else g.fillRect(x, y, ts, ts);
       } else if (surf) {
-        g.strokeStyle = TH.waterTop; g.lineWidth = Math.max(1, ts * .05);
+        g.strokeStyle = TH.waterTop || '#ffffff'; g.lineWidth = Math.max(1, ts * .05);
         g.beginPath();
         for (let k = 0; k <= 4; k++) { const xx = x + ts * k / 4, yy = y + ts * .12 + Math.sin(now * 2.6 + xx / ts * 1.7) * ts * .06; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
         g.stroke();
       } else {
-        g.fillStyle = TH.waterDeep; g.fillRect(x, y, ts, ts);
+        g.fillStyle = TH.waterDeep || 'rgba(20,80,200,.14)'; g.fillRect(x, y, ts, ts);
       }
     }
   }
 
   function drawRing(g, rg, now, half, done) {
+    if (TH.flat) return clsRing(g, rg, half, done);
     const col = done ? TH.ringDone : TH.ring;
     const L = rg.len * ts, th = rg.big ? .14 : .12;
     g.save();
@@ -260,6 +465,7 @@ const Render = (function () {
   }
 
   function drawCheck(g, ch, now, on) {
+    if (TH.flat) return clsCheck(g, ch, now, on);
     const x = ch.x * ts, y = ch.y * ts + Math.sin(now * 2.2 + ch.x) * ts * .06, s = ts * .3;
     g.save();
     g.translate(x, y);
@@ -273,6 +479,7 @@ const Render = (function () {
   }
 
   function drawItem(g, it, now) {
+    if (TH.flat && (it.pad ? it.k === 'big' || it.k === 'small' || it.k === 'super' : it.k === 'life')) return clsItem(g, it, now);
     const x = it.x * ts, y = it.y * ts;
     g.save();
     if (it.k === 'life') {
@@ -344,6 +551,7 @@ const Render = (function () {
 
   // джек — крестообразная колючка: 4 длинных и 4 коротких шипа, медленно вращается
   function drawJack(g, jx, jy, now) {
+    if (TH.flat) return clsJack(g, jx, jy, now);
     const x = jx * ts, y = jy * ts, R = ts * .5;
     g.save();
     g.translate(x, y);
@@ -365,6 +573,7 @@ const Render = (function () {
   }
 
   function drawDoor(g, W, now) {
+    if (TH.flat) return clsDoor(g, W, now);
     const d = W.L.door, x = d.c * ts, y = d.r * ts, w = d.w * ts, h = d.h * ts, open = W.ringsLeft === 0;
     g.save();
     if (open) {
@@ -396,6 +605,7 @@ const Render = (function () {
   }
 
   function drawBall(g, W, now) {
+    if (TH.flat) return clsBall(g, W, now);
     const x = W.x * ts, y = W.y * ts, r = W.r * ts, cols = W.big ? COL.ballBig : COL.ball;
     g.save();
     g.translate(x, y);
@@ -467,9 +677,10 @@ const Render = (function () {
           if (p.txt) {
             g.fillStyle = p.col; g.font = `${Math.round(ts * .42)}px 'Russo One', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
             g.shadowColor = TH.textShadow || p.col; g.shadowBlur = TH.textShadow ? 3 : 8;
+            if (TH.flat) { g.shadowBlur = 0; g.strokeStyle = '#16213c'; g.lineWidth = ts * .13; g.lineJoin = 'round'; g.strokeText(p.txt, p.x * ts, p.y * ts); }
             g.fillText(p.txt, p.x * ts, p.y * ts);
           } else {
-            g.fillStyle = p.col; g.shadowColor = p.col; g.shadowBlur = 6;
+            g.fillStyle = p.col; if (!TH.flat) { g.shadowColor = p.col; g.shadowBlur = 6; }
             g.beginPath(); g.arc(p.x * ts, p.y * ts, Math.max(1, ts * .07 * k + 1), 0, Math.PI * 2); g.fill();
           }
         }

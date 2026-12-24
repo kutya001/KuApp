@@ -127,9 +127,18 @@ const UI = {
     const [W, H] = SE.SIZES.M, k = 4, g = SE.buildMaze(id === 'none' ? 'empty' : id, W, H, true);
     cv.width = W * k; cv.height = H * k;
     const c = cv.getContext('2d');
-    c.fillStyle = '#0a0f2c'; c.fillRect(0, 0, cv.width, cv.height);
-    c.fillStyle = '#5b8cff';
+    const orig = KuTheme.art() === 'original';
+    c.fillStyle = orig ? LCD : '#0a0f2c'; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = orig ? INK : '#5b8cff';
     for (let i = 0; i < W * H; i++) if (g[i]) c.fillRect((i % W) * k, ((i / W) | 0) * k, k, k);
+  },
+  // сменили графику или вид поля — партия идёт дальше, меняется только картинка
+  relook() {
+    [...$('cl-mazes').children].forEach(b => this.mazePreview(b.firstChild, b.dataset.v));
+    [...$('set-look').children].forEach(b => b.classList.toggle('active', b.dataset.v === P.settings.look));
+    if (!this.G) return;
+    R.pick(this.G); R.parts = []; R.rings = [];
+    if (this.state !== 'MENU') { R.resize(); R.draw(); }
   },
   openVs() {
     this.toMenu();
@@ -157,8 +166,7 @@ const UI = {
     const st = $('stage'), land = st.clientWidth > st.clientHeight * 1.12;
     this.G = SE.newGame({ mode: cfg.mode, level: cfg.level, speed: cfg.speed, maze: cfg.maze, diff: cfg.diff, target: cfg.target, size: P.settings.size, land });
     const G = this.G;
-    R.theme = THEMES[cfg.mode === 'campaign' ? G.lvl.theme : MODE_THEME[cfg.mode]] || THEMES.classic;
-    R.reset(); R.Wpx = 0; R.resize();
+    R.pick(G); R.reset(); R.Wpx = 0; R.resize();
     this.saved = false; this.hudCache = {};
     this.recPrev = this.recordOf(G); this.recToast = false;
     this.setTitles();
@@ -581,6 +589,8 @@ const UI = {
     on('btn-reset', () => this.resetAll());
     $('st-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.statTab = b.dataset.k; this.renderStats(); };
     $('set-size').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.settings.size = b.dataset.v; P.saveSettings(); this.fillSettings(); };
+    $('set-look').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.settings.look = b.dataset.v; P.saveSettings(); this.relook(); };
+    window.addEventListener('ku-art', () => this.relook());
     document.querySelectorAll('#ov-settings [data-opt]').forEach(i => i.addEventListener('change', () => {
       const k = i.dataset.opt;
       P.settings[k] = i.checked; P.saveSettings();
@@ -642,7 +652,7 @@ const UI = {
     window.addEventListener('pagehide', () => this.pause());
     window.addEventListener('resize', () => { if (this.G && this.state !== 'MENU') { R.resize(); R.draw(); } });
 
-    this.refreshMenu();
+    this.relook(); this.refreshMenu();
     this.loopFn = t => this.loop(t);
     requestAnimationFrame(this.loopFn);
   }

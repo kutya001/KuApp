@@ -24,9 +24,10 @@ const ACore = (function () {
   const MIN_ANG = 25 * DEG;       // мяч никогда не летит положе 25° к горизонтали
   const SIN_MIN = Math.sin(MIN_ANG), COS_MIN = Math.cos(MIN_ANG);
   const PAD_ANG = 60 * DEG;       // удар краем ракетки — до 60° от вертикали (30° к горизонтали)
-  const PAD_MIN_TH = 4 * DEG;     // и не строго вертикально
-  const PAD_SPEED = 3000;         // предел скорости ракетки за указателем, ед/с
+  const PAD_MIN_TH = 6 * DEG;     // и не строго вертикально
+  const PAD_SPEED = 7000;         // предел скорости ракетки за указателем, ед/с (всё поле — за 4 кадра)
   const KEY_SPEED = 520;          // с клавиатуры (× чувствительность)
+  const KEY_RAMP = 0.12;          // короткое нажатие — точный сдвиг: полная скорость набирается за 0,12 с
   const PEN = 0.75;               // допуск «чуть внутри грани» (ошибки округления) — касание сразу
   const EPS = 1e-7;
   const CAP_VY = 105, CAP_W = 28, CAP_H = 12;
@@ -36,6 +37,9 @@ const ACore = (function () {
   const REGEN_T = 9;              // «живой» кирпич восстанавливается через 9 с
   const IDLE_NUDGE = 10;          // столько отскоков без толку (стены, золото) — и угол чуть сбивается
   const HOLD_START = 5, HOLD_CATCH = 2.5;
+  const MEGA_T = 8;               // мегамяч M действует 8 с
+  const NET_Y = 14;               // барьер F — над нижним краем поля
+  const HELP_T = 18, HELP_LEFT = 3; // подмога: осталось ≤ 3 кирпичей и 18 с ни одного не разбито
   const ENEMY_R = 10, SHOT_R = 5;
   const EXTRA_FIRST = 20000, EXTRA_EVERY = 60000;
 
@@ -55,9 +59,11 @@ const ACore = (function () {
     D: { name: 'Разделение', col: '#00e5ff', wt: 16 },
     L: { name: 'Лазер', col: '#ff5d7d', wt: 16 },
     B: { name: 'Проход', col: '#ff4dd2', wt: 5 },
-    P: { name: 'Жизнь', col: '#c9d3f0', wt: 7 }
+    P: { name: 'Жизнь', col: '#c9d3f0', wt: 7 },
+    M: { name: 'Мегамяч', col: '#ffd60a', wt: 9 },
+    F: { name: 'Барьер', col: '#c77dff', wt: 10 }
   };
-  const CAP_ORDER = ['S', 'C', 'E', 'D', 'L', 'B', 'P'];
+  const CAP_CLASSIC = ['S', 'C', 'E', 'D', 'L', 'B', 'P'], CAP_ORDER = CAP_CLASSIC.concat('M', 'F');
 
   /* ── Боссы (каждый 8-й уровень) ── */
   const BOSS_DEF = {
@@ -165,6 +171,7 @@ const ACore = (function () {
     this.time = 0; this.state = 'play'; this.how = ''; this.bonus = 0;
     this.events = [];
     this.keyDir = 0; this.keySpeed = KEY_SPEED;
+    this.keyT = 0; this.net = false; this.powerT = 0; this.helpT = 0; this.helps = 0;
     this.power = null; this.warp = false; this.exiting = 0;
     this.combo = 0; this.comboT = 0; this.launched = false;
     this.capsules = []; this.lasers = []; this.enemies = []; this.shots = []; this.booms = []; this.marks = [];
@@ -265,8 +272,11 @@ const ACore = (function () {
     const maxX = this.maxPadX();
     let nx;
     if (this.exiting) nx = p.x + 300 * dt;
-    else if (this.keyDir) { nx = p.x + this.keyDir * this.keySpeed * dt; p.tx = clamp(nx, p.w / 2, maxX + (this.warp ? 8 : 0)); }
+    else if (this.keyDir) {
+      this.keyT = this.keyDir === this.keyWas ? this.keyT + dt : 0; this.keyWas = this.keyDir;
+      nx = p.x + this.keyDir * this.keySpeed * (0.45 + 0.65 * Math.min(1, this.keyT / KEY_RAMP)) * dt; p.tx = clamp(nx, p.w / 2, maxX + (this.warp ? 8 : 0)); }
     else { const d = p.tx - p.x; nx = p.x + Math.sign(d) * Math.min(Math.abs(d), PAD_SPEED * dt); }
+    if (!this.keyDir) this.keyWas = 0;
     // проход B: ракетка упёрлась в правую стену — уходит в ворота
     if (this.warp && !this.exiting && p.x >= maxX - 0.5 && (this.keyDir > 0 || p.tx > maxX + 1)) {
       this.exiting = 1e-6; this.ev('warp');
@@ -295,6 +305,7 @@ const ACore = (function () {
     if (this.state !== 'play') return;
     this.updateBooms(dt);
     this.updateRegen(dt);
+    this.updatePower(dt);
     this.checkExtra();
     if (!this.boss && this.left <= 0) this.finish('clear');
   };
@@ -324,6 +335,10 @@ const ACore = (function () {
       }
       this.depenetrate(b);
       this.moveBall(b, dt);
+      if (this.net && b.vy > 0 && b.y + R >= this.H - NET_Y) {   // барьер F ловит мяч один раз
+        b.y = this.H - NET_Y - R; b.vy = -Math.abs(b.vy); this.net = false; this.fixAngle(b);
+        this.ev('net', b.x, this.H - NET_Y);
+      }
       if (b.y - R > this.H + 2) { b.lost = true; lost = true; }
     }
     if (lost) {
@@ -384,6 +399,11 @@ const ACore = (function () {
   };
 
   WP.resolve = function (b, h) {
+    if (h.type === 'brick' && this.power === 'M' && h.ref.kind !== 'g') {   // мегамяч пробивает насквозь
+      h.ref.flash = 1; this.breakBrick(h.ref, 'mega', 0); b.idle = 0; this.bump(b);
+      this.fixAngle(b);
+      return;
+    }
     if (h.type === 'paddle' && h.ny < -0.25 && b.vy > 0) { this.paddleBounce(b); return; }
     const vn = b.vx * h.nx + b.vy * h.ny;
     if (vn < 0) { b.vx -= 2 * vn * h.nx; b.vy -= 2 * vn * h.ny; }
@@ -444,7 +464,7 @@ const ACore = (function () {
     if (!b.frozen) {
       const x0 = p.x - p.w / 2, x1 = p.x + p.w / 2, y0 = p.y, y1 = p.y + PAD_H;
       if (circleRect(b.x, b.y, R - 0.02, x0, y0, x1, y1)) {
-        if (b.y <= y0) { b.y = y0 - R; if (b.vy > 0) this.paddleBounce(b); }
+        if (b.y <= y0 + 4) { b.y = y0 - R; if (b.vy > 0) this.paddleBounce(b); }   // чуть ниже кромки — ещё отбит
         else {
           const left = b.x < p.x;
           b.x = clamp(left ? x0 - R : x1 + R, R, LW - R);
@@ -515,6 +535,7 @@ const ACore = (function () {
   WP.breakBrick = function (br, cause, chain) {
     br.alive = false; br.hp = 0; this.dirty = true;
     if (br.req) this.left--;
+    this.helpT = 0;
     let pts = br.pts;
     if (br.kind === 'h') { if (br.paid) pts = 0; br.paid = true; br.regen = REGEN_T; }   // очки — только за первый раз
     this.st.bricks++;
@@ -601,6 +622,8 @@ const ACore = (function () {
       if (k === this.lastCap) continue;
       if (k === 'P' && this.lives >= this.maxLives) continue;
       if (k === 'B' && (this.warp || this.boss)) continue;
+      if (k === 'M' && this.boss) continue;
+      if (k === 'F' && this.net) continue;
       opts.push(k);
     }
     let sum = 0;
@@ -634,13 +657,27 @@ const ACore = (function () {
         }
         break;
       case 'C': case 'E': case 'L': this.setPower(t); break;
+      case 'M': this.setPower('M'); this.powerT = MEGA_T; break;
+      case 'F': this.net = true; break;
       case 'D': this.setPower(null); this.split(); break;
       case 'B': this.setPower(null); this.warp = true; break;
       case 'P': if (this.lives < this.maxLives) this.lives++; break;
     }
     this.ev('cap', t, x, y);
   };
-  // активный эффект один: C, E или L; новая капсула (кроме P) отменяет прежний
+  // мегамяч кончается по времени; последние кирпичи не даются — из ворот падает капсула-подмога (лазер, потом мегамяч)
+  WP.updatePower = function (dt) {
+    if (this.power === 'M' && this.balls.some(b => !b.held)) { this.powerT -= dt; if (this.powerT <= 0) { this.setPower(null); this.ev('powEnd'); } }
+    if (this.boss || !this.launched || this.left > HELP_LEFT || this.left < 1) return;
+    this.helpT += dt;
+    if (this.helpT < HELP_T || this.capsules.length || this.power === 'L' || this.power === 'M' || this.balls.length > 1) return;
+    this.helpT = 0;
+    const g = this.rand() < 0.5 ? 0 : 1, x = g ? LW - 112 : 112;
+    this.gates[g] = 0.9;
+    this.capsules.push({ x, y: -CAP_H, type: this.helps++ % 2 ? 'M' : 'L', t: 0 });
+    this.ev('help', x, 24);
+  };
+  // активный эффект один: C, E, L или M; новая капсула (кроме P и F) отменяет прежний
   WP.setPower = function (pw) {
     if (this.power === 'C' && pw !== 'C') for (const b of this.balls) if (b.held && !b.start) this.release(b);
     if (this.power === 'L' && pw !== 'L') this.lasers.length = 0;
@@ -793,7 +830,7 @@ const ACore = (function () {
   WP.loseLife = function () {
     this.lives--; this.lostLevel++;
     this.setPower(null);
-    this.warp = false;
+    this.warp = false; this.net = false; this.helpT = 0;
     this.capsules.length = 0; this.lasers.length = 0; this.shots.length = 0; this.marks.length = 0;
     for (const e of this.enemies) if (e.alive) { e.alive = false; this.ev('enemyKill', e.x, e.y, 'reset', e.kind); }
     this.enemies.length = 0;
@@ -943,7 +980,7 @@ const ACore = (function () {
   };
 
   return {
-    World, Boss, BOSS_DEF, CAPS, CAP_ORDER, COLORS,
+    World, Boss, BOSS_DEF, CAPS, CAP_ORDER, CAP_CLASSIC, COLORS, MEGA_T, NET_Y,
     COLS, CW, CH, LW, TOP, R, PAD_H, PAD_W, PAD_W_BIG, PAD_BOTTOM, STEP, MIN_ANG, PAD_ANG, ENEMY_R, SHOT_R, CAP_W, CAP_H,
     EXTRA_FIRST, EXTRA_EVERY, speeds, silverHp, mulberry, clamp
   };

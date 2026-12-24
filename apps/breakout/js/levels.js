@@ -13,7 +13,7 @@ const ALevels = (function () {
   'use strict';
 
   const WORLDS = [
-    { name: 'Неон', accent: '#00e5ff', glow: '#5b8cff' },
+    { name: 'Неон', name2: 'Старт', accent: '#00e5ff', glow: '#5b8cff' },
     { name: 'Ала-Тоо', accent: '#51f58b', glow: '#00e5ff' },
     { name: 'Сумерки', accent: '#ff4dd2', glow: '#c77dff' },
     { name: 'Буря', accent: '#ff9f43', glow: '#ff5d7d' }

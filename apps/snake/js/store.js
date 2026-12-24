@@ -36,13 +36,14 @@ const SD = (function () {
   }
 
   const DEF_SETTINGS = { sound: true, vib: true, pad: false, size: 'M', grid: true, smooth: true,
-    cSpeed: 5, cMaze: 'none', vsDiff: 'normal', vsTarget: 20 };
+    cSpeed: 5, cMaze: 'none', vsDiff: 'normal', vsTarget: 20, look: 'auto' };   // look — поле в оригинальной графике
   function normSettings(raw, mazeIds, targets) {
     const o = obj(raw), s = Object.assign({}, DEF_SETTINGS);
     for (const k of ['sound', 'vib', 'pad', 'grid', 'smooth']) if (typeof o[k] === 'boolean') s[k] = o[k];
     if (SIZES.includes(o.size)) s.size = o.size;
     if (Number.isInteger(o.cSpeed) && o.cSpeed >= 1 && o.cSpeed <= 9) s.cSpeed = o.cSpeed;
     if ((mazeIds || []).includes(o.cMaze)) s.cMaze = o.cMaze;
+    if (['auto', 'lawn', 'lcd'].includes(o.look)) s.look = o.look;
     if (DIFFS.includes(o.vsDiff)) s.vsDiff = o.vsDiff;
     if ((targets || []).includes(o.vsTarget)) s.vsTarget = o.vsTarget;
     return s;

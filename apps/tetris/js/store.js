@@ -36,7 +36,7 @@ function toast(msg,cls,dur){
   /* во время партии — в строке шапки: внизу тост закрывал стопку и экранные кнопки. Пока открыты пауза,
      итоги или окно — как обычно, внизу (иначе закрывал бы заголовок окна) */
   const top=(currentScreen==='classic'||currentScreen==='blast')&&!overlayOpen();
-  t.className=(cls?('show '+cls):'show')+(top?' top':'');
+  t.className=(cls?('show '+cls):'show')+(top?' top':'')+(top&&currentScreen==='blast'?' two':'');
   clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),dur||2200);
 }
 function hideTopToast(){const t=$('#toast');if(t.classList.contains('top'))t.classList.remove('show');}
@@ -55,7 +55,7 @@ const T_KEYS=['t_settings','t_best','t_best_classic','t_best_blast','t_history',
 const FRAME_MS=1000/60;
 const SDF_STEPS=[5,10,20,40,0];   // мягкий сброс: ×5…×40 и «мгновенно» (0)
 const DEF_HANDLING={das:10,arr:2,sdf:20};   // Guideline: DAS 10 кадров (167 мс), ARR 2 кадра (33 мс), мягкий сброс ×20
-const DEF_SETTINGS=Object.assign({theme:'neon',sound:true,music:true,musicVol:0.55,sfxVol:0.7,vibration:true,ghost:true,fieldW:10,fieldH:20,blastSize:8,scale:1,
+const DEF_SETTINGS=Object.assign({theme:'neon',look:'brick',sound:true,music:true,musicVol:0.55,sfxVol:0.7,vibration:true,ghost:true,fieldW:10,fieldH:20,blastSize:8,scale:1,
   startLevel:1,marathon:'150',rot180:false,pad:false},DEF_HANDLING);
 /* числа из хранилища/импорта приводим к числам: NaN ломал размеры канваса и громкость, строки попадали в innerHTML.
    Для настроек — строго: null, '', true/false — не число (иначе null превращался в 0 и, например, в «мгновенный» сброс) */

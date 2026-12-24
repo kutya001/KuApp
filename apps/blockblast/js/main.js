@@ -46,10 +46,16 @@ new ResizeObserver(() => { if (screen === 'game') { if (drag) endDrag(null, true
 document.addEventListener('visibilitychange', () => { if (document.hidden && drag) endDrag(null, true); });
 
 /* Картинка в меню */
-(() => {
+function hero() {
   const h = $('hero'), g = h.getContext('2d'), z = 60, art = ['6.....22', '666...22', '4.....55', '44..3355', '44.33.11', '777.4411', '77.444.1', '22255566'];
-  h.width = h.height = z * 8; g.fillStyle = '#0a0f2c'; g.fillRect(0, 0, 480, 480); const d = dpr; dpr = 1;
-  art.forEach((r, y) => [...r].forEach((c, x) => { rr(g, x * z + 2, y * z + 2, z - 4, z - 4, 8); g.fillStyle = 'rgba(255,255,255,.05)'; g.fill(); if (c !== '.') block(g, +c, (x * 5 + y * 3) % 11 === 0 ? 1 + (x + y) % 3 : 0, x * z, y * z, z); }));
+  const bg = { neon: ['#0a0f2c', 'rgba(255,255,255,.05)', 2, 8], blue: ['#232f63', '#2c3a75', 1, 1], wood: ['#4c2f1b', '#6a462d', 1.5, 5] }[look];
+  h.width = h.height = z * 8; g.fillStyle = bg[0]; g.fillRect(0, 0, 480, 480); const d = dpr; dpr = 1;
+  art.forEach((r, y) => [...r].forEach((c, x) => { rr(g, x * z + bg[2], y * z + bg[2], z - 2 * bg[2], z - 2 * bg[2], bg[3]); g.fillStyle = bg[1]; g.fill(); if (c !== '.') block(g, +c, (x * 5 + y * 3) % 11 === 0 ? 1 + (x + y) % 3 : 0, x * z, y * z, z); }));
   dpr = d;
-})();
+}
+/* Графика и вид поля меняются и посреди партии */
+function relook() { applyLook(); hero(); document.querySelectorAll('#set-skin button').forEach(b => b.classList.toggle('active', b.dataset.v === settings.skin)); if (S && screen === 'game') { layout(); kick(); } }
+document.querySelectorAll('#set-skin button').forEach(b => { b.onclick = () => { settings.skin = b.dataset.v; store(KEY_SET, settings); relook(); }; });
+window.addEventListener('ku-art', relook);
+relook();
 menu();

@@ -1,6 +1,18 @@
 'use strict';
 /* ═══ Отрисовка ═══ */
-const COL = ['', '#00d5f5', '#ffc814', '#b46cff', '#3fe07a', '#ff5575', '#4f82ff', '#ff9838'];
+/* Вид: neon — неоновая графика; blue — классическое синее поле с гранёными блоками; wood — деревянный набор.
+ * COL — цвета блоков текущего вида, содержимое меняет applyLook() */
+const LOOKS = {
+  neon: { col: ['', '#00d5f5', '#ffc814', '#b46cff', '#3fe07a', '#ff5575', '#4f82ff', '#ff9838'] },
+  blue: { col: ['', '#45b8ea', '#f6c22d', '#9059db', '#46b94d', '#e23b41', '#3e66e2', '#f28a26'] },
+  wood: { col: ['', '#e6bd80', '#d29a4e', '#8d5a3a', '#a39150', '#b4543a', '#6f4a33', '#c9793c'] }
+};
+const COL = LOOKS.neon.col.slice();
+let look = 'neon';
+function applyLook() {
+  look = KuTheme.art() === 'neon' ? 'neon' : settings.skin; COL.splice(0, COL.length, ...LOOKS[look].col);
+  sprites.clear(); boardKey = ''; if (look === 'neon') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = look;
+}
 const GEM = ['', '#ff3b6b', '#2fe38a', '#ffd60a'];
 const cv = $('cv'), ctx = cv.getContext('2d');
 let dpr = 1, G = null;                        // G — раскладка: x, y — угол поля, c — клетка, slots
@@ -12,6 +24,7 @@ function sprite(col, size) {                    // size — в пикселях 
   if (sprites.size > 120) sprites.clear();
   c = document.createElement('canvas'); c.width = c.height = s;
   const g = c.getContext('2d'), base = COL[col], e = Math.max(1, s * .03), q = s * .14, lin = (y0, y1, ...st) => { const l = g.createLinearGradient(0, y0, 0, y1); st.forEach(([p, f]) => l.addColorStop(p, f)); return l; };
+  if (look !== 'neon') { classicSprite(g, s, base, col); sprites.set(k, c); return c; }
   rr(g, e, e, s - 2 * e, s - 2 * e, s * .18); g.fillStyle = base; g.fill(); g.save(); g.clip();
   const poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
   poly(shade(base, .55), [0, 0], [s, 0], [s - q, q], [q, q]); poly(shade(base, .22), [0, 0], [q, q], [q, s - q], [0, s]);
@@ -23,6 +36,26 @@ function sprite(col, size) {                    // size — в пикселях 
   g.fillStyle = lin(s * .68, s - q, [0, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.16)']); g.fillRect(q, s * .68, s, s);
   g.restore(); rr(g, e, e, s - 2 * e, s - 2 * e, s * .18); g.lineWidth = Math.max(1, s * .02); g.strokeStyle = shade(base, -.55); g.globalAlpha = .55; g.stroke();
   sprites.set(k, c); return c;
+}
+/* Оригинальные блоки: четыре скоса и ровная лицевая грань; у дерева — волокна и мягкий скос */
+function classicSprite(g, s, base, n) {
+  const wood = look === 'wood', e = Math.max(.5, s * .015), a = e, b = s - e, q = s * (wood ? .1 : .17), r = s * (wood ? .12 : .08);
+  const poly = (f, ...p) => { g.fillStyle = f; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); };
+  g.save(); rr(g, a, a, b - a, b - a, r); g.clip(); g.fillStyle = base; g.fillRect(0, 0, s, s);
+  if (wood) {                                       // волокна: пологие дуги, у каждого цвета свои
+    g.lineWidth = Math.max(.6, s * .022);
+    for (let i = 0; i < 9; i++) {
+      const y = s * (i + .3) / 8.5, w = Math.sin(i * 2.3 + n * 1.7) * s * .05;
+      g.strokeStyle = shade(base, i % 3 ? -.13 : -.26); g.globalAlpha = .75; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(s * .3, y + w, s * .6, y - w * 1.4, s, y + w * .6); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  g.globalAlpha = wood ? .55 : 1;
+  poly(shade(base, .5), [a, a], [b, a], [b - q, a + q], [a + q, a + q]); poly(shade(base, .2), [a, a], [a + q, a + q], [a + q, b - q], [a, b]);
+  poly(shade(base, -.2), [b, a], [b, b], [b - q, b - q], [b - q, a + q]); poly(shade(base, -.42), [a, b], [a + q, b - q], [b - q, b - q], [b, b]);
+  g.globalAlpha = 1;
+  if (!wood) { const l = g.createLinearGradient(0, q, 0, s - q); l.addColorStop(0, shade(base, .1)); l.addColorStop(1, shade(base, -.05)); g.fillStyle = l; g.fillRect(a + q, a + q, b - a - 2 * q, b - a - 2 * q); }
+  g.restore(); rr(g, a, a, b - a, b - a, r); g.lineWidth = Math.max(1, s * .02); g.strokeStyle = shade(base, -.6); g.globalAlpha = .7; g.stroke(); g.globalAlpha = 1;
 }
 function drawGem(g, kind, x, y, r) {             // ромб, звезда, шестиугольник — различаются и формой
   g.save(); g.translate(x, y); g.beginPath();
@@ -69,6 +102,7 @@ function boardImg() {
   const { c, B } = G, m = 10, key = c + '_' + dpr; if (key === boardKey) return boardCv;
   boardKey = key; boardCv = document.createElement('canvas'); boardCv.width = boardCv.height = Math.round((B + 2 * m) * dpr);
   const g = boardCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, m * dpr, m * dpr);
+  if (look !== 'neon') { classicBoard(g, c, B); return boardCv; }
   const f = g.createLinearGradient(0, 0, 0, B); f.addColorStop(0, '#121a44'); f.addColorStop(1, '#080c24');
   rr(g, -6, -6, B + 12, B + 12, 14); g.fillStyle = f; g.fill();
   const ed = g.createLinearGradient(0, 0, B, B); ed.addColorStop(0, 'rgba(0,229,255,.75)'); ed.addColorStop(.4, 'rgba(255,255,255,.12)'); ed.addColorStop(.65, 'rgba(255,255,255,.12)'); ed.addColorStop(1, 'rgba(255,77,210,.75)');
@@ -79,6 +113,21 @@ function boardImg() {
     rr(g, x, y, z, z - 1.2, c * .15); g.fillStyle = (i + (i >> 3)) % 2 ? '#0e1538' : '#10183f'; g.fill();
   }
   return boardCv;
+}
+
+function classicBoard(g, c, B) {
+  const wood = look === 'wood';
+  rr(g, -7, -7, B + 14, B + 14, wood ? 8 : 10); g.fillStyle = wood ? '#8a5a34' : '#1a2450'; g.fill();
+  if (wood) {                                       // резная рама
+    g.save(); g.clip(); g.strokeStyle = 'rgba(60,32,12,.35)'; g.lineWidth = 1; for (let i = -7; i < B + 7; i += 3.2) { g.beginPath(); g.moveTo(-7, i); g.bezierCurveTo(B * .3, i + 2, B * .7, i - 2, B + 7, i + 1); g.stroke(); } g.restore();
+    g.strokeStyle = 'rgba(255,225,180,.5)'; g.lineWidth = 1; rr(g, -6, -6, B + 12, B + 12, 7); g.stroke();
+  }
+  g.fillStyle = wood ? '#4c2f1b' : '#232f63'; g.fillRect(-1, -1, B + 2, B + 2);
+  for (let i = 0; i < 64; i++) {
+    const x = (i % N) * c, y = (i >> 3) * c;
+    if (wood) { rr(g, x + 1, y + 1, c - 2, c - 2, c * .1); g.fillStyle = '#7d5433'; g.fill(); rr(g, x + 1, y + 2.5, c - 2, c - 3.5, c * .1); g.fillStyle = (i + (i >> 3)) % 2 ? '#62402a' : '#6a462d'; g.fill(); }
+    else { g.fillStyle = '#2c3a75'; g.fillRect(x + 1, y + 1, c - 1.5, c - 1.5); g.fillStyle = '#27346b'; g.fillRect(x + 1, y + 1, c - 1.5, 1.5); }
+  }
 }
 
 /** Куда встанет поднятая фигура: ближайшая подходящая клетка не дальше ~0,8 клетки. */
@@ -145,8 +194,8 @@ function drawNow() {
   // лоток: новые фигуры выпрыгивают по очереди
   S.p.forEach((p, i) => {
     const q = G.slots[i], on = kb && kb.i === i, kd = calm ? 1 : Math.max(0, Math.min(1, (t - dealAt - i * 70) / 320)); if (kd < 1) live = true;
-    rr(ctx, q.x + 3, q.y + 3, q.w - 6, q.h - 6, 14); ctx.fillStyle = on ? 'rgba(0,229,255,.12)' : 'rgba(255,255,255,.035)'; ctx.fill();
-    ctx.strokeStyle = on ? 'rgba(0,229,255,.6)' : 'rgba(255,255,255,.06)'; ctx.lineWidth = on ? 1.5 : 1; ctx.stroke();
+    rr(ctx, q.x + 3, q.y + 3, q.w - 6, q.h - 6, 14); ctx.fillStyle = look === 'wood' ? (on ? 'rgba(255,240,205,.8)' : 'rgba(96,58,28,.2)') : look === 'blue' ? (on ? 'rgba(255,255,255,.28)' : 'rgba(20,30,76,.3)') : on ? 'rgba(0,229,255,.12)' : 'rgba(255,255,255,.035)'; ctx.fill();
+    ctx.strokeStyle = look !== 'neon' ? (on ? '#fff' : 'rgba(255,255,255,.14)') : on ? 'rgba(0,229,255,.6)' : 'rgba(255,255,255,.06)'; ctx.lineWidth = on ? 1.5 : 1; ctx.stroke();
     if (!p || (drag && drag.i === i) || (back && back.i === i)) return;
     const s = SHAPES[p.s], e = easeBack(kd), z = G.pc * Math.max(0, e);
     drawShape(p, q.x + (q.w - s.w * z) / 2, q.y + (q.h - s.h * z) / 2 + (1 - Math.min(1, e)) * 16, z, (anyFit(S.b, s) ? 1 : .3) * Math.min(1, kd * 2));

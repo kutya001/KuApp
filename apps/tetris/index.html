@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ТЕТРИС • Неоновая Аркада PRO</title>
+<title>Тетрис</title>
 <!-- общий стиль игр KuApp (шрифты Russo One + Rubik локально, латиница + кириллица) -->
 <script src="../../shared/js/theme.js"></script>
 <link rel="stylesheet" href="../../shared/css/themes.css">
 <link rel="stylesheet" href="../../shared/css/ku-arcade.css">
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/original.css">
 </head>
 <body class="ku ku-nobg">
 <canvas id="bgFx"></canvas>
@@ -18,7 +19,7 @@
   <!-- ================= MENU ================= -->
   <section id="screen-menu" class="screen active">
     <h1 class="logo"><span style="--i:0">Т</span><span style="--i:1">Е</span><span style="--i:2">Т</span><span style="--i:3">Р</span><span style="--i:4">И</span><span style="--i:5">С</span></h1>
-    <p class="tagline">Неоновая аркада • 7 режимов • Темы • Рекорды</p>
+    <p class="tagline"><span class="art-neon">Неоновая аркада • 7 режимов • Темы • Рекорды</span><span class="art-orig">Классика с 1984 года • 7 режимов</span></p>
     <div class="pills"><span>SRS + T-Spin</span><span>Perfect Clear</span><span>🎵 Коробейники</span><span>Марафон 150</span><span>Копатель</span><span>Дзен</span><span>Свайпы и кнопки</span></div>
     <div class="menu-btns">
       <div class="mara-opts">
@@ -212,7 +213,8 @@
   <div class="modal">
     <header><h2>⚙️ Настройки</h2><button class="btn icon modal-close" aria-label="Закрыть">✕</button></header>
     <div class="settings-body">
-      <h3>🎨 Тема оформления</h3>
+      <h3>🎨 Оформление</h3>
+      <div data-ku-art></div>
       <div class="theme-grid" id="themeGrid"></div>
       <h3>🎮 Управление</h3>
       <div class="set-row"><label>Задержка автоповтора<small>DAS: сколько держать ← →, пока фигура не поедет сама</small></label>

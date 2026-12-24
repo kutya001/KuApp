@@ -12,7 +12,24 @@ const THEMES = {
   vs:      { tint: 'rgba(4,6,22,.55)', wall: '#5b8cff', snake: '#51f58b', food: '#00e5ff', ai: '#ff4dd2' }
 };
 const MODE_THEME = { classic: 'classic', endless: 'cyber', timed: 'neon', vs: 'vs' };
-const BONUS = { gold: '#ffd60a', slow: '#5b8cff', shrink: '#ff9f43', ghost: '#c77dff', bug: '#ffd60a' };
+/* Оригинальная графика: дневные поляны (a, b — клетки шахматки, page — фон экрана) и ЖК-экран старого телефона */
+const LAWNS = {
+  classic: { a: '#a9d65a', b: '#9ecb4e', wall: '#a8733f', snake: '#2c8a43', food: '#e0352b', page: '#47772f' },
+  ice:     { a: '#ecf5fb', b: '#dceaf5', wall: '#6fa6cd', snake: '#23935a', food: '#d9302c', page: '#3a6b90' },
+  cyber:   { a: '#c9e0a0', b: '#bdd693', wall: '#8a75b5', snake: '#1d8069', food: '#d8324a', page: '#64548c' },
+  fire:    { a: '#f1d99d', b: '#e9ce8d', wall: '#bd5c3a', snake: '#338537', food: '#c9243f', page: '#935128' },
+  neon:    { a: '#dcc763', b: '#d1bb58', wall: '#85563a', snake: '#25754a', food: '#c4262e', page: '#765426' },
+  void:    { a: '#6aa45d', b: '#619a55', wall: '#7b818a', snake: '#f3e6ae', food: '#f0483a', page: '#2f5036' },
+  vs:      { a: '#a9d65a', b: '#9ecb4e', wall: '#949aa3', snake: '#2c8a43', food: '#e0352b', page: '#47772f', ai: '#d6407e' }
+};
+const INK = '#27300f', LCD = '#a9bd4e', LCD2 = '#9fb345';
+const PHONE = { wall: INK, snake: INK, food: INK, ai: INK, page: '#2c3f5e' };
+const BONUSES = {
+  neon: { gold: '#ffd60a', slow: '#5b8cff', shrink: '#ff9f43', ghost: '#c77dff', bug: '#ffd60a' },
+  lawn: { gold: '#f5b800', slow: '#2f6be0', shrink: '#e56a12', ghost: '#8a49cc', bug: '#d3261f' },
+  lcd: { gold: INK, slow: INK, shrink: INK, ghost: INK, bug: INK }
+};
+const BONUS = Object.assign({}, BONUSES.neon);
 const BOARD_RGB = [7, 11, 36];   // --bg1: в него «остывает» хвост змейки
 
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
@@ -66,8 +83,18 @@ class Particle {
 const R = {
   cv: $('c'), ctx: $('c').getContext('2d'), bg: document.createElement('canvas'), tmp: document.createElement('canvas'), bgDirty: true,
   cell: 16, dpr: 1, Wpx: 0, Hpx: 0, theme: THEMES.classic,
+  look3: 'neon',                        // neon | lawn (поляна) | lcd (экран телефона)
   parts: [], floats: [], rings: [], shake: 0, anim: 0, seen: new WeakMap(), look: new WeakMap(),
   reset() { this.parts = []; this.floats = []; this.rings = []; this.shake = 0; this.bgDirty = true; this.look = new WeakMap(); },
+  // вид и цвета поля — по графике, настройке и режиму; вызывается в начале партии и при смене вида
+  pick(G) {
+    const L = P.settings.look, m = G.mode, key = m === 'campaign' ? G.lvl.theme : MODE_THEME[m];
+    const v = this.look3 = KuTheme.art() === 'neon' ? 'neon' : L === 'auto' ? (m === 'classic' ? 'lcd' : 'lawn') : L;
+    this.theme = v === 'lcd' ? PHONE : (v === 'lawn' ? LAWNS : THEMES)[key] || THEMES.classic;
+    Object.assign(BONUS, BONUSES[v]); this.bgDirty = true;
+    const d = document.documentElement; if (v === 'neon') { delete d.dataset.look; return; }
+    d.dataset.look = v; $('screen-game').style.setProperty('--page', this.theme.page);
+  },
   ring(c, color) { const C = this.cell, [x, y] = this.xy(c); this.rings.push({ x: x * C + C / 2, y: y * C + C / 2, color, t: 0 }); },
   // съеденное видно бугорком, который бежит по телу к хвосту
   gulp(s) { const l = this.look.get(s); if (l && l.gulps.length < 6) l.gulps.push(0); },
@@ -124,6 +151,7 @@ const R = {
     b.width = this.cv.width; b.height = this.cv.height;
     const g = b.getContext('2d');
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.look3 !== 'neon') { this.renderDay(g); this.bgDirty = false; return; }
     g.fillStyle = t.tint; g.fillRect(0, 0, W, H);
     // мягкий свет в центре поля цветом темы
     const lg = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .62);
@@ -157,6 +185,28 @@ const R = {
     g.stroke();
     this.bgDirty = false;
   },
+  renderDay(g) {
+    const G = UI.G, C = this.cell, W = this.Wpx, H = this.Hpx, t = this.theme, lcd = this.look3 === 'lcd', free = i => !G.walls[i];
+    g.fillStyle = lcd ? LCD : t.a; g.fillRect(0, 0, W, H);
+    if (P.settings.grid) { g.fillStyle = lcd ? LCD2 : t.b; for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if ((x + y) % 2) lcd ? g.fillRect(x * C + .5, y * C + .5, C - 1, C - 1) : g.fillRect(x * C, y * C, C, C); }
+    if (lcd) {                        // стены — «пиксели» с просветом
+      g.fillStyle = INK; const p = Math.max(1, C * .08), q = C * .3;
+      for (let i = 0; i < G.N; i++) if (G.walls[i]) { const x = (i % G.W) * C, y = ((i / G.W) | 0) * C; g.fillRect(x + p, y + p, C - 2 * p, C - 2 * p); g.clearRect(x + q, y + q, C - 2 * q, C - 2 * q); }
+      g.globalCompositeOperation = 'destination-over'; g.fillStyle = LCD2; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    } else {
+      for (let i = 0; i < G.N; i++) if (free(i)) {     // кустики травы и цветы — всегда на одних местах
+        const h = (i * 7919 + 13) % 97, x = (i % G.W + .5) * C, y = (((i / G.W) | 0) + .6) * C;
+        if (h % 9 === 0) { g.strokeStyle = shade(t.b, -.2); g.lineWidth = Math.max(1, C * .06); g.lineCap = 'round'; g.beginPath(); for (const d of [-1, 0, 1]) { g.moveTo(x + d * C * .07, y); g.lineTo(x + d * C * .17, y - C * (d ? .17 : .24)); } g.stroke(); }
+        else if (h % 23 === 5) { g.fillStyle = h % 2 ? '#fff' : '#ffe9a8'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.257) * C * .1, y + Math.sin(k * 1.257) * C * .1, C * .07, 0, 7); g.fill(); } g.fillStyle = '#f2b21c'; g.beginPath(); g.arc(x, y, C * .065, 0, 7); g.fill(); }
+      }
+      this.renderWalls(g);
+    }
+    g.strokeStyle = lcd ? INK : 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1.5, C * .12); g.lineCap = lcd ? 'butt' : 'round'; g.beginPath();
+    const e = Math.max(1, C * .08), ln = (a, b, c, d) => { g.moveTo(a, b); g.lineTo(c, d); };     // сквозные края
+    for (let x = 0; x < G.W; x++) if (free(x) && free((G.H - 1) * G.W + x)) for (const y of [e, H - e]) ln((x + .28) * C, y, (x + .72) * C, y);
+    for (let y = 0; y < G.H; y++) if (free(y * G.W) && free(y * G.W + G.W - 1)) for (const x of [e, W - e]) ln(x, (y + .28) * C, x, (y + .72) * C);
+    g.stroke();
+  },
   // стены — сплошные объёмные перегородки: соседние клетки сливаются, скругляются только наружные углы
   renderWalls(g) {
     const G = UI.G, C = this.cell, col = this.theme.wall, h = Math.max(2, C * .22), r = C * .3, p = Math.max(.5, C * .04);
@@ -173,7 +223,8 @@ const R = {
         g.lineTo(x0 + e, y1); g.quadraticCurveTo(x0, y1, x0, y1 - e); g.lineTo(x0, y0 + a); g.quadraticCurveTo(x0, y0, x0 + a, y0); g.closePath();
       }
     };
-    g.save(); g.shadowColor = rgba(col, .45); g.shadowBlur = Math.min(12, C * .55) * this.dpr; g.fillStyle = shade(col, -.62); mass(0, 0); g.fill(); g.restore();
+    g.save(); if (this.look3 === 'neon') { g.shadowColor = rgba(col, .45); g.shadowBlur = Math.min(12, C * .55) * this.dpr; } else { g.save(); g.translate(C * .08, C * .16); g.fillStyle = 'rgba(40,50,20,.28)'; mass(0, 0); g.fill(); g.restore(); }
+    g.fillStyle = shade(col, -.62); mass(0, 0); g.fill(); g.restore();
     g.save(); mass(0, 0); g.clip();
     g.fillStyle = shade(col, .5); mass(-h, 0); g.fill();                            // светлая кромка верхней грани
     const tg = g.createLinearGradient(0, 0, 0, this.Hpx); tg.addColorStop(0, shade(col, .06)); tg.addColorStop(1, shade(col, -.2));
@@ -212,8 +263,9 @@ const R = {
       ctx.font = `${Math.max(11, C * .95) * (.5 + .5 * pop)}px 'Russo One', sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const half = ctx.measureText(f.text).width / 2 + 4, x = Math.min(W - half, Math.max(half, f.x));
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, C * .2); ctx.strokeStyle = 'rgba(4,6,22,.85)';
-      ctx.strokeText(f.text, x, Math.max(C * .7, f.y - (1 - (1 - k) * (1 - k)) * 40)); ctx.fillStyle = f.color;
+      const nn = this.look3 === 'neon', lcd = this.look3 === 'lcd';
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, C * (nn ? .2 : .28)); ctx.strokeStyle = nn ? 'rgba(4,6,22,.85)' : lcd ? LCD : shade(f.color, -.45);
+      ctx.strokeText(f.text, x, Math.max(C * .7, f.y - (1 - (1 - k) * (1 - k)) * 40)); ctx.fillStyle = nn ? f.color : lcd ? INK : '#fff';
       ctx.fillText(f.text, x, Math.max(C * .7, f.y - (1 - (1 - k) * (1 - k)) * 40));
     }
     ctx.globalAlpha = 1;
@@ -226,10 +278,13 @@ const R = {
     if (!this.seen.has(f)) this.seen.set(f, a);
     const born = Math.min(1, (a - this.seen.get(f)) / 300), grow = CALM ? 1 : Math.max(.01, backOut(born));   // появляется с пружинкой
     const apple = f.type === 'apple', cx = x * C + C / 2, by = y * C + C / 2, cy = by - (CALM ? 0 : (1 + Math.sin(a * .004 + f.c)) * C * .05);
+    const day = this.look3 !== 'neon', lcd = this.look3 === 'lcd', INKED = lcd ? LCD : 'rgba(255,255,255,.75)';
     // ореол и тень на поле
-    const hc = apple ? this.theme.food : BONUS[f.type], hr = C * (1.05 + .12 * Math.sin(a * .005)) * grow, hg = ctx.createRadialGradient(cx, by, C * .2, cx, by, hr);
-    hg.addColorStop(0, rgba(hc, .42)); hg.addColorStop(1, rgba(hc, 0)); ctx.fillStyle = hg; ctx.fillRect(cx - hr, by - hr, hr * 2, hr * 2);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx, by + C * .4, C * .28 * grow, C * .09 * grow, 0, 0, 7); ctx.fill();
+    const hc = apple ? this.theme.food : BONUS[f.type];
+    if (!day) { const hr = C * (1.05 + .12 * Math.sin(a * .005)) * grow, hg = ctx.createRadialGradient(cx, by, C * .2, cx, by, hr);
+    hg.addColorStop(0, rgba(hc, .42)); hg.addColorStop(1, rgba(hc, 0)); ctx.fillStyle = hg; ctx.fillRect(cx - hr, by - hr, hr * 2, hr * 2); }
+    if (lcd && apple) { const z = C * .26 * grow, q = CALM ? 1 : 1 + .06 * Math.sin(a * .006); ctx.fillStyle = INK; for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) ctx.fillRect(cx + dx * z * q - z / 2, by + dy * z * q - z / 2, z, z); return; }   // ромбик из четырёх точек
+    if (!lcd) { ctx.fillStyle = day ? 'rgba(40,50,20,.25)' : 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx, by + C * .4, C * .28 * grow, C * .09 * grow, 0, 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(cx, cy); ctx.scale(grow, grow); ctx.translate(-cx, -cy);
     if (apple) { this.drawApple(ctx, cx, cy + C * .04, C * .43, hc); ctx.restore(); return; }
     const col = BONUS[f.type], frac = f.max ? Math.max(0, f.life / f.max) : 1, r = C * .42;
@@ -239,28 +294,29 @@ const R = {
     ctx.beginPath(); ctx.arc(cx, cy, C * .5, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = col;
     ctx.beginPath(); ctx.arc(cx, cy, C * .5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
-    const bg = ctx.createLinearGradient(0, cy - r, 0, cy + r); bg.addColorStop(0, shade(col, .45)); bg.addColorStop(.55, col); bg.addColorStop(1, shade(col, -.25)); ctx.fillStyle = bg;
+    const bg = ctx.createLinearGradient(0, cy - r, 0, cy + r); bg.addColorStop(0, shade(col, .45)); bg.addColorStop(.55, col); bg.addColorStop(1, shade(col, -.25)); ctx.fillStyle = lcd ? col : bg;
+    ctx.lineJoin = 'round'; ctx.lineWidth = C * .09; ctx.strokeStyle = day ? shade(col, -.5) : 'transparent';   // на светлом поле у фигур тёмный контур
     const pulse = 1 + Math.sin(a * .009) * .07;
-    if (f.type === 'gold') { starPath(ctx, cx, cy + C * .02, r * pulse); ctx.fill(); }
+    if (f.type === 'gold') { starPath(ctx, cx, cy + C * .02, r * pulse); ctx.stroke(); ctx.fill(); }
     else if (f.type === 'slow') {           // песочные часы
       const w = r * .72, h = r * .9;
       ctx.beginPath(); ctx.moveTo(cx - w, cy - h); ctx.lineTo(cx + w, cy - h); ctx.lineTo(cx + w * .12, cy);
-      ctx.lineTo(cx + w, cy + h); ctx.lineTo(cx - w, cy + h); ctx.lineTo(cx - w * .12, cy); ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.lineTo(cx + w, cy + h); ctx.lineTo(cx - w, cy + h); ctx.lineTo(cx - w * .12, cy); ctx.closePath(); ctx.stroke(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = INKED;
       ctx.fillRect(cx - w - 1, cy - h - 1.5, w * 2 + 2, Math.max(1.5, C * .08)); ctx.fillRect(cx - w - 1, cy + h - .5, w * 2 + 2, Math.max(1.5, C * .08));
     } else if (f.type === 'shrink') {       // ромб «−3»
-      ctx.beginPath(); ctx.moveTo(cx, cy - r * pulse); ctx.lineTo(cx + r * pulse, cy); ctx.lineTo(cx, cy + r * pulse); ctx.lineTo(cx - r * pulse, cy); ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#241000';
+      ctx.beginPath(); ctx.moveTo(cx, cy - r * pulse); ctx.lineTo(cx + r * pulse, cy); ctx.lineTo(cx, cy + r * pulse); ctx.lineTo(cx - r * pulse, cy); ctx.closePath(); ctx.stroke(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = lcd ? LCD : day ? '#fff' : '#241000';
       ctx.font = `${Math.max(7, Math.round(C * .34))}px 'Russo One', sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('−3', cx, cy + .5);
     } else if (f.type === 'ghost') {
-      ghostPath(ctx, cx, cy - r * .08, r * pulse); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = '#fff';
+      ghostPath(ctx, cx, cy - r * .08, r * pulse); ctx.stroke(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = lcd ? LCD : '#fff';
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * r * .3, cy - r * .2, r * .2, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = '#1a0830';
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * r * .3, cy - r * .16, r * .1, 0, Math.PI * 2); ctx.fill(); }
     } else if (f.type === 'bug') {          // жучок: лапки шевелятся
-      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, C * .07); ctx.lineCap = 'round';
+      ctx.strokeStyle = day ? '#1d1408' : col; ctx.lineWidth = Math.max(1, C * .07); ctx.lineCap = 'round';
       const wig = Math.sin(a * .025) * r * .12;
       ctx.beginPath();
       for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) {
@@ -271,10 +327,11 @@ const R = {
       ctx.moveTo(cx + r * .12, cy - r * .62); ctx.lineTo(cx + r * .38, cy - r * .95);
       ctx.stroke();
       ctx.beginPath(); ctx.ellipse(cx, cy + r * .12, r * .46, r * .58, 0, 0, Math.PI * 2); ctx.fill();
+      if (day) ctx.fillStyle = '#1d1408';
       ctx.beginPath(); ctx.arc(cx, cy - r * .55, r * .24, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(36,21,0,.8)'; ctx.lineWidth = Math.max(1, C * .06);
+      ctx.shadowBlur = 0; ctx.strokeStyle = lcd ? LCD : 'rgba(36,21,0,.8)'; ctx.lineWidth = Math.max(1, C * .06);
       ctx.beginPath(); ctx.moveTo(cx, cy - r * .4); ctx.lineTo(cx, cy + r * .68); ctx.stroke();
-      ctx.fillStyle = 'rgba(36,21,0,.75)';
+      ctx.fillStyle = lcd ? LCD : 'rgba(36,21,0,.75)';
       for (const [dx, dy] of [[-.22, 0], [.22, 0], [-.18, .34], [.18, .34]]) { ctx.beginPath(); ctx.arc(cx + dx * r, cy + dy * r, r * .09, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
@@ -319,9 +376,10 @@ const R = {
    * Поле сквозное, поэтому тело сначала «разворачивается» в непрерывную линию, а каждый кусок рисуется
    * в пределах поля и, если задевает край, — ещё раз с другой стороны. */
   paintSnake(g, s, a, look) {
+    if (this.look3 === 'lcd') { this.paintPixels(g, s, a, look); return; }
     const G = UI.G, C = this.cell, body = s.body, n = body.length, Wp = this.Wpx, Hp = this.Hpx;
     const color = s.ai ? (this.theme.ai || '#ff4dd2') : this.theme.snake;
-    const headRgb = hexRgb(color), tailRgb = mixRgb(headRgb, BOARD_RGB, .45);
+    const headRgb = hexRgb(color), tailRgb = this.look3 === 'lawn' ? mixRgb(headRgb, [30, 60, 20], .22) : mixRgb(headRgb, BOARD_RGB, .45);
     const live = s.alive && a < 1;
     const raw = [live && s.prevHead >= 0 ? this.lerp(s.prevHead, body[0], a) : this.xy(body[0])];
     for (let i = 1; i < n; i++) raw.push(this.xy(body[i]));
@@ -361,7 +419,7 @@ const R = {
     };
     const tone = (p, al) => t => { const c = mixRgb(headRgb, tailRgb, t), z = p < 0 ? 0 : 255, h = Math.abs(p), r = c.map(v => Math.round(v + (z - v) * h)).join(','); return al ? `rgba(${r},${al})` : `rgb(${r})`; };
     g.save();
-    g.beginPath(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = W;      // тень на поле
+    g.beginPath(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = this.look3 === 'lawn' ? 'rgba(40,50,20,.28)' : 'rgba(0,0,0,.38)'; g.lineWidth = W;      // тень на поле
     g.save(); g.translate(C * .05, C * .14); list.forEach(path); g.restore(); g.stroke();
     // точка на теле в d клетках от головы: x, y и угол — рисунок спинки и бугорки едут вместе со змейкой
     const len0 = m > 1 ? Math.hypot(px[1] - px[0], py[1] - py[0]) / C : 0;
@@ -392,6 +450,26 @@ const R = {
     g.restore();
     put(px[0], py[0], C, (x, y) => this.drawHead(g, x, y, s, color, look));
   },
+  /* Змейка на ЖК-экране: чёрные квадратики со швами; у соперника середина пустая. Между клетками едет так же плавно */
+  paintPixels(g, s, a, look) {
+    const G = UI.G, C = this.cell, b = s.body, n = b.length, live = s.alive && a < 1, raw = [live && s.prevHead >= 0 ? this.lerp(s.prevHead, b[0], a) : this.xy(b[0])];
+    for (let i = 1; i < n; i++) raw.push(this.xy(b[i]));
+    if (live && s.tailGone >= 0 && n > 1) raw.push(this.lerp(s.tailGone, b[n - 1], a));
+    const near = (p, q) => { let dx = q[0] - p[0], dy = q[1] - p[1]; dx -= G.W * Math.round(dx / G.W); dy -= G.H * Math.round(dy / G.H); return [dx, dy]; };
+    const box = (x, y, w, h) => this.at(x, y, (u, v) => g.fillRect((u + .5 - w / 2) * C, (v + .5 - h / 2) * C, w * C, h * C));
+    const tube = z => raw.forEach((p, i) => { box(p[0], p[1], z, z); for (const j of [i - 1, i + 1]) if (raw[j]) { const [dx, dy] = near(p, raw[j]); box(p[0] + dx / 4, p[1] + dy / 4, z * !!dy + Math.abs(dx) / 2, z * !!dx + Math.abs(dy) / 2); } });
+    const mouse = s.ai ? .34 : .16;
+    g.fillStyle = INK; tube(.8);
+    g.fillStyle = LCD; if (s.ai) tube(mouse); else for (let i = 1; i < raw.length; i++) box(raw[i][0], raw[i][1], mouse, mouse);
+    for (const d of look.gulps) { const p = raw[Math.round(d)]; if (p && d >= 1) { g.fillStyle = INK; box(p[0], p[1], 1.04, 1.04); } }   // съеденное едет к хвосту
+    this.at(raw[0][0], raw[0][1], (u, v) => {
+      g.save(); g.translate((u + .5) * C, (v + .5) * C); g.rotate(look.ang); g.scale(C, C);
+      g.fillStyle = INK; g.fillRect(-.46, -.48, .96, .96); g.fillStyle = LCD;
+      if (look.mouth > .15) g.fillRect(.5 - .4 * look.mouth, -.12, .42 * look.mouth, .24);
+      for (const q of [-1, 1]) if (!s.alive) { g.save(); g.translate(0, q * .24); g.rotate(.785); g.fillRect(-.16, -.045, .32, .09); g.fillRect(-.045, -.16, .09, .32); g.restore(); } else g.fillRect(-.08, q * .24 - .1, .2, .2);
+      g.restore();
+    });
+  },
   drawHead(ctx, x, y, s, color, look) {
     const C = this.cell, dead = !s.alive, mo = look.mouth, up = Math.cos(look.ang) < -.01 ? -1 : 1;
     ctx.save(); ctx.translate(x, y); ctx.rotate(look.ang); ctx.scale(C * 1.16, C * 1.16);
@@ -403,7 +481,7 @@ const R = {
       ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = .07; ctx.beginPath(); ctx.moveTo(.4, 0); ctx.quadraticCurveTo(L - .15, w, L, w); ctx.lineTo(L + .11, w - .09); ctx.moveTo(L, w); ctx.lineTo(L + .11, w + .09); ctx.stroke();
     }
     const shape = k => { ctx.beginPath(); ctx.moveTo(-.44 * k, 0); ctx.bezierCurveTo(-.46 * k, -.5 * k, .02, -.56 * k, .26 * k, -.42 * k); ctx.bezierCurveTo(.6 * k, -.3 * k, .6 * k, .3 * k, .26 * k, .42 * k); ctx.bezierCurveTo(.02, .56 * k, -.46 * k, .5 * k, -.44 * k, 0); ctx.closePath(); };
-    ctx.save(); ctx.shadowColor = rgba(color, .7); ctx.shadowBlur = Math.min(16, C * .6) * this.dpr; ctx.fillStyle = shade(color, -.5); shape(1.04); ctx.fill(); ctx.restore();
+    ctx.save(); if (this.look3 === 'neon') { ctx.shadowColor = rgba(color, .7); ctx.shadowBlur = Math.min(16, C * .6) * this.dpr; } ctx.fillStyle = shade(color, -.5); shape(1.04); ctx.fill(); ctx.restore();
     const hg = ctx.createLinearGradient(0, -.5 * up, 0, .5 * up); hg.addColorStop(0, shade(color, .38)); hg.addColorStop(.5, color); hg.addColorStop(1, shade(color, -.22));
     ctx.fillStyle = hg; shape(.94); ctx.fill();
     if (mo > .05) {                            // рот перед едой
@@ -441,7 +519,7 @@ const R = {
   drawEffects() {
     const G = UI.G, s = G.snakes[0], ctx = this.ctx, C = this.cell, W = this.Wpx;
     if (!s.body.length) return;
-    const items = [];
+    const items = [], v = this.look3;
     if (G.slowMs > 0) items.push(['slow', G.slowMs]);
     if (s.ghostMs > 0 && s.alive) items.push(['ghost', s.ghostMs]);
     if (!items.length) return;
@@ -454,9 +532,9 @@ const R = {
       const x = W - w - 6, col = BONUS[t];
       const near = hx * C > x - C * 2 && hy * C < y + h + C * 2;
       ctx.globalAlpha = near ? .3 : .92;
-      ctx.fillStyle = 'rgba(4,6,22,.78)'; rr(ctx, x, y, w, h, h / 2); ctx.fill();
+      ctx.fillStyle = v === 'neon' ? 'rgba(4,6,22,.78)' : v === 'lcd' ? LCD : '#fff'; rr(ctx, x, y, w, h, v === 'lcd' ? 0 : h / 2); ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 8;
+      ctx.fillStyle = col; if (v === 'neon') { ctx.shadowColor = col; ctx.shadowBlur = 8; }
       const ix = x + h * .55, iy = y + h / 2, ir = h * .32;
       if (t === 'ghost') { ghostPath(ctx, ix, iy - ir * .1, ir); ctx.fill(); }
       else { ctx.beginPath(); ctx.moveTo(ix - ir * .7, iy - ir); ctx.lineTo(ix + ir * .7, iy - ir); ctx.lineTo(ix, iy); ctx.lineTo(ix + ir * .7, iy + ir); ctx.lineTo(ix - ir * .7, iy + ir); ctx.lineTo(ix, iy); ctx.closePath(); ctx.fill(); }
@@ -472,7 +550,8 @@ const R = {
     const k = 1 - (UI.ready % UI.readyStep) / UI.readyStep;
     const head = UI.G.snakes[0].body[0], hy = head === undefined ? H : (((head / UI.G.W) | 0) + .5) * C;
     ctx.save();
-    ctx.fillStyle = 'rgba(3,5,16,.35)'; ctx.fillRect(0, 0, W, H);
+    const v = this.look3, day = v !== 'neon', ink = v === 'lcd' ? INK : shade(this.theme.page, -.35);
+    if (!day) { ctx.fillStyle = 'rgba(3,5,16,.35)'; ctx.fillRect(0, 0, W, H); }
     const fs = Math.round(Math.min(W, H) * .22 * (1.15 - .25 * k));
     let lines = [], fs2 = 0, lh = 0, bw = 0;
     if (UI.tip) {                            // подсказка уровня/режима — перенос по словам
@@ -489,14 +568,15 @@ const R = {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `${fs}px 'Russo One', sans-serif`;
     ctx.globalAlpha = 1 - k * .5;
-    ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 26; ctx.fillStyle = '#eef2ff';
+    if (day) { ctx.lineJoin = 'round'; ctx.lineWidth = fs * .16; ctx.strokeStyle = v === 'lcd' ? LCD : ink; ctx.strokeText(String(n), W / 2, top + fs / 2); ctx.fillStyle = v === 'lcd' ? INK : '#fff'; }
+    else { ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 26; ctx.fillStyle = '#eef2ff'; }
     ctx.fillText(String(n), W / 2, top + fs / 2);
     if (lines.length) {
       ctx.globalAlpha = 1; ctx.shadowBlur = 0;
       const by = top + fs + 10;
-      ctx.fillStyle = 'rgba(4,6,22,.84)'; rr(ctx, (W - bw) / 2, by, bw, tipH, 12); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,229,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.font = `500 ${fs2}px 'Rubik', sans-serif`; ctx.fillStyle = '#eef2ff';
+      ctx.fillStyle = v === 'lcd' ? LCD : day ? 'rgba(255,255,255,.94)' : 'rgba(4,6,22,.84)'; rr(ctx, (W - bw) / 2, by, bw, tipH, v === 'lcd' ? 0 : 12); ctx.fill();
+      ctx.strokeStyle = day ? ink : 'rgba(0,229,255,.35)'; ctx.lineWidth = day ? 2 : 1; ctx.stroke();
+      ctx.font = `500 ${fs2}px 'Rubik', sans-serif`; ctx.fillStyle = day ? ink : '#eef2ff';
       lines.forEach((l, i) => ctx.fillText(l, W / 2, by + 8 + lh * (i + .5)));
     }
     ctx.restore();

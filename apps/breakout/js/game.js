@@ -4,7 +4,8 @@ let W = null, world = WORLDS[0], mode = 'campaign', cur = 0, run = null;
 let paused = false, ended = false, endT = 0, introT = 0, trailT = 0, dragged = false;
 const fx = new Render.Fx();
 const cv = $('cv'), ctx = cv.getContext('2d');
-const view = { pw: 1, ph: 1, sx: 1, sy: 1, bg: document.createElement('canvas'), layer: document.createElement('canvas'), bgKey: '', cur: '', layerKey: '', lcur: '' };
+let resumeT = 0;                     // после паузы — секунда на подготовку: мяч стоит, ракетка уже двигается
+const view = { pw: 1, ph: 1, sx: 1, sy: 1, m: 0, bg: document.createElement('canvas'), layer: document.createElement('canvas'), bgKey: '', cur: '', layerKey: '', lcur: '' };
 
 function startCampaign(i) { mode = 'campaign'; cur = clamp(i, 0, NLV - 1); run = null; startLevel(); }
 function startArcade() { mode = 'arcade'; cur = 0; run = { score: 0, lives: 3, extraAt: ACore.EXTRA_FIRST, cleared: 0, t: 0 }; stats.runs++; startLevel(); }
@@ -19,11 +20,13 @@ function levelNo() { return mode === 'endless' ? run.stage : cur + 1; }
 function availBoard() {
   const st = $('stage'), land = innerWidth > innerHeight && innerHeight <= 520;
   const strip = COARSE && !land ? 46 : 0;              // полоса под полем — для пальца
-  return [st.clientWidth - 16, st.clientHeight - 16 - strip];
+  const pad = classicArt() ? 4 : 16;                   // в оригинальной графике рамка нарисована на холсте
+  return [st.clientWidth - pad, st.clientHeight - pad - strip];
 }
+const margin = () => classicArt() ? Classic.M : 0;    // трубы рамки слева, справа и сверху
 function wantH() {
-  const [aw, ah] = availBoard();
-  return aw > 60 && ah > 60 ? clamp(Math.round(LW * ah / aw), 560, 760) : 680;
+  const [aw, ah] = availBoard(), m = margin(), land = innerWidth > innerHeight && innerHeight <= 520;
+  return aw > 60 && ah > 60 ? clamp(Math.round((LW + 2 * m) * ah / aw - m), land ? 510 : 560, 760) : 680;
 }
 function startLevel() {
   closeAll(); paused = false; ended = false; endT = 0; trailT = 0;
@@ -38,8 +41,9 @@ function startLevel() {
     bossHpK: mode === 'endless' ? 1 + 0.25 * Math.floor((run.stage - 1) / 32) : 1
   });
   W.keySpeed = 520 * settings.sens;
-  fx.clear(); fx.calm = !settings.shake;
-  introT = 1.7;
+  fx.clear(); fx.calm = !settings.shake || REDUCED;
+  introTip = levelTip();
+  introT = introTip.length ? 3.2 : 1.7; resumeT = 0;
   stats.played++;
   // рекорды «докуда дошли»: этап бесконечного, уровень аркады
   if (mode === 'endless' && run.stage > rec.endless.stage) { rec.endless.stage = run.stage; saveRecords(); }
@@ -57,19 +61,36 @@ function layout() {
   if (aw < 60 || ah < 60) return;
   // поворот экрана посреди уровня: подстроить высоту поля, если можно
   const h2 = wantH();
-  if (Math.abs(h2 - W.H) > 80) W.resize(h2);
-  const s = Math.min(aw / LW, ah / W.H);
-  const cw = Math.floor(LW * s), ch = Math.floor(W.H * s), dpr = Math.min(2, window.devicePixelRatio || 1);
+  refit = Math.abs(h2 - W.H) > 80 && !W.resize(h2) ? 0.3 : 0;   // мяч слишком низко — попробовать ещё раз, когда поднимется
+  const m = margin(), s = Math.min(aw / (LW + 2 * m), ah / (W.H + m));
+  const cw = Math.floor((LW + 2 * m) * s), ch = Math.floor((W.H + m) * s), dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  view.pw = cv.width; view.ph = cv.height; view.sx = cv.width / LW; view.sy = cv.height / W.H;
+  view.pw = cv.width; view.ph = cv.height; view.m = m; view.sx = cv.width / (LW + 2 * m); view.sy = cv.height / (W.H + m);
   view.bg.width = view.layer.width = cv.width; view.bg.height = view.layer.height = cv.height;
-  view.bgKey = view.layerKey = `${cw}x${ch}:${world.accent}:${W.H}`; view.cur = view.lcur = '';
+  view.bgKey = view.layerKey = `${cw}x${ch}:${world.accent}:${W.H}:${m}:${W.def.n || 0}`; view.cur = view.lcur = '';
   drawnPaused = false;
   draw();
 }
-let resizeT = 0;
+let resizeT = 0, refit = 0;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(layout, 60); layout(); });
+
+// первое появление новой механики в кампании — короткая подсказка на заставке уровня
+const TIPS = [
+  [d => d.map.join('').includes('s'), ['Серебряные кирпичи', 'бьются в несколько ударов']],
+  [d => d.map.join('').includes('#'), ['Золотые кирпичи не бьются —', 'обойдите их']],
+  [d => d.map.join('').includes('x'), ['Взрывные кирпичи', 'разносят всё вокруг']],
+  [d => d.map.join('').includes('h'), ['Живые кирпичи вырастают снова,', 'разбивать их не обязательно']],
+  [d => !!d.enemies && !d.map.join('').includes('s'), ['Из ворот вылетают враги —', 'сбивайте их мячом']]
+].map(([test, txt]) => [LEVELS.findIndex(d => !d.boss && test(d)), txt]);
+let introTip = [];
+function levelTip() {
+  if (mode !== 'campaign' || levelDone(cur)) return [];
+  if (cur === 0) return ['Ловите капсулы с буквами —', 'они усиливают ракетку'];
+  const t = TIPS.find(x => x[0] === cur); return t ? t[1] : [];
+}
+window.addEventListener('ku-art', () => { applyArt(); if (isOpen('ov-levels')) renderLevels(); layout(); });
+function applyArt() { $('screen-game').classList.toggle('ku-night', classicArt()); if (W) updateHud(true); }
 
 function pause() {
   if (screen !== 'game' || !W || paused || ended) return;
@@ -84,7 +105,8 @@ function pause() {
 }
 function resume() {
   if (!paused) return;
-  closeAll(); paused = false;
+  closeAll(); paused = false; acc = 0;
+  if (W && W.state === 'play' && W.balls.some(b => !b.held)) resumeT = 1;
   $('board').classList.add('play');
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
@@ -209,18 +231,23 @@ function nextLevel() {
 }
 
 /* ── События движка → звук, эффекты, статистика ── */
-function brickCol(b) { return b.kind === 'n' ? ACore.COLORS[b.ch][0] : b.kind === 's' ? '#dfe5ff' : b.kind === 'x' ? '#ff9f43' : b.kind === 'h' ? '#c77dff' : '#ffd60a'; }
+function brickCol(b) {
+  if (classicArt()) return b.kind === 'n' ? Classic.BRICK[b.ch] : b.kind === 's' ? '#b4bccb' : b.kind === 'x' ? '#d8301c' : b.kind === 'h' ? '#168f86' : '#e2a512';
+  return b.kind === 'n' ? ACore.COLORS[b.ch][0] : b.kind === 's' ? '#dfe5ff' : b.kind === 'x' ? '#ff9f43' : b.kind === 'h' ? '#c77dff' : '#ffd60a';
+}
 function handleEvents() {
   for (const e of W.drain()) {
     switch (e[0]) {
       case 'paddle': sfx.paddle(); fx.burst(e[1], e[2], world.accent, 5, 90, 0.3); break;
       case 'wall': sfx.wall(); break;
       case 'sat': case 'gold': sfx.gold(); break;
-      case 'crack': sfx.crack(); fx.burst(e[1].x + 16, e[1].y + 8, '#ffffff', 6, 90, 0.3); break;
+      case 'crack': sfx.crack(); fx.burst(e[1].x + 16, e[1].y + 8, '#ffffff', 6, 110, 0.3); fx.shatter(e[1].x + 16, e[1].y + 14, 14, 6, brickCol(e[1]), 3, 40); break;
       case 'break': {
         const b = e[1];
         stats.bricks++; if (e[2] === 'laser') stats.laser++;
-        fx.burst(b.x + 16, b.y + 8, brickCol(b), e[2] === 'boom' ? 8 : 14, 150, 0.6);
+        fx.shatter(b.x + 16, b.y + 8, 30, 14, brickCol(b), e[2] === 'boom' ? 3 : 5, e[2] === 'laser' || e[2] === 'mega' ? -120 : -40);
+        fx.burst(b.x + 16, b.y + 8, brickCol(b), e[2] === 'boom' ? 5 : 7, 150, 0.45);
+        if (e[2] === 'mega') { sfx.mega(); fx.kick(2.5); }
         if (e[2] !== 'boom') sfx.brick(Math.min(6, W.combo));
         break;
       }
@@ -240,6 +267,9 @@ function handleEvents() {
         break;
       }
       case 'laser': sfx.laser(); break;
+      case 'net': sfx.net(); buzz(20); fx.ring(e[1], e[2], '#c77dff', 40, 0.4, 3); fx.text(e[1], e[2] - 24, 'СПАСЕНО!', '#e2c0ff', 14, 1); break;
+      case 'help': sfx.help(); fx.text(e[1], e[2], 'ПОДМОГА!', '#ffd60a', 15, 1.4); break;
+      case 'powEnd': sfx.powEnd(); break;
       case 'launch': sfx.launch(); introT = Math.min(introT, 0.3); break;
       case 'catch': sfx.catch(); break;
       case 'enemyIn': sfx.gate(); break;
@@ -285,7 +315,12 @@ function updateHud(force) {
   setText('g-title', mode === 'campaign' ? `УРОВЕНЬ ${n} / ${NLV}` : mode === 'arcade' ? `АРКАДА · УР. ${n}` : `∞ ЭТАП ${n}`);
   setText('g-sub', def.name.toUpperCase());
   if (setText('hud-score', fmt(W.score)) && !force) { const sv = $('hud-score'); sv.classList.remove('pop'); void sv.offsetWidth; sv.classList.add('pop'); }
-  setText('hud-lives', W.lives > 5 ? '♥×' + W.lives : ('♥'.repeat(Math.max(0, W.lives)) || '—'));
+  const lk = W.lives + (classicArt() ? 'o' : 'n');
+  if (hudCache.lives !== lk) {                    // в оригинальной графике жизни — маленькие ракетки, как в автомате
+    hudCache.lives = lk; const n = Math.max(0, W.lives), one = classicArt() ? '<i class="vs"></i>' : '♥';
+    $('hud-lives').innerHTML = n > 5 ? one + '×' + n : one.repeat(n) || '—';
+    $('hud-lives').setAttribute('aria-label', 'Жизней: ' + n);
+  }
   if (W.boss) { setText('hud-left-l', 'Босс'); setText('hud-left', String(Math.ceil(W.boss.hp))); }
   else { setText('hud-left-l', 'Кирпичи'); setText('hud-left', String(W.left)); }
 }
@@ -296,12 +331,16 @@ function draw() {
   if (!W) return;
   drawnPaused = paused;
   const held = W.balls.some(b => b.held && b.start);
-  Render.frame(ctx, view, W, fx, animT, {
-    world, calm: !settings.shake, intro: introT,
+  // между шагами физики мяч дорисовывается по скорости — движение ровное на любой частоте экрана
+  const ip = paused || resumeT > 0 || W.state !== 'play' || W.exiting ? 0 : acc, keep = ip ? W.balls.map(b => [b.x, b.y]) : null;
+  if (ip) for (const b of W.balls) if (!b.held) { b.x = clamp(b.x + b.vx * ip, ACore.R, LW - ACore.R); b.y = Math.max(ACore.R, b.y + b.vy * ip); }
+  (classicArt() ? Classic : Render).frame(ctx, view, W, fx, animT, {
+    world, calm: fx.calm, intro: introT, introTip, ready: resumeT,
     introTitle: W.boss ? 'БОСС: ' + W.boss.name : (mode === 'endless' ? 'ЭТАП ' + run.stage : 'УРОВЕНЬ ' + levelNo()),
     introSub: W.boss ? 'Уворачивайтесь от снарядов!' : W.def.name,
     hint: held ? (COARSE ? 'Тапните — запуск мяча' : 'Клик или пробел — запуск мяча') : ''
   });
+  if (keep) W.balls.forEach((b, i) => { b.x = keep[i][0]; b.y = keep[i][1]; });
 }
 function loop(ts) {
   requestAnimationFrame(loop);
@@ -309,11 +348,13 @@ function loop(ts) {
   lastTs = ts;
   if (screen !== 'game' || !W) return;
   if (!paused) {
+    if (resumeT > 0) { resumeT -= dt; W.updatePaddle(Math.max(dt, STEP)); if (resumeT > 0) { fx.update(dt); animT += dt; draw(); return; } }
     acc += dt;
     let n = 0;
     while (acc >= STEP && n < 48) { W.step(STEP); acc -= STEP; n++; }
     if (n >= 48) acc = 0;
     handleEvents();
+    if (refit > 0 && (refit -= dt) <= 0) layout();
     animT += dt;
     fx.update(dt);
     if (introT > 0) introT = Math.max(0, introT - dt);
@@ -336,8 +377,8 @@ const keys = { left: false, right: false };
 function syncKeys() { if (W) W.keyDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0); }
 function releaseKeys() { keys.left = keys.right = false; syncKeys(); drag = null; }
 function playing() { return screen === 'game' && W && !paused && !ended && W.state === 'play'; }
-function act() { if (playing()) W.action(); }
-function canvasX(clientX) { const r = cv.getBoundingClientRect(); return (clientX - r.left) / Math.max(1, r.width) * LW; }
+function act() { if (!playing()) return; if (resumeT > 0) { resumeT = 0; return; } W.action(); }   // тап пропускает ожидание после паузы
+function canvasX(clientX) { const r = cv.getBoundingClientRect(); return (clientX - r.left) / Math.max(1, r.width) * (LW + 2 * view.m) - view.m; }
 
 let drag = null;     // палец, который ведёт ракетку
 const gs = $('screen-game');
@@ -365,7 +406,7 @@ gs.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.lastX;
   drag.lastX = e.clientX;
   if (settings.touch === 'abs') W.setTarget(canvasX(e.clientX));
-  else W.moveBy(dx * LW / Math.max(1, cv.getBoundingClientRect().width) * settings.sens);
+  else W.moveBy(dx * (LW + 2 * view.m) / Math.max(1, cv.clientWidth) * settings.sens);
   if (!dragged && Math.abs(e.clientX - drag.x0) > 24) { dragged = true; $('touch-hint').classList.add('off'); }
 });
 function endDrag(e) {
@@ -415,6 +456,7 @@ on('btn-stats', () => { sfx.click(); renderStats(); openModal('ov-stats'); });
 on('btn-ach', () => { sfx.click(); renderAch(); openModal('ov-ach'); });
 on('btn-settings', () => { sfx.click(); renderSettings(); openModal('ov-settings'); });
 on('btn-pause', pause);
+$('btn-pause').addEventListener('pointerdown', () => { AudioSys.init(); pause(); });   // сразу по касанию: после быстрых движений пальца браузер может «проглотить» click
 on('btn-resume', resume);
 on('btn-restart', restart);
 on('btn-pause-levels', () => { renderLevels(); openModal('ov-levels'); });
@@ -455,7 +497,7 @@ function renderSettings() {
 }
 $$('#ov-settings input[data-opt]').forEach(el => el.addEventListener('change', () => {
   settings[el.dataset.opt] = el.checked; saveSettings();
-  fx.calm = !settings.shake;
+  fx.calm = !settings.shake || REDUCED;
   if (el.dataset.opt === 'sound' && el.checked) { AudioSys.init(); sfx.click(); }
   if (el.dataset.opt === 'vibro' && el.checked) buzz(30);
 }));
@@ -479,5 +521,6 @@ $('btn-reset').addEventListener('click', async () => {
   refreshMenu(); toast('Прогресс сброшен');
 });
 
+applyArt();
 refreshMenu();
 requestAnimationFrame(loop);

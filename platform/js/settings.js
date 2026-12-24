@@ -80,12 +80,13 @@ async function clearGames() {
   if (!await ask({ title: 'Удалить сохранения игр?', text: `Рекорды, настройки и начатые партии всех игр на этом устройстве. Записи «Моего учёта» останутся.${cloud}`, ok: 'Удалить', danger: true })) return;
   const worlds = await kucraftWorldCount();
   if (worlds && await ask({ title: `Удалить и миры КуКрафта (${worlds})?`, text: 'Миры, которых нет в облаке, вернуть будет нельзя.', ok: 'Удалить миры', cancel: 'Оставить', danger: true }) && !await deleteKucraftWorlds()) toast('Миры удалить не удалось: закройте другие вкладки с игрой', 'err');
-  for (const k of store.keys()) if (!k.startsWith('finance_') && (!PLATFORM_KEYS.has(k) || k === LS.sync)) store.del(k);       // без метки синхронизации облако вернёт прогресс
+  for (const k of store.keys()) if (!k.startsWith('finance_') && !k.startsWith('kuapp_keep_') && (!PLATFORM_KEYS.has(k) || k === LS.sync)) store.del(k);       // без метки синхронизации облако вернёт прогресс
   toast('Сохранения удалены', 'ok'); renderSettings();
 }
 async function resetAll() {
   if (!await ask({ title: 'Сбросить всё?', text: 'С этого устройства удалятся вход, сохранения игр, миры КуКрафта и настройки. Прогресс в облаке останется.', ok: 'Сбросить', danger: true })) return;
   if (await kucraftWorldCount()) await deleteKucraftWorlds();
+  try { indexedDB.deleteDatabase('finance_undo'); } catch {}
   await KuCloud.logout();
   for (const k of store.keys()) store.del(k);
   await dropCaches(); location.reload();

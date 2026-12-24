@@ -74,8 +74,29 @@ const Saves = (() => {
     save(st);
   }
 
+  /* Личные записи (деньги) принадлежат одному аккаунту. Если на устройстве вошёл другой человек, чужие записи не уходят в его
+   * облако и не показываются ему: они откладываются под ключ с номером владельца и возвращаются, когда он войдёт снова. */
+  const PRIVATE = ['finance_'], KEEP = 'kuapp_keep_';
+  function move(from, to) {
+    const v = store.get(from); store.del(from);                        // сначала освобождаем место: копия может не поместиться
+    if (store.set(to, v)) return true;
+    store.set(from, v); return false;
+  }
+  function ownPrivate(me) {
+    const was = store.get(LS.mine);
+    if (was && was !== me) {
+      if (appOpen()) return false;
+      for (const k of store.keys()) if (PRIVATE.some(p => k.startsWith(p)) && !move(k, `${KEEP}${was}:${k}`)) return false;
+      const mine = `${KEEP}${me}:`;
+      for (const k of store.keys()) if (k.startsWith(mine) && !move(k, k.slice(mine.length))) return false;
+      try { indexedDB.deleteDatabase('finance_undo'); } catch {}         // снимок для отмены чужого импорта
+    }
+    store.set(LS.mine, me); return true;
+  }
+
   async function run(pull) {
     if (!ready()) return;
+    if (!ownPrivate(KuCloud.user.playerId)) { setStatus('Синхронизация ждёт: закройте приложение и повторите'); return; }
     const st = load();
     setStatus('Синхронизация…');
     try {

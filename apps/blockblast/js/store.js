@@ -11,7 +11,7 @@ function loadData() {
   return o;
 }
 let data = loadData();
-const settings = (() => { const s = load(KEY_SET) || {}; return { sound: s.sound !== false, vibro: s.vibro !== false }; })();
+const settings = (() => { const s = load(KEY_SET) || {}; return { sound: s.sound !== false, vibro: s.vibro !== false, skin: s.skin === 'wood' ? 'wood' : 'blue' }; })();   // skin — поле в оригинальной графике
 /* По одной незаконченной партии на режим */
 function validSave(s, mode) {
   const arr = (a, n, max) => Array.isArray(a) && a.length === n && a.every(v => Number.isInteger(v) && v >= 0 && v <= max);

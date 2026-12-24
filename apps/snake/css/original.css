@@ -1,0 +1,40 @@
+/* Оригинальная графика Змейки: data-look=lawn — солнечная лужайка, lcd — кнопочный телефон с ЖК-экраном.
+   Экран партии — свой мир (--page задаёт игра по уровню), меню и окна — на токенах темы. */
+html[data-art=original] .art-neon,html[data-art=neon] .art-orig{display:none}
+.ku-art-row .ku-seg{max-width:230px}
+
+/* меню */
+.sn-hero{display:block;width:min(340px,88vw);margin-top:14px;flex:none;border:5px solid #a8733f;border-radius:16px;background:#a8733f;box-shadow:0 4px 12px rgba(var(--sh-rgb),.3)}
+@media (max-height:560px){.sn-hero{width:240px}}
+html[data-art=original] .ku-logo .ch{animation:none;color:#2c8a43;text-shadow:0 .03em 0 #fff,0 .07em 0 #164522}
+html:is([data-theme=neon],[data-theme=dark])[data-art=original] .ku-logo .ch{color:#8edb6a;text-shadow:0 .06em 0 #164522}
+html[data-art=original] :is(#screen-menu,.ku-card,.ku-modal) .ku-btn:is(.primary,.accent2,.gold,.green,.red){--b:#2f7d3c;background:var(--b);color:#fff;border:0;border-radius:14px;text-shadow:0 1px 1px rgba(0,0,0,.3);
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),0 3px 8px rgba(var(--sh-rgb),.28)}
+html[data-art=original] #screen-menu .ku-btn.gold{--b:#a9bd4e;color:#27300f;text-shadow:none} html[data-art=original] #screen-menu .ku-btn.accent2{--b:#6c57a0}
+html[data-art=original] #screen-menu .ku-btn.green{--b:#a55a28} html[data-art=original] #screen-menu .ku-btn.red{--b:#c02f63}
+html[data-art=original] .ku-btn .best{opacity:1}
+html[data-art=original] .ku-card h2{background:none;color:var(--accent)} html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] :is(.ku-big-score,.ku-new-best,.vs-score .me,.vs-score .ai,.stars span.lit,.lv .n){text-shadow:none!important}
+html[data-art=original] .ku-new-best{color:var(--gold)}
+html[data-art=original] .mz.active{box-shadow:none}
+
+/* партия */
+html[data-art=original] #screen-game{--text:#fff;--muted:#f0f4e6;--accent:#fff;--accent2:#ffd9e8;--gold:#ffe27a;--good:#d8ff9e;--bad:#ffd0c8;--hi-rgb:255,255,255;--sh-rgb:20,30,10;--panel-border:rgba(255,255,255,.25);color:var(--text);background:var(--page,#47772f)}
+html[data-art=original] #screen-game :is(.ku-top-title .t){background:none;color:var(--text)}
+html[data-art=original] #screen-game :is(.ku-stat,.ku-btn.icon){background:rgba(0,0,0,.24);border:0;border-radius:10px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text)}
+html[data-art=original] #screen-game .ku-stat b.pop{animation-name:snPop}
+@keyframes snPop{40%{transform:scale(1.35)}}
+html[data-art=original] .ku-pbar{background:rgba(0,0,0,.28)} html[data-art=original] .ku-pbar i{background:#ffe27a;box-shadow:none}
+html[data-art=original] #board{border:0;border-radius:10px;padding:8px;background:#a8733f repeating-linear-gradient(90deg,rgba(60,30,8,.18) 0 1px,transparent 1px 9px);box-shadow:0 5px 14px rgba(0,0,0,.3),inset 0 0 0 2px rgba(60,30,8,.35),inset 0 2px 0 2px rgba(255,235,200,.35)}
+html[data-art=original] #board::after{display:none}
+html[data-art=original] #board>canvas{border-radius:3px}
+html[data-art=original] #board.fx-slow{box-shadow:0 0 0 4px #2f6be0} html[data-art=original] #board.fx-ghost{box-shadow:0 0 0 4px #8a49cc}
+html[data-art=original] #pad button{background:rgba(0,0,0,.26);border:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);backdrop-filter:none}
+html[data-art=original] #pad button.pressed{background:rgba(0,0,0,.45);box-shadow:none}
+
+/* телефон: синий корпус, показатели — кусочки того же экрана, крестовина — клавиши */
+html[data-look=lcd] #screen-game{--muted:#dfe7f4;background:linear-gradient(180deg,#3c5478,#22324d)}
+html[data-look=lcd][data-art] #screen-game .ku-hud .ku-stat.ku-stat{--muted:#27300f;--accent:#27300f;--accent2:#27300f;--gold:#27300f;--good:#27300f;--bad:#27300f;--text:#27300f;background:#a9bd4e;border-radius:4px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+html[data-look=lcd] #board{background:#1a2333;border-radius:12px;box-shadow:0 1px 0 rgba(255,255,255,.35),inset 0 2px 6px #000}
+html[data-look=lcd] .ku-pbar i{background:#a9bd4e}
+html[data-look=lcd] #pad button{background:linear-gradient(180deg,#eef0f3,#b9bfc9);color:#22324d;box-shadow:0 2px 0 #131c2c;border-radius:18px}

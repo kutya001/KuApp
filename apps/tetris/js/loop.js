@@ -1,7 +1,7 @@
 'use strict';
 /* ==================== ФОН ==================== */
 const bgC=$('#bgFx'); let bgX,bgPieces=[];
-function sizeBg(){bgX=setupCanvas(bgC,window.innerWidth,window.innerHeight);}
+function sizeBg(){bgKey='';bgX=setupCanvas(bgC,window.innerWidth,window.innerHeight);}
 function newBgPiece(){
   const types=TE.TYPES;
   return{type:types[Math.floor(Math.random()*types.length)],x:Math.random()*bgC._w,y:Math.random()*bgC._h,s:14+Math.random()*18,vy:0.015+Math.random()*0.045,a:0.04+Math.random()*0.09};
@@ -11,9 +11,24 @@ function drawOrb(x,y,r,color,a){
   g.addColorStop(0,alphaC(color,a));g.addColorStop(1,alphaC(color,0));
   bgX.fillStyle=g;bgX.fillRect(x-r,y-r,r*2,r*2);
 }
+/* Оригинальная графика: за меню — недособранный «стакан» из блоков. Рисуется один раз на размер окна */
+let bgKey='';
+function bgClassic(){
+  const W=bgC._w,H=bgC._h,key=[W,H,bgC.width].join();if(key===bgKey)return;
+  bgKey=key;bgX.clearRect(0,0,W,H);
+  const s=W<700?26:34,n=Math.ceil(W/s),was=THEME;THEME=LOOKS.brick;
+  let h=0;
+  for(let x=0;x<n;x++){
+    const edge=Math.abs(x/(n-1)-.5)*2;h=Math.round((W<700?2:9)*edge*edge+1.6*Math.abs(Math.sin(x*1.7)));   // по краям выше, под кнопками пусто
+    for(let y=0;y<h;y++)drawBlock(bgX,x*s,H-(y+1)*s,s,cellColor(TE.TYPES[((x>>1)*3+(y>>1)*5+((x+y)%5?0:1))%7]));
+  }
+  if(W>=900)[['T',.06,.12],['L',.13,.36],['S',.9,.1],['I',.83,.33],['J',.95,.42]].forEach(([t,x,y])=>TE.SHAPES[t][0].forEach((r,j)=>r.forEach((v,i)=>{if(v)drawBlock(bgX,W*x+(i-1)*s,H*y+j*s,s,cellColor(t));})));
+  THEME=was;
+}
 function bgDraw(dt,ts){
   if(compact&&currentScreen==='classic')return;
-  const W=bgC._w,H=bgC._h;
+  if(isOriginal()){bgClassic();return;}
+  const W=bgC._w,H=bgC._h;bgKey='';
   bgX.clearRect(0,0,W,H);
   const t=ts*0.00012;
   const R=Math.max(W,H);

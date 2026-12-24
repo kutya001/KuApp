@@ -1,0 +1,80 @@
+/* Оригинальная графика Тетриса (html[data-art=original]). Виды — html[data-look]: brick — аркада 80-х, pocket — карманная
+   приставка, term — терминал 1984 года. Цвета мира игры — здесь; меню и окна остаются на токенах темы. */
+html[data-art=original] .art-neon,html[data-art=neon] .art-orig{display:none}
+.set-row .ku-seg,[data-ku-art] .ku-seg{max-width:250px}
+
+/* ── Меню: логотип из блоков, кнопки-кирпичики ── */
+html[data-art=original] .logo{letter-spacing:0;display:flex;justify-content:center;gap:0;font-size:clamp(34px,9.5vw,64px)}
+html[data-art=original] .logo span{animation:none;width:1.32em;height:1.32em;line-height:1.3em;color:#fff;text-shadow:0 .05em 0 rgba(0,0,0,.45);
+  background:var(--c);border:1px solid #0a0a0c;box-shadow:inset .1em .1em 0 rgba(255,255,255,.42),inset -.1em -.1em 0 rgba(0,0,0,.32)}
+html[data-art=original] .logo span:nth-child(1){--c:var(--pI)} html[data-art=original] .logo span:nth-child(2){--c:var(--pL)}
+html[data-art=original] .logo span:nth-child(3){--c:var(--pT)} html[data-art=original] .logo span:nth-child(4){--c:var(--pS)}
+html[data-art=original] .logo span:nth-child(5){--c:var(--pJ)} html[data-art=original] .logo span:nth-child(6){--c:var(--pZ)}
+html[data-art=original] :is(#screen-menu,.overlay,.modal) .btn{border-radius:5px;backdrop-filter:none}
+html[data-art=original] #screen-menu .btn:not(.ghost),html[data-art=original] :is(.overlay,.modal) .btn.primary{
+  --c:#2b5fd2;background:var(--c);color:#fff;border:1px solid #0a0a0c;text-shadow:0 1px 1px rgba(0,0,0,.45);
+  box-shadow:inset 4px 4px 0 rgba(255,255,255,.3),inset -4px -4px 0 rgba(0,0,0,.28)}
+html[data-art=original] #screen-menu .btn .best{opacity:1;font-weight:600}
+html[data-art=original] #screen-menu .btn.primary{--c:#c9271f}
+html[data-art=original] #screen-menu .btn.sprint{--c:#267d22} html[data-art=original] #screen-menu .btn.ultra{--c:#f0bd18;color:#2a1c00;text-shadow:none}
+html[data-art=original] #screen-menu .btn.dig{--c:#b9520a} html[data-art=original] #screen-menu .btn.zen{--c:#8a2fab} html[data-art=original] #screen-menu .btn.accent2{--c:#2b5fd2}
+html[data-art=original] #screen-menu .btn.ghost{background:var(--surface,var(--bg2));border-radius:5px}
+html[data-art=original] #screen-menu :is(.pills span,.lvl-row,.ku-seg){background:var(--surface,var(--bg2));border-radius:5px}
+html[data-art=original] #screen-menu .ku-seg button{border-radius:3px}
+html[data-art=original] #screen-menu .ku-seg button.active{box-shadow:none}
+@media (max-width:820px),(max-height:700px){html[data-art=original] #bgFx{opacity:.5}}
+html[data-art=original] #screen-menu :is(.menu-stats,.menu-hint){background:rgba(var(--lo-rgb),.8);border-radius:5px;padding:4px 10px;opacity:1}
+
+/* ── Экраны партии: свой мир на весь экран ── */
+html[data-art=original] :is(#screen-classic,#screen-blast){color:var(--text);
+  --text:#fff;--muted:#c3c9d6;--accent:#ffd23f;--accent2:#ff9a5e;--gold:#ffd23f;--hi-rgb:255,255,255;--lo-rgb:7,8,13;--sh-rgb:0,0,0;
+  --panel-border:#8f97a8;--box:#07080d;--wall:#6c7690}
+/* стена из каменных плит за полем */
+html[data-look=brick] :is(#screen-classic,#screen-blast){background-color:var(--wall);background-size:48px 48px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke-width='2'%3E%3Cpath stroke='%23879' stroke-opacity='0' d='M0 0'/%3E%3Cpath stroke='%23fff' stroke-opacity='.16' d='M1 47V1h46M25 23V25h22M25 47V25'/%3E%3Cpath stroke='%23000' stroke-opacity='.24' d='M0 24h24V0M24 48V24h24M48 0v24M0 48h24'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-art=original] :is(#screen-classic,#screen-blast) .ku-top-title{background:var(--box);border:2px solid var(--panel-border);border-radius:3px;padding:3px 14px;box-shadow:0 0 0 2px #07080d}
+html[data-art=original] :is(#screen-classic,#screen-blast) .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] :is(#screen-classic,#screen-blast) .ku-btn.icon{border-radius:5px;border:1px solid #0a0a0c;background:#3b4256;color:#fff;backdrop-filter:none;
+  box-shadow:inset 3px 3px 0 rgba(255,255,255,.22),inset -3px -3px 0 rgba(0,0,0,.35)}
+html[data-art=original] :is(#screen-classic .panel,.combo-panel,.blast-hud .stat,.tray-slot,.gesture-hint-bar){
+  background:var(--box);border:2px solid var(--panel-border);border-radius:3px;box-shadow:0 0 0 2px #07080d;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] .combo-panel{color:var(--gold);animation:none}
+html[data-art=original] #screen-classic .side{padding:2px}
+html[data-art=original] #screen-classic .panel h3{opacity:1;color:var(--text)}
+html[data-art=original] #screen-classic .pbar,html[data-art=original] #screen-classic .pbar i{border-radius:0;box-shadow:none}
+html[data-art=original] #screen-classic .pbar i{background:var(--accent)}
+html[data-art=original] .chip.b2b{border-radius:2px}
+html[data-art=original] #screen-blast .hint-line{color:#fff;background:rgba(7,8,13,.78);border-radius:3px;padding:5px 10px}
+html[data-art=original] .tray-slot:hover{border-color:var(--gold)}
+/* рамка поля — кирпичная кладка */
+html[data-art=original] :is(.board-wrap,.blast-board-wrap){padding:8px;border:0;border-radius:3px;box-shadow:0 0 0 2px #07080d,0 8px 22px rgba(0,0,0,.4)}
+html[data-look=brick] :is(.board-wrap,.blast-board-wrap){background:#a4452c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Crect width='20' height='16' fill='%23501d12'/%3E%3Cpath fill='%23b44c31' d='M0 0h9v7H0zM10 0h9v7h-9zM0 8h4v7H0zM5 8h9v7H5zM15 8h5v7h-5z'/%3E%3Cpath fill='%23dc7a56' d='M0 0h9v1H0zM10 0h9v1h-9zM0 8h4v1H0zM5 8h9v1H5zM15 8h5v1h-5z'/%3E%3C/svg%3E")!important}
+html[data-art=original] :is(#playCanvas,#blastCanvas){border-radius:0;box-shadow:0 0 0 1px #050507}
+/* экранные кнопки — крестовина и круглые кнопки приставки */
+html[data-art=original] .tp-btn{border:1px solid #0a0a0c;background:#2c2f38;color:#fff;border-radius:8px;box-shadow:inset 2px 2px 0 rgba(255,255,255,.2),inset -2px -2px 0 rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.4)}
+html[data-art=original] :is(.tp-cw,.tp-ccw){border-radius:50%;background:#b3214f}
+html[data-art=original] :is(.tp-hold,.tp-180){background:#5a6072;border-radius:999px}
+html[data-art=original] .tp-btn.pressed{transform:translateY(2px);box-shadow:inset 2px 2px 0 rgba(0,0,0,.35)}
+
+/* ── Карманная приставка: светлый корпус, зелёный экран ── */
+html[data-look=pocket] :is(#screen-classic,#screen-blast){background:linear-gradient(180deg,#d3d1c8,#bfbcb1);--box:#bfcc92;--text:#26320f;--muted:#3b4a1d;--accent:#26320f;--accent2:#26320f;--gold:#26320f;
+  --panel-border:#55595f;--hi-rgb:38,50,15}
+html[data-look=pocket] :is(#screen-classic,#screen-blast) .ku-btn.icon{background:#6b6f78}
+html[data-look=pocket] :is(.board-wrap,.blast-board-wrap){background:#55595f!important;border-radius:6px 6px 22px 6px;box-shadow:0 2px 0 rgba(255,255,255,.6),inset 0 2px 5px rgba(0,0,0,.45)}
+html[data-look=pocket] :is(#screen-classic .panel,.combo-panel,.blast-hud .stat,.tray-slot,.gesture-hint-bar,#screen-classic .ku-top-title,#screen-blast .ku-top-title){box-shadow:none}
+html[data-look=pocket] #screen-blast .hint-line{background:none;color:#26320f}
+
+/* ── Терминал: чёрный экран, зелёные знаки ── */
+html[data-look=term] :is(#screen-classic,#screen-blast){background:#020a04;--box:#020a04;--text:#7dff9a;--muted:#46c468;--accent:#7dff9a;--accent2:#7dff9a;--gold:#b8ffc8;--panel-border:#1f7a39;--hi-rgb:125,255,154}
+html[data-look=term] :is(#screen-classic .panel,.combo-panel,.blast-hud .stat,.tray-slot,.gesture-hint-bar,#screen-classic .ku-top-title,#screen-blast .ku-top-title){border:1px dashed var(--panel-border);box-shadow:none;border-radius:0}
+html[data-look=term] :is(#screen-classic,#screen-blast) :is(h3,.t,.s,b,span,p,.chip,.gesture-hint-bar,.hint-line){font-family:ui-monospace,'Courier New',monospace;font-weight:700}
+html[data-look=term] :is(#screen-classic,#screen-blast) :is(.ku-btn.icon,.tp-btn){background:#04170a;color:#7dff9a;border:1px solid #1f7a39;box-shadow:none}
+html[data-look=term] :is(.board-wrap,.blast-board-wrap){background:#020a04!important;border-radius:0;box-shadow:inset 0 0 0 2px #3ee86a,inset 0 0 0 5px #020a04,inset 0 0 0 6px #1f7a39}
+
+/* ── Общее для окон и тоста ── */
+html[data-art=original] :is(.overlay-card,.modal){border-radius:8px}
+html[data-art=original] .overlay-card h2{background:none;color:var(--accent)}
+html[data-art=original] .overlay-card h2.win{color:var(--good)}
+html[data-art=original] .new-best{color:var(--gold);text-shadow:none;animation:none}
+html[data-art=original] #toast.top{background:#07080d;color:#fff;border-radius:3px}
+.theme-prev canvas{display:block}

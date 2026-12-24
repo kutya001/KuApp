@@ -1,0 +1,36 @@
+/* Оригинальная графика Block Blast: data-look=blue — классическое синее поле, wood — деревянный набор.
+   Экран партии — свой мир со своими цветами, меню и окна — на токенах темы. */
+html[data-art=neon] .art-orig{display:none}
+.ku-set-row .ku-seg{max-width:230px}
+
+/* меню */
+html[data-art=original] .ku-logo .ch{animation:none;color:#fff;width:1.18em;height:1.18em;line-height:1.16em;letter-spacing:0;border-radius:.1em;text-shadow:0 .05em 0 rgba(0,0,0,.35);margin:0 .5px;
+  background:var(--k);box-shadow:inset 0 .1em 0 rgba(255,255,255,.45),inset .08em 0 0 rgba(255,255,255,.18),inset -.08em 0 0 rgba(0,0,0,.14),inset 0 -.1em 0 rgba(0,0,0,.34)}
+html[data-art=original] #screen-menu .ku-logo{font-size:clamp(26px,7.2vw,50px)}
+html[data-art=original] .ku-logo .ch{--k:#3e66e2} html[data-art=original] .ku-logo .ch:nth-child(5n+2){--k:#e23b41} html[data-art=original] .ku-logo .ch:nth-child(5n+3){--k:#e39a00}
+html[data-art=original] .ku-logo .ch:nth-child(5n+4){--k:#359a3c} html[data-art=original] .ku-logo .ch:nth-child(5n+5){--k:#9059db}
+html[data-look=wood] .ku-logo .ch{--k:#8d5a3a!important}
+html[data-art=original] .bb-hero{background:#1a2450;border-color:#1a2450;box-shadow:0 10px 26px rgba(var(--sh-rgb),.35);padding:7px;border-radius:12px}
+html[data-look=wood] .bb-hero{background:#8a5a34;border-color:#6d4425}
+html[data-art=original] .bb-hero canvas{border-radius:4px}
+html[data-art=original] :is(#screen-menu,.ku-card,.ku-modal) .ku-btn:is(.primary,.accent2,.gold){--b:#3b61da;background:var(--b);color:#fff;border:0;border-radius:12px;text-shadow:0 1px 1px rgba(0,0,0,.3);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -5px 0 rgba(0,0,0,.24),0 3px 8px rgba(var(--sh-rgb),.3)}
+html[data-art=original] #screen-menu .ku-btn.primary{--b:#24832c} html[data-art=original] #screen-menu .ku-btn.accent2{--b:#7e47cb} html[data-art=original] #screen-menu .ku-btn.gold{--b:#f6c22d;color:#2f2000;text-shadow:none}
+html[data-look=wood] :is(#screen-menu,.ku-card,.ku-modal) .ku-btn:is(.primary,.accent2,.gold){--b:#8a4f2a} html[data-look=wood] #screen-menu .ku-btn.gold{--b:#e6bd80}
+html[data-art=original] .ku-btn .best{opacity:1}
+
+/* партия */
+html[data-art=original] #screen-game{color:var(--text)}
+html[data-look=blue] #screen-game{--text:#fff;--text-soft:#eef2ff;--muted:#dfe6ff;--accent:#fff;--accent2:#ffe27a;--gold:#ffd84a;--good:#b6ff9c;--hi-rgb:255,255,255;--sh-rgb:14,22,64;--panel-border:rgba(255,255,255,.2);
+  background:radial-gradient(120% 70% at 50% 30%,#5b78c9,#435da9 60%,#38509a)}
+html[data-look=wood] #screen-game{--text:#3a2210;--text-soft:#4a2d16;--muted:#5d3d22;--accent:#3a2210;--accent2:#8c2f16;--gold:#7a4700;--good:#3f5a10;--hi-rgb:70,38,12;--sh-rgb:80,46,16;--panel-border:rgba(70,38,12,.35);
+  background:#dcb988 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='240'%3E%3Cg fill='none' stroke='%23a87c49' stroke-opacity='.4'%3E%3Cpath d='M0 12q90 9 180 0t180 0M0 28q90-7 180 2t180-2M0 45q90 9 180-2t180 2M0 62q90-5 180 1t180-1M0 92q90 9 180 0t180 0M0 108q90 11 180 0t180 0M0 126q90-9 180 2t180-2M0 146q90 5 180-2t180 2M0 172q90 9 180 0t180 0M0 190q90-9 180 0t180 0M0 208q90 7 180 2t180-2M0 226q90-4 180 1t180-1'/%3E%3C/g%3E%3Cpath d='M0 79.5h360M0 159.5h360M0 239.5h360M120 0v80M280 80v80M60 160v80' stroke='%236d4425' stroke-opacity='.55' stroke-width='1.5'/%3E%3C/svg%3E")}
+html[data-art=original] #screen-game .ku-top-title .t{background:none;color:var(--text)}
+html[data-art=original] #screen-game :is(.ku-stat,.bb-goal){background:rgba(24,34,84,.42);border:0;border-radius:10px;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-art=original] #screen-game .ku-btn.icon{background:rgba(24,34,84,.42);border:0;color:#fff;box-shadow:none;backdrop-filter:none}
+html[data-look=wood] #screen-game :is(.ku-stat,.bb-goal){background:rgba(255,240,214,.72)}
+html[data-look=wood] #screen-game .ku-btn.icon{background:#7a4c2b}
+html[data-art=original] .ku-stat b.pop{animation-name:bbPop}
+@keyframes bbPop{40%{transform:scale(1.35)}}
+html[data-art=original] .ku-card h2{background:none;color:var(--accent)} html[data-art=original] .ku-card h2.win{color:var(--good)} html[data-art=original] .ku-card h2.lose{color:var(--bad)}
+html[data-art=original] .ku-card :is(.ku-big-score,.ku-new-best){color:var(--gold);text-shadow:none}

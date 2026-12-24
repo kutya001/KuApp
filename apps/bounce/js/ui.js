@@ -24,9 +24,9 @@ const KEYS = { prog: 'bounce2_progress', set: 'bounce2_settings', sent: 'bounce2
 const settings = (() => {
   let raw = store.get(KEYS.set, null);
   if (raw === null) raw = store.get(KEYS.oldSet, {});           // перенос настроек «Мячика»
-  const o = asObj(raw), s = { sound: true, vibro: true, bigKeys: false, lefty: false, keysAlways: false, hints: true, theme: 'neon' };
+  const o = asObj(raw), s = { sound: true, vibro: true, bigKeys: false, lefty: false, keysAlways: false, hints: true };
   for (const k in s) if (typeof o[k] === 'boolean' && typeof s[k] === 'boolean') s[k] = o[k];
-  if (o.theme === 'classic') s.theme = 'classic';                 // оформление поля: «Неон» (набор) или «Классика»
+  if (o.theme === 'classic' || o.theme === 'neon') s.theme = o.theme;   // прежний выбор оформления: хранится как был, вид теперь задаёт KuTheme.art()
   return s;
 })();
 const saveSettings = () => store.set(KEYS.set, settings);
@@ -336,7 +336,7 @@ function updateHud(force) {
   if (!force && key === hudCache) return;
   hudCache = key;
   $('hud-rings').textContent = `${total - W.ringsLeft}/${total}`;
-  $('hud-lives').textContent = lives ? '♥'.repeat(lives) : '—';
+  $('hud-lives').innerHTML = lives ? (classicArt() ? '<i class="bl"></i>' : '♥').repeat(lives) : '—';   // в оригинальной графике жизни — красные мячики
   $('hud-score').textContent = W.score;
   $('hud-time').textContent = tm;
   // в альбомной ориентации HUD прячется — коротко в подзаголовке
@@ -515,13 +515,16 @@ $('btn-pause-rules').onclick = () => openRules('ov-pause');
 $('rules-x').onclick = $('rules-ok').onclick = () => closeRules();
 function renderSettings() {
   document.querySelectorAll('#ov-settings input[data-opt]').forEach(el => { el.checked = !!settings[el.dataset.opt]; });
-  document.querySelectorAll('#theme-seg button').forEach(b => b.classList.toggle('active', b.dataset.theme === settings.theme));
 }
-document.querySelectorAll('#theme-seg button').forEach(b => b.addEventListener('click', () => {
-  settings.theme = b.dataset.theme === 'classic' ? 'classic' : 'neon'; saveSettings();
-  Render.setTheme(settings.theme); renderSettings();
-}));
-Render.setTheme(settings.theme);
+// графика — общий выбор платформы: оригинальная (телефонная игра) или неон; меняется на ходу
+const classicArt = () => !window.KuTheme || KuTheme.art() !== 'neon';
+function applyArt() {
+  Render.setTheme(classicArt() ? 'classic' : 'neon');
+  $('screen-game').classList.toggle('ku-night', classicArt());      // «корпус телефона» тёмный во всех темах
+  hudCache = ''; queueLayout();
+}
+window.addEventListener('ku-art', applyArt);
+applyArt();
 function openSettings(from) { settingsFrom = from; if (from) close(from); renderSettings(); open('ov-settings'); }
 function closeSettings() { close('ov-settings'); if (settingsFrom) open(settingsFrom); settingsFrom = null; queueLayout(); }
 $('btn-settings').onclick = () => openSettings(null);

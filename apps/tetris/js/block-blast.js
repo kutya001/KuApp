@@ -125,13 +125,13 @@ function blastDraw(){
   ctx.clearRect(0,0,W,H);
   drawField(ctx,blastCv,BS,BS,BCELL,7);
   const d=blast.drag,hot=d&&d.valid?blastLines(d.p.m,d.targetR,d.targetC):null;   // линии, которые взорвутся, если отпустить
-  const late=[],Z=BCELL-3;
+  const late=[],Z=BCELL-3,rad=THEME.style?0:8;
   const cell=(x,y,q)=>{
     let X=x*BCELL+1.5,Y=y*BCELL+1.5,z=1;
     if(q){const e=1-easeOut(Math.min(1,q.t/110)),k=(q.t-80)/220;X+=q.dx*e;Y+=q.dy*e;if(k>0&&!CALM)z=1+.13*Math.sin(Math.PI*2*k)*(1-k);}   // долетает и пружинит
     const lit=hot&&hot.has(y*BS+x),s=Z*z,o=(Z-s)/2;
     drawBlock(ctx,X+o,Y+o,s,pal[lit?d.p.ci:blast.board[y][x]]);
-    if(lit){ctx.fillStyle=`rgba(255,255,255,${(.26+(CALM?0:.16*Math.sin(blast.clock/110))).toFixed(3)})`;roundRect(ctx,X,Y,Z,Z,8);ctx.fill();}
+    if(lit){ctx.fillStyle=`rgba(255,255,255,${(.26+(CALM?0:.16*Math.sin(blast.clock/110))).toFixed(3)})`;roundRect(ctx,X,Y,Z,Z,rad);ctx.fill();}
   };
   if(blast.board)for(let y=0;y<BS;y++)for(let x=0;x<BS;x++)if(blast.board[y][x]!=null){
     const q=blast.placed.find(p=>p.x===x&&p.y===y);
@@ -143,7 +143,7 @@ function blastDraw(){
       if(!m[y][x])continue;
       const px=(d.targetC+x)*BCELL+2,py=(d.targetR+y)*BCELL+2;
       if(d.valid){ctx.globalAlpha=.45;drawBlock(ctx,px-.5,py-.5,Z,pal[d.p.ci]);ctx.globalAlpha=1;}
-      else{ctx.fillStyle='rgba(255,80,90,0.3)';roundRect(ctx,px,py,BCELL-4,BCELL-4,8);ctx.fill();}
+      else{ctx.fillStyle='rgba(255,80,90,0.3)';roundRect(ctx,px,py,BCELL-4,BCELL-4,rad);ctx.fill();}
     }
   }
   late.forEach(q=>cell(...q));
@@ -172,7 +172,7 @@ function drawDragLayer(){
   dctx.clearRect(0,0,dragCv._w,dragCv._h);
   const pal=palette(),put=(p,X,Y,cs,shadow)=>p.m.forEach((row,y)=>row.forEach((v,x)=>{
     if(!v)return;
-    if(shadow){dctx.fillStyle='rgba(0,0,0,.3)';roundRect(dctx,X+x*cs+2,Y+y*cs+cs*.16,cs-4,cs-2,cs*.2);dctx.fill();}
+    if(shadow){dctx.fillStyle='rgba(0,0,0,.3)';roundRect(dctx,X+x*cs+2,Y+y*cs+cs*.16,cs-4,cs-2,THEME.style?0:cs*.2);dctx.fill();}
     else drawBlock(dctx,X+x*cs,Y+y*cs,cs,pal[p.ci]);
   }));
   const d=blast.drag,b=blast.back;

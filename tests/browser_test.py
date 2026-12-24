@@ -536,7 +536,69 @@ async def t_classic(b):
     r = await f.evaluate("""(()=>{const i=[...G.board].findIndex(v=>!v),v=G.P.sol[i];select(i);place(v);const a=G.board[i];undo();const b=G.board[i];redo();const c=G.board[i];const g=[...G.given].findIndex(x=>x);const w=G.board[g];select(g);place(w%9+1);return {v,a,b,c,fixed:G.board[g]===w}})()""")
     check(r['a'] == r['v'] and r['b'] == 0 and r['c'] == r['v'], 'Судоку: отмена и возврат хода', r); check(r['fixed'], 'Судоку: данные цифры не меняются')
     await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(150); check(await f.evaluate("G.board.filter(Boolean).length") > 0, 'Судоку: смена графики посреди партии')
-    check(not pg.errs, 'Сапёр и Судоку: без ошибок', pg.errs); await c.close()
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'breakout')
+    await f.evaluate("startCampaign(0)"); await f.wait_for_function("!!W && W.left > 0"); await f.evaluate("introT = 0; W.action()")
+    r = await f.evaluate("(()=>{W.applyCap('F',W.w/2,W.h/2);const a=W.net;W.applyCap('M',W.w/2,W.h/2);return [a,W.power]})()"); check(r == [True, 'M'], 'Арканоид: барьер и мегамяч', r)
+    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'bounce'); await f.evaluate("startLevel(0)"); await pg.wait_for_timeout(500)
+    x = await f.evaluate("W.x"); await f.evaluate("inp.right = true"); await pg.wait_for_timeout(700); check(await f.evaluate("W.x") > x, 'Bounce: мяч катится')
+    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
+    check(not pg.errs, 'Классика: без ошибок', pg.errs); await c.close()
+
+
+def make_xlsx(sheets):
+    """Маленькая книга .xlsx: {лист: [строки]} — числа и текст, как их отдаёт Google Таблица."""
+    import io, zipfile
+    from xml.sax.saxutils import escape
+    cell = lambda v: '<c/>' if v is None else f'<c><v>{v}</v></c>' if isinstance(v, (int, float)) else f'<c t="inlineStr"><is><t>{escape(v)}</t></is></c>'
+    out = io.BytesIO(); rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'; main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('xl/workbook.xml', f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>' + ''.join(f'<sheet name="{escape(n)}" sheetId="{i}" r:id="r{i}"/>' for i, n in enumerate(sheets, 1)) + '</sheets></workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + ''.join(f'<Relationship Id="r{i}" Type="{rel}/worksheet" Target="worksheets/sheet{i}.xml"/>' for i, _ in enumerate(sheets, 1)) + '</Relationships>')
+        for i, rows in enumerate(sheets.values(), 1):
+            z.writestr(f'xl/worksheets/sheet{i}.xml', f'<worksheet xmlns="{main}"><sheetData>' + ''.join('<row>' + ''.join(cell(v) for v in r) + '</row>' for r in rows) + '</sheetData></worksheet>')
+    return out.getvalue()
+
+
+async def t_finance(b):
+    """«Мой учёт»: перенос таблицы, сверка остатков, повтор без дублей, новая запись, чужой аккаунт не видит записей."""
+    book = {
+        'Кошельки': [['ID', 'Кошелёк', 'Активный', 'По умолчании'], ['w1', 'Карта', 'true', 'true'], ['w2', 'Наличные', 'true', 'false']],
+        'Виды расходов': [['ID', 'Виды расходов', 'Is Active'], ['k1', 'Питание', 'true']],
+        'Расходы': [['ID', 'Расход', 'Вид расхода', 'Is Active'], ['i1', 'Обеды', 'k1', 'true']],
+        'Статьи': [['ID', 'Статья', 'Вид операции', 'Is Active'], ['s1', 'Зарплата', 'Выплата', 'true']],
+        'ТРАНЗАКЦИИ РАСХОДОВ': [['ID', 'Отметка Времени', 'Кошелёк', 'Дата', 'Вид расхода', 'Расход', 'Сумма', 'Примечание'],
+                               ['e1', None, 'w1', 46001, 'k1', 'i1', 250.5, 'обед'], ['e2', None, 'w2', '11.12.2025', 'k1', 'i1', 100, None], ['e3', None, 'w1', None, 'k1', 'i1', None, 'без суммы']],
+        'ДОХОДЫ': [['ID', 'Отметка Времени', 'Месяц начисления', 'Дата', 'Контр.Агент', 'Вид операции', 'Статья', 'Сумма', 'Кошелёк'], ['d1', None, None, 46000, None, 'Выплата', 's1', 5000, 'w1']],
+        'Переводы': [['ID', 'Дата', 'Отметка Времени', 'Сумма', 'Кошелёк с', 'Кошелёк на', 'Примечание'], ['m1', 46001, None, 500, 'w1', 'w2', None]],
+        'Касса': [['Дата', 'Кошелёк', 'СНН', 'Выплата', 'Расход', 'Перевод с', 'Перевод на', 'СНК'], [46002, 'w1', 0, 5000, 250.5, 500, 0, 4249.5], [46002, 'w2', 0, 0, 100, 0, 500, 400]],
+    }
+    file = {'name': 'uchet.xlsx', 'mimeType': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'buffer': make_xlsx(book)}
+    c = await context(b); pg = await home(c); await register(pg, 'Хозяин'); f = await launch(pg, 'finance')
+    async def load():
+        async with pg.expect_file_chooser() as fc: await f.evaluate("Acts.pickFile()")
+        await (await fc.value).set_files(file); await f.locator('button:visible', has_text='Перенести').last.wait_for()
+    await load(); check('Остатки сошлись' in await f.evaluate('document.body.innerText'), 'Учёт: остатки сошлись с «Кассой»')
+    await f.locator('button:visible', has_text='Перенести').last.click(); await f.wait_for_function('Store.data.tx.length === 4')
+    bal = await f.evaluate("[...FinCore.balances(Store.data).values()]"); check(sorted(bal) == [40000, 424950], 'Учёт: перенос из .xlsx, остатки', bal)
+    r = await f.evaluate("(async()=>{const p=FinImport.plan(await FinXlsx.readBook([{name:'a.xlsx',buf:new Uint8Array(%s).buffer}]),Store.data,'merge');return [p.added,p.dup]})()" % list(file['buffer']))
+    check(r == [0, 4], 'Учёт: повторный перенос без дублей', r)
+    await f.evaluate("openEntry()"); await pg.wait_for_timeout(300);
+    check(await f.locator('[role=dialog]:visible, dialog[open]').count() > 0, 'Учёт: окно новой записи')
+    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); await pg.evaluate('Saves.sync()')
+    keys = await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('finance_')).sort()")
+    me = await pg.evaluate('KuCloud.user.playerId'); n = int(sql(f"select count(*) from player_saves where player_id='{me}' and key like 'finance%' and value is not null")[0])
+    check(n == len(keys) and n > 1, 'Учёт: записи в облаке хозяина', (n, keys))
+    await pg.evaluate('KuCloud.logout()'); await pg.wait_for_function('!KuCloud.user'); await register(pg, 'Гость дома')
+    other = await pg.evaluate('KuCloud.user.playerId')
+    check(sql(f"select count(*) from player_saves where player_id='{other}' and key like '%finance%'") == ['0'], 'Учёт: чужие записи не ушли в облако другого игрока')
+    check(await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('finance_')).length") == 0, 'Учёт: другой игрок не видит записей')
+    await pg.evaluate("KuCloud.logout()"); await pg.wait_for_function('!KuCloud.user'); await login(pg, 'player%d' % (users - 1)); await pg.evaluate('Saves.sync()')
+    back = await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('finance_')).sort()"); check(back == keys, 'Учёт: хозяин вернулся — записи на месте', back)
+    check(await pg.locator('dialog[open]').count() == 0, 'Учёт: возвращение без лишних вопросов')
+    await pg.evaluate("ask = async () => true; clearGames()"); await pg.wait_for_timeout(300)
+    check(await pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('finance_')).length") == len(keys), 'Учёт: «Удалить сохранения игр» не трогает записи')
+    check(not pg.errs, 'Учёт: без ошибок', pg.errs); await c.close()
 
 
 SIZES4 = [s for s in SCREENS.values() if os.environ.get('SCREEN') in (None, str(s[0]))]
@@ -858,7 +920,7 @@ async def t_offline(b, stop):
 
 
 GROUPS = {'platform': t_platform, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'launch': t_launch}
 
 

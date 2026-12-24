@@ -16,9 +16,9 @@
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
     <h1 class="ku-logo">АРКАНОИД</h1>
-    <p class="ku-tagline">32 уровня • 4 босса • 7 капсул</p>
+    <p class="ku-tagline">32 уровня • 4 босса • 9 капсул</p>
     <div class="ku-pills">
-      <span class="caps"><i class="cap" style="--c:#ff9f43">S</i><i class="cap" style="--c:#51f58b">C</i><i class="cap" style="--c:#5b8cff">E</i><i class="cap" style="--c:#00e5ff">D</i><i class="cap" style="--c:#ff5d7d">L</i><i class="cap" style="--c:#ff4dd2">B</i><i class="cap p" style="--c:#c9d3f0">P</i></span>
+      <span class="caps"><i class="cap" style="--c:#ff9f43">S</i><i class="cap" style="--c:#51f58b">C</i><i class="cap" style="--c:#5b8cff">E</i><i class="cap" style="--c:#00e5ff">D</i><i class="cap" style="--c:#ff5d7d">L</i><i class="cap" style="--c:#ff4dd2">B</i><i class="cap p" style="--c:#c9d3f0">P</i><i class="cap" style="--c:#ffd60a">M</i><i class="cap" style="--c:#c77dff">F</i></span>
       <span>👾 Боссы</span><span>💥 Взрывы</span><span>♾️ Бесконечный</span>
     </div>
     <div class="ku-menu-btns">
@@ -135,7 +135,7 @@
     </ul>
     <h3>Капсулы</h3>
     <ul class="ku-rules">
-      <li>Иногда из разбитого кирпича выпадает капсула — поймайте её ракеткой (+1000). На поле одна капсула, пока мячей несколько — капсулы не падают. Действует один эффект: новая капсула отменяет прежнюю (кроме P).</li>
+      <li>Иногда из разбитого кирпича выпадает капсула — поймайте её ракеткой (+1000). На поле одна капсула, пока мячей несколько — капсулы не падают. Действует один эффект: новая капсула отменяет прежнюю (кроме P и F).</li>
       <li><i class="cap" style="--c:#ff9f43">S</i><b>Замедление</b> — мяч снова медленный (и опять разгоняется).</li>
       <li><i class="cap" style="--c:#51f58b">C</i><b>Ловля</b> — мяч прилипает к ракетке; тап / пробел — запуск (сам — через 2,5 с).</li>
       <li><i class="cap" style="--c:#5b8cff">E</i><b>Расширение</b> — ракетка в 1,5 раза шире.</li>
@@ -143,6 +143,9 @@
       <li><i class="cap" style="--c:#ff5d7d">L</i><b>Лазер</b> — ракетка стреляет сама (серебро — по удару за луч, золото не берёт).</li>
       <li><i class="cap" style="--c:#ff4dd2">B</i><b>Проход</b> — в правой стене открываются ворота: уведите ракетку в них — уровень пройден, +10 000.</li>
       <li><i class="cap p" style="--c:#c9d3f0">P</i><b>Жизнь</b> — +1 жизнь.</li>
+      <li><i class="cap" style="--c:#ffd60a">M</i><b>Мегамяч</b> — 8 секунд мяч пробивает кирпичи насквозь, даже серебро (золото — нет).</li>
+      <li><i class="cap" style="--c:#c77dff">F</i><b>Барьер</b> — полоса под ракеткой один раз спасёт упавший мяч; действует вместе с другими капсулами.</li>
+      <li><b>Подмога:</b> если осталось не больше трёх кирпичей и 18 секунд ни один не разбит, из ворот падает капсула лазера или мегамяча.</li>
     </ul>
     <h3>Враги</h3>
     <ul class="ku-rules">
@@ -173,6 +176,7 @@
 <div class="ku-overlay" id="ov-settings"><div class="ku-modal">
   <header><h2>⚙️ Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
+    <div data-ku-art></div>
     <label class="ku-switch-row">Звук<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Тряска экрана и вспышки<input type="checkbox" data-opt="shake"><span class="ku-switch"></span></label>
@@ -214,6 +218,7 @@
 <script src="js/engine.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/render.js"></script>
+<script src="js/classic.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 </body>

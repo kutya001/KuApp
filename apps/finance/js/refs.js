@@ -1,0 +1,79 @@
+'use strict';
+/* «Ещё» и справочники: добавить, переименовать, скрыть; у кошелька — сальдо, у вида расхода — лимит. */
+const LIST_INFO = {
+  wallets: { n: 'Кошельки', one: 'кошелёк', add: 'Новый кошелёк', ic: 'wallet' }, kinds: { n: 'Виды и статьи расходов', one: 'вид расхода', add: 'Новый вид расхода', ic: 'tag' },
+  items: { n: 'Статьи расходов', one: 'статью расхода', add: 'Новая статья расхода' }, srcs: { n: 'Статьи доходов', one: 'статью дохода', add: 'Новая статья дохода', ic: 'income' },
+  parties: { n: 'Контрагенты', one: 'контрагента', add: 'Новый контрагент', ic: 'people' }, pkinds: { n: 'Виды контрагентов', one: 'вид контрагента', add: 'Новый вид контрагента', ic: 'list' }
+};
+Pages.more = {
+  title: 'Ещё',
+  draw(main) {
+    const row = (page, arg, icon, n, sub) => `<button type="button" class="row nav-row" data-act="go" data-page="${page}" data-arg="${arg}">${ic(icon)}<span><b>${n}</b><small>${sub}</small></span>${ic('next')}</button>`;
+    const c = l => Store.data.ref[l].filter(x => !x.off).length;
+    main.innerHTML = `<div class="narrow"><section class="card"><h3>Справочники</h3><div class="rows">${['wallets', 'kinds', 'srcs', 'parties', 'pkinds'].map(l => row('list', l, LIST_INFO[l].ic, LIST_INFO[l].n, l === 'kinds' ? `${c('kinds')} ${plural(c('kinds'), 'вид', 'вида', 'видов')}, ${c('items')} ${plural(c('items'), 'статья', 'статьи', 'статей')}` : `${c(l)} в списке`)).join('')}</div></section>
+    <section class="card"><h3>Учёт</h3><div class="rows">${row('auto', '', 'car', 'Авто', 'Пробег и расход по месяцам')}${row('data', '', 'save', 'Данные', 'Импорт, выгрузка, резервная копия')}</div>
+    <label class="fld"><span class="lbl">Валюта в подписях</span><select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label></section></div>`;
+    $('cur').onchange = e => { if (Store.change(D => { D.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
+  }
+};
+/** Сколько операций ссылается на запись. */
+function usage() {
+  if (usage.rev === Store.rev) return usage.map;
+  const m = new Map(), add = (l, id) => { if (id) m.set(l + id, (m.get(l + id) || 0) + 1); };
+  for (const x of Store.data.tx) { add('wallets', x.w); add('wallets', x.w2); add('kinds', x.k); add(x.t === 'e' ? 'items' : 'srcs', x.i); add('parties', x.p); }
+  for (const x of Store.data.ref.parties) add('pkinds', x.k);
+  usage.rev = Store.rev; return (usage.map = m);
+}
+Pages.list = {
+  get title() { return LIST_INFO[pageArg || 'wallets'].n; }, tab: 'more', up: 'more',
+  head: () => `<button type="button" class="icon-btn boxed" data-act="addRef" data-l="${pageArg}" aria-label="${LIST_INFO[pageArg].add}">${ic('plus')}</button>`,
+  draw(main) {
+    const l = pageArg, U = usage(), D = Store.data, sort = a => [...a].sort((x, y) => (x.off || 0) - (y.off || 0) || x.n.localeCompare(y.n, 'ru')), bal = l === 'wallets' ? FinCore.balances(D) : null;
+    const row = (list, x) => { const n = U.get(list + x.id) || 0, sub = [x.off && 'скрыт', x.def && 'по умолчанию', x.b && `лимит ${fmtShort(x.b)} в месяц`, list === 'srcs' && FinCore.TYPES[x.t], list === 'parties' && nameOf('pkinds', x.k), list === 'pkinds' ? `${n} в списке` : opsWord(n)].filter(Boolean).join(' · ');
+      return `<button type="button" class="row ref ${x.off ? 'off' : ''}" data-act="editRef" data-l="${list}" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(sub)}</small></span>${bal ? `<span class="sum ${bal.get(x.id) < 0 ? 'bad' : ''}">${fmt(bal.get(x.id) || 0)}</span>` : ''}</button>`; };
+    let h;
+    if (l === 'kinds') {
+      const loose = D.ref.items.filter(x => !refs().kinds.has(x.k));
+      h = sort(D.ref.kinds).map(k => `<section class="card">${row('kinds', k)}<div class="sub rows">${sort(D.ref.items.filter(x => x.k === k.id)).map(x => row('items', x)).join('')}<button type="button" class="link" data-act="addRef" data-l="items" data-k="${esc(k.id)}">Добавить статью</button></div></section>`).join('') + (loose.length ? `<section class="card"><h3>Без вида</h3><div class="rows">${loose.map(x => row('items', x)).join('')}</div></section>` : '');
+    } else h = D.ref[l].length ? `<section class="card"><div class="rows">${sort(D.ref[l]).map(x => row(l, x)).join('')}</div></section>` : '';
+    main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}<button type="button" class="btn" data-act="addRef" data-l="${l}">${ic('plus')}${LIST_INFO[l].add}</button></div>`;
+  }
+};
+Acts.addRef = d => editRef(d.l, null, { n: '', k: d.k || '' });
+Acts.editRef = d => editRef(d.l, d.id);
+/** Окно записи справочника. id пустой — новая с заготовкой preset; done(id) — после сохранения. */
+function editRef(l, id, preset = {}, done) {
+  const x = id ? refs()[l].get(id) : preset, I = LIST_INFO[l], n = id ? usage().get(l + id) || 0 : 0; if (!x) return;
+  const opt = (list, sel, none) => (none ? `<option value="">${none}</option>` : '') + visible(list, sel).map(o => `<option value="${esc(o.id)}" ${o.id === sel ? 'selected' : ''}>${esc(o.n)}</option>`).join('');
+  const nested = l === 'kinds' && id ? Store.data.ref.items.filter(i => i.k === id).length : 0;
+  const s = openSheet({ title: id ? 'Изменить ' + I.one : I.add, cls: 'small', focus: '#r-n', body: `<form class="form"><label>Название<input id="r-n" maxlength="80" autocomplete="off" value="${esc(x.n || '')}"></label>
+    ${l === 'items' ? `<label>Вид расхода<select id="r-k">${opt('kinds', x.k, 'Без вида')}</select></label>` : ''}${l === 'parties' ? `<label>Вид контрагента<select id="r-k">${opt('pkinds', x.k, 'Не указан')}</select></label>` : ''}
+    ${l === 'srcs' ? `<label>Вид операции<select id="r-t">${[['i', 'Выплата'], ['a', 'Начисление'], ['h', 'Удержание']].map(([v, t]) => `<option value="${v}" ${v === (x.t || 'i') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+    ${l === 'kinds' ? `<label>Лимит в месяц, ${esc(cur())}<input id="r-b" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${x.b ? fmtShort(x.b) : ''}"></label>` : ''}
+    ${l === 'wallets' ? `<label>Сальдо на начало учёта, ${esc(cur())}<input id="r-open" inputmode="text" autocomplete="off" placeholder="0" value="${x.open ? fmtShort(x.open) : ''}"></label><label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}
+    ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>Скрыть из выбора (операции останутся)</label>` : ''}<button hidden></button></form>`,
+    foot: (id ? `<button type="button" class="btn danger" id="r-del" ${n || nested ? 'disabled' : ''}>Удалить</button>` : '') + '<button type="button" class="btn main" id="r-ok">Сохранить</button>' + (id && (n || nested) ? '<p class="hint">Удалить нельзя: запись используется. Её можно скрыть.</p>' : '') });
+  const v = q => s.$(q)?.value.trim() ?? '', save = () => {
+    const name = v('#r-n'), money = q => v(q) ? FinCore.parseMoney(v(q)) : 0, b = money('#r-b'), open = money('#r-open');
+    if (!name) { toast('Введите название'); return s.$('#r-n').focus(); }
+    const k = s.$('#r-k') ? v('#r-k') : undefined;
+    if (Store.data.ref[l].some(o => o.id !== id && FinCore.norm(o.n) === FinCore.norm(name) && (l !== 'items' || (o.k || '') === k))) return toast('Такое название уже есть');
+    if (b === null || b < 0 || open === null) return toast('Сумма не распознана');
+    const nid = id || FinCore.newId();
+    if (!Store.change(D => {
+      let o = D.ref[l].find(o => o.id === id); if (!o) D.ref[l].push(o = { id: nid });
+      o.n = name; const put = (f, val) => { if (val) o[f] = val; else delete o[f]; };
+      if (k !== undefined) { if (l === 'items' && id && k !== (o.k || '')) for (let i = 0; i < D.tx.length; i++) if (D.tx[i].t === 'e' && D.tx[i].i === id) D.tx[i] = { ...D.tx[i], k }; put('k', k); }      // статья переехала — операции за ней
+      if (l === 'srcs') o.t = v('#r-t'); if (l === 'kinds') put('b', b);
+      if (l === 'wallets') { put('open', open); if (s.$('#r-def').checked) D.ref.wallets.forEach(w => delete w.def); put('def', s.$('#r-def').checked ? 1 : 0); }
+      if (id) put('off', s.$('#r-off').checked ? 1 : 0);
+    })) return;
+    s.close(); refresh(); if (done) done(nid); else toast('Сохранено');
+  };
+  s.$('#r-ok').onclick = save; s.$('form').onsubmit = e => { e.preventDefault(); save(); };
+  if (id) s.$('#r-del').onclick = () => {
+    const at = Store.data.ref[l].findIndex(o => o.id === id), copy = { ...x };
+    if (!Store.change(D => { D.ref[l].splice(at, 1); })) return;
+    s.close(); refresh(); toast(`«${copy.n}» удалено`, 'Отменить', () => { if (Store.change(D => { D.ref[l].splice(at, 0, copy); })) refresh(); });
+  };
+}

@@ -24,14 +24,33 @@ const Render = (function () {
 
   /* ── Эффекты: искры, кольца, всплывающий текст, вспышка, тряска ── */
   function Fx() {
-    this.parts = []; this.rings = []; this.texts = []; this.flash = 0; this.shake = 0; this.calm = false;
+    this.parts = []; this.shards = []; this.rings = []; this.texts = []; this.flash = 0; this.shake = 0; this.calm = false;
   }
-  Fx.prototype.clear = function () { this.parts.length = 0; this.rings.length = 0; this.texts.length = 0; this.flash = 0; this.shake = 0; };
+  Fx.prototype.clear = function () { this.parts.length = 0; this.shards.length = 0; this.rings.length = 0; this.texts.length = 0; this.flash = 0; this.shake = 0; };
   Fx.prototype.burst = function (x, y, col, n, sp, life) {
     if (this.parts.length > 420) n = Math.min(n, 4);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random()) * (sp || 120);
       this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: (life || 0.6) * (0.6 + Math.random() * 0.6), t: 0, col, sz: 1.5 + Math.random() * 3 });
+    }
+  };
+  // осколки кирпича: куски w×h разлетаются и падают, вращаясь; (dx, dy) — откуда пришёл удар
+  Fx.prototype.shatter = function (x, y, w, h, col, n, dy) {
+    if (this.shards.length > 160) return;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n - 0.5;
+      this.shards.push({ x: x + w * u, y: y + (Math.random() - 0.5) * h * 0.6, vx: u * 190 + (Math.random() - 0.5) * 70, vy: (dy || 0) + (Math.random() - 0.7) * 130,
+        a: Math.random() * 0.6 - 0.3, va: (Math.random() - 0.5) * 16, w: w / n * (0.7 + Math.random() * 0.5), h: h * (0.35 + Math.random() * 0.4), t: 0, life: 0.55 + Math.random() * 0.4, col });
+    }
+  };
+  Fx.prototype.drawShards = function (ctx) {
+    for (const s of this.shards) {
+      const k = 1 - s.t / s.life;
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.7); ctx.translate(s.x, s.y); ctx.rotate(s.a);
+      ctx.fillStyle = s.col; ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-s.w / 2, -s.h / 2, s.w, 1.3);
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(-s.w / 2, s.h / 2 - 1.3, s.w, 1.3);
+      ctx.restore();
     }
   };
   Fx.prototype.ring = function (x, y, col, r1, life, w) { this.rings.push({ x, y, col, r1, life: life || 0.45, t: 0, w: w || 3 }); };
@@ -41,6 +60,8 @@ const Render = (function () {
   Fx.prototype.update = function (dt) {
     for (const p of this.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.vx *= Math.pow(0.2, dt); }
     this.parts = this.parts.filter(p => p.t < p.life);
+    for (const s of this.shards) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 620 * dt; s.a += s.va * dt; }
+    this.shards = this.shards.filter(s => s.t < s.life);
     for (const r of this.rings) r.t += dt;
     this.rings = this.rings.filter(r => r.t < r.life);
     for (const s of this.texts) s.t += dt;
@@ -69,6 +90,7 @@ const Render = (function () {
       }
       ctx.restore();
     }
+    this.drawShards(ctx);
     if (this.texts.length) {
       ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const s of this.texts) {
@@ -494,18 +516,23 @@ const Render = (function () {
       ctx.restore();
     }
 
-    // ракетка и мячи
+    // барьер F, ракетка и мячи
+    if (W.net) {
+      ctx.save(); ctx.shadowColor = PAL.purple; ctx.shadowBlur = 12; ctx.fillStyle = alpha(PAL.purple, 0.7 + 0.25 * Math.sin(t * 5));
+      ctx.fillRect(0, H - ACore.NET_Y, LW, 3); ctx.restore();
+    }
     drawPaddle(ctx, W, acc, t);
+    const ballC = W.power === 'M' ? PAL.yellow : acc;
     for (const b of W.balls) {
       const tr = b.trail;
       for (let i = 0; i < tr.length; i++) {
         const k = (i + 1) / tr.length;
-        ctx.fillStyle = alpha(acc, 0.32 * k);
+        ctx.fillStyle = alpha(ballC, (W.power === 'M' ? 0.6 : 0.32) * k);
         ctx.beginPath(); ctx.arc(tr[i][0], tr[i][1], R * (0.35 + 0.5 * k), 0, Math.PI * 2); ctx.fill();
       }
-      ctx.save(); ctx.shadowColor = acc; ctx.shadowBlur = 16;
+      ctx.save(); ctx.shadowColor = ballC; ctx.shadowBlur = 16;
       const g = ctx.createRadialGradient(b.x - R * 0.35, b.y - R * 0.4, R * 0.1, b.x, b.y, R);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f4fbff'); g.addColorStop(1, shade(acc, 0.3));
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f4fbff'); g.addColorStop(1, shade(ballC, 0.3));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       // мяч на ракетке ждёт запуска: кольцо автозапуска
       if (b.held && b.holdT < (b.start ? 5 : 2.5)) {
@@ -531,7 +558,7 @@ const Render = (function () {
     }
     const pw = W.activePower();
     if (pw) {
-      const info = CAPS[pw], txt = info.name.toUpperCase();
+      const info = CAPS[pw], txt = info.name.toUpperCase() + (pw === 'M' ? ' ' + Math.ceil(W.powerT) : '');
       ctx.save(); ctx.font = `400 10px ${FONT_D}`;
       const tw = ctx.measureText(txt).width + 26, x = LW - tw - 8, y = H - 22;
       ctx.fillStyle = 'rgba(4,6,22,.7)'; rr(ctx, x, y, tw, 16, 8); ctx.fill();
@@ -540,14 +567,19 @@ const Render = (function () {
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = PAL.text; ctx.fillText(txt, x + 17, y + 8.5);
       ctx.restore();
     }
-    // подсказка запуска / заставка уровня
-    if (opt.intro > 0) {
+    // после паузы — «Приготовьтесь»; подсказка запуска / заставка уровня
+    if (opt.ready > 0) {
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `400 22px ${FONT_D}`; ctx.shadowColor = acc; ctx.shadowBlur = 16; ctx.fillStyle = acc;
+      ctx.fillText('ПРИГОТОВЬТЕСЬ', LW / 2, H * 0.58); ctx.restore();
+    } else if (opt.intro > 0) {
       const k = Math.min(1, opt.intro / 0.4), y = H * 0.56;
       ctx.save(); ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `400 26px ${FONT_D}`; ctx.shadowColor = acc; ctx.shadowBlur = 18; ctx.fillStyle = acc;
       ctx.fillText(opt.introTitle, LW / 2, y);
       ctx.font = `600 15px ${FONT_B}`; ctx.shadowBlur = 0; ctx.fillStyle = PAL.text;
       ctx.fillText(opt.introSub, LW / 2, y + 28);
+      ctx.font = `500 13px ${FONT_B}`; ctx.fillStyle = PAL.yellow;
+      (opt.introTip || []).forEach((s, i) => ctx.fillText(s, LW / 2, y + 54 + i * 19));
       ctx.restore();
     } else if (opt.hint && W.hasHeld() && W.state === 'play') {
       ctx.save(); ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 4);

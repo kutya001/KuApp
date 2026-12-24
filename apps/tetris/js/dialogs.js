@@ -90,6 +90,17 @@ function refreshMenuStats(){
 /* ==================== НАСТРОЙКИ ==================== */
 function renderThemes(){
   const grid=$('#themeGrid');
+  if(isOriginal()){   // оригинальная графика: вид поля и блоков
+    grid.innerHTML=Object.keys(LOOKS).map(k=>`<button class="theme-card ${k===settings.look?'active':''}" data-look="${k}"><span class="theme-prev" style="background:${LOOKS[k].bg[0]}"></span><span class="theme-name">${LOOKS[k].name}</span></button>`).join('');
+    grid.querySelectorAll('.theme-card').forEach(b=>{
+      const cv=document.createElement('canvas');b.firstChild.append(cv);
+      const c=setupCanvas(cv,84,36),was=THEME;THEME=LOOKS[b.dataset.look];
+      [['T',0,1],['T',1,1],['T',2,1],['T',1,0],['Z',3,0],['Z',4,0],['Z',4,1],['L',3,1]].forEach(([t,x,y])=>drawBlock(c,4+x*16,2+y*16,16,cellColor(t)));
+      THEME=was;
+      b.addEventListener('click',()=>{settings.look=b.dataset.look;applyTheme(settings.theme);renderThemes();redrawLook();sfx.click();});
+    });
+    return;
+  }
   grid.innerHTML=Object.entries(THEMES).map(([k,t])=>{
     const sw=Object.values(t.pieces).slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('');
     return `<button class="theme-card ${k===settings.theme?'active':''}" data-theme="${k}"><span class="theme-prev" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]},${t.bg[2]})">${sw}</span><span class="theme-name">${t.name}</span></button>`;

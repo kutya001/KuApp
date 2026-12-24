@@ -5,10 +5,12 @@
  * ═════════════════════════════════════════════════════════════ */
 const $ = id => document.getElementById(id);
 const $$ = sel => Array.from(document.querySelectorAll(sel));
-const { World, LW, STEP, CAPS, CAP_ORDER, clamp } = ACore;
+const { World, LW, STEP, CAPS, CAP_ORDER, CAP_CLASSIC, clamp } = ACore;
 const LEVELS = ALevels.LEVELS, WORLDS = ALevels.WORLDS;
 const NLV = LEVELS.length;
 const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const classicArt = () => !window.KuTheme || KuTheme.art() !== 'neon';           // оригинальная графика (автомат 80-х) или неон
+const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const fmt = n => Math.round(n).toLocaleString('ru-RU');
 const fmtT = s => { s = Math.max(0, s); const m = Math.floor(s / 60), x = Math.floor(s % 60); return m + ':' + String(x).padStart(2, '0'); };
 const fmtH = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} ч ${m} мин` : `${m} мин`; };
@@ -102,7 +104,7 @@ const ACH = [
   { id: 'stars96', icon: '🌟', title: 'Безупречно', desc: 'Собрать все 96 звёзд' },
   { id: 'chain', icon: '💥', title: 'Цепная реакция', desc: 'Одной цепочкой взрывов разбить 10 кирпичей' },
   { id: 'combo', icon: '🔥', title: 'Комбо ×5', desc: 'Разбить 12 кирпичей подряд и набрать множитель ×5' },
-  { id: 'collector', icon: '🧲', title: 'Коллекционер', desc: 'Поймать капсулы всех семи видов' },
+  { id: 'collector', icon: '🧲', title: 'Коллекционер', desc: 'Поймать все семь классических капсул: S C E D L B P' },
   { id: 'warp', icon: '🚪', title: 'Короткий путь', desc: 'Уйти с уровня через проход B' },
   { id: 'laser', icon: '🎯', title: 'Лазерное шоу', desc: 'Разбить лазером 250 кирпичей' },
   { id: 'bricks', icon: '🔨', title: 'Разрушитель', desc: 'Разбить 3000 кирпичей' },
@@ -130,7 +132,7 @@ function checkAch() {
   if (st >= NLV * 3) unlock('stars96');
   if (stats.chain >= 10) unlock('chain');
   if (stats.mult >= 5) unlock('combo');
-  if (CAP_ORDER.every(k => stats.capsBy[k] > 0)) unlock('collector');
+  if (CAP_CLASSIC.every(k => stats.capsBy[k] > 0)) unlock('collector');
   if (stats.warps > 0) unlock('warp');
   if (stats.laser >= 250) unlock('laser');
   if (stats.bricks >= 3000) unlock('bricks');
@@ -167,8 +169,12 @@ let lastWallSnd = 0;
 const sfx = {
   paddle: () => AudioSys.tone(440, 'sine', 0.09, 0.16, 660),
   wall: () => { const n = performance.now(); if (n - lastWallSnd < 40) return; lastWallSnd = n; AudioSys.tone(240, 'triangle', 0.05, 0.08); },
-  brick: k => AudioSys.tone(330 + 40 * (k || 0), 'triangle', 0.08, 0.14),
-  crack: () => AudioSys.tone(620, 'square', 0.05, 0.05, 420),
+  brick: k => { AudioSys.tone(330 + 40 * (k || 0), 'triangle', 0.08, 0.14); AudioSys.noise(0.06, 0.07, 3200); },
+  crack: () => { AudioSys.tone(880, 'square', 0.05, 0.045, 560); AudioSys.noise(0.07, 0.08, 5000); },
+  mega: () => AudioSys.tone(160, 'sawtooth', 0.09, 0.07, 70),
+  net: () => { AudioSys.tone(200, 'triangle', 0.22, 0.14, 760); AudioSys.tone(400, 'sine', 0.2, 0.06, 1100, 0.04); },
+  help: () => [784, 988, 784, 988].forEach((f, k) => AudioSys.tone(f, 'square', 0.07, 0.04, 0, k * 0.08)),
+  powEnd: () => AudioSys.tone(620, 'square', 0.16, 0.04, 260),
   gold: () => { AudioSys.tone(1180, 'sine', 0.12, 0.07, 990); AudioSys.tone(1770, 'sine', 0.08, 0.03); },
   boom: () => { AudioSys.noise(0.35, 0.28, 900); AudioSys.tone(120, 'sawtooth', 0.3, 0.1, 40); },
   cap: () => [523, 659, 784].forEach((f, k) => AudioSys.tone(f, 'square', 0.08, 0.05, 0, k * 0.05)),
@@ -238,7 +244,7 @@ function renderLevels() {
   let html = '';
   for (let w = 0; w < 4; w++) {
     const W0 = WORLDS[w], k = LEVELS.slice(w * 8, w * 8 + 8).filter((_, j) => levelDone(w * 8 + j)).length;
-    html += `<div class="lv-world" style="--wc:${W0.accent}"><b>Мир ${w + 1} · ${W0.name}</b><span>${k} / 8</span></div><div class="lv-grid">`;
+    html += `<div class="lv-world" style="--wc:${W0.accent}"><b>Мир ${w + 1} · ${classicArt() && W0.name2 || W0.name}</b><span>${k} / 8</span></div><div class="lv-grid">`;
     for (let i = w * 8; i < w * 8 + 8; i++) {
       const L = LEVELS[i], r = prog.lv[i], op = levelOpen(i);
       const st = r ? '★'.repeat(r.s) + '<s>' + '★'.repeat(3 - r.s) + '</s>' : '<s>★★★</s>';
@@ -248,7 +254,7 @@ function renderLevels() {
     html += '</div>';
   }
   $('levels-list').innerHTML = html;
-  $$('#levels-list canvas[data-p]').forEach(c => { const i = +c.dataset.p; if (levelOpen(i)) Render.preview(c, LEVELS[i], levelDone(i)); });
+  $$('#levels-list canvas[data-p]').forEach(c => { const i = +c.dataset.p; if (levelOpen(i)) (classicArt() ? Classic : Render).preview(c, LEVELS[i], levelDone(i)); });
   $('levels-count').textContent = `★ ${totalStars()} / ${NLV * 3}`;
 }
 $('levels-list').addEventListener('click', e => {
