@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { startStack, missing, ADMIN } from './supabase-stack.mjs';
 import { clock } from '../supabase/functions/finance/diary.js';
-const T = globalThis.DiaryText;
+const T = globalThis.DiaryText, K = globalThis.DiaryKin;
 
 test('дополнение: новое — под свой заголовок, прежнее не меняется, повтор строки не удваивается', () => {
   const a = T.merge('', '## Мысли\nСпокойно.\n\n## События\n- Утро', true); assert.equal(a, '## События\n- Утро\n\n## Мысли\nСпокойно.');
@@ -18,6 +18,20 @@ test('ссылки и поиск: другое имя, склонение, ё', 
   assert.deepEqual(T.links('[[Мама]] и [[Тимур|Тимуром]], [[Мама|маме]]'), ['Мама', 'Тимур']); assert.equal(T.named(P, 'нина  петровна').id, 1); assert.equal(T.named(P, 'Папа'), null);
   for (const q of ['маму', 'пек', 'озера', 'пироги мама']) assert.ok(T.found(P[1], q), q); assert.ok(!T.found(P[1], 'поход')); assert.ok(!T.found(P[1], ' , '));
   assert.equal(T.plain('## Да\n- [x] **Раз** [[Мама|маме]]\n> два'), 'Раз маме два');
+});
+
+/* Выдуманная семья: [id, имя, пол]. */
+const clan = () => { const P = [['Я', 'm'], ['Папа', 'm'], ['Мама', 'f'], ['Сестра', 'f'], ['Дед', 'm'], ['Прадед', 'm'], ['Дядя', 'm'], ['Кузина', 'f'], ['Жена', 'f'], ['Тёща', 'f'], ['Сын', 'm'], ['Племянник', 'm'], ['Зять', 'm'], ['Внучка', 'f']].map(([title, sex], i) => ({ id: i + 1, section: i ? 'family' : 'me', self: !i, title, sex, names: [], links: [], own: null, day: null }));
+  const at = t => P.find(p => p.title === t), par = (a, ...k) => k.forEach(x => at(a).links.push({ to: at(x).id, kind: 'parent' })); par('Папа', 'Я', 'Сестра'); par('Мама', 'Я', 'Сестра'); par('Дед', 'Папа', 'Дядя'); par('Прадед', 'Дед'); par('Дядя', 'Кузина'); par('Тёща', 'Жена'); par('Я', 'Сын'); par('Жена', 'Сын'); par('Сестра', 'Племянник'); par('Сын', 'Внучка');
+  at('Я').links.push({ to: at('Жена').id, kind: 'spouse' }); at('Жена').links.push({ to: 1, kind: 'spouse' }); at('Зять').links.push({ to: at('Сестра').id, kind: 'spouse' }); return { P, at }; };
+test('родство: выводится из родителей, супругов и детей', () => {
+  const { P, at } = clan(), L = K.links(P), kin = K.kin(K.family(P, L), 1), is = t => kin.get(at(t).id); assert.equal(L.filter(l => l.kind === 'spouse').length, 2);       // записанная с обеих сторон — одна
+  for (const [t, v] of [['Папа', 'папа'], ['Дед', 'отец папы'], ['Прадед', 'отец дедушки'], ['Дядя', 'брат папы'], ['Кузина', 'двоюродная сестра по папе'], ['Жена', 'жена'], ['Тёща', 'мать жены'], ['Племянник', 'племянник, сын сестры'], ['Зять', 'муж сестры'], ['Внучка', 'внучка']]) assert.equal(is(t), v, t);
+  const back = K.kin(K.family(P, L), at('Дед').id); assert.equal(back.get(1), 'внук'); assert.equal(back.get(at('Внучка').id), 'праправнучка');
+});
+test('связи: чего записать нельзя', () => {
+  const { P, at } = clan(), L = K.links(P), no = (kind, a, b) => K.problem(P, L, { kind, a: at(a).id, b: at(b).id }); assert.match(no('parent', 'Я', 'Прадед'), /предком/); assert.match(no('parent', 'Дядя', 'Я'), /оба родителя/); assert.match(no('friend', 'Я', 'Я'), /саму с собой/); assert.match(no('place', 'Я', 'Дед'), /не место/); assert.match(no('about', 'Я', 'Дед'), /только заметку/); assert.equal(no('friend', 'Я', 'Дед'), '');
+  assert.equal(K.role({ kind: 'boss', a: 1, b: 3 }, at('Мама')), 'подчинённая'); assert.equal(K.role({ kind: 'other', a: 1, b: 3, word: 'сосед' }, at('Мама')), 'сосед');
 });
 
 const skip = missing() || false, t = (name, fn) => test(name, { skip }, fn), PASS = 'надёжный-пароль-1', BACK = 'https://claude.ai/api/mcp/auth_callback'; let S, n = 0;
@@ -116,6 +130,45 @@ t('отключение и удаление аккаунта: доступ пр�
   const r = await rpc(p.token, 'delete_my_account', { p_login: p.login }); assert.ok(r.status < 300, JSON.stringify(r.data)); assert.equal(count(), '0');
 });
 t('протокол: описания инструментов', async () => {
-  const { k } = await ready(), l = (await mcp(k, 'tools/list')).data.result.tools; assert.equal(l.length, 8); for (const x of l) { assert.ok(x.title && x.description && x.inputSchema.additionalProperties === false); assert.equal(x.annotations.readOnlyHint, /overview|read|search|history/.test(x.name), x.name); }
+  const { k } = await ready(), l = (await mcp(k, 'tools/list')).data.result.tools; assert.equal(l.length, 10); for (const x of l) { assert.ok(x.title && x.description && x.inputSchema.additionalProperties === false); assert.equal(x.annotations.readOnlyHint, /overview|read|search|history|links$/.test(x.name), x.name); }
   for (const [name, a] of [['diary_read', {}], ['diary_search', {}], ['diary_edit', { id: 'x', about: 'y' }], ['diary_undo', {}], ['diary_read', { from: 'x' }]]) assert.ok((await call(k, name, a)).error, name); assert.equal((await mcp(k, 'tools/call', { name: 'diary_нет' })).data.error.code, -32602);
+});
+
+/* ── Связи, главы, личное (5.8) ── */
+const put = (p, items, note = 'x') => rpc(p.token, 'diary_commit', { p_items: items, p_note: note }), item = (section, title, o = {}) => ({ section, title, body: 'Текст: ' + title, ...o });
+const LK = (...links) => ({ links: links.map(([who, is, of, o]) => ({ who, is, of, ...o })) });
+t('связи: запись, обе стороны, повтор, новые страницы, правка после «да», отмена', async () => {
+  const { p, k } = await ready(); await call(k, 'diary_write', { words: 'о себе', entries: [{ section: 'me', title: 'Обо мне', text: 'Живу у озера', years: '1996', sex: 'm' }, { section: 'people', title: 'Азат', text: '- Рыбак' }, { section: 'people', title: 'Тимур', text: '- Повар' }] });
+  const r = await call(k, 'diary_link', LK(['Азат', 'друг', 'Тимур', { note: 'вместе учились', since: '2014' }], ['Тимур', 'начальник', 'я'], ['Азат', 'место', 'Политех', { word: 'учился', create: 'places' }], ['Роза', 'мама', 'я', { create: 'family' }], ['Лена', 'соседка', 'Азат', { create: 'people' }])); assert.equal(r.status, 'saved', JSON.stringify(r)); assert.equal(r.links.length, 5); assert.deepEqual(r.created.map(c => c.title), ['Политех', 'Роза', 'Лена']);
+  const all = await call(k, 'diary_links'); assert.equal(all.total, 5); assert.deepEqual(all.links.find(l => l.who === 'Азат' && l.of === 'Тимур'), { who: 'Азат', is: 'друг', of: 'Тимур', since: '2014', note: 'вместе учились' }); assert.equal(all.links.find(l => l.who === 'Лена').is, 'соседка');
+  const rosa = (await call(k, 'diary_read', { title: 'Роза' })).pages[0]; assert.equal(rosa.relation, 'мама'); assert.equal(rosa.sex, 'f'); assert.equal((await call(k, 'diary_overview')).family[0].relation, 'мама'); assert.equal((await call(k, 'diary_read', { title: 'я' })).pages[0].self, true);
+  assert.equal((await call(k, 'diary_link', LK(['Тимур', 'друг', 'Азат']))).status, 'nothing_new'); assert.match((await call(k, 'diary_link', LK(['Никто', 'друг', 'Азат']))).error, /create/); assert.match((await call(k, 'diary_link', LK(['я', 'папа', 'Роза']))).error, /предком/);
+  const ed = LK(['Азат', 'друг', 'Тимур', { since: '2015' }]), sure = await call(k, 'diary_link', ed); assert.equal(sure.status, 'needs_confirmation'); assert.equal((await call(k, 'diary_link', { ...ed, confirmed: true })).status, 'saved'); assert.equal((await call(k, 'diary_links', { title: 'Тимур' })).links[0].since, '2015');
+  const rm = LK(['Тимур', 'друг', 'Азат', { remove: true }]); assert.equal((await call(k, 'diary_link', rm)).status, 'needs_confirmation'); const gone = await call(k, 'diary_link', { ...rm, confirmed: true }); assert.equal(gone.status, 'saved', JSON.stringify(gone)); assert.equal((await call(k, 'diary_links')).total, 4);
+  assert.equal((await call(k, 'diary_undo', { action: gone.action })).status, 'undone'); assert.equal((await call(k, 'diary_links')).total, 5); assert.equal((await pull(p)).pages.find(x => x.title === 'Азат').body, '- Рыбак');
+});
+t('связи: чужая страница и мусор не проходят, прежнее приложение связей не стирает', async () => {
+  const { p } = await ready(), other = await player(), alien = (await put(other, [item('people', 'Чужой')])).data.pages[0].id, r = (await put(p, [item('people', 'Раз', { sex: 'm', years: '1990' }), item('people', 'Два', { links: [{ to: -1, kind: 'friend', note: 'n' }, { to: -1, kind: 'friend' }, { to: alien, kind: 'friend' }, { to: -9, kind: 'friend' }] })])).data; assert.equal(r.ok, true);
+  const get = async t => (await pull(p)).pages.find(x => x.title === t); let two = await get('Два'); assert.deepEqual(two.links, [{ to: r.pages[0].id, kind: 'friend', word: '', since: '', note: 'n' }]);
+  for (const links of ['x', {}, [{ to: r.pages[0].id, kind: 'враг' }], [{ to: 'abc', kind: 'friend' }]]) assert.ok((await put(p, [item('people', 'Три', { links })])).status >= 400, JSON.stringify(links)); assert.ok((await put(p, [item('people', 'Три', { sex: 'x' })])).status >= 400); assert.equal((await pull(p)).pages.length, 2);
+  await put(p, [{ id: two.id, base: two.rev, section: 'people', day: null, title: 'Два', note: '', names: [], body: 'из старого' }]); two = await get('Два'); assert.equal(two.links.length, 1); assert.equal(two.body, 'из старого');
+  assert.equal((await put(p, [item('notes', 'Чья-то глава', { own: alien })])).data.ok, true); assert.equal((await get('Чья-то глава')).own, null);
+});
+t('главы: одинаковые названия у разных людей, перенос и удаление вместе с человеком', async () => {
+  const { p, k } = await ready(), w = async (title, chapter_of, o = {}) => call(k, 'diary_write', { words: title, entries: [{ section: chapter_of ? 'family' : 'me', title, text: 'Текст ' + (chapter_of || 'мой'), ...(chapter_of ? { chapter_of } : {}), ...o }] });
+  await w('Обо мне'); await w('Детство', null, { years: '1996–2003' }); await call(k, 'diary_write', { words: 'x', entries: [{ section: 'family', title: 'Мама', text: 'Мама' }] }); const c = await w('Детство', 'Мама', { years: '1971' }); assert.equal(c.status, 'saved', JSON.stringify(c)); await w('Детство', 'Мама'); await w('Детство', null);
+  const l = (await pull(p)).pages, me = l.find(x => x.self), mum = l.find(x => x.title === 'Мама'), kids = l.filter(x => x.title === 'Детство'); assert.equal(kids.length, 2); assert.deepEqual(kids.map(x => x.own).sort(), [me.id, mum.id].sort()); assert.equal((await call(k, 'diary_read', { title: 'Детство' })).pages[0].markdown, 'Текст мой\n\nТекст мой');
+  assert.equal((await call(k, 'diary_read', { title: 'Мама' })).pages[0].chapters.length, 1); await call(k, 'diary_edit', { title: 'Мама', new_section: 'people', confirmed: true }); assert.equal((await pull(p)).pages.find(x => x.own === mum.id).section, 'people');
+  const d = await call(k, 'diary_delete', { title: 'Мама' }); assert.deepEqual(d.with_chapters, ['Детство']); const x = await call(k, 'diary_delete', { title: 'Мама', confirmed: true }); assert.equal((await pull(p)).pages.filter(q => !q.gone).length, 2); await call(k, 'diary_undo', { action: x.action }); assert.equal((await pull(p)).pages.filter(q => !q.gone).length, 4);
+});
+t('личное: Claude не видит страницу, её главы и название в журнале без прямой просьбы', async () => {
+  const { p, k } = await ready(), h = (await put(p, [item('people', 'Тайный Гость', { hidden: true }), item('people', 'Обычный', { links: [{ to: -1, kind: 'friend' }] })], 'Создано: Тайный Гость')).data; await put(p, [item('people', 'Глава тайного', { own: h.pages[0].id })], 'Глава тайного');
+  const v = await call(k, 'diary_overview'); assert.equal(v.personal_hidden, 2); for (const [n, a] of [['diary_overview'], ['diary_links'], ['diary_history'], ['diary_search', { query: 'текст' }], ['diary_read', { title: 'Обычный' }]]) assert.doesNotMatch(JSON.stringify(await call(k, n, a)), /[Тт]айн/, n);
+  assert.match((await call(k, 'diary_read', { title: 'Тайный Гость' })).error, /Личное/); assert.match((await call(k, 'diary_read', { id: h.pages[0].id })).error, /нет/); assert.equal((await call(k, 'diary_read', { title: 'Тайный Гость', personal: true })).pages[0].personal, true); assert.equal((await call(k, 'diary_search', { query: 'тайный', personal: true })).found, 2);
+  const m = { title: 'Обычный', mark_personal: true }; assert.equal((await call(k, 'diary_edit', m)).status, 'needs_confirmation'); assert.equal((await call(k, 'diary_edit', { ...m, confirmed: true })).status, 'saved'); assert.equal((await call(k, 'diary_overview')).people.length, 0);
+});
+t('связи: обе страницы новые, в любом порядке', async () => {
+  const { p, k } = await ready(), c = { create: 'family' }, r = await call(k, 'diary_link', LK(['Роза', 'мама', 'Алмаз', c], ['Сапар', 'папа', 'Роза', c], ['Алмаз', 'папа', 'Нур', c], ['Нур', 'друг', 'Бек', { create: 'people' }])); assert.equal(r.status, 'saved', JSON.stringify(r)); assert.equal(r.created.length, 5);
+  const l = (await call(k, 'diary_links')).links.map(x => `${x.who} ${x.is} ${x.of}`).sort(); assert.deepEqual(l, ['Алмаз папа Нур', 'Нур друг Бек', 'Роза мама Алмаз', 'Сапар папа Роза']); assert.equal((await call(k, 'diary_read', { title: 'Сапар' })).pages[0].relatives.find(x => x.title === 'Нур').is, 'правнук');
+  assert.equal((await call(k, 'diary_undo', { action: r.action })).status, 'undone'); assert.equal((await pull(p)).pages.filter(x => !x.gone).length, 0);
 });

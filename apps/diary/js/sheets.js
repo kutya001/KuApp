@@ -60,32 +60,33 @@ async function addTo(p) {
 
 /* ── Править и новая страница ── */
 Acts.edit = async d => {
-  const p = d.page ? Store.get(d.page) : null, section = p?.section || d.secNew, key = p ? 'edit' + p.id : 'new' + section, old = await Store.draft.get(key), from = p || { title: '', note: '', names: [], body: '', section, rev: 0 };
-  const v = old ? { ...from, ...old, names: old.names } : from, person = /family|people/.test(section);
-  const el = sheet(p ? 'Правка' : NEW[section], `${old ? '<div class="says">Это ваш несохранённый текст<button type="button" id="e-reset">Сбросить</button></div>' : ''}
+  const p = d.page ? Store.get(d.page) : null, own = p?.own || d.own || 0, chap = !!own, section = p?.section || (d.secNew === 'self' ? 'me' : d.secNew), me = d.secNew === 'self', key = p ? 'edit' + p.id : 'new' + (own ? 'chapter' + own : d.secNew), old = await Store.draft.get(key), from = p || { title: me ? 'Обо мне' : '', note: '', names: [], body: '', section, rev: 0 };
+  const v = old ? { ...from, ...old, names: old.names } : from, person = /family|people/.test(section) || p?.self || me;
+  const el = sheet(p ? 'Правка' : me ? 'О себе' : chap ? 'Новая глава: ' + nameOf(Store.get(own)) : NEW[section] || 'Новое место', `${old ? '<div class="says">Это ваш несохранённый текст<button type="button" id="e-reset">Сбросить</button></div>' : ''}
     <label class="fld">${p?.day ? 'Название дня' : person ? 'Имя' : 'Название'}<input class="inp" id="e-title" maxlength="120" value="${esc(v.title)}"></label>
     ${p?.day ? '' : `<label class="fld">${person ? 'Кто это' : 'О чём, одной строкой'}<input class="inp" id="e-note" maxlength="300" value="${esc(v.note)}"></label>`}
+    ${p?.day || section === 'places' ? '' : `<div class="pair">${person ? `<label class="fld">Годы жизни<input class="inp" id="e-years" maxlength="20" value="${esc(v.years || '')}" placeholder="1958 или 1930–2004"></label><div class="fld">Пол<div class="chips two-b" id="e-sex">${[['m', 'Мужской'], ['f', 'Женский']].map(x => `<button type="button" data-x="${x[0]}" aria-pressed="${v.sex === x[0]}">${x[1]}</button>`).join('')}</div></div>` : `<label class="fld">Годы<input class="inp" id="e-years" maxlength="20" value="${esc(v.years || '')}" placeholder="2008–2015"></label>`}</div>`}
     <label class="fld">Текст<textarea id="e-body" style="min-height:min(300px,40dvh)" maxlength="200000">${esc(v.body)}</textarea></label><p class="soft">## заголовок, - пункт, - [ ] дело, **жирно**, [[Мама]] – ссылка на страницу</p>
-    ${p?.day ? '' : `<label class="fld" style="margin-top:12px">${person ? 'Как ещё называют, через запятую' : 'Другие названия, через запятую'}<input class="inp" id="e-names" value="${esc(v.names.join(', '))}"></label><label class="fld">Раздел<select class="inp" id="e-sec">${SEC.slice(1).map(s => `<option value="${s[0]}" ${s[0] === v.section ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>`}
+    ${p?.day ? '' : `<label class="fld" style="margin-top:12px">${person ? 'Как ещё называют, через запятую' : 'Другие названия, через запятую'}<input class="inp" id="e-names" value="${esc(v.names.join(', '))}"></label>${chap || me || p?.self ? '' : `<label class="fld">Раздел<select class="inp" id="e-sec">${[...SEC.slice(1), ['places', 'Места']].map(s => `<option value="${s[0]}" ${s[0] === v.section ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>`}${me || p?.self ? '' : `<label class="check"><input type="checkbox" id="e-hid" ${v.hidden ? 'checked' : ''}><span><b>Личное</b><small>Не видно в списках, поиске и на графе, пока не включите показ. Claude не открывает без вашей прямой просьбы.</small></span></label>`}`}
     <div class="acts"><button type="button" class="btn p" id="e-ok">Сохранить</button>${p ? '<button type="button" class="btn bad" id="e-del">Удалить</button>' : ''}</div>`);
-  const val = id => el.querySelector(id)?.value ?? '', take = () => ({ title: val('#e-title').trim(), note: val('#e-note').trim(), names: val('#e-names').split(',').map(x => x.trim()).filter(Boolean), body: val('#e-body').trim(), section: p?.day ? 'day' : val('#e-sec') });
+  const val = id => el.querySelector(id)?.value ?? '', take = () => ({ title: val('#e-title').trim(), note: val('#e-note').trim(), names: val('#e-names').split(',').map(x => x.trim()).filter(Boolean), body: val('#e-body').trim(), section: p?.day ? 'day' : val('#e-sec') || section, years: val('#e-years').trim(), sex: el.querySelector('#e-sex [aria-pressed=true]')?.dataset.x || '', own: own || null, self: me || !!p?.self, hidden: !!el.querySelector('#e-hid')?.checked }); el.querySelector('#e-sex')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b && x.getAttribute('aria-pressed') !== 'true'); });
   let base = old && p ? old.rev : from.rev; const dr = drafts(el, key, take, base);
   if (old) el.querySelector('#e-reset').onclick = async () => { await dr.drop(); shut(); Acts.edit(d); };
   const ok = el.querySelector('#e-ok'); ok.onclick = () => busy(ok, async () => {
     const x = take(); if (!x.title && !p?.day) { el.querySelector('#e-title').focus(); return toast(person ? 'Как зовут?' : 'Нужно название'); }
-    const twin = p?.day ? null : Store.named(x.title); if (twin && twin.id !== p?.id) return toast(`Страница «${twin.title}» уже есть`);
-    dr.now(); const send = b => Store.save(() => [p ? whole(p, { ...x, base: b }) : x], (p ? 'Исправлено на сайте: ' : 'Создано на сайте: ') + (p?.day ? long(p.day) : x.title));
+    const twin = p?.day ? null : Store.all().find(y => !y.day && y.id !== p?.id && (y.own || null) === x.own && DiaryText.norm(y.title) === DiaryText.norm(x.title)); if (twin) return toast(`Страница «${twin.title}» уже есть`);
+    dr.now(); const send = b => Store.save(() => [...(p && x.section !== p.section ? Store.all().filter(c => c.own === p.id).map(c => whole(c, { section: x.section })) : []), p ? whole(p, { ...x, base: b }) : d.about ? { ...x, links: [{ to: d.about, kind: 'about' }] } : x], (p ? 'Исправлено на сайте: ' : 'Создано на сайте: ') + (p?.day ? long(p.day) : x.title));
     let r = await send(base);
     if (!r.ok) {
       const now = p && Store.get(p.id); if (!now) throw new Error(p ? 'Страницу удалили на другом устройстве.' : 'Страница с таким названием уже есть.'); if (r.taken) throw new Error('Страница с таким названием уже есть.');
       if (!await KuArcade.confirm('Пока вы правили, её изменил Claude или другое устройство. Записать ваш вариант? Нынешний останется в прежних версиях.', { title: 'СТРАНИЦА ИЗМЕНИЛАСЬ', ok: 'Записать мой', cancel: 'Отмена' })) return;
       r = await send(now.rev); if (!r.ok) throw new Error('Страница снова изменилась. Попробуйте ещё раз.');
     }
-    await dr.drop(); if (sheetEl === el) shut(); cur = r.pages[0].id; if (!p?.day) sec = x.section; view('read'); toast('Сохранено');
+    await dr.drop(); if (sheetEl === el) shut(); cur = r.pages.at(-1).id; if (!p?.day && !d.about) sec = x.section; if (x.hidden && !Store.priv) { cur = 0; view('list'); return toast('Сохранено. Страница личная: показать можно через три точки'); } view('read'); toast('Сохранено');
   });
   const del = el.querySelector('#e-del'); if (del) del.onclick = async () => {
-    if (!await KuArcade.confirm(`«${headOf(p)}» исчезнет из дневника. Вернуть можно 30 дней: три точки → «Что менялось».`, { title: 'УДАЛИТЬ СТРАНИЦУ?', ok: 'Удалить', cancel: 'Отмена', danger: true })) return;
-    busy(del, async () => { const now = Store.get(p.id), r = await Store.save(() => [whole(now || p, { gone: true })], 'Удалено на сайте: ' + headOf(p)); if (!r.ok) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); await dr.drop(); shut(); cur = 0; view('list'); toast('Удалено'); });
+    if (!await KuArcade.confirm(`«${headOf(p)}» исчезнет из дневника${Store.all().some(c => c.own === p.id) ? ' вместе с главами' : ''}. Вернуть можно 30 дней: три точки → «Что менялось».`, { title: 'УДАЛИТЬ СТРАНИЦУ?', ok: 'Удалить', cancel: 'Отмена', danger: true })) return;
+    busy(del, async () => { const now = Store.get(p.id), r = await Store.save(() => [whole(now || p, { gone: true }), ...Store.all().filter(c => c.own === p.id).slice(0, 50).map(c => whole(c, { gone: true }))], 'Удалено на сайте: ' + headOf(p)); if (!r.ok) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); await dr.drop(); shut(); cur = 0; view('list'); toast('Удалено'); });
   };
 };
 /** Отметить дело прямо на странице. */
@@ -97,7 +98,7 @@ Acts.tick = async (d, btn) => {
 
 /* ── Прежние версии и журнал ── */
 const load = '<p class="soft">Загружаем…</p>', inSheet = (el, html) => { if (sheetEl === el) el.querySelector('.in-sheet').innerHTML = html; };
-const who = x => x.claude ? 'Claude' : 'Вы', what = n => esc(n.replace(/ на сайте(?=:)/, ''));
+const secret = x => x.pages?.some(p => Store.secret(p.id)), who = x => x.claude ? 'Claude' : 'Вы', what = n => esc(n.replace(/ на сайте(?=:)/, ''));
 Acts.hist = async () => {
   const p = Store.get(cur), el = sheet('Прежние версии', load);
   try {
@@ -114,7 +115,7 @@ Acts.log = async () => {
   const el = sheet('Что менялось', load);
   try {
     const l = await KuCloud.rpc('diary_log', { p_limit: 60 });
-    inSheet(el, l.length ? l.map(x => `<div class="ver"><div><b>${what(x.note)}</b><br><small>${who(x)}, ${esc(when(x.at))}${x.undone && !x.note.startsWith('Отменено') ? ', отменено' : ''}</small></div>${x.undone ? '' : `<button type="button" class="btn" data-act="undo" data-id="${x.id}">Отменить</button>`}</div>`).join('') : '<p>Пока ничего.</p>');
+    inSheet(el, l.length ? l.map(x => `<div class="ver"><div><b>${secret(x) ? 'Личная страница' : what(x.note)}</b><br><small>${who(x)}, ${esc(when(x.at))}${x.undone && !x.note.startsWith('Отменено') ? ', отменено' : ''}</small></div>${x.undone ? '' : `<button type="button" class="btn" data-act="undo" data-id="${x.id}">Отменить</button>`}</div>`).join('') : '<p>Пока ничего.</p>');
   } catch (e) { inSheet(el, `<p>${esc(e.message)}</p>`); }
 };
 Acts.undo = async (d, btn) => {
@@ -123,13 +124,15 @@ Acts.undo = async (d, btn) => {
 };
 
 /* ── Меню ── */
-Acts.menu = () => sheet('Ещё', `<div class="list"><button type="button" class="btn" data-act="claude">${ic('chat')}Claude: подключение</button><button type="button" class="btn" data-act="log">${ic('hist')}Что менялось</button><button type="button" class="btn" data-act="code">${ic('lock')}Код на вход</button><button type="button" class="btn" data-act="zip">${ic('save')}Скачать дневник</button></div>`);
+Acts.menu = () => sheet('Ещё', `<div class="list"><button type="button" class="btn" data-act="claude">${ic('chat')}Claude: подключение</button><button type="button" class="btn" data-act="log">${ic('hist')}Что менялось</button><button type="button" class="btn" data-act="code">${ic('lock')}Код на вход</button><button type="button" class="btn" data-act="zip">${ic('save')}Скачать дневник</button>${Store.hidden() ? `<button type="button" class="btn" data-act="priv">${ic('me')}${Store.priv ? 'Скрыть личное' : 'Показать личное'}</button>` : ''}</div>`);
+Acts.priv = () => { Store.priv = !Store.priv; shut(); draw(); toast(Store.priv ? 'Личное видно, пока дневник открыт' : 'Личное скрыто'); };
 Acts.code = () => { shut(); KuLock.settings(); };
 Acts.zip = () => {
   const used = new Set(), name = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 80) || 'Без названия', files = Store.all().map(p => {
-    let f = p.day ? `Дни/${p.day.slice(0, 4)}/${p.day}` : `${secName(p.section)}/${name(p.title)}`; for (let n = 2, b = f; used.has(f.toLowerCase()); n++) f = `${b} ${n}`; used.add(f.toLowerCase());
+    let f = p.day ? `Дни/${p.day.slice(0, 4)}/${p.day}` : `${secName(p.section)}/${p.own && Store.get(p.own) ? name(Store.get(p.own).title) + '/' : ''}${name(p.title)}`; for (let n = 2, b = f; used.has(f.toLowerCase()); n++) f = `${b} ${n}`; used.add(f.toLowerCase());
+    const tied = p.day ? '' : linksOf(p).map(l => { const o = other(l, p); return `- ${o.title}: ${[l.kind === 'about' ? 'заметка' : l.kind === 'place' ? l.word || 'место' : wordOf(l, o), l.since && 'с ' + l.since, l.note].filter(Boolean).join(', ')}`; }).join('\n');
     const words = p.words.length ? '\n\n---\n\n## Моими словами\n' + p.words.map(w => `\n**${new Date(w.at).toLocaleString('ru')}**\n${w.text}\n`).join('') : '';
-    return [f + '.md', `# ${p.day ? long(p.day) + (p.title ? '. ' + p.title : '') : p.title}\n${p.note ? '\n' + p.note + '\n' : ''}\n${p.body}${words}\n`];
+    return [f + '.md', `# ${p.day ? long(p.day) + (p.title ? '. ' + p.title : '') : p.title}\n${[p.years, p.note].filter(Boolean).map(x => '\n' + x + '\n').join('')}\n${p.body}${tied ? '\n\n## Связи\n' + tied : ''}${words}\n`];
   });
   if (!files.length) return toast('Скачивать пока нечего');
   const a = document.createElement('a'); a.href = URL.createObjectURL(zipOf(files)); a.download = `Мой дневник ${today()}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); shut(); toast('Скачано страниц: ' + files.length);

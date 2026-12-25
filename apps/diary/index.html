@@ -17,19 +17,26 @@
 <body data-view="list">
 <div id="app">
   <header id="top"><h1 id="title">Мой дневник</h1>
+    <button type="button" class="ib" id="net" data-act="net" aria-label="Граф"></button>
     <button type="button" class="ib" id="find" data-act="find" aria-label="Поиск"></button>
     <button type="button" class="ib" id="menu" data-act="menu" aria-label="Ещё"></button>
     <button type="button" id="fab" data-act="add"></button>
   </header>
   <div id="cols"><section id="list" class="scroll" aria-label="Список"></section><main id="read" class="scroll" tabindex="-1"></main></div>
+  <section id="board" aria-label="Древо и граф" hidden></section>
 </div>
 <nav aria-label="Разделы"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="js/text.js"></script>
+<script src="js/kin.js"></script>
 <script src="js/zip.js"></script>
 <script src="js/store.js"></script>
 <script src="js/view.js"></script>
 <script src="js/sheets.js"></script>
+<script src="js/links.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/board.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
