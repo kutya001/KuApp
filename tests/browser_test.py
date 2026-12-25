@@ -1681,10 +1681,11 @@ def claude_post(path, body, token=None, form=False):
 
 
 async def claude_ask(pg, back='https://claude.ai/api/mcp/auth_callback', name='Claude'):
-    """Открыть страницу согласия так, как это делает Claude. Возвращает номер приложения и проверочное слово."""
-    word = 'слово-' + 'x' * 40; ch = base64.urlsafe_b64encode(hashlib.sha256(word.encode()).digest()).rstrip(b'=').decode()
-    cid = claude_post('auth/v1/oauth/clients/register', {'client_name': name, 'redirect_uris': [back]})[1]['client_id']
-    await pg.goto(URL + 'auth/v1/oauth/authorize?' + urllib.parse.urlencode({'client_id': cid, 'redirect_uri': back, 'response_type': 'code', 'state': 's', 'code_challenge': ch, 'code_challenge_method': 'S256'}))
+    """Открыть страницу согласия так, как это делает Claude."""
+    word = 'word-' + 'x' * 40; ch = base64.urlsafe_b64encode(hashlib.sha256(word.encode()).digest()).rstrip(b'=').decode()
+    # чужой адрес сервер не зарегистрирует, но номер приложения можно собрать и самому: страница обязана отказать сама
+    cid = (claude_post('api/oauth/register', {'client_name': name, 'redirect_uris': [back]})[1] or {}).get('client_id') or base64.urlsafe_b64encode(json.dumps({'n': name, 'r': [back]}).encode()).rstrip(b'=').decode()
+    await pg.goto(URL + 'connect.html?' + urllib.parse.urlencode({'client_id': cid, 'redirect_uri': back, 'response_type': 'code', 'state': 's', 'code_challenge': ch, 'code_challenge_method': 'S256', 'scope': 'finance', 'resource': URL + 'api/mcp'}))
     return cid, word, back
 
 
@@ -1692,12 +1693,12 @@ async def claude_allow(pg, ask):
     """Нажать «Разрешить» и обменять код на пропуск."""
     cid, word, back = ask
     async with pg.expect_request(lambda r: r.url.startswith(back)) as q: await pg.click('#yes')
-    code = urllib.parse.parse_qs(urllib.parse.urlparse((await q.value).url).query)['code'][0]
-    return claude_post('auth/v1/oauth/token', {'grant_type': 'authorization_code', 'code': code, 'redirect_uri': back, 'code_verifier': word}, form=True)[1]['access_token']
+    a = urllib.parse.parse_qs(urllib.parse.urlparse((await q.value).url).query); assert a['state'] == ['s'] and a['iss'] == [URL.rstrip('/')]
+    return claude_post('api/oauth/token', {'grant_type': 'authorization_code', 'code': a['code'][0], 'client_id': cid, 'redirect_uri': back, 'code_verifier': word}, form=True)[1]['access_token']
 
 
 def claude(token, tool, **a):
-    st, r = claude_post('functions/v1/finance', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': a}}, token)
+    st, r = claude_post('api/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': a}}, token)
     if st != 200: return {'http': st}
     t = r['result']['content'][0]['text']; return {'error': t} if r['result'].get('isError') else json.loads(t)
 
@@ -1736,11 +1737,15 @@ async def t_finchat(b):
         f = await launch(pg, 'finance'); ev = f.evaluate; await f.wait_for_function('Store.data.tx.length === 7'); await ev("go('data')"); await f.locator('[data-act=chatOpen]').click(); await f.wait_for_selector('.chat-log'); t = await f.inner_text('#main')
         check('Подключено' in t and 'второй' not in t and 'Записано (1)' in t and await ev(fits) and await ev("[...document.querySelectorAll('#main button')].every(b => b.getBoundingClientRect().right <= innerWidth)"), tag + 'раздел: подключение и журнал помещаются', t[:200])
         if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f'/chat-{w}.png')
-        check(await ev("$('chat-url') ? $('chat-url').value : ''") == URL + 'functions/v1/finance', tag + 'адрес для подключения')
+        check(await ev("$('chat-url') ? $('chat-url').value : ''") == URL + 'api/mcp', tag + 'адрес для подключения')
         await f.locator('[data-act=chatUndo]').first.click(); await f.wait_for_function("document.querySelectorAll('[data-act=chatUndo]').length === 2"); check(await ev('Store.data.tx.length') == 6, tag + 'отмена из журнала убрала запись', await ev('Store.data.tx.length'))
         await pg.wait_for_timeout(2500); s = claude(tk, 'finance_history'); check(s['actions'][0]['undone'] and claude(tk, 'finance_overview')['operations_total'] == 6, tag + 'отмена видна и Claude', s)
         check([await ev('kuBack()'), await ev('page'), await ev('kuBack()'), await ev('page')] == [True, 'data', True, 'more' if w < 960 else 'home'], tag + '«Назад» — по шагам', await ev('page'))
         await ev('Acts.chatOpen()'); await f.locator('[data-act=chatOff]').first.click(); await f.locator('.ku-dialog .ku-btn', has_text='Отключить').click(); await f.wait_for_selector('text=Как подключить'); check(claude(tk, 'finance_overview') == {'http': 401}, tag + 'после «Отключить» Claude сразу не пускают')
+        # программа на этом компьютере и смена пароля
+        q = await c.new_page(); await claude_ask(q, 'http://localhost:9/callback', 'Claude Code'); await q.wait_for_selector('#yes'); check('на этом компьютере' in await q.inner_text('main'), tag + 'о программе на компьютере предупреждаем отдельно')
+        ask = await claude_ask(q); await q.wait_for_selector('#yes'); tk = await claude_allow(q, ask); await q.close(); check('error' not in claude(tk, 'finance_overview'), tag + 'подключился заново')
+        await pg.evaluate("p => KuCloud.changePassword(p, 'другой-пароль-2')", PASS); check(claude(tk, 'finance_overview') == {'http': 401}, tag + 'смена пароля отключает Claude')
         # нет последнего общего состояния — как раньше, спросить
         await pg.evaluate('closeApp()'); await pg.wait_for_timeout(600); await pg.evaluate("(async () => { await Saves.sync(); await new Promise(r => { const q = indexedDB.deleteDatabase('kuapp_base'); q.onsuccess = q.onerror = r; }); })()")
         sql(f"update player_saves set value = replace(value, '\"cur\":\"$\"', '\"cur\":\"€\"'), rev = rev + 1 where player_id = '{pid}' and key = 'finance_ref'")

@@ -1,4 +1,4 @@
-/* «Мой учёт» через Claude: соединение правок (changes.js), доступ (OAuth → база), инструменты сервера. Данные выдуманные. */
+/* «Мой учёт» через Claude: соединение правок (changes.js), вход и доступ (OAuth → база), инструменты сервера. Данные выдуманные. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -52,52 +52,73 @@ async function player(admin) {
   const login = admin ? ADMIN.login : 'fin' + ++n; if (!admin) assert.equal((await post('/functions/v1/account', { action: 'register', login, password: PASS, name: 'Игрок' })).data.ok, true);
   const s = (await post('/auth/v1/token?grant_type=password', { email: login + '@players.kuapp.invalid', password: admin ? ADMIN.password : PASS })).data; return { login, token: s.access_token };
 }
-/** Весь путь подключения: описание сервера → регистрация → согласие игрока → код → пропуск. */
-async function connect(p) {
-  const meta = (await http('/functions/v1/finance/.well-known/oauth-protected-resource')).data; assert.equal(meta.resource, S.url + '/functions/v1/finance');
-  const as = (await http('/.well-known/oauth-authorization-server/auth/v1')).data, back = 'https://claude.ai/api/mcp/auth_callback', client = (await post('/auth/v1/oauth/clients/register', { client_name: 'Claude', redirect_uris: [back] })).data.client_id;
-  const verifier = crypto.randomBytes(32).toString('base64url'), q = new URLSearchParams({ client_id: client, redirect_uri: back, response_type: 'code', state: 'x', code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
-  const id = new URL((await http(as.authorization_endpoint.slice(S.url.length) + '?' + q)).headers.get('location')).searchParams.get('authorization_id');
-  const url = new URL((await post(`/auth/v1/oauth/authorizations/${id}/consent`, { action: 'approve' }, p.token)).data.redirect_url);
-  const s = (await http('/auth/v1/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: back, code_verifier: verifier }).toString() })).data;
-  return { client, token: s.access_token };
+const BACK = 'https://claude.ai/api/mcp/auth_callback', form = (path, o) => http(path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+const sha = v => crypto.createHash('sha256').update(v).digest('base64url');
+/** Путь подключения до обмена кода: описание сервера → регистрация → согласие игрока → код. */
+async function consent(p) {
+  const meta = (await http('/.well-known/oauth-protected-resource/api/mcp')).data; assert.equal(meta.resource, S.url + '/api/mcp'); assert.deepEqual(meta.authorization_servers, [S.url]);
+  const as = (await http('/.well-known/oauth-authorization-server')).data; assert.equal(as.issuer, S.url); assert.equal(as.authorization_endpoint, S.url + '/connect.html');
+  const client = (await post(as.registration_endpoint.slice(S.url.length), { client_name: 'Claude', redirect_uris: [BACK] })).data.client_id, verifier = crypto.randomBytes(32).toString('base64url');
+  const code = (await rpc(p.token, 'connect_approve', { p_client: client, p_name: 'Claude', p_redirect: BACK, p_challenge: sha(verifier) })).data; assert.match(code, /^kuc_[0-9a-f]{64}$/);
+  return { client, verifier, code, swap: (o = {}) => form('/api/oauth/token', { grant_type: 'authorization_code', code, client_id: client, redirect_uri: BACK, code_verifier: verifier, resource: meta.resource, ...o }) };
 }
-const mcp = (token, method, params, id = 1) => post('/functions/v1/finance', { jsonrpc: '2.0', id, method, params }, token);
+const renew = (c, refresh, o = {}) => form('/api/oauth/token', { grant_type: 'refresh_token', refresh_token: refresh, client_id: c.client, ...o });
+async function connect(p) { const c = await consent(p), r = await c.swap(); assert.equal(r.status, 200); return { ...c, token: r.data.access_token, refresh: r.data.refresh_token }; }
+const mcp = (token, method, params, id = 1) => post('/api/mcp', { jsonrpc: '2.0', id, method, params }, token);
 const call = async (token, name, args = {}) => { const r = (await mcp(token, 'tools/call', { name, arguments: args })).data.result, x = r.content[0].text; if (r.isError) return { error: x }; return JSON.parse(x); };
 const pushAll = (p, D, base = 0) => rpc(p.token, 'push_saves', { p_items: Object.entries(C.serialize(D)).map(([key, value]) => ({ key, value, base })) });
 const cloud = async p => { const l = (await http('/rest/v1/player_saves?select=key,value,rev', {}, p.token)).data; return { data: C.deserialize(Object.fromEntries(l.filter(r => r.value !== null).map(r => [r.key, r.value]))).data, rev: Object.fromEntries(l.map(r => [r.key, r.rev])) }; };
 async function ready(D = D0()) { const p = await player(); await pushAll(p, D); const c = await connect(p); return { p, c, t: c.token }; }
 
-t('доступ: без пропуска — 401 с адресом входа, обычный пропуск сайта и чужой не подходят', async () => {
-  const r = await mcp(null, 'initialize', {}); assert.equal(r.status, 401); assert.match(r.headers.get('www-authenticate'), /resource_metadata="http.*\/functions\/v1\/finance\/\.well-known\/oauth-protected-resource"/);
-  const p = await player(); assert.equal((await mcp(p.token, 'initialize', {})).status, 401); assert.equal((await mcp('aaa.bbb.ccc', 'initialize', {})).status, 401);
-  assert.ok((await rpc(p.token, 'finance_pull')).status >= 400); assert.ok((await rpc(null, 'finance_pull')).status >= 400); assert.equal((await rpc(p.token, 'finance_log')).status, 200);
+t('доступ: без пропуска — 401 с адресом входа, пропуск сайта и выдуманный не подходят', async () => {
+  const r = await mcp(null, 'initialize', {}); assert.equal(r.status, 401); assert.ok(r.headers.get('www-authenticate').includes(`resource_metadata="${S.url}/.well-known/oauth-protected-resource/api/mcp"`));
+  const p = await player(); for (const k of [p.token, 'aaa.bbb.ccc', 'kua_' + '0'.repeat(64)]) assert.equal((await mcp(k, 'initialize', {})).status, 401);
+  const c = await connect(p); for (const k of [c.code, c.refresh]) assert.equal((await mcp(k, 'initialize', {})).status, 401, 'код и продление — не пропуск');
+  for (const k of [null, p.token]) for (const a of [{}, { p_token: null }, { p_token: '' }, { p_token: 'kua_1' }]) assert.ok((await rpc(k, 'finance_pull', a)).status >= 400);
+  assert.ok((await rpc(null, 'finance_log')).status >= 400); assert.equal((await rpc(p.token, 'finance_log')).status, 200);
+});
+t('вход: чужой адрес, неверный код, проверочное слово, приложение, адрес и сервер — отказ', async () => {
+  const p = await player(), reg = u => post('/api/oauth/register', { client_name: 'Claude', redirect_uris: u }), bad = ['https://claude.ai.example.com/api/cb', 'https://example.com/', 'http://claude.ai/api/cb', 'https://claude.ai/redirect/x', 'https://claude.ai:444/api/cb', 'https://x@claude.ai/api/cb', 'http://localhost:80@example.com/', 'http://localhost.example.com/cb', 'javascript:alert(1)', 'https://claude.ai/api/cb#x'];
+  for (const u of bad) { assert.equal((await reg([u])).status, 400, u); assert.ok((await rpc(p.token, 'connect_approve', { p_client: 'x', p_name: 'Claude', p_redirect: u, p_challenge: sha('x') })).status >= 400, 'база: ' + u); }
+  for (const u of [[], null, [BACK, bad[0]]]) assert.equal((await reg(u)).status, 400); for (const u of ['http://localhost:5123/callback', 'http://127.0.0.1/cb', 'https://claude.com/api/mcp/auth_callback']) assert.equal((await reg([u])).status, 201, u);
+  assert.ok((await rpc(null, 'connect_approve', { p_client: 'x', p_name: 'x', p_redirect: BACK, p_challenge: sha('x') })).status >= 400, 'без входа разрешить нельзя'); assert.ok((await rpc(p.token, 'connect_approve', { p_client: 'x', p_name: 'x', p_redirect: BACK, p_challenge: 'коротко' })).status >= 400);
+  const c = await consent(p); assert.equal((await rpc(p.token, 'connect_list')).data.length, 0, 'код не обменян — подключения ещё нет');
+  for (const o of [{ code: 'kuc_1' }, { code_verifier: 'x' }, { code_verifier: '' }, { client_id: 'x' }, { redirect_uri: 'https://claude.com/api/mcp/auth_callback' }, { resource: 'https://example.com/mcp' }, { grant_type: 'password' }]) assert.equal((await c.swap(o)).status, 400, JSON.stringify(o));
+  assert.equal((await c.swap()).status, 200); assert.equal((await http('/api/oauth/token')).status, 405); assert.equal((await http('/api/oauth/other', { method: 'POST' })).status, 404); assert.equal((await http('/api/oauth/register', { method: 'POST', body: '{' })).status, 400);
+  const late = await consent(p); S.sql("update private.connect_tokens set expires_at = now() - interval '1 second' where kind = 'c' and spent_at is null"); assert.equal((await late.swap()).data.error, 'invalid_grant');
+});
+t('вход: код одноразовый, продление меняет пропуск, старое продление у чужого отключает доступ', async () => {
+  const p = await player(); await pushAll(p, D0()); const a = await connect(p); assert.equal((await a.swap()).status, 400); assert.equal((await mcp(a.token, 'ping')).status, 200); assert.equal((await mcp(a.token, 'initialize', {})).status, 401, 'код использовали дважды — подключение снято');
+  const b = await connect(p), hash = "sha256(convert_to('" + b.token + "', 'UTF8'))"; S.sql(`update private.connect_tokens set expires_at = now() - interval '1 second' where hash = ${hash}`); assert.equal((await mcp(b.token, 'initialize', {})).status, 401, 'час прошёл');
+  const r = (await renew(b, b.refresh)).data; assert.equal((await mcp(r.access_token, 'initialize', {})).status, 200); assert.notEqual(r.refresh_token, b.refresh); assert.equal((await renew({ client: 'x' }, r.refresh_token)).status, 400);
+  assert.equal((await renew(b, b.refresh)).status, 200, 'обрыв связи: то же продление сразу ещё раз'); S.sql("update private.connect_tokens set spent_at = now() - interval '3 minutes' where spent_at is not null");
+  assert.equal((await renew(b, b.refresh)).status, 400); assert.equal((await mcp(r.access_token, 'initialize', {})).status, 401); assert.equal((await rpc(p.token, 'connect_list')).data.length, 0);
+  assert.equal(S.sql("select count(*) from private.connect_tokens where encode(hash, 'escape') like '%ku%'"), '0', 'сами пропуска в базе не лежат');
+  for (let i = 0; i < 12; i++) await connect(p); assert.equal((await rpc(p.token, 'connect_list')).data.length, 10);
 });
 t('доступ: пропуск Claude открывает только учёт — даже у администратора', async () => {
   const boss = await player(true); await pushAll(boss, D0()); const c = await connect(boss); await rpc(boss.token, 'push_saves', { p_items: [{ key: 't_best', value: '5' }] });
   assert.equal((await mcp(c.token, 'initialize', { protocolVersion: '2025-06-18' })).data.result.protocolVersion, '2025-06-18');
-  for (const [fn, a] of [['admin_overview'], ['admin_players', { p_query: '', p_filter: '', p_limit: 5 }], ['push_saves', { p_items: [{ key: 't_best', value: '9' }] }], ['submit_score', { p_app_id: 'snake', p_raw_score: 1, p_xp: 1 }], ['update_profile', { p_name: 'Чужой' }], ['delete_my_account', { p_login: ADMIN.login }], ['finance_undone', { p_id: 1 }], ['admin_end_sessions', { p_id: 'P-AAAAAA' }]]) assert.ok((await rpc(c.token, fn, a)).status >= 400, fn);
-  for (const tbl of ['players', 'player_saves', 'scores', 'app_events', 'kucraft_worlds']) { const r = await http(`/rest/v1/${tbl}?select=*`, {}, c.token); assert.ok(r.status >= 400 || r.data.length === 0, tbl); }
-  assert.equal((await rpc(c.token, 'current_profile')).data, null); assert.equal((await rpc(c.token, 'session_start')).data.ok, false);
+  for (const [fn, a] of [['admin_overview'], ['push_saves', { p_items: [{ key: 't_best', value: '9' }] }], ['connect_list'], ['connect_revoke'], ['finance_undone', { p_id: 1 }], ['current_profile'], ['session_start']]) assert.ok((await rpc(c.token, fn, a)).status >= 400, fn);
+  for (const path of ['/rest/v1/players?select=*', '/rest/v1/player_saves?select=*']) assert.ok((await http(path, {}, c.token)).status >= 400, path);
   assert.equal((await post('/functions/v1/account', { action: 'password', playerId: 'P-AAAAAA', password: PASS }, c.token)).data.ok, false);
-  assert.equal((await http('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password: 'чужой-пароль-1' }) }, c.token)).status, 400);
-  const rows = (await rpc(c.token, 'finance_pull')).data; assert.ok(rows.length && rows.every(r => r.key.startsWith('finance_')));
-  for (const key of ['t_best', 'finance_../x', 'farm_x']) assert.ok((await rpc(c.token, 'finance_commit', { p_items: [{ key, value: '1', base: 1 }], p_note: '', p_ops: [] })).status >= 400, key);
+  const rows = (await rpc(null, 'finance_pull', { p_token: c.token })).data; assert.ok(rows.length && rows.every(r => r.key.startsWith('finance_')));
+  for (const key of ['t_best', 'finance_../x', 'farm_x']) assert.ok((await rpc(null, 'finance_commit', { p_token: c.token, p_items: [{ key, value: '1', base: 1 }], p_note: '', p_ops: [] })).status >= 400, key);
 });
 t('доступ: каждый видит только своё; отключение, блокировка и выход со всех устройств действуют сразу', async () => {
   const a = await ready(), b = await ready(); await call(a.t, 'finance_add', { operations: [{ type: 'expense', amount: 77, item: 'Такси', date: '2026-12-25' }] });
   assert.equal((await call(b.t, 'finance_overview')).operations_total, 3); assert.equal((await call(b.t, 'finance_history')).actions.length, 0);
   const act = (await call(a.t, 'finance_history')).actions[0].action; assert.match((await call(b.t, 'finance_undo', { action: act })).error, /журнале нет/); assert.equal((await rpc(b.p.token, 'finance_undone', { p_id: act })).data, false);
-  assert.equal((await http(`/auth/v1/user/oauth/grants?client_id=${a.c.client}`, { method: 'DELETE' }, a.p.token)).status, 204); assert.equal((await mcp(a.t, 'tools/call', { name: 'finance_overview' })).status, 401);
+  const [g] = (await rpc(a.p.token, 'connect_list')).data; assert.equal((await rpc(b.p.token, 'connect_revoke', { p_id: g.id })).data, 0, 'чужое не отключить'); assert.equal((await mcp(a.t, 'initialize', {})).status, 200); assert.equal((await rpc(a.p.token, 'connect_revoke', { p_id: g.id })).data, 1); assert.equal((await renew(a.c, a.c.refresh)).status, 400); assert.equal((await mcp(a.t, 'tools/call', { name: 'finance_overview' })).status, 401);
   S.sql(`update public.players set status = 'blocked' where login = '${b.p.login}'`); assert.equal((await mcp(b.t, 'tools/call', { name: 'finance_overview' })).status, 401);
   const d = await ready(); S.sql(`select private.end_sessions(id) from public.players where login = '${d.p.login}'`); assert.equal((await mcp(d.t, 'tools/call', { name: 'finance_overview' })).status, 401);
 });
 t('протокол: список инструментов, уведомления, пакеты и мусор', async () => {
   const { t: k } = await ready(), l = (await mcp(k, 'tools/list')).data.result.tools; assert.equal(l.length, 14);
   for (const x of l) { assert.ok(x.title && x.annotations.title && x.description && x.name.length <= 64); assert.equal(x.annotations.readOnlyHint, /overview|directory$|search|report|lists|history/.test(x.name), x.name); }
-  assert.equal((await post('/functions/v1/finance', { jsonrpc: '2.0', method: 'notifications/initialized' }, k)).status, 202); assert.equal((await mcp(k, 'server/discover')).data.error.code, -32601); assert.equal((await mcp(k, 'tools/call', { name: 'нет' })).data.error.code, -32602);
-  assert.equal((await http('/functions/v1/finance', {}, k)).status, 405); assert.equal((await http('/functions/v1/finance', { method: 'POST', body: '{' }, k)).status, 400);
-  assert.equal((await post('/functions/v1/finance', [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', id: 2, method: 'ping' }], k)).data.length, 2); assert.match((await call((await connect(await player())).token, 'finance_overview')).error, /Учёт пуст/);
+  assert.equal((await post('/api/mcp', { jsonrpc: '2.0', method: 'notifications/initialized' }, k)).status, 202); assert.equal((await mcp(k, 'server/discover')).data.error.code, -32601); assert.equal((await mcp(k, 'tools/call', { name: 'нет' })).data.error.code, -32602);
+  assert.equal((await http('/api/mcp', {}, k)).status, 405); assert.equal((await http('/api/mcp', { method: 'POST', body: '{' }, k)).status, 400);
+  assert.equal((await post('/api/mcp', [{ jsonrpc: '2.0', id: 1, method: 'ping' }, { jsonrpc: '2.0', id: 2, method: 'ping' }], k)).data.length, 2); assert.match((await call((await connect(await player())).token, 'finance_overview')).error, /Учёт пуст/);
 });
 t('запись: понятное — сразу, в основной кошелёк; повтор просьбы не удваивает', async () => {
   const { p, t: k } = await ready(), a = { operations: [{ type: 'expense', amount: 380.5, item: 'кафе и обеды', wallet: 'карта', note: 'обед' }] }, r = await call(k, 'finance_add', a);

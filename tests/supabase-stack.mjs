@@ -4,7 +4,7 @@
  *   node tests/supabase-stack.mjs [порт]      → http://127.0.0.1:8787, администратор: логин boss, пароль boss-password
  *
  * Нужны установленный PostgreSQL 16+ и бинарник PostgREST (переменная POSTGREST или postgrest в PATH):
- * https://github.com/PostgREST/postgrest/releases. Вход для внешних приложений (OAuth 2.1, как у Supabase Auth) — упрощённый, для функции finance. Realtime не поднимается — игры по сети идут на опросе. */
+ * https://github.com/PostgREST/postgrest/releases. Realtime не поднимается — игры по сети идут на опросе. */
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,6 +39,8 @@ export function missing() {
   if (!which(process.env.POSTGREST || 'postgrest')) return 'нет PostgREST (переменная POSTGREST)';
   return '';
 }
+
+const REWRITES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites.map((w) => ({ re: new RegExp('^' + w.source.replace(/\./g, '\\.').replace(':path*', '(.*)') + '$'), to: w.destination }));
 
 export async function startStack({ port = 0, testSql = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuapp-db-'));
@@ -77,44 +79,15 @@ export async function startStack({ port = 0, testSql = false } = {}) {
     // Вход по паролю — как у Supabase Auth: пользователи и сессии в базе, пароли — в памяти стенда
     const refresh = new Map(), passwords = new Map();
     const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
-    const oauth = { clients: new Map(), asks: new Map(), codes: new Map(), grants: new Map() };
-    const session = (uid, client) => {
+    const session = (uid) => {
       const now = Math.floor(Date.now() / 1000), token = crypto.randomUUID();
-      const sid = sql(`insert into auth.sessions (user_id) values (${q(uid)}) returning id`).split('\n')[0]; refresh.set(token, { uid, sid, client });
+      const sid = sql(`insert into auth.sessions (user_id) values (${q(uid)}) returning id`).split('\n')[0]; refresh.set(token, { uid, sid });
       const user = { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-      return { access_token: jwt({ sub: uid, role: 'authenticated', aud: 'authenticated', session_id: sid, ...(client ? { client_id: client } : {}), iat: now, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: token, user };
+      return { access_token: jwt({ sub: uid, role: 'authenticated', aud: 'authenticated', session_id: sid, iat: now, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: token, user };
     };
     const claims = (req) => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); } catch { return {}; } };
-    /** OAuth 2.1 как у Supabase Auth: регистрация приложения, запрос согласия на connect.html, код с PKCE, список и отзыв доступов. */
-    const oauthApi = (req, url, b, p) => {
-      const bad = (e) => [400, { error: e }], me = () => { const c = claims(req); return c.sub && !c.client_id ? c.sub : null; };
-      if (p === '/oauth/clients/register') { const id = crypto.randomUUID(); oauth.clients.set(id, { id, name: b.client_name, redirects: b.redirect_uris }); return [201, { ...b, client_id: id, token_endpoint_auth_method: 'none' }]; }
-      if (p === '/oauth/authorize') {
-        const q = Object.fromEntries(url.searchParams), c = oauth.clients.get(q.client_id); if (!c || !c.redirects.includes(q.redirect_uri) || q.code_challenge_method !== 'S256') return bad('invalid_request');
-        const id = crypto.randomUUID(); oauth.asks.set(id, { ...q, client: c }); return [302, '', { location: `${stack.url}/connect.html?authorization_id=${id}` }];
-      }
-      if (p === '/oauth/token') {
-        const f = Object.fromEntries(new URLSearchParams(b.raw));
-        if (f.grant_type === 'refresh_token') { const s = refresh.get(f.refresh_token); refresh.delete(f.refresh_token); return s?.client && sql(`select 1 from auth.sessions where id = ${q(s.sid)}`) ? [200, session(s.uid, s.client)] : bad('invalid_grant'); }
-        const c = oauth.codes.get(f.code); oauth.codes.delete(f.code);
-        if (!c || c.redirect_uri !== f.redirect_uri || crypto.createHash('sha256').update(f.code_verifier || '').digest('base64url') !== c.code_challenge) return bad('invalid_grant');
-        return [200, session(c.uid, c.client.id)];
-      }
-      if (p === '/user/oauth/grants') {
-        const uid = me(); if (!uid) return [401, { msg: 'No token' }]; const mine = oauth.grants.get(uid) || oauth.grants.set(uid, new Map()).get(uid);
-        if (req.method === 'GET') return [200, [...mine.values()]];
-        const id = url.searchParams.get('client_id'); mine.delete(id); for (const [t, s] of refresh) if (s.uid === uid && s.client === id) { sql(`delete from auth.sessions where id = ${q(s.sid)}`); refresh.delete(t); } return [204, ''];
-      }
-      const m = /^\/oauth\/authorizations\/([\w-]+)(\/consent)?$/.exec(p), a = m && oauth.asks.get(m[1]), uid = me(); if (!a) return [404, { msg: 'authorization not found' }]; if (!uid) return [401, { msg: 'No token' }];
-      const go = (o) => { const u = new URL(a.redirect_uri); for (const k in o) u.searchParams.set(k, o[k]); if (a.state) u.searchParams.set('state', a.state); return [200, { redirect_url: u.href }]; };
-      if (!m[2]) return [200, { authorization_id: m[1], redirect_uri: a.redirect_uri, client: { id: a.client.id, name: a.client.name }, scope: a.scope || 'email', user: { id: uid } }];
-      oauth.asks.delete(m[1]); if (b.action !== 'approve') return go({ error: 'access_denied' });
-      const code = crypto.randomUUID(); oauth.codes.set(code, { ...a, uid }); if (!oauth.grants.has(uid)) oauth.grants.set(uid, new Map()); oauth.grants.get(uid).set(a.client.id, { client: { id: a.client.id, name: a.client.name }, scopes: ['email'], granted_at: new Date().toISOString() });
-      return go({ code });
-    };
     const authApi = (req, url, b) => {
       const p = url.pathname.slice(8), no = (status, error_code, msg) => [status, { code: status, error_code, msg }];
-      if (/^\/(user\/)?oauth\//.test(p)) return oauthApi(req, url, b, p);
       if (p.startsWith('/admin/users')) {
         if (claims(req).role !== 'service_role') return no(403, 'not_admin', 'User not allowed');
         const id = p.slice(13);
@@ -130,11 +103,11 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       }
       if (p === '/token') {
         const s = refresh.get(b.refresh_token); refresh.delete(b.refresh_token);
-        return s && sql(`select 1 from auth.sessions where id = ${q(s.sid)}`) ? [200, session(s.uid, s.client)] : no(400, 'refresh_token_not_found', 'Invalid Refresh Token');
+        return s && sql(`select 1 from auth.sessions where id = ${q(s.sid)}`) ? [200, session(s.uid)] : no(400, 'refresh_token_not_found', 'Invalid Refresh Token');
       }
       if (p === '/user') {
         const uid = claims(req).sub; if (!uid) return no(401, 'no_authorization', 'No token');
-        if (req.method === 'PUT' && b.password) { if (passwords.get(uid) !== b.current_password) return no(400, 'current_password_invalid', 'Current password required'); passwords.set(uid, b.password); }      // как при включённой «Require current password»
+        if (req.method === 'PUT' && b.password) passwords.set(uid, b.password);
         return [200, { id: uid, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} }];
       }
       if (p === '/logout') return [204, ''];
@@ -149,6 +122,8 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks);
       if (testSql && url.pathname === '/__test/sql') { try { return send(200, sql(body.toString()), 'text/plain; charset=utf-8'); } catch (e) { return send(500, String(e.stderr || e), 'text/plain'); } }
+      // адреса сайта, которые Vercel передаёт функции, — из самого vercel.json
+      for (const w of REWRITES) { const m = w.re.exec(url.pathname); if (m) { url.pathname = new URL(w.to.replace(':path*', m[1] || '')).pathname; break; } }
       if (/^\/(rest|auth|functions)\/v1\//.test(url.pathname)) {
         state.requests.push(req.method + ' ' + url.pathname);
         if (state.down) return req.socket.destroy();
@@ -162,15 +137,10 @@ export async function startStack({ port = 0, testSql = false } = {}) {
         const h = { ...cors }; for (const k of ['content-type', 'content-range']) if (r.headers.get(k)) h[k] = r.headers.get(k);
         res.writeHead(r.status, h); return res.end(out);
       }
-      if (url.pathname === '/.well-known/oauth-authorization-server/auth/v1') { const a = stack.url + '/auth/v1'; return send(200, { issuer: a, authorization_endpoint: a + '/oauth/authorize', token_endpoint: a + '/oauth/token', registration_endpoint: a + '/oauth/clients/register', response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'] }); }
-      if (url.pathname.startsWith('/auth/v1/')) {
-        const form = /urlencoded/.test(req.headers['content-type'] || ''), [code, out, head] = authApi(req, url, form ? { raw: body.toString() } : JSON.parse(body.length ? body : '{}'));
-        if (head) { res.writeHead(code, { ...cors, ...head }); return res.end(); }
-        return send(code, out);
-      }
-      if (/^\/functions\/v1\/finance(\/|$)/.test(url.pathname)) {
+      if (url.pathname.startsWith('/auth/v1/')) { const [code, out] = authApi(req, url, JSON.parse(body.length ? body : '{}')); return send(code, out); }
+      if (url.pathname.startsWith('/functions/v1/finance/')) {
         const h = new Headers(); for (const k of ['authorization', 'content-type', 'accept', 'mcp-protocol-version']) if (req.headers[k]) h.set(k, req.headers[k]);
-        const r = await finance(new Request(stack.url + url.pathname, { method: req.method, headers: h, body: req.method === 'POST' ? body : undefined }), { SUPABASE_URL: stack.url, SUPABASE_ANON_KEY: ANON_KEY });
+        const r = await finance(new Request(stack.url + url.pathname, { method: req.method, headers: h, body: req.method === 'POST' ? body : undefined }), { SUPABASE_URL: stack.url, SUPABASE_ANON_KEY: ANON_KEY, SITE_URL: stack.url });
         res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(Buffer.from(await r.arrayBuffer()));
       }
       if (url.pathname === '/functions/v1/account') {

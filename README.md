@@ -298,11 +298,8 @@ KuNet.entry({ open: openNetLobby, start: startNet });
    `supabase/migrations/*.sql` по порядку в **SQL Editor**.
 4. Выложите функции: `npx supabase functions deploy account --no-verify-jwt` и `npx supabase functions deploy finance --no-verify-jwt`.
    `finance` берёт расчёты прямо из `apps/finance/js/`: после правок `engine.js`, `ai-core.js` или `changes.js` её выкладывают заново.
-   Для доступа Claude к учёту включите в панели:
-   - **Authentication → URL Configuration:** Site URL — адрес сайта;
-   - **Authentication → OAuth Server:** включить, Authorization Path — `/connect.html`, разрешить Dynamic Client Registration;
-   - **Authentication → Sign In / Providers → Email:** «Require current password when changing password». Без этого пропуск
-     внешнего приложения годился бы для смены пароля.
+   Адреса входа для Claude (`/api/mcp`, `/api/oauth/…`, `/.well-known/…`) ведут на неё через `rewrites` в `vercel.json`: у другого проекта
+   Supabase замените там адрес. Другой домен сайта — переменная `SITE_URL` у функции. В панели Supabase ничего включать не нужно.
 5. Зарегистрируйтесь на сайте и назначьте себя администратором в **SQL Editor** (остальных — уже в «Управлении»):
 
 ```sql
@@ -353,11 +350,13 @@ Vercel → проект → **Settings → Domains**. В коде адрес н�
   по ключу владельца → список → «Записать всё» одной группой с отменой. Ответ проверяется в коде: вид, дата, сумма, ссылки на справочники,
   повторы, сверка с итогом выписки. Разбираются операции и пробег, закупки — нет. Запрос идёт из браузера прямо на `api.anthropic.com`.
   Ключ — `kuapp_device_ai`, только на устройстве и отдельно для каждого игрока: не в `SAVE_KEYS`, не в резервной копии, не в окне «Память».
-- **Claude в чате** (`supabase/functions/finance`, страница `js/chat.js`): удалённый сервер MCP, адрес — `<проект>.supabase.co/functions/v1/finance`.
-  Вход — OAuth 2.1 Supabase, согласие — `connect.html` (ответ уходит только на claude.ai, claude.com или на этот же компьютер).
+- **Claude в чате** (`supabase/functions/finance`, страница `js/chat.js`): удалённый сервер MCP, адрес — `<сайт>/api/mcp`.
+  Вход свой, OAuth 2.1 с PKCE: согласие — `connect.html`, коды и пропуска — таблицы `private.connect_grants` и `connect_tokens` (только отпечатки;
+  код — 5 минут, пропуск — час, продление — 60 дней и каждый раз новое). Ответ уходит только на claude.ai, claude.com или на этот же компьютер.
   14 инструментов: обзор, справочники, поиск, отчёты, списки, журнал; запись, правка, удаление, пробег, напоминания, закупки, справочник, отмена.
   Одна-две понятные операции пишутся сразу; список, правка, удаление, повтор, новое в справочнике — со второго вызова с `confirmed`.
-  Пропуск с `client_id` не даёт прав игрока (`private.current_player()`): открыты только `finance_pull`, `finance_commit`, `finance_log`.
+  Пропуск не относится к аккаунту Supabase: его принимают только `finance_pull`, `finance_commit`, `finance_log`. Гаснет сразу при отключении,
+  смене пароля, блокировке и выходе со всех устройств.
   Запись — всё или ничего, с проверкой версий; журнал хранит 300 последних действий в виде «было → стало» для отмены.
 - **На компьютере** (`Desk.on`: окно от 1000 px и мышь) списки — таблицы: `js/table.js` — одна таблица на все разделы (закреплённая шапка,
   строка добавления, правка в ячейке, сортировка, отбор, поиск, итоги, отмена Ctrl+Z; на странице только видимые строки),

@@ -8,7 +8,15 @@
     { "source": "/apps/TrainingProgramBuilder.html", "destination": "/apps/tpb/index.html", "permanent": false },
     { "source": "/apps/:app([a-z0-9]+).html", "destination": "/apps/:app/index.html", "permanent": false }
   ],
+  "rewrites": [
+    { "source": "/api/mcp", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/mcp" },
+    { "source": "/api/oauth/:path*", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/oauth/:path*" },
+    { "source": "/.well-known/oauth-protected-resource", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/meta/resource" },
+    { "source": "/.well-known/oauth-protected-resource/api/mcp", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/meta/resource" },
+    { "source": "/.well-known/oauth-authorization-server", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/meta/server" }
+  ],
   "headers": [
+    { "source": "/api/(.*)", "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }] },
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },

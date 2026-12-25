@@ -41,10 +41,10 @@ input{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--b
 <script src="shared/js/config.js"></script>
 <script src="shared/js/cloud.js"></script>
 <script>
-/* Согласие игрока: пускаем ли внешнее приложение в «Мой учёт». Сюда приводит вход OAuth (Supabase Auth) с номером запроса.
- * Зарегистрировать «приложение» с любым названием может кто угодно, поэтому смотрим не на имя, а на то, куда уйдёт ответ:
- * разрешаем только адреса Claude и программы на этом же компьютере (Claude Code). */
-var $ = function (id) { return document.getElementById(id); }, id = new URLSearchParams(location.search).get('authorization_id') || '', CLAUDE = ['claude.ai', 'claude.com'];
+/* Согласие игрока: пускаем ли Claude в «Мой учёт». Это адрес входа из /.well-known/oauth-authorization-server (OAuth 2.1, PKCE).
+ * Назваться «Claude» может кто угодно, поэтому смотрим не на имя, а на то, куда уйдёт ответ: только сервера Claude
+ * или программа на этом же компьютере (Claude Code). То же самое ещё раз проверяет база. */
+var $ = function (id) { return document.getElementById(id); }, Q = new URLSearchParams(location.search), app = null;
 function show(title, text, part) {
   $('title').textContent = title; $('text').textContent = text || '';
   ['login', 'ask', 'home'].forEach(function (p) { $(p).hidden = p !== part; }); $('err').hidden = true;
@@ -54,37 +54,50 @@ function busy(on) { document.querySelectorAll('button').forEach(function (b) { b
 /** Куда вернётся ответ: claude — сервера Claude, local — этот компьютер, '' — чужой адрес. */
 function target(uri) {
   try { var u = new URL(uri); } catch (e) { return ''; }
-  if (u.protocol === 'https:' && CLAUDE.indexOf(u.hostname) >= 0) return 'claude';
+  if (u.username || u.hash) return '';
+  if (u.protocol === 'https:' && (u.host === 'claude.ai' || u.host === 'claude.com') && u.pathname.indexOf('/api/') === 0) return 'claude';
   return u.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname) ? 'local' : '';
 }
-function leave(url) { if (!target(url)) throw new Error('Приложение просит отправить ответ на незнакомый адрес. Доступ не выдан.'); location.replace(url); }
-function decide(yes) {
-  busy(true);
-  KuCloud.auth(function (a) { return yes ? a.oauth.approveAuthorization(id, { skipBrowserRedirect: true }) : a.oauth.denyAuthorization(id, { skipBrowserRedirect: true }); })
-    .then(function (r) { show(yes ? 'Готово, возвращаемся в Claude' : 'Доступ не выдан', yes ? 'Если страница не закрылась, вернитесь в Claude сами.' : ''); leave(r.redirect_url || r.redirect_to); })
-    .catch(function (e) { busy(false); fail(e); });
+/** Номер приложения содержит его название и адреса (register в supabase/functions/finance/handler.js). */
+function client(id) {
+  try { var a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(id.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }))); return { name: String(a.n), uris: a.r }; } catch (e) { return null; }
+}
+/** Адрес из регистрации. У программы на этом компьютере номер порта каждый раз свой. */
+function known(uri) {
+  var port = function (u) { u = new URL(u); u.port = ''; return u.href; };
+  return app.uris.some(function (r) { return r === uri || target(uri) === 'local' && target(r) === 'local' && port(r) === port(uri); });
+}
+function leave(answer) {
+  var u = new URL(Q.get('redirect_uri')); for (var k in answer) u.searchParams.set(k, answer[k]);
+  if (Q.get('state') !== null) u.searchParams.set('state', Q.get('state'));
+  u.searchParams.set('iss', location.origin); location.replace(u.href);
 }
 function start() {
   if (!KuCloud.configured) return show('Здесь нет входа', 'Эта копия сайта работает без аккаунтов. Откройте основной сайт KuApp.', 'home');
-  if (!/^[\w-]{8,100}$/.test(id)) return show('Ссылка неполная', 'Начните подключение заново из настроек Claude.', 'home');
+  app = client(Q.get('client_id') || ''); var uri = Q.get('redirect_uri') || '', to = target(uri);
+  if (!app || !Array.isArray(app.uris) || !uri) return show('Ссылка неполная', 'Начните подключение заново из настроек Claude.', 'home');
+  if (!to || !known(uri)) return show('Доступ не выдан', 'Приложение «' + app.name.slice(0, 60) + '» просит отправить ответ на незнакомый адрес. KuApp пускает в учёт только Claude.', 'home');
+  if (Q.get('response_type') !== 'code' || Q.get('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/.test(Q.get('code_challenge') || '')) return leave({ error: 'invalid_request' });
+  if (Q.get('resource') && Q.get('resource').replace(/\/$/, '') !== location.origin + '/api/mcp') return leave({ error: 'invalid_target' });
   if (!KuCloud.user) { show('Войдите в KuApp', 'Claude просит доступ к вашему «Моему учёту». Сначала войдите в свой аккаунт.', 'login'); $('l-name').focus(); return; }
   show('Проверяем запрос…');
   KuCloud.refresh().then(function (u) {
     if (!u) return start();
-    return KuCloud.auth(function (a) { return a.oauth.getAuthorizationDetails(id); }).then(function (d) {
-      if (d.redirect_url && !d.client) return leave(d.redirect_url);                    // уже разрешали раньше
-      var to = target(d.redirect_uri || d.redirect_url), name = String(d.client && d.client.name || 'Приложение').slice(0, 60);
-      if (!to) { show('Доступ не выдан', 'Приложение «' + name + '» просит отправить ответ на незнакомый адрес. KuApp пускает в учёт только Claude.', 'home'); return; }
-      show('Пустить Claude в «Мой учёт»?', to === 'claude' ? 'Claude сможет:' : 'Запрос от программы «' + name + '» на этом компьютере. Разрешайте, только если вы сами её подключаете. Она сможет:', 'ask');
-      $('who').textContent = 'Аккаунт: ' + (u.name || u.login) + (u.login ? ' (' + u.login + ')' : '');
-    });
+    show('Пустить Claude в «Мой учёт»?', to === 'claude' ? 'Claude сможет:' : 'Запрос от программы «' + app.name.slice(0, 60) + '» на этом компьютере. Разрешайте, только если вы сами её подключаете. Она сможет:', 'ask');
+    $('who').textContent = 'Аккаунт: ' + (u.name || u.login) + (u.login ? ' (' + u.login + ')' : '');
   }).catch(function (e) { show('Не получилось', 'Начните подключение заново из настроек Claude.', 'home'); fail(e); });
 }
+$('yes').onclick = function () {
+  busy(true);
+  KuCloud.rpc('connect_approve', { p_client: Q.get('client_id'), p_name: app.name, p_redirect: Q.get('redirect_uri'), p_challenge: Q.get('code_challenge') })
+    .then(function (code) { show('Готово, возвращаемся в Claude', 'Если страница не закрылась, вернитесь в Claude сами.'); leave({ code: code }); })
+    .catch(function (e) { busy(false); fail(e); });
+};
+$('no').onclick = function () { busy(true); show('Доступ не выдан'); leave({ error: 'access_denied' }); };
 $('login').onsubmit = function (e) {
   e.preventDefault(); busy(true); $('err').hidden = true;
   KuCloud.login($('l-name').value, $('l-pass').value).then(function () { busy(false); start(); }, function (x) { busy(false); fail(x); });
 };
-$('yes').onclick = function () { decide(true); }; $('no').onclick = function () { decide(false); };
 start();
 </script>
 </body>

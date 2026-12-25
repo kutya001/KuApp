@@ -3,7 +3,7 @@
  * Сам сервер — supabase/functions/finance; журнал — finance_log, отмена — теми же правилами, что на сервере (changes.js). */
 const Chat = (() => {
   const cloud = () => { try { return window.parent !== window && window.parent.KuCloud || null; } catch { return null; } };
-  const address = () => { try { const u = window.parent.KUAPP_CONFIG?.supabaseUrl; return u ? u + '/functions/v1/finance' : ''; } catch { return ''; } };
+  const address = () => { return cloud()?.configured ? location.origin + '/api/mcp' : ''; };
   const ready = () => !!(cloud()?.configured && cloud().user && address());
   let log = null, grants = null, err = '', run = 0;
   const card = () => `<section class="card"><h3>Claude в чате</h3><p>Ведите учёт прямо в Claude: «обед 380 с карты», фото чека, «сколько ушло на еду?». Ключ не нужен.</p><button type="button" class="btn" data-act="chatOpen">${ic('spark')}Подключить и посмотреть журнал</button></section>`;
@@ -11,8 +11,8 @@ const Chat = (() => {
   async function load() {
     const my = ++run, c = cloud(); err = '';
     try {
-      const [l, g] = await Promise.all([c.rpc('finance_log', { p_limit: 50 }), c.auth(a => a.oauth.listGrants()).catch(() => null)]);
-      if (my !== run) return; log = l; grants = g && g.filter(x => x?.client?.id);
+      const [l, g] = await Promise.all([c.rpc('finance_log', { p_limit: 50 }), c.rpc('connect_list')]);
+      if (my !== run) return; log = l; grants = g;
     } catch (e) { if (my !== run) return; err = e.message; }
     if (page === 'chat') refresh();
   }
@@ -21,7 +21,7 @@ const Chat = (() => {
     const linked = grants?.length, list = !log ? `<p class="hint">${err ? esc(err) : 'Загружаем…'}</p>${err ? '<button type="button" class="btn" data-act="chatLoad">Повторить</button>' : ''}` : !log.length ? '<p>Пока ничего. Здесь появится всё, что Claude запишет, изменит или удалит.</p>'
       : `<div class="rows chat-log">${log.map(x => `<div class="row"><span><b>${esc(x.note)}</b><small>${esc(when(x.at))}${x.undone && !x.note.startsWith('Отменено') ? ', отменено' : ''}</small></span>${x.undone ? '' : `<button type="button" class="btn" data-act="chatUndo" data-id="${x.id}">Отменить</button>`}</div>`).join('')}</div>`;
     main.innerHTML = `<div class="narrow">
-      <section class="card"><h3>${linked ? 'Подключено' : 'Как подключить'}</h3>${linked ? `<div class="rows">${grants.map(g => `<div class="row"><span><b>${esc(g.client.name || 'Приложение')}</b><small>Доступ с ${esc(when(g.granted_at))}</small></span><button type="button" class="btn danger" data-act="chatOff" data-id="${esc(g.client.id)}">Отключить</button></div>`).join('')}</div><details><summary>Как подключить ещё</summary>` : ''}
+      <section class="card"><h3>${linked ? 'Подключено' : 'Как подключить'}</h3>${linked ? `<div class="rows">${grants.map(g => `<div class="row"><span><b>${esc(g.name)}</b><small>Доступ с ${esc(when(g.at))}</small></span><button type="button" class="btn danger" data-act="chatOff" data-id="${g.id}">Отключить</button></div>`).join('')}</div><details><summary>Как подключить ещё</summary>` : ''}
         <ol class="steps"><li>Скопируйте адрес.</li><li>На сайте claude.ai откройте «Настройки» → «Коннекторы» и добавьте свой коннектор. Вставьте адрес, название — «Мой учёт».</li><li>Нажмите «Подключить», войдите в KuApp и выберите «Разрешить».</li></ol>
         <label class="fld"><span class="lbl">Адрес</span><input id="chat-url" readonly value="${esc(address())}"></label><button type="button" class="btn main" data-act="chatCopy">Скопировать адрес</button><p class="hint">Подключённое на сайте работает и в приложении Claude на телефоне.</p>${linked ? '</details>' : ''}</section>
       <section class="card"><h3>Что сделал Claude</h3>${list}</section>
@@ -34,7 +34,7 @@ const Chat = (() => {
     async chatCopy() { const i = $('chat-url'); try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand('copy'); } toast('Адрес скопирован'); },
     async chatOff(d) {
       if (!await KuArcade.confirm('Claude больше не увидит учёт и не сможет ничего записать. Уже записанное останется.', { title: 'ОТКЛЮЧИТЬ ДОСТУП?', ok: 'Отключить', cancel: 'Отмена', danger: true })) return;
-      try { await cloud().auth(a => a.oauth.revokeGrant({ clientId: d.id })); toast('Доступ отключён'); load(); } catch (e) { KuArcade.alert(e.message, { title: 'Не отключено' }); }
+      try { await cloud().rpc('connect_revoke', { p_id: +d.id }); toast('Доступ отключён'); load(); } catch (e) { KuArcade.alert(e.message, { title: 'Не отключено' }); }
     },
     async chatUndo(d, btn) {
       const c = cloud(), id = +d.id; if (Chat.busy) return; Chat.busy = true; if (btn) btn.disabled = true;

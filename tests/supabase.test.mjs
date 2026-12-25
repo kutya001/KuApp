@@ -99,7 +99,7 @@ t('права: служебное закрыто, таблицы нельзя м
   for (const fn of ['signup_begin', 'end_sessions', 'delete_account', 'write_event', 'random_code', 'send']) await assert.rejects(rpc(p.token, fn, {}));
   // каждая функция public без входа либо закрыта, либо явно разрешена гостю
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')"),
-    'current_profile,dict_rating,log_event,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
+    'connect_token,current_profile,dict_rating,finance_commit,finance_log,finance_pull,log_event,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')"), 'can_listen,current_player,is_admin');
   assert.equal(S.sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and not c.relrowsecurity"), '0');
 });

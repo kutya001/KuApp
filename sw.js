@@ -3,7 +3,7 @@
 // свежая версия подтягивается к следующему запуску. Запросы к Supabase не перехватываются.
 // При сборке (scripts/build.mjs) VERSION заменяется отпечатком содержимого: новая выкладка — новый кэш.
 
-const VERSION = 'dev-37';
+const VERSION = 'dev-38';
 const CACHE_NAME = 'app-' + VERSION;
 
 // Страницы, которые кэшируются при установке вместе со всеми своими скриптами, стилями и шрифтами
@@ -84,6 +84,7 @@ async function respond(event) {
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || !own(request.url) || request.headers.has('range')) return;
+  if (/^\/(api|\.well-known)\/|\/connect\.html$/.test(new URL(request.url).pathname)) return;      // вход Claude: только из сети, адреса с кодами в кэш не кладём
   event.respondWith(respond(event));
 });
 
