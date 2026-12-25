@@ -3,14 +3,14 @@
 // свежая версия подтягивается к следующему запуску. Запросы к Supabase не перехватываются.
 // При сборке (scripts/build.mjs) VERSION заменяется отпечатком содержимого: новая выкладка — новый кэш.
 
-const VERSION = 'dev-41';
+const VERSION = 'dev-42';
 const CACHE_NAME = 'app-' + VERSION;
 
 // Страницы, которые кэшируются при установке вместе со всеми своими скриптами, стилями и шрифтами
 const SHELL_PAGES = ['./'];
 const SHELL_FILES = [
   './index.html', './manifest.json', './icon-256.png', './icon-512.png', './apps/index.json',
-  './shared/css/ku-arcade.css', './shared/js/ku-arcade.js', './shared/js/kunet.js',
+  './shared/css/ku-arcade.css', './shared/js/ku-arcade.js', './shared/js/kunet.js', './shared/js/lock.js',
   './shared/js/cloud.js', './shared/vendor/supabase-2.121.0.min.js',
   './shared/fonts/rubik-cyrillic.woff2', './shared/fonts/rubik-latin.woff2',
   './shared/fonts/russo-one-cyrillic.woff2', './shared/fonts/russo-one-latin.woff2',

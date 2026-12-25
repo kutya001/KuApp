@@ -13,6 +13,7 @@ addEventListener('storage', e => { if (e.key === null || Store.own(e.key)) { cle
 window.kuSaves = () => { if (Store.fresh) return; Store.load(); refresh(); toast('Записи обновились'); };
 /* Кнопка «Назад» телефона: один шаг за нажатие — окно или меню, потом раздел выше, потом «Обзор». На «Обзоре» шагать некуда */
 window.kuBack = () => {
+  if (KuLock.on) return false; if (KuLock.back()) return true;
   const s = sheets.at(-1);
   if (s) {
     if (s.back?.()) return true;

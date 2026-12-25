@@ -13,7 +13,7 @@ const appOpen = () => $('app-view').classList.contains('open');
  * Браузер разрешает его только в ответ на касание, поэтому просим при запуске, а если не вышло или телефон повернули, —
  * при следующем касании в игре. «Назад» выводит из полного экрана и делает шаг в игре (back.js); касание вернёт его.
  * На iPhone такой возможности у сайтов нет: там помогает установка на экран «Домой». */
-const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace', 'finance']);      // приложения с текстом и формами
+const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace', 'finance', 'diary']);      // приложения с текстом и формами
 const FullScreen = {
   can: !!(document.documentElement.requestFullscreen && document.fullscreenEnabled),
   touch: matchMedia('(pointer:coarse)'), wide: matchMedia('(orientation:landscape)'),

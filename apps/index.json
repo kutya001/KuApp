@@ -313,6 +313,14 @@
           "color": "#2fb36a"
         },
         {
+          "id": "diary",
+          "name": "Мой дневник",
+          "icon": "📔",
+          "desc": "Дни, ваша история, семья и люди. Рассказывайте Claude, он всё запишет.",
+          "file": "diary/index.html",
+          "color": "#8a6fd1"
+        },
+        {
           "id": "trainer",
           "name": "Тренер",
           "icon": "🏋️",

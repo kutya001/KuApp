@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мой дневник</title>
+<meta name="theme-color" content="#eef2f9">
+<script src="../../shared/js/theme.js"></script>
+<script src="../../shared/js/lock.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="list">
+<div id="app">
+  <header id="top"><h1 id="title">Мой дневник</h1>
+    <button type="button" class="ib" id="find" data-act="find" aria-label="Поиск"></button>
+    <button type="button" class="ib" id="menu" data-act="menu" aria-label="Ещё"></button>
+    <button type="button" id="fab" data-act="add"></button>
+  </header>
+  <div id="cols"><section id="list" class="scroll" aria-label="Список"></section><main id="read" class="scroll" tabindex="-1"></main></div>
+</div>
+<nav aria-label="Разделы"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/text.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/store.js"></script>
+<script src="js/view.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

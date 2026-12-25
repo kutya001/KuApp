@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Доступ к «Моему учёту» — KuApp</title>
+<title>Доступ для Claude — KuApp</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#eef2f9">
@@ -17,6 +17,7 @@ h1{font:400 23px/1.25 var(--display);margin:0}p{margin:0;line-height:1.5}
 ul{margin:0;padding:0 0 0 20px;line-height:1.6}form,.btns{display:grid;gap:10px}
 label{display:grid;gap:5px;font-size:14px;color:var(--muted)}.btn{width:100%;min-height:46px}
 input{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg1);color:var(--text);font-size:16px;width:100%}
+#ask .right{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--border);cursor:pointer;color:var(--text);font-size:16px}#ask .right input{width:24px;height:24px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent)}#ask .right b{display:block}#ask .right small{color:var(--muted);font-size:14px;line-height:1.4}
 .soft{color:var(--muted);font-size:14px}.err{color:var(--bad,#d33)}[hidden]{display:none!important}
 </style>
 </head>
@@ -30,8 +31,9 @@ input{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--b
     <button class="btn primary" id="l-ok">Войти</button>
   </form>
   <div id="ask" hidden>
-    <ul><li>видеть кошельки, операции, пробег, закупки и отчёты;</li><li>записывать, исправлять и удалять записи.</li></ul>
-    <p class="soft" style="margin-top:12px">Пароль, игры, другие разделы и управление сайтом остаются закрыты. Все действия видны в «Моём учёте» → «Данные» → «Claude в чате». Там же их можно отменить и отключить доступ.</p>
+    <label class="right"><input type="checkbox" name="scope" value="finance" checked><span><b>Мой учёт</b><small>Кошельки, операции, пробег, закупки и отчёты: видеть, записывать, исправлять и удалять.</small></span></label>
+    <label class="right"><input type="checkbox" name="scope" value="diary" checked><span><b>Мой дневник</b><small>Дни, ваша история, семья, люди и заметки: видеть, записывать, исправлять и удалять.</small></span></label>
+    <p class="soft" style="margin-top:12px">Лишнюю галочку снимите. Пароль, игры и управление сайтом остаются закрыты. Что сделал Claude, видно в самом приложении: там же это можно отменить и отключить доступ.</p>
     <p class="soft" style="margin-top:8px" id="who"></p>
     <div class="btns" style="margin-top:14px"><button type="button" class="btn primary" id="yes">Разрешить</button><button type="button" class="btn" id="no">Не разрешать</button></div>
   </div>
@@ -41,7 +43,7 @@ input{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--b
 <script src="shared/js/config.js"></script>
 <script src="shared/js/cloud.js"></script>
 <script>
-/* Согласие игрока: пускаем ли Claude в «Мой учёт». Это адрес входа из /.well-known/oauth-authorization-server (OAuth 2.1, PKCE).
+/* Согласие игрока: пускаем ли Claude в «Мой учёт» и «Мой дневник». Это адрес входа из /.well-known/oauth-authorization-server (OAuth 2.1, PKCE).
  * Назваться «Claude» может кто угодно, поэтому смотрим не на имя, а на то, куда уйдёт ответ: только сервера Claude
  * или программа на этом же компьютере (Claude Code). То же самое ещё раз проверяет база. */
 var $ = function (id) { return document.getElementById(id); }, Q = new URLSearchParams(location.search), app = null;
@@ -76,20 +78,22 @@ function start() {
   if (!KuCloud.configured) return show('Здесь нет входа', 'Эта копия сайта работает без аккаунтов. Откройте основной сайт KuApp.', 'home');
   app = client(Q.get('client_id') || ''); var uri = Q.get('redirect_uri') || '', to = target(uri);
   if (!app || !Array.isArray(app.uris) || !uri) return show('Ссылка неполная', 'Начните подключение заново из настроек Claude.', 'home');
-  if (!to || !known(uri)) return show('Доступ не выдан', 'Приложение «' + app.name.slice(0, 60) + '» просит отправить ответ на незнакомый адрес. KuApp пускает в учёт только Claude.', 'home');
+  if (!to || !known(uri)) return show('Доступ не выдан', 'Приложение «' + app.name.slice(0, 60) + '» просит отправить ответ на незнакомый адрес. KuApp пускает только Claude.', 'home');
   if (Q.get('response_type') !== 'code' || Q.get('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/.test(Q.get('code_challenge') || '')) return leave({ error: 'invalid_request' });
   if (Q.get('resource') && Q.get('resource').replace(/\/$/, '') !== location.origin + '/api/mcp') return leave({ error: 'invalid_target' });
-  if (!KuCloud.user) { show('Войдите в KuApp', 'Claude просит доступ к вашему «Моему учёту». Сначала войдите в свой аккаунт.', 'login'); $('l-name').focus(); return; }
+  if (!KuCloud.user) { show('Войдите в KuApp', 'Claude просит доступ к вашим записям в KuApp. Сначала войдите в свой аккаунт.', 'login'); $('l-name').focus(); return; }
   show('Проверяем запрос…');
   KuCloud.refresh().then(function (u) {
     if (!u) return start();
-    show('Пустить Claude в «Мой учёт»?', to === 'claude' ? 'Claude сможет:' : 'Запрос от программы «' + app.name.slice(0, 60) + '» на этом компьютере. Разрешайте, только если вы сами её подключаете. Она сможет:', 'ask');
+    show('Что разрешить Claude?', to === 'claude' ? 'Отметьте, к чему дать доступ. Отключить его можно в любой момент.' : 'Запрос от программы «' + app.name.slice(0, 60) + '» на этом компьютере. Разрешайте, только если вы сами её подключаете.', 'ask');
     $('who').textContent = 'Аккаунт: ' + (u.name || u.login) + (u.login ? ' (' + u.login + ')' : '');
   }).catch(function (e) { show('Не получилось', 'Начните подключение заново из настроек Claude.', 'home'); fail(e); });
 }
 $('yes').onclick = function () {
-  busy(true);
-  KuCloud.rpc('connect_approve', { p_client: Q.get('client_id'), p_name: app.name, p_redirect: Q.get('redirect_uri'), p_challenge: Q.get('code_challenge') })
+  var scope = [].map.call(document.querySelectorAll('[name=scope]:checked'), function (i) { return i.value; }).join(' ');
+  if (!scope) return fail('Отметьте хотя бы один раздел или нажмите «Не разрешать».');
+  $('err').hidden = true; busy(true);
+  KuCloud.rpc('connect_approve', { p_client: Q.get('client_id'), p_name: app.name, p_redirect: Q.get('redirect_uri'), p_challenge: Q.get('code_challenge'), p_scope: scope })
     .then(function (code) { show('Готово, возвращаемся в Claude', 'Если страница не закрылась, вернитесь в Claude сами.'); leave({ code: code }); })
     .catch(function (e) { busy(false); fail(e); });
 };

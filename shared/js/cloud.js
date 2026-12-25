@@ -95,7 +95,7 @@
   function register(name, password, nick) {
     return account({ action: 'register', login: cleanLogin(name), password: password, name: nick }).then(function () { return login(name, password); });
   }
-  /** Старый пароль проверяется входом; остальные устройства выходят из аккаунта, доступ Claude к учёту отключается. */
+  /** Старый пароль проверяется входом; остальные устройства выходят из аккаунта, доступ Claude отключается. */
   function changePassword(old, next) {
     if (!api.user) return Promise.reject(err('Войдите в аккаунт', 'AUTH_REQUIRED'));
     if (String(next).length < 8) return Promise.reject(err('Пароль — не короче 8 знаков', 'BAD_PASSWORD'));
@@ -119,7 +119,7 @@
   }
   function dropSession() { return client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); }
   function logout() {
-    setUser(null);
+    setUser(null); try { indexedDB.deleteDatabase('kuapp_diary'); } catch (e) {}      // копия дневника для чтения без сети — только пока владелец вошёл
     return api.configured ? rpc('online_leave').catch(function () {}).then(dropSession) : Promise.resolve();
   }
   /** Свежие роль, имя и XP. Нет связи — остаёмся с тем, что было; сервер не знает сессию — выходим. */

@@ -13,7 +13,7 @@ const SAVE_KEYS = {
   flappy: ['flappy_'], kucraft: ['kucraft_settings'], mathcross: ['mathcross'], memory: ['memory_'], minesweeper: ['m_'], pacman: ['pacman_'],
   pong: ['pong_'], reversi: ['reversi_', 'reversi2_'], snake: ['snake_'], snakepuzzle: ['snakepuzzle'],
   sudoku: ['sudoku_', 'sudoku2_settings', 'sudoku2_stats', 'sudoku2_camp', 'sudoku2_sent', 'sudoku2_save'], tetris: ['t_'], tictac: ['tictac_'],
-  trainer: ['mcgill_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs]
+  trainer: ['mcgill_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs, 'kuapp_lock']
 };
 const Saves = (() => {
   const MAX = 900000;                       // знаков в одном значении
@@ -135,9 +135,9 @@ const Saves = (() => {
     return false;
   }
 
-  /* Личные записи (деньги) принадлежат одному аккаунту. Если на устройстве вошёл другой человек, чужие записи не уходят в его
+  /* Личные записи (деньги, код на вход) принадлежат одному аккаунту. Если на устройстве вошёл другой человек, чужие записи не уходят в его
    * облако и не показываются ему: они откладываются под ключ с номером владельца и возвращаются, когда он войдёт снова. */
-  const PRIVATE = ['finance_'], KEEP = 'kuapp_keep_';
+  const PRIVATE = ['finance_', 'kuapp_lock'], KEEP = 'kuapp_keep_';
   function move(from, to) {
     const v = store.get(from); store.del(from);                        // сначала освобождаем место: копия может не поместиться
     if (store.set(to, v)) return true;
