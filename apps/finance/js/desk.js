@@ -10,7 +10,7 @@
   const undoable = (put, was, text) => { if (!put(was, null)) return; refresh(); toast(text, 'Отменить', () => { if (put(null, was)) refresh(); }); };
 
   /* ── Операции ── */
-  const defWallet = () => defOf('wallets')?.id || '', CLS = { e: 'exp', i: 'inc', a: 'soft', h: 'soft', m: 'soft' };
+  const defWallet = () => defOf('wallets')?.id || '', CLS = { e: 'exp', i: 'paid', a: 'acc', h: 'hold', m: 'soft' };
   const OPS = [
     { k: 'd', n: 'Дата', t: 'date', get: x => x.d, set: (y, v, fresh) => { if (fresh && y.m === y.d.slice(0, 7)) y.m = v.slice(0, 7); y.d = v; } },
     { k: 't', n: 'Тип', t: 'pick', fit: 1, get: x => x.t, show: x => FinCore.TYPES[x.t], pad: 17, html: x => `<i class="key ${CLS[x.t]}"></i>${FinCore.TYPES[x.t]}`, opts: () => Object.entries(FinCore.TYPES).map(([id, n]) => ({ id, n })),
@@ -31,18 +31,52 @@
     const i = from ? S.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return;
     if (to) { const { id, t, d, a, w, w2, k, i: it, p, n, m } = to, y = { id, t, d, a, w: w || '', w2: t === 'm' ? w2 : '', k: t === 'e' ? k || '' : '', i: t === 'm' ? '' : it || '', p: t === 'm' ? '' : p || '', n: n || '', m: 'iah'.includes(t) ? m || d.slice(0, 7) : '' }, ts = to.ts || !from && FinCore.nowStamp(); if (ts) y.ts = ts; if (from) S.tx[i] = y; else S.tx.push(y); } else S.tx.splice(i, 1);
   });
-  const blankTx = prev => { const t = prev?.t || Pages.ops.add()[0].t, d = prev?.d || FinCore.today(); return { id: FinCore.newId(), t, d, a: 0, w: 'ah'.includes(t) ? '' : prev?.w || defWallet(), w2: prev?.w2 || '', k: '', i: '', ...(t === 'e' ? defItem() : {}), p: '', n: '', m: 'iah'.includes(t) ? prev?.m || d.slice(0, 7) : '' }; };
+  const blankTx = prev => { const t = prev?.t || Pages.ops.add()[0].t, d = prev?.d || FinCore.today(); return { id: FinCore.newId(), t, d, a: 0, w: 'ah'.includes(t) ? '' : prev?.w || defWallet(), w2: prev?.w2 || '', k: '', i: '', ...(t === 'e' ? defItem() : {}), p: 'iah'.includes(t) && opsTab() === 'inc' && Ops.f.p || '', n: '', m: 'iah'.includes(t) ? prev?.m || d.slice(0, 7) : '' }; };
+  /* Дерево слева от операций: у доходов — контрагенты с остатком, у остального — годы и месяцы. Щелчок отбирает, стрелка раскрывает */
+  const Tree = { open: new Set(), shut: new Set(), top: 0, act: [] }, pay = l => sumOf(l, x => x.t === 'a' ? x.a : x.t === 'm' || x.t === 'e' ? 0 : -x.a);
+  const total = (l, tab) => tab === 'inc' ? pay(l) : tab ? sumOf(l, x => x.a) : sumOf(l, x => x.t === 'i' ? x.a : x.t === 'e' ? -x.a : 0);
+  const split = (l, f) => { const m = new Map(); for (const x of l) { const k = f(x); if (m.has(k)) m.get(k).push(x); else m.set(k, [x]); } return m; };
+  function treeNodes(tab) {
+    const f = Ops.f, tx = FinCore.filter(D().tx, tab === 'inc' ? { type: 'inc', w: f.w, from: f.from, to: f.to } : { ...f, q: '', from: '', to: '' }, searchText), az = (a, b) => a.n.localeCompare(b.n, 'ru');
+    if (tab !== 'inc') { const span = p => ({ from: p + (p.length === 4 ? '-01-01' : '-01'), to: p + (p.length === 4 ? '-12-31' : '-31') });
+      return { all: { from: '', to: '' }, tx, list: [...split(tx, x => x.d.slice(0, 4))].map(([y, l], i) => ({ id: y, n: y, l, on: !i, f: span(y), sub: [...split(l, x => x.d.slice(0, 7))].map(([m, q]) => ({ id: m, n: FinCore.MONTHS[+m.slice(5) - 1], l: q, f: span(m) })) })) }; }
+    const none = { type: 'inc', p: '', ps: '', pn: '', i: '', il: '' }, COL = { i: 'paid', a: 'acc', h: 'hold' };
+    const party = ([p, l]) => { const base = p ? { ...none, p } : { ...none, ps: [''], pn: 'Контрагент не указан' };
+      return { id: 'p' + p, n: nameOf('parties', p) || 'Не указан', l, f: base, sub: ['i', 'a', 'h'].map(t => [t, l.filter(x => x.t === t)]).filter(e => e[1].length).map(([t, q]) => ({ id: 'p' + p + t, n: FinCore.TYPES[t], cls: COL[t], l: q, f: { ...base, type: TYPE_TAB[t] },
+        sub: [...split(q, x => x.i)].filter(e => e[0]).map(([i, z]) => ({ id: 'p' + p + t + i, n: nameOf('srcs', i), l: z, f: { ...base, type: TYPE_TAB[t], i, il: 'srcs' } })).sort(az) })) }; };
+    const all = [...split(tx, x => x.p)], off = p => !!(p && one('parties', p)?.off), some = (on, id, n) => { const m = all.filter(e => off(e[0]) !== on); return m.length ? [{ id, n, on, l: m.flatMap(e => e[1]), f: { ...none, ps: m.map(e => e[0]), pn: n + ' контрагенты' }, sub: m.map(party).sort(az) }] : []; };
+    return { all: none, tx, list: all.some(e => off(e[0])) ? [...some(true, 'on', 'Актуальные'), ...some(false, 'off', 'Неактуальные')] : all.map(party).sort(az) };
+  }
+  const picked = f => Object.entries(f).every(([k, v]) => k === 'pn' || JSON.stringify(Ops.f[k] || '') === JSON.stringify(v));
+  function drawTree(box, tab) {
+    const T = treeNodes(tab), acts = Tree.act = [], money = l => { const v = round(total(l, tab)); return tab ? fmtShort(v) : signed(v); };
+    const row = (x, lv, more, on) => { const n = acts.push(x) - 1, sel = picked(x.f); return `<div class="t-row ${sel ? 'on' : ''}" style="--lv:${lv}">${more ? `<button type="button" class="t-arr ${on ? 'on' : ''}" id="tree-a-${esc(x.id)}" data-act="treeFold" data-n="${n}" aria-expanded="${on}" aria-label="${on ? 'Свернуть' : 'Развернуть'}: ${esc(x.n)}">${ic('next')}</button>` : '<i></i>'}<button type="button" class="t-name ${x.cls || ''}" id="tree-${esc(x.id)}" data-act="treePick" data-n="${n}" aria-pressed="${sel}" title="${esc(x.n)}"><span>${esc(x.n)}</span><i class="pill">${money(x.l)}</i></button></div>`; };
+    const has = x => picked(x.f) || !!x.sub?.some(has), walk = (l, lv) => l.map(x => { x.is = !Tree.shut.has(tab + x.id) && (Tree.open.has(tab + x.id) || x.on || !!x.sub?.some(has)); return row(x, lv, x.sub?.length, x.is) + (x.sub?.length && x.is ? walk(x.sub, lv + 1) : ''); }).join('');
+    box.innerHTML = row({ id: 'all', n: 'Все', l: T.tx, f: T.all }, 0) + walk(T.list, 0); box.scrollTop = Tree.tab === tab ? Tree.top : 0; Tree.tab = tab; box.onscroll = () => { Tree.top = box.scrollTop; };
+  }
+  Acts.treeFold = d => { const x = Tree.act[d.n], k = opsTab() + x.id; Tree.open.delete(k); Tree.shut.delete(k); (x.is ? Tree.shut : Tree.open).add(k); drawTree($('ops-tree'), opsTab()); $('tree-a-' + x.id)?.focus({ preventScroll: true }); };
+  Acts.treePick = d => { const x = Tree.act[d.n]; Grid.flush(); Object.assign(Ops.f, x.f); if (x.sub) { const k = opsTab() + x.id; Tree.shut.delete(k); Tree.open.add(k); } const S = Grid.state('ops'); S.p = 0; S.top = 0; S.at = null; refresh(); drawFab(); };
+  /** Дерево видно, пока для столбцов хватает места; кнопкой его можно убрать или вернуть. */
+  const treeOn = tab => { const v = Grid.look('ops').tree; return v === undefined ? !!tab || innerWidth >= 1500 : !!v; };
+  Acts.opsTree = () => { Grid.flush(); Grid.keep('ops', { tree: treeOn(opsTab()) ? 0 : 1 }); Grid.state('ops').w = null; refresh(); };
+  /* Столбцы, которые на вкладке всегда пустые или одинаковые, не показываем */
+  const NOCOL = { exp: 'tm', inc: 'k', mov: 'tikpm' }, FITS = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', mov: 'm' };
   page('ops', main => {
+    const tab = opsTab(), side = treeOn(tab), S0 = Grid.state('ops'); const who = tab === 'inc' && Ops.f.p || '', now0 = tab + who, d0 = S0.draft; if (S0.tab !== now0 && d0 && !d0.a && !d0.n && (d0.t !== Pages.ops.add()[0].t || d0.p !== who)) S0.draft = null; S0.tab = now0;      // пустая заготовка — под новую вкладку и контрагента
+    const cols = OPS.filter(c => !(NOCOL[tab] || '').includes(c.k) && !(c.k === 'w2' && 'exp,inc'.includes(tab) && tab)), drf = Grid.state('ops').draft, fit = FITS[Ops.f.type];
+    if (drf && fit && !fit.includes(drf.t)) OPS[1].set(drf, fit[0]);                                                 // недописанная строка — того же вида, что и вкладка
+    main.innerHTML = `<div class="ops-duo ${side ? 'side' : ''}">${side ? `<aside class="isle" id="ops-tree" aria-label="${tab === 'inc' ? 'Контрагенты' : 'Годы и месяцы'}"></aside>` : ''}<div class="fill" id="ops-grid"></div></div>`; if (side) drawTree($('ops-tree'), tab);
     const f = Ops.f, now = Object.keys(PERIODS).find(k => k !== 'own' && periodOf(k)[0] === (f.from || '') && periodOf(k)[1] === (f.to || '')); main.className = 'full'; Grid.state('ops').q = f.q || '';
-    Grid.mount(main, {
-      id: 'ops', label: 'Операции', find: 'Поиск: статья, сумма, примечание', cols: innerWidth < 1200 ? [...OPS.slice(0, 3), OPS.at(-1), ...OPS.slice(3, -1)] : OPS,         // в узком окне сумма ближе: остальное листается вбок
+    Grid.mount($('ops-grid'), {
+      auto: tab === 'inc' ? { id: 'inc', g: [{ k: 'm' }] } : { id: tab || 'all', g: [{ k: 'd', by: 'd' }] }, gsum: tab && (l => fmtShort(round(total(l, tab)))),
+      id: 'ops', label: 'Операции', find: 'Поиск: статья, сумма, примечание', cols: innerWidth < 1200 ? [...cols.slice(0, 3), cols.at(-1), ...cols.slice(3, -1)] : cols,         // в узком окне сумма ближе: остальное листается вбок
       none: 'Операций пока нет — заполните первую строку', text: searchText, onq: q => { Ops.f.q = q; },
-      slot: `${opsTabs()}${opsSub()}<select id="ops-per" aria-label="Период">${Object.entries(PERIODS).filter(([k]) => k !== 'own').map(([k, n]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${n}</option>`).join('')}${now === undefined ? `<option value="own" selected>${esc(opsChips(f).find(c => c[1] === 'from')?.[0] || 'Свой период')}</option>` : ''}</select>`,
+      slot: `<button type="button" class="icon-btn g-tree" id="ops-side" data-act="opsTree" aria-pressed="${side}" aria-label="Список слева" title="${side ? 'Убрать' : 'Показать'} список слева">${ic('list')}</button>${opsTabs()}${opsSub()}<select id="ops-per" aria-label="Период">${Object.entries(PERIODS).filter(([k]) => k !== 'own').map(([k, n]) => `<option value="${k}" ${k === now ? 'selected' : ''}>${n}</option>`).join('')}${now === undefined ? `<option value="own" selected>${esc(opsChips(f).find(c => c[1] === 'from')?.[0] || 'Свой период')}</option>` : ''}</select>`,
       chips: () => opsChips(f).filter(c => c[1] !== 'from').map(([n, k]) => `<button type="button" class="chip on" data-act="opsDrop" data-k="${k}" aria-label="Убрать отбор: ${esc(n)}">${esc(n)}${ic('close')}</button>`).join(''),
       rows: () => FinCore.filter(D().tx, { ...f, q: '' }, searchText), row: (x, was, s) => was && was.d !== x.d && (!s || s.k === 'd') ? 'day-1' : '',
-      foot: l => { const s = FinCore.totals(l), rest = t => sumOf(l, x => x.t === t && x.a); return [opsWord(l.length), rest('m') && fold('Переводы', fmtShort(rest('m'))), rest('a') && fold('Начислено', fmtShort(rest('a'))), rest('h') && fold('Удержано', fmtShort(rest('h'))), fold('Доходы', fmtShort(s.inc), 'good'), fold('Расходы', fmtShort(s.exp)), fold('Итог', signed(s.inc - s.exp))]; },
-      gfoot: l => { const s = FinCore.totals(l), rest = t => sumOf(l, x => x.t === t && x.a); return [opsWord(l.length), rest('m') && fold('Переводы', fmtShort(rest('m'))), rest('a') && fold('Начислено', fmtShort(rest('a'))), rest('h') && fold('Удержано', fmtShort(rest('h'))), s.inc && fold('Доходы', fmtShort(s.inc), 'good'), s.exp && fold('Расходы', fmtShort(s.exp))]; },
-      blank: blankTx, first: 'i', stop: 'a', check: checkTx, save: putTx, said: (x, y) => `${x ? 'Изменено' : 'Записано'}: ${itemName(y).toLowerCase()}, ${fmtShort(y.a)}`,
+      foot: l => { const s = FinCore.totals(l), rest = t => sumOf(l, x => x.t === t && x.a); return [opsWord(l.length), rest('m') && fold('Переводы', fmtShort(rest('m'))), rest('a') && fold('Начислено', fmtShort(rest('a'))), rest('h') && fold('Удержано', fmtShort(rest('h'))), ...(tab === 'inc' ? Ops.f.type !== 'inc' ? s.inc ? [fold('Выплачено', fmtShort(s.inc), 'good')] : [] : [fold('Выплачено', fmtShort(s.inc), 'good'), fold(pay(l) < 0 ? 'Выплачено вперёд' : 'Осталось выплатить', fmtShort(Math.abs(round(pay(l)))))] : tab === 'exp' ? [fold('Расходы', fmtShort(s.exp))] : tab ? [] : [fold('Доходы', fmtShort(s.inc), 'good'), fold('Расходы', fmtShort(s.exp)), fold('Итог', signed(s.inc - s.exp))])]; },
+      gfoot: l => { if (tab && tab !== 'inc') return [opsWord(l.length)]; const s = FinCore.totals(l), rest = t => sumOf(l, x => x.t === t && x.a); return [opsWord(l.length), rest('m') && fold('Переводы', fmtShort(rest('m'))), rest('a') && fold('Начислено', fmtShort(rest('a'))), rest('h') && fold('Удержано', fmtShort(rest('h'))), s.inc && fold(tab ? 'Выплачено' : 'Доходы', fmtShort(s.inc), 'good'), s.exp && fold('Расходы', fmtShort(s.exp))]; },
+      blank: blankTx, first: tab === 'mov' ? 'w' : 'i', stop: 'a', check: checkTx, save: putTx, said: (x, y) => `${x ? 'Изменено' : 'Записано'}: ${itemName(y).toLowerCase()}, ${fmtShort(y.a)}`,
       open: x => Acts.openTx({ id: x.id }), copy: x => ({ ...x, id: FinCore.newId(), d: FinCore.today(), m: x.m ? FinCore.today().slice(0, 7) : '', w: one('wallets', x.w)?.off ? defWallet() : x.w, ts: undefined }), del: x => Acts.delTx({ id: x.id })
     });
     $('ops-per').onchange = e => { if (e.target.value !== 'own') [Ops.f.from, Ops.f.to] = periodOf(e.target.value); refresh(); };

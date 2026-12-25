@@ -280,12 +280,12 @@ const FinCore = (() => {
     }
     return [...m.values()].map(r => ({ ...r, months: [...r.months.values()].sort((a, b) => a.m < b.m ? 1 : -1) })).sort((a, b) => b.acc - a.acc || b.paid - a.paid);
   }
-  /** Отбор ленты, новые сверху. f: { type, w, k, i, il, p, from, to, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
+  /** Отбор ленты, новые сверху. f: { type, w, k, i, il, p, ps — список контрагентов, from, to, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
   function filter(tx, f, text) {
     const T = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
     for (let n = tx.length - 1; n >= 0; n--) {
       const x = tx[n];
-      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && (x.i !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && x.p !== f.p) continue;
+      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && (x.i !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && x.p !== f.p || f.ps && !f.ps.includes(x.p)) continue;
       if (f.from && x.d < f.from || f.to && x.d > f.to) continue;
       if (words.length) { const s = text(x); if (!words.every(w => s.includes(w))) continue; }
       out.push(x);

@@ -33,7 +33,7 @@ Pages.ops = {
   }
 };
 /** Что отобрано, кроме вида и поиска: [[подпись, поле]]. */
-const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && nameOf('kinds', f.k), 'k'], [f.i && (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n, 'i'], [f.p && nameOf('parties', f.p), 'p'],
+const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && nameOf('kinds', f.k), 'k'], [f.i && (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n, 'i'], [f.p && nameOf('parties', f.p), 'p'], [f.ps && f.pn, 'ps'],
   [(f.from || f.to) && (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
 function drawOps() {
   if (Desk.on) return refresh();
@@ -86,7 +86,7 @@ Acts.openOps = d => {
   };
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, end);
 }
-Acts.opsType = d => { Ops.f.type = d.v; const t = $('ops-tabs'), on = t?.contains(document.activeElement); if (t) t.innerHTML = opsTabs() + opsSub(); if (on) [...t.querySelectorAll('button')].filter(b => b.dataset.v === d.v).at(-1)?.focus({ preventScroll: true }); drawOps(); drawFab(); };
+Acts.opsType = d => { const was = opsTab(); Ops.f.type = d.v; if (was === 'inc' && opsTab() !== 'inc') { Ops.f.ps = ''; if (Ops.f.il === 'srcs') Ops.f.i = ''; if (Desk.on) Ops.f.p = ''; } const t = $('ops-tabs'), on = t?.contains(document.activeElement); if (t) t.innerHTML = opsTabs() + opsSub(); if (on) [...t.querySelectorAll('button')].filter(b => b.dataset.v === d.v).at(-1)?.focus({ preventScroll: true }); drawOps(); drawFab(); };
 Acts.opsDrop = d => { Ops.f[d.k] = ''; if (d.k === 'from') Ops.f.to = ''; drawOps(); };
 Acts.opsReset = () => { Ops.f = { type: Ops.f.type, q: Ops.f.q }; drawOps(); };
 Acts.opsFilter = () => {

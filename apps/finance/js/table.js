@@ -15,7 +15,8 @@ const Desk = (() => {
  *   blank(prev) — заготовка строки добавления, first — с какого столбца начать следующую, check(y, было) → [столбец, текст] | null,
  *   actW — ширина столбца действий, quiet — без кнопки «?»;
  *   tap — таблица только для просмотра, щелчок сразу открывает; bare — без поиска и отбора;
- *   gfoot(list) → [html] — итоги в строке группы, если короче, чем foot;
+ *   gfoot(list) → [html] — итоги в строке группы, если короче, чем foot; gsum(list) → html — главная сумма рядом с названием группы;
+ *   auto: { id, g } — группы, с которых таблица начинает: раскрыты, при сортировке по другому столбцу уступают ей. Свой выбор пользователя помним отдельно для каждого id;
  *   save(было, стало) → true | функция отмены | false, said(было, стало) — что сказать, open(x), copy(x) → заготовка, del(x), acts(x) → html, slot — html в строке поиска, chips() → html. */
 const Grid = (() => {
   const RH = 36, OVER = 12, mem = {}, live = new Set(), coll = new Intl.Collator('ru', { numeric: true }).compare, pen = document.createElement('canvas').getContext('2d'); let last = '', down = false;
@@ -35,6 +36,7 @@ const Grid = (() => {
     const S = state(o.id), C = o.bare ? o.cols : ordered(o.cols, look(o.id).ord), size = SIZES.includes(look(o.id).n) ? look(o.id).n : 100, at = k => C.findIndex(c => c.k === k), text = (c, x) => c.show ? c.show(x) : (SHOW[c.t] || (v => String(v ?? '')))(c.get(x));
     const can = (c, y) => !!(o.save && c.set) && (!c.can || c.can(y)), acts = !!(o.open || o.copy || o.del || o.acts), G = {}, isBand = x => x && x._g; let list = [], all = [], base = [], lines = 0, index = new Map(), from = 0, to = 0, ed = null, pop = null, raf = 0;
     if (o.blank && !S.draft) S.draft = o.blank();
+    if (o.auto && S.fam !== o.auto.id) { const g = look(o.id)['g_' + o.auto.id], mine = Array.isArray(g); S.fam = o.auto.id; S.std = !mine; S.g = (mine ? g.filter(x => x && x.k) : o.auto.g).map(x => ({ ...x })); S.wide = !mine; S.open = new Set(); S.p = 0; }
     box.innerHTML = `<section class="grid isle ${o.cls || ''}" data-grid="${o.id}">${o.bare ? '' : `<div class="g-tools">${o.title ? `<h3>${esc(o.title)}</h3>` : ''}<label class="search">${ic('search')}<input type="search" id="${o.id}-q" placeholder="${esc(o.find || 'Поиск')}" aria-label="Поиск: ${esc(o.label.toLowerCase())}" autocomplete="off" value="${esc(S.q)}"></label>${o.slot || ''}<div class="g-chips"></div><button type="button" class="icon-btn g-help" data-g="groups" aria-label="Сгруппировать" title="Сгруппировать" aria-haspopup="menu">${ic('layers')}</button>${o.save && !o.quiet ? `<button type="button" class="icon-btn g-help" data-act="gridHelp" aria-label="Как работать с таблицей" title="Как работать с таблицей">?</button>` : ''}</div>`}
       <div class="g-wrap"><div class="g-scroll" tabindex="0" role="grid" aria-label="${esc(o.label)}" aria-colcount="${C.length + (acts ? 1 : 0)}"><table role="presentation"><colgroup></colgroup><thead role="rowgroup"></thead><tbody role="rowgroup"></tbody></table><p class="empty g-none" hidden></p></div></div>
       ${o.bare && !o.foot ? '' : '<div class="g-foot" hidden><div class="g-pages" role="group" aria-label="Страницы"></div><div class="g-sums" role="status"></div></div>'}</section>`;
@@ -48,9 +50,10 @@ const Grid = (() => {
       const c = S.sort && C[at(S.sort.k)];
       if (c) { const d = S.sort.d, keys = all.map((x, i) => [c.key ? c.key(x) : isNum(c.t) || c.t === 'date' || c.t === 'month' ? c.get(x) : text(c, x), i, x]), no = v => v === '' || v === null || v === undefined;
         all = keys.sort((a, b) => no(a[0]) || no(b[0]) ? no(a[0]) - no(b[0]) || a[1] - b[1] : (typeof a[0] === 'string' ? coll(a[0], b[0]) : a[0] - b[0]) * d || a[1] - b[1]).map(k => k[2]); }
-      S.g = S.g.filter(g => at(g.k) >= 0); const L = S.g.length ? tree(all, 0, '') : all; lines = L.length; S.p = size ? Math.max(0, Math.min(S.p, Math.ceil(lines / size) - 1)) : 0;
-      const a = S.p * size; list = size ? L.slice(a, a + size) : L;
-      if (a && S.g.length && list.length) { const up = []; let lv = isBand(list[0]) ? list[0]._g.lv : S.g.length; for (let i = a - 1; i >= 0 && lv > 0; i--) if (isBand(L[i]) && L[i]._g.lv < lv) { up.unshift(L[i]); lv = L[i]._g.lv; } list = [...up, ...list]; }      // страница началась посреди группы — повторяем её название
+      S.g = S.g.filter(g => at(g.k) >= 0); const by = S.g.length && !(S.std && c && S.sort.k !== S.g[0].k), L = by ? tree(all, 0, '') : all, ends = [];       // страницу считаем по строкам; название раскрытой группы — не строка
+      if (by) L.forEach((x, i) => { if (!isBand(x) || !x._g.on) ends.push(i + 1); }); lines = by ? ends.length : L.length; S.p = size ? Math.max(0, Math.min(S.p, Math.ceil(lines / size) - 1)) : 0;
+      const u = S.p * size, a = by && u ? ends[u - 1] : u; list = size ? L.slice(a, by ? ends[u + size - 1] ?? L.length : a + size) : L;
+      if (a && by && list.length) { const up = []; let lv = isBand(list[0]) ? list[0]._g.lv : S.g.length; for (let i = a - 1; i >= 0 && lv > 0; i--) if (isBand(L[i]) && L[i]._g.lv < lv) { up.unshift(L[i]); lv = L[i]._g.lv; } list = [...up, ...list]; }      // страница началась посреди группы — повторяем её название
       index = new Map(list.map((x, i) => [x.id, i]));
     }
     /** Строки по группам: перед каждой группой — строка-заголовок { id, _g }. Свёрнутая группа показывает только её. */
@@ -60,7 +63,7 @@ const Grid = (() => {
       for (const x of rows) { const n = label(g, x), e = m.get(n); if (e) e.rows.push(x); else m.set(n, { n, v: c.get(x) || '', rows: [x], a: 0 }); }
       let l = [...m.values()];                                                                       // по самому столбцу — порядок уже верный
       if (sc1 && isNum(sc1.t)) { for (const e of l) e.a = e.rows.reduce((s, x) => s + (+sc1.get(x) || 0), 0); l.sort((a, b) => (a.a - b.a) * so.d); }
-      else if (sc1 && time) l.sort((a, b) => a.v < b.v ? 1 : -1); else if (so?.k !== g.k && !time) l.sort((a, b) => !a.n - !b.n || coll(a.n, b.n));
+      else if ((sc1 || !so) && time) l.sort((a, b) => a.v < b.v ? 1 : -1); else if (so?.k !== g.k && !time) l.sort((a, b) => !a.n - !b.n || coll(a.n, b.n));
       for (const e of l) { const path = up + '\u0001' + e.n, on = isOpen(path); out.push({ id: path, _g: { lv, k: g.k, by: g.by, n: e.n, v: e.v, rows: e.rows, on } }); if (on) for (const x of S.g[lv + 1] ? tree(e.rows, lv + 1, path) : e.rows) out.push(x); }
       return out;
     }
@@ -101,7 +104,7 @@ const Grid = (() => {
     }
     function band(i) {
       const g = list[i]._g, c = C[at(g.k)], s = (o.gfoot || o.foot)?.(g.rows).filter(Boolean) || [num(g.rows.length)];
-      return `<tr role="row" aria-rowindex="${i + (o.blank ? 3 : 2)}" data-i="${i}" class="g-band ${S.at?.r === list[i].id ? 'cur' : ''}"><td role="gridcell" id="${cid(i, 0)}" colspan="${C.length + (acts ? 1 : 0)}" aria-expanded="${g.on}"><div style="padding-left:${10 + g.lv * 20}px"><i class="g-arr ${g.on ? 'on' : ''}">${ic('next')}</i><b>${esc(g.n || c.none || 'Пусто')}</b><small>${s[0]}</small><span>${s.slice(1).map(v => `<em>${v}</em>`).join('')}</span></div></td></tr>`;
+      return `<tr role="row" aria-rowindex="${i + (o.blank ? 3 : 2)}" data-i="${i}" class="g-band ${S.at?.r === list[i].id ? 'cur' : ''}"><td role="gridcell" id="${cid(i, 0)}" colspan="${C.length + (acts ? 1 : 0)}" aria-expanded="${g.on}"><div style="padding-left:${10 + g.lv * 20}px"><i class="g-arr ${g.on ? 'on' : ''}">${ic('next')}</i><b>${esc(!g.n ? c.none || (c.t === 'month' ? 'Месяц не указан' : 'Пусто') : c.t === 'month' ? monthName(g.v) : g.by === 'd' ? FinCore.dayName(g.v, FinCore.today()) : g.n)}</b>${o.gsum ? `<i class="pill">${o.gsum(g.rows)}</i>` : ''}<small>${s[0]}</small><span>${s.slice(1).map(v => `<em>${v}</em>`).join('')}</span></div></td></tr>`;
     }
     const shown = x => S.pend?.id === x.id ? S.pend.y : x;
     function slice(force) {
@@ -119,7 +122,7 @@ const Grid = (() => {
       const chips = el.querySelector('.g-chips'); if (!chips) return;
       const mine = Object.entries(S.f).map(([k, f]) => { const c = C[at(k)]; if (!c) return ''; const v = f.in || f.no ? (f.no ? 'кроме ' : '') + ((f.in || f.no).length > 2 ? (f.no ? '' : 'выбрано ') + (f.in || f.no).length : (f.in || f.no).map(s => s || 'пусто').join(', ')) : [f.a !== undefined && 'от ' + SHOW[c.t](f.a), f.b !== undefined && 'до ' + SHOW[c.t](f.b)].filter(Boolean).join(' ');
         return `<button type="button" class="chip on" data-g="drop" data-k="${k}" aria-label="Убрать отбор: ${esc(c.n)}">${esc(c.n)}: ${esc(v)}${ic('close')}</button>`; }).join('');
-      const by = S.g.map((g, i) => `<button type="button" class="chip on" data-g="ungroup" data-n="${i}" aria-label="Убрать группы: ${esc(C[at(g.k)].n)}">${ic('layers')}${esc(C[at(g.k)].n)}${g.by ? ' ' + BY[g.by] : ''}${ic('close')}</button>`).join('') + (S.g.length ? `<button type="button" class="link" data-g="wide">${S.wide ? 'Свернуть все' : 'Развернуть все'}</button>` : '');
+      const by = S.std ? '' : S.g.map((g, i) => `<button type="button" class="chip on" data-g="ungroup" data-n="${i}" aria-label="Убрать группы: ${esc(C[at(g.k)].n)}">${ic('layers')}${esc(C[at(g.k)].n)}${g.by ? ' ' + BY[g.by] : ''}${ic('close')}</button>`).join('') + (S.g.length ? `<button type="button" class="link" data-g="wide">${S.wide ? 'Свернуть все' : 'Развернуть все'}</button>` : '');
       chips.innerHTML = by + (o.chips?.() || '') + mine;
     }
     /** Страницы: появляются, когда строк больше самой маленькой страницы. */
@@ -313,14 +316,14 @@ const Grid = (() => {
 
     /* ── Группы, порядок столбцов, меню ── */
     const remount = () => { S.w = null; refresh(); };
-    function group(g) { flush(); S.g = g; S.open = new Set(); S.wide = false; S.at = null; const M = mem[o.id].G; M.top(); M.update(); M.focus(); }
+    function group(g) { flush(); S.g = g; S.open = new Set(); S.std = !!o.auto && JSON.stringify(g) === JSON.stringify(o.auto.g); S.wide = S.std; if (o.auto) keep(o.id, { ['g_' + o.auto.id]: S.std ? undefined : g }); S.at = null; const M = mem[o.id].G; M.top(); M.update(); M.focus(); }
     function unfold(on) { flush(); S.wide = on; S.open = new Set(); S.at = null; const M = mem[o.id].G; M.top(); M.update(); }
     function fold(id) { if (!S.open.delete(id)) S.open.add(id); compute(); S.at = index.has(id) ? { r: id, c: 0, i: index.get(id) } : null; widths(); slice(true); rest(); mark(); sc.focus({ preventScroll: true }); }
-    function move(from, to) { if (to === from || to < 0 || to >= C.length) return; flush(); const l = C.map(c => c.k); l.splice(to, 0, l.splice(from, 1)[0]); keep(o.id, { ord: l }); S.at = null; remount(); }
+    function move(from, to) { if (to === from || to < 0 || to >= C.length) return; flush(); const l = C.map(c => c.k); l.splice(to, 0, l.splice(from, 1)[0]); keep(o.id, { ord: [...l, ...(look(o.id).ord || []).filter(k => !l.includes(k))] }); S.at = null; remount(); }
     const mayGroup = c => !isNum(c.t), grouped = (k, by) => S.g.some(g => g.k === k && g.by === by), short = s => s.length > 34 ? s.slice(0, 33) + '…' : s;
     const addGroup = (k, by) => () => group([...S.g.filter(g => g.k !== k), by ? { k, by } : { k }].slice(-3)), setF = (k, f) => () => { flush(); if (f) S.f[k] = f; else delete S.f[k]; S.at = null; const M = mem[o.id].G; M.top(); M.update(); M.focus(); }, setSort = (k, d) => () => { flush(); S.sort = d ? { k, d } : null; const M = mem[o.id].G; M.top(); M.update(); M.focus(); };
     const byItems = c => !mayGroup(c) ? [] : c.t === 'date' ? ['m', 'd', 'y'].map(b => !grouped(c.k, b) && ['layers', `Сгруппировать ${BY[b]}`, addGroup(c.k, b)]) : [!grouped(c.k) && ['layers', `Сгруппировать: ${c.n}`, addGroup(c.k)]];
-    const groupItems = () => [...C.filter(mayGroup).flatMap(c => c.t === 'date' ? ['m', 'y'].map(b => [grouped(c.k, b) ? 'check' : 'layers', `${c.n}${c.u ? ', ' + c.u : ''} ${BY[b]}`, grouped(c.k, b) ? () => group(S.g.filter(g => g.k !== c.k)) : addGroup(c.k, b)]) : [[grouped(c.k) ? 'check' : 'layers', c.n, grouped(c.k) ? () => group(S.g.filter(g => g.k !== c.k)) : addGroup(c.k)]]), ...(S.g.length ? [0, ['close', 'Без групп', () => group([])]] : [])];
+    const groupItems = () => [...C.filter(mayGroup).flatMap(c => c.t === 'date' ? ['d', 'm', 'y'].map(b => [grouped(c.k, b) ? 'check' : 'layers', `${c.n}${c.u ? ', ' + c.u : ''} ${BY[b]}`, grouped(c.k, b) ? () => group(S.g.filter(g => g.k !== c.k)) : addGroup(c.k, b)]) : [[grouped(c.k) ? 'check' : 'layers', c.n, grouped(c.k) ? () => group(S.g.filter(g => g.k !== c.k)) : addGroup(c.k)]]), ...(S.g.length ? [0, ['close', 'Без групп', () => group([])]] : [])];
     const sortItems = c => { const s = S.sort?.k === c.k ? S.sort.d : 0, w = isNum(c.t) ? ['от меньшего к большему', 'от большего к меньшему'] : c.t === 'date' || c.t === 'month' ? ['сначала старые', 'сначала новые'] : ['от А до Я', 'от Я до А']; return [s !== 1 && ['up', 'Сортировать: ' + w[0], setSort(c.k, 1)], s !== -1 && ['down', 'Сортировать: ' + w[1], setSort(c.k, -1)], s && ['close', 'Без сортировки', setSort(c.k, 0)]]; };
     function filterItems(c, v, s) {
       if (c.t === 'date') { if (!v) return []; const m = v.slice(0, 7), y = v.slice(0, 4), p = (n, a, b) => ['filter', 'Только ' + n, setF(c.k, { a, b })]; return [p(dateRu(v), v, v), p(monthName(m).toLowerCase(), m + '-01', FinCore.addDays(FinCore.addMonths(m, 1) + '-01', -1)), p(y + ' год', y + '-01-01', y + '-12-31')]; }
@@ -369,7 +372,7 @@ const Grid = (() => {
   return { mount, btn, num,
     /** Перед уходом с экрана или общей перерисовкой: дописать начатое, снять наблюдение. */
     flush() { for (const g of live) g.flush(true); }, clear() { for (const g of live) g.stop(); live.clear(); },
-    reset(id) { const S = state(id); S.f = {}; S.sort = null; S.top = 0; S.at = null; S.q = ''; S.pend = null; S.g = []; S.p = 0; }, state,
+    reset(id) { const S = state(id); S.f = {}; S.sort = null; S.top = 0; S.at = null; S.q = ''; S.pend = null; S.g = []; S.fam = null; S.p = 0; }, state, look, keep,
     get first() { return [...live].find(g => g.el.querySelector('.g-add')) || null; }, of: id => [...live].find(g => g.id === id) || null,
     refocus() { [...live].find(g => g.id === last)?.focus(); } };
 })();

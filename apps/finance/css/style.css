@@ -544,6 +544,15 @@ td:last-child:has(.g-ok){padding:0 6px}
 .g-band b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis}.g-band small{font-size:12.5px;flex:none}.g-band span{margin-left:auto;display:flex;gap:18px;flex:none}.g-band em{font-style:normal}.g-band em b:is(.good){color:var(--good)}
 .g-arr{flex:none;display:grid;color:var(--muted)}.g-arr .ic{width:16px;height:16px;transition:transform .12s}.g-arr.on .ic{transform:rotate(90deg)}
 .g-tools .g-help~.g-help{margin-left:0}.g-help .ic{width:18px;height:18px}.g-tools>.link{min-height:34px}
+.pill{flex:none;font-style:normal;font-size:12.5px;font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:7px;background:rgba(var(--hi-rgb),.09);color:var(--text-soft)}.g-band .pill{color:var(--text)}
+.ops-duo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}.ops-duo.side{grid-template-columns:clamp(264px,18vw,310px) minmax(0,1fr)}.ops-duo>.fill{display:flex;flex-direction:column}
+:root{--acc:#d9a106}#ops-grid .g-tools .search{flex-basis:120px}
+#ops-tree{overflow:auto;overscroll-behavior:contain;padding:8px;scrollbar-width:thin;scrollbar-color:var(--border-hi) transparent}
+.t-row{display:flex;align-items:center;padding-left:calc(var(--lv)*15px);border-radius:10px}.t-row:hover{background:rgba(var(--hi-rgb),.05)}.t-row.on{background:rgba(var(--a1-rgb),.13)}.t-row>i{flex:0 0 24px}
+.t-arr{flex:0 0 24px;height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--text-soft)}.t-arr .ic{width:14px;height:14px;transition:transform .15s}.t-arr.on .ic{transform:rotate(90deg)}
+.t-name{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:8px;padding:2px 8px 2px 2px;border:0;background:none;color:var(--text);font-size:14px;text-align:left}.t-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-row.on .t-name{font-weight:600}
+.t-name:is(.paid,.acc,.hold) span::before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:3px;background:var(--good)}.t-name.acc span::before{background:var(--acc)}.key.paid{background:var(--good)}.key.acc{background:var(--acc)}.key.hold{background:var(--bad)}.t-name.hold span::before{background:var(--bad)}
+.g-tree{width:34px;height:34px;flex:none}.g-tree[aria-pressed=true]{color:var(--accent)}
 .g-line{position:absolute;z-index:8;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent);pointer-events:none}.g-scroll th.drag{opacity:.5}.g-drag,.g-drag *{cursor:grabbing!important;user-select:none}
 .grid[data-grid=last]{border:0;background:none;box-shadow:none}.grid[data-grid=last] tbody tr{cursor:pointer}
 /* Правка в ячейке, список под ней и отбор */

@@ -917,6 +917,7 @@ async def finance_load(pg, f):
 
 async def finui_tables(pg, f, tag):
     """Компьютер: таблица вместо карточек — строка добавления, правка в ячейке, сортировка, отбор, отмена, много записей."""
+    await finui_tree(pg, f, tag); await f.evaluate("Grid.keep('ops', { g_all: [] }); Grid.reset('ops'); Ops.f = { type: '', q: '' }")                  # дальше — таблица без групп
     k = pg.keyboard; ev = f.evaluate; tx = lambda: ev('Store.data.tx.length'); cell = lambda i, c: f.locator(f'.grid tbody tr[data-i="{i}"] td').nth(c); col = lambda c: ev("c => [...document.querySelectorAll('.grid tbody tr[data-i]')].map(r => r.children[c].textContent)", c)
     await ev("go('ops')"); n = await tx(); heads = await ev("[...document.querySelectorAll('.grid th .g-sort span')].map(e => e.textContent)")
     check(heads == ['Дата', 'Тип', 'Статья', 'Вид расхода', 'Кошелёк', 'Куда', 'Контрагент', 'За месяц', 'Примечание', 'Сумма'], tag + ': операции таблицей со всеми столбцами', heads)
@@ -957,6 +958,33 @@ async def finui_tables(pg, f, tag):
     for v, m in (('25', 25), ('500', 500), ('0', 6000)):
         await f.locator('.g-pages select').select_option(v); r = await ev("[+document.querySelector('.g-scroll').getAttribute('aria-rowcount') - 2, JSON.parse(localStorage.getItem('kuapp_device_tables')).ops.n, Store.keys?.().includes?.('kuapp_device_tables') || false]"); check((r[0] == m if v != '0' else r[0] >= 6000) and r[1] == int(v) and not r[2], tag + f': по {v} на странице, выбор запомнен', r)
     r = await ev("(async () => { const sc = document.querySelector('.g-scroll'); let max = 0; for (let i = 0; i < 20; i++) { sc.scrollTop = i * 11000; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); max = Math.max(max, sc.querySelectorAll('tbody tr').length); } return [max, sc.querySelectorAll('tbody tr[data-i]').length > 10, document.querySelector('.g-foot').textContent.includes('6')]; })()"); check(r[0] < 90 and r[1], tag + ': 6000 операций — рисуются только видимые строки', r)
+
+
+async def finui_tree(pg, f, tag):
+    """Компьютер: дерево слева с суммами, список по дням, доходы — по месяцам начисления."""
+    ev = f.evaluate; k = pg.keyboard; names = lambda: ev("[...document.querySelectorAll('#ops-tree .t-name')].map(e => e.innerText.replace(/\\s+/g, ' ').trim())"); sub = lambda: ev("[...document.querySelectorAll('.g-band td > div')].map(e => e.innerText.replace(/\\s+/g, ' ').trim())"); rows = lambda: ev("document.querySelectorAll('.grid tbody tr[data-i]:not(.g-band)').length")
+    await ev("""(() => { window.keepRaw = JSON.stringify(Store.data); Store.change(S => { const w = S.ref.wallets[0].id, x = (id, t, d, a, o = {}) => ({ id, t, d, a, w: 'ah'.includes(t) ? '' : w, w2: '', k: '', i: '', p: '', n: '', m: '', ...o }), P = p => ({ p, m: '2024-03' });
+      S.ref.parties.push({ id: 'tp1', n: 'ОсОО Пример' }, { id: 'tp2', n: 'ИП Прошлый', off: 1 }); S.tx = [x('q1', 'e', '2023-12-30', 10000), x('q2', 'e', '2024-03-05', 20000), x('q3', 'e', '2024-03-05', 30000), x('q4', 'e', '2024-04-01', 40000),
+        x('q5', 'a', '2024-03-31', 100000, P('tp1')), x('q6', 'h', '2024-03-31', 10000, P('tp1')), x('q7', 'i', '2024-04-10', 60000, P('tp1')), x('q8', 'a', '2024-02-28', 50000, { p: 'tp2', m: '2024-02' })]; }); Ops.f = { type: 'exp', q: '' }; go('ops'); })()""")
+    r = [await names(), await sub(), await rows()]; check(r[0] == ['Все 1 000', '2024 900', 'Апрель 400', 'Март 500', '2023 100'] and [b.split(',')[0] for b in r[1]] == ['1 апреля 2024', '5 марта 2024', '30 декабря 2023'] and ' 500 2 операции' in r[1][1] and r[2] == 4, tag + ': расходы — годы и месяцы слева, список по дням с суммами', r)
+    await f.locator('#ops-tree .t-name', has_text='Март').click(); r = [await rows(), await ev("[Ops.f.from, Ops.f.to, document.activeElement.id, document.querySelector('#ops-tree .t-row.on').innerText.includes('Март')]")]; check(r == [2, ['2024-03-01', '2024-03-31', 'tree-2024-03', True]], tag + ': щелчок по месяцу отбирает', r)
+    await f.locator('.t-arr[aria-label*="2023"]').click(); a = len(await names()); await f.locator('.t-arr[aria-label*="2023"]').click(); r = [a, len(await names()), await rows()]; check(r == [6, 5, 2], tag + ': стрелка раскрывает год, не меняя отбор', r)
+    # сортировка по сумме убирает дни, снова по дате — возвращает
+    await f.locator('#tree-all').click(); await f.locator('.g-sort[data-k=a]').click(); r = [await sub(), await rows()]; await f.locator('.g-sort[data-k=a]').click(); await f.locator('.g-sort[data-k=a]').click(); check(r == [[], 4] and len(await sub()) == 3, tag + ': при сортировке по сумме список сплошной', r)
+    # доходы: контрагенты с остатком, внутри виды; список по месяцу начисления
+    await f.locator('[data-act=opsType][data-v=inc]').click(); r = [await names(), await sub()]; check(r[0] == ['Все 800', 'Актуальные 300', 'ОсОО Пример 300', 'Неактуальные 500'] and [b.split(' операц')[0] for b in r[1]] == ['Март 2024 300 3', 'Февраль 2024 500 1'], tag + ': доходы — остаток по контрагентам и по месяцам начисления', r)
+    await f.locator('.t-arr[aria-label*="ОсОО"]').click(); r = await names(); check(r[3:6] == ['Выплата −600', 'Начисление 1 000', 'Удержание −100'], tag + ': внутри контрагента — выплата, начисление, удержание', r)
+    await f.locator('#ops-tree .t-name', has_text='Удержание').click(); r = [await rows(), await ev("[Ops.f.type, Ops.f.p, Grid.state('ops').draft.t, Grid.state('ops').draft.p]")]; check(r == [1, ['hold', 'tp1', 'h', 'tp1']], tag + ': вид внутри контрагента отбирает его записи', r)
+    await f.locator('#ops-tree .t-name', has_text='Неактуальные').click(); r = [await rows(), await f.locator('.g-chips .chip').all_inner_texts()]; check(r[0] == 1 and r[1] == ['Неактуальные контрагенты'], tag + ': отбор по неактуальным', r)
+    await f.locator('[data-act=opsType][data-v=exp]').click(); r = await rows(); check(r == 4, tag + ': на другой вкладке отбор по контрагентам снят', r)
+    # правка внутри группы, свои группы помнятся по вкладкам, дерево прячется
+    await f.locator('.grid tbody tr[data-i]:not(.g-band)', has_text='400').first.locator('td').last.locator('xpath=preceding-sibling::td[1]').dblclick(); await k.press('Control+a'); await k.type('450'); await k.press('Enter'); r = await names(); check(r[0] == 'Все 1 050' and r[2] == 'Апрель 450', tag + ': правка сразу меняет суммы в дереве', r)
+    await f.locator('.g-tools [data-g=groups]').click(); await f.locator('.g-menu button', has_text='Без групп').click(); await f.locator('[data-act=opsType][data-v=inc]').click(); a = len(await sub()); await f.locator('[data-act=opsType][data-v=exp]').click(); r = [a, len(await sub()), await rows()]; check(r == [2, 0, 4], tag + ': свои группы помнятся для вкладки', r)
+    await f.locator('#ops-side').click(); a = await f.locator('#ops-tree').count(); await f.locator('#ops-side').click(); check([a, await f.locator('#ops-tree').count()] == [0, 1], tag + ': список слева прячется и возвращается')
+    # страница считается по операциям, а не по заголовкам дней
+    r = await ev("""(async () => { Grid.keep('ops', { g_exp: undefined, tree: undefined }); Grid.reset('ops'); Store.change(S => { for (let i = 0; i < 260; i++) S.tx.push({ id: 'z' + i, t: 'e', d: FinCore.addDays('2022-01-01', i), a: 100, w: S.ref.wallets[0].id, w2: '', k: '', i: '', p: '', n: '', m: '' }); }); go('ops'); const seen = [], n = () => document.querySelector('.g-pages span').textContent.replace(/\\s/g, '');
+      const l = [n()]; document.querySelector('[data-pg="1"]').click(); l.push(n()); document.querySelector('[data-pg="1"]').click(); l.push(n(), document.querySelector('[data-pg="1"]').disabled, document.querySelector('.g-band') !== null); return l; })()"""); check(r == ['1–100из264', '101–200из264', '201–264из264', True, True], tag + ': страницы считают операции, а не заголовки', r)
+    await ev("(() => { const was = JSON.parse(keepRaw); Store.change(S => { S.tx = was.tx; S.ref = was.ref; }); Grid.reset('ops'); Ops.f = { type: '', q: '' }; })()")
 
 
 async def finui_menu(pg, f, tag, n):
