@@ -32,6 +32,8 @@ window.PlatformAPI = {
     cloud: () => !KuCloud.configured ? { state: 'off', text: '' } : !KuCloud.user ? { state: 'guest', text: '' } : { state: Saves.state, text: Saves.status },
     /** Приложение записало данные — отправить в облако сразу, не дожидаясь закрытия. */
     saved: () => Saves.soon(),
+    /** Забрать свежее из облака прямо сейчас. Открытому приложению данные меняются, только если оно умеет перечитать их: window.kuSaves(). */
+    pull: () => Saves.sync(),
     /** Для приложений со своим хранилищем — что показать игроку: saved | device | ok | offline | error (см. save-mark.js). */
     progress: (appId, state) => SaveMark.progress(appId, state)
   },

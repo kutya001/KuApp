@@ -342,5 +342,6 @@ const FinAi = (() => {
     for (const l of ['items', 'srcs', 'parties', 'wallets', 'kinds']) for (const [m, id] of done.ref) if (m === l && !used.has(id) && !(l === 'kinds' && D.ref.items.some(x => x.k === id))) D.ref[l] = D.ref[l].filter(x => x.id !== id);
   }
 
-  return { URL_API, MODELS, SCHEMA, RULES, PER_REPLY, TABLE_ROWS, modelOf, book, request, probe, headers, checkKey, mask, scrub, stream, parseReply, cost, usd, guess, explain, STOPS, splitText, tableParts, wrap, utf8, money, moneyAny, rowsOf, check, dups, tick, mergeStatement, compare, missed, totals, apply, revert };
+  return { URL_API, MODELS, SCHEMA, RULES, PER_REPLY, TABLE_ROWS, modelOf, book, request, probe, headers, checkKey, mask, scrub, stream, parseReply, cost, usd, guess, explain, STOPS, splitText, tableParts, wrap, utf8, money, moneyAny, rowsOf, check, dups, tick, mergeStatement, compare, missed, totals, find, apply, revert };
 })();
+globalThis.FinAi = FinAi;                              // для сервера (supabase/functions/finance)

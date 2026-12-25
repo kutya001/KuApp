@@ -3,7 +3,7 @@
  * Пишем только изменившиеся ключи и все сразу: не поместилось — возвращаем прежнее. Нечитаемые ключи не трогаем.
  * Копия перед импортом — в IndexedDB «finance_undo»: в облако не уходит и не занимает место localStorage. */
 const Store = (() => {
-  const OWN = k => k === 'finance_ref' || k === 'finance_auto' || k === 'finance_extra' || k.startsWith(FinCore.VIEWS) || k.startsWith(FinCore.PFX);
+  const OWN = FinChanges.own;
   let raw = {}, data = FinCore.emptyData(), bad = {}, rev = 0;
   function read() {
     const out = {};
@@ -64,5 +64,7 @@ const Store = (() => {
 
   load();
   return { load, save, change, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
+    /** Память совпадает с хранилищем: перечитывать нечего. */
+    get fresh() { try { const now = read(), k = Object.keys(now); return k.length === Object.keys(raw).length && k.every(x => now[x] === raw[x]); } catch { return true; } },
     get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
 })();

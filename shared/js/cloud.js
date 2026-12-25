@@ -7,6 +7,7 @@
  *   await KuCloud.register(login, password, name) / login(login, password) / logout() / refresh()
  *   await KuCloud.changePassword(старый, новый) / rename(имя) / deleteAccount(логин)
  *   await KuCloud.account({action, …}) — серверная функция account (создание аккаунтов, пароли)
+ *   await KuCloud.auth(a => a.oauth.…) — вызов Supabase Auth с понятной ошибкой (connect.html, доступ Claude к учёту)
  *   KuCloud.onUser(fn)            — вход, выход, новые XP
  *   await KuCloud.channel(тема, событие, fn, onStatus) → функция отписки (закрытый канал Realtime)
  *
@@ -95,12 +96,13 @@
   function register(name, password, nick) {
     return account({ action: 'register', login: cleanLogin(name), password: password, name: nick }).then(function () { return login(name, password); });
   }
-  /** Старый пароль проверяется входом; остальные устройства выходят из аккаунта. */
+  /** Старый пароль проверяется входом и ещё раз самим Supabase Auth (current_password): иначе пароль мог бы сменить тот, у кого только пропуск.
+   *  Проверка включается в панели: README §3; остальные устройства выходят из аккаунта. */
   function changePassword(old, next) {
     if (!api.user) return Promise.reject(err('Войдите в аккаунт', 'AUTH_REQUIRED'));
     if (String(next).length < 8) return Promise.reject(err('Пароль — не короче 8 знаков', 'BAD_PASSWORD'));
     return signIn(api.user.login, old).catch(function (e) { throw e.code === 'BAD_LOGIN' ? err('Текущий пароль неверный', 'BAD_PASSWORD') : e; })
-      .then(function () { return auth(function (a) { return a.updateUser({ password: String(next) }); }); })
+      .then(function () { return auth(function (a) { return a.updateUser({ password: String(next), current_password: String(old) }); }); })
       .then(function () { return auth(function (a) { return a.signOut({ scope: 'others' }); }).catch(function () {}); });
   }
   function rename(nick) { return rpc('update_profile', { p_name: nick }).then(function (u) { setUser(u); return u; }); }
@@ -158,7 +160,7 @@
 
   var api = window.KuCloud = {
     configured: !!(cfg.supabaseUrl && cfg.supabaseKey), user: null,
-    client: client, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, logout: logout, refresh: refresh, channel: channel, beacon: beacon, lastRpc: lastRpc,
+    client: client, auth: auth, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, logout: logout, refresh: refresh, channel: channel, beacon: beacon, lastRpc: lastRpc,
     get playerId() { return lsGet(LS_PID) || ''; },
     isAdmin: function () { return !!api.user && api.user.role === 'admin'; },
     onUser: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },

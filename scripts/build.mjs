@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = path.join(ROOT, 'dist');
-const SITE = ['index.html', 'manifest.json', 'sw.js', 'icon-256.png', 'icon-512.png', 'link.html', 'links', 'platform', 'shared', 'apps', 'workouts'];
+const SITE = ['index.html', 'manifest.json', 'sw.js', 'icon-256.png', 'icon-512.png', 'link.html', 'connect.html', 'links', 'platform', 'shared', 'apps', 'workouts'];
 const fail = (m) => { console.error('Сборка остановлена: ' + m); process.exit(1); };
 
 const env = process.env;

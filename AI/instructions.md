@@ -25,7 +25,9 @@ KuApp — PWA-платформа на русском языке: оболочк�
 - `shared/js/cloud.js` (`KuCloud`) — единственная точка связи с Supabase; `config.js` — адрес и публичный ключ.
 - `shared/js/theme.js`, `shared/css/themes.css` — темы `neon | light | dark | warm`.
 - `shared/js/ku-arcade.js`, `shared/css/ku-arcade.css` — набор игр; `shared/js/kunet.js` — игра по сети.
-- `supabase/migrations/` — таблицы, RLS, функции; служебное — в закрытой схеме `private`. `supabase/functions/account` — регистрация.
+- `supabase/migrations/` — таблицы, RLS, функции; служебное — в закрытой схеме `private`. `supabase/functions/account` — регистрация,
+  `supabase/functions/finance` — «Мой учёт» для Claude (MCP); берёт код из `apps/finance/js`, после его правок выкладывать заново.
+- Пропуск с `client_id` (внешнее приложение) не должен давать прав игрока: новые политики и функции — через `private.current_player()`, не `auth.uid()`.
 - `sw.js` — офлайн; `workouts/` — исходные программы Тренера (правки администратора — в таблице `content_docs`).
 - `legacy/gas/` — прежний сервер на Google Apps Script, не используется. `Artifacts/` — документы прежней версии.
 

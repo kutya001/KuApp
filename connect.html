@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Доступ к «Моему учёту» — KuApp</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#eef2f9">
+<script src="shared/js/theme.js"></script>
+<link rel="stylesheet" href="shared/css/themes.css">
+<link rel="stylesheet" href="platform/css/base.css">
+<style>
+body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg1);overflow:auto}
+main{width:min(440px,100%);padding:26px 22px;border-radius:24px;background:var(--surface);border:1px solid var(--border);display:grid;gap:14px}
+h1{font:400 23px/1.25 var(--display);margin:0}p{margin:0;line-height:1.5}
+ul{margin:0;padding:0 0 0 20px;line-height:1.6}form,.btns{display:grid;gap:10px}
+label{display:grid;gap:5px;font-size:14px;color:var(--muted)}.btn{width:100%;min-height:46px}
+input{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg1);color:var(--text);font-size:16px;width:100%}
+.soft{color:var(--muted);font-size:14px}.err{color:var(--bad,#d33)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+  <h1 id="title">Открываем…</h1>
+  <p id="text"></p>
+  <form id="login" hidden>
+    <label>Логин<input id="l-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+    <label>Пароль<input id="l-pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" id="l-ok">Войти</button>
+  </form>
+  <div id="ask" hidden>
+    <ul><li>видеть кошельки, операции, пробег, закупки и отчёты;</li><li>записывать, исправлять и удалять записи.</li></ul>
+    <p class="soft" style="margin-top:12px">Пароль, игры, другие разделы и управление сайтом остаются закрыты. Все действия видны в «Моём учёте» → «Данные» → «Claude в чате». Там же их можно отменить и отключить доступ.</p>
+    <p class="soft" style="margin-top:8px" id="who"></p>
+    <div class="btns" style="margin-top:14px"><button type="button" class="btn primary" id="yes">Разрешить</button><button type="button" class="btn" id="no">Не разрешать</button></div>
+  </div>
+  <p class="err" id="err" role="alert" hidden></p>
+  <a class="btn" id="home" href="./" hidden>Открыть KuApp</a>
+</main>
+<script src="shared/js/config.js"></script>
+<script src="shared/js/cloud.js"></script>
+<script>
+/* Согласие игрока: пускаем ли внешнее приложение в «Мой учёт». Сюда приводит вход OAuth (Supabase Auth) с номером запроса.
+ * Зарегистрировать «приложение» с любым названием может кто угодно, поэтому смотрим не на имя, а на то, куда уйдёт ответ:
+ * разрешаем только адреса Claude и программы на этом же компьютере (Claude Code). */
+var $ = function (id) { return document.getElementById(id); }, id = new URLSearchParams(location.search).get('authorization_id') || '', CLAUDE = ['claude.ai', 'claude.com'];
+function show(title, text, part) {
+  $('title').textContent = title; $('text').textContent = text || '';
+  ['login', 'ask', 'home'].forEach(function (p) { $(p).hidden = p !== part; }); $('err').hidden = true;
+}
+function fail(e) { $('err').textContent = e && e.message || String(e); $('err').hidden = false; }
+function busy(on) { document.querySelectorAll('button').forEach(function (b) { b.disabled = on; }); }
+/** Куда вернётся ответ: claude — сервера Claude, local — этот компьютер, '' — чужой адрес. */
+function target(uri) {
+  try { var u = new URL(uri); } catch (e) { return ''; }
+  if (u.protocol === 'https:' && CLAUDE.indexOf(u.hostname) >= 0) return 'claude';
+  return u.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname) ? 'local' : '';
+}
+function leave(url) { if (!target(url)) throw new Error('Приложение просит отправить ответ на незнакомый адрес. Доступ не выдан.'); location.replace(url); }
+function decide(yes) {
+  busy(true);
+  KuCloud.auth(function (a) { return yes ? a.oauth.approveAuthorization(id, { skipBrowserRedirect: true }) : a.oauth.denyAuthorization(id, { skipBrowserRedirect: true }); })
+    .then(function (r) { show(yes ? 'Готово, возвращаемся в Claude' : 'Доступ не выдан', yes ? 'Если страница не закрылась, вернитесь в Claude сами.' : ''); leave(r.redirect_url || r.redirect_to); })
+    .catch(function (e) { busy(false); fail(e); });
+}
+function start() {
+  if (!KuCloud.configured) return show('Здесь нет входа', 'Эта копия сайта работает без аккаунтов. Откройте основной сайт KuApp.', 'home');
+  if (!/^[\w-]{8,100}$/.test(id)) return show('Ссылка неполная', 'Начните подключение заново из настроек Claude.', 'home');
+  if (!KuCloud.user) { show('Войдите в KuApp', 'Claude просит доступ к вашему «Моему учёту». Сначала войдите в свой аккаунт.', 'login'); $('l-name').focus(); return; }
+  show('Проверяем запрос…');
+  KuCloud.refresh().then(function (u) {
+    if (!u) return start();
+    return KuCloud.auth(function (a) { return a.oauth.getAuthorizationDetails(id); }).then(function (d) {
+      if (d.redirect_url && !d.client) return leave(d.redirect_url);                    // уже разрешали раньше
+      var to = target(d.redirect_uri || d.redirect_url), name = String(d.client && d.client.name || 'Приложение').slice(0, 60);
+      if (!to) { show('Доступ не выдан', 'Приложение «' + name + '» просит отправить ответ на незнакомый адрес. KuApp пускает в учёт только Claude.', 'home'); return; }
+      show('Пустить Claude в «Мой учёт»?', to === 'claude' ? 'Claude сможет:' : 'Запрос от программы «' + name + '» на этом компьютере. Разрешайте, только если вы сами её подключаете. Она сможет:', 'ask');
+      $('who').textContent = 'Аккаунт: ' + (u.name || u.login) + (u.login ? ' (' + u.login + ')' : '');
+    });
+  }).catch(function (e) { show('Не получилось', 'Начните подключение заново из настроек Claude.', 'home'); fail(e); });
+}
+$('login').onsubmit = function (e) {
+  e.preventDefault(); busy(true); $('err').hidden = true;
+  KuCloud.login($('l-name').value, $('l-pass').value).then(function () { busy(false); start(); }, function (x) { busy(false); fail(x); });
+};
+$('yes').onclick = function () { decide(true); }; $('no').onclick = function () { decide(false); };
+start();
+</script>
+</body>
+</html>

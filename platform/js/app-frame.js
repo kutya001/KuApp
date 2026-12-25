@@ -123,7 +123,7 @@ function launchApp(appId, intent) {
   showSplash(g); SaveMark.start(appId);
   $('app-view').classList.add('open');
   FullScreen.enter(); Turn.start();
-  const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, wait = [closing.get(appId), Saves.fresh()].filter(Boolean);
+  const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, wait = [closing.get(appId), Saves.fresh(appId)].filter(Boolean);
   if (wait.length) Promise.all(wait).then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска и прогресса из облака
   else mountFrame(src);
   Back.mark();

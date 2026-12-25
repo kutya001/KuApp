@@ -4,7 +4,7 @@
    python tests/browser_test.py launch farm     — отдельные группы, список — в GROUPS внизу файла
    PORT=8801 python tests/browser_test.py farm  — другой порт, чтобы запускать группы одновременно
    Настоящий проект Supabase не затрагивается: сайт и временная база поднимаются из tests/supabase-stack.mjs."""
-import asyncio, json, os, pathlib, subprocess, sys, urllib.request
+import asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -1672,8 +1672,84 @@ async def t_finai(b):
         check(not pg.errs, tag + ': без ошибок', pg.errs); await c.close()
 
 
+def claude_post(path, body, token=None, form=False):
+    """Запрос от имени Claude: без браузера, только адрес сервера и пропуск."""
+    data = urllib.parse.urlencode(body).encode() if form else json.dumps(body).encode()
+    h = {'content-type': 'application/x-www-form-urlencoded' if form else 'application/json', **({'authorization': 'Bearer ' + token} if token else {})}
+    try: r = urllib.request.urlopen(urllib.request.Request(URL + path, data, h)); return r.status, json.loads(r.read() or b'null')
+    except urllib.error.HTTPError as e: return e.code, None
+
+
+async def claude_ask(pg, back='https://claude.ai/api/mcp/auth_callback', name='Claude'):
+    """Открыть страницу согласия так, как это делает Claude. Возвращает номер приложения и проверочное слово."""
+    word = 'слово-' + 'x' * 40; ch = base64.urlsafe_b64encode(hashlib.sha256(word.encode()).digest()).rstrip(b'=').decode()
+    cid = claude_post('auth/v1/oauth/clients/register', {'client_name': name, 'redirect_uris': [back]})[1]['client_id']
+    await pg.goto(URL + 'auth/v1/oauth/authorize?' + urllib.parse.urlencode({'client_id': cid, 'redirect_uri': back, 'response_type': 'code', 'state': 's', 'code_challenge': ch, 'code_challenge_method': 'S256'}))
+    return cid, word, back
+
+
+async def claude_allow(pg, ask):
+    """Нажать «Разрешить» и обменять код на пропуск."""
+    cid, word, back = ask
+    async with pg.expect_request(lambda r: r.url.startswith(back)) as q: await pg.click('#yes')
+    code = urllib.parse.parse_qs(urllib.parse.urlparse((await q.value).url).query)['code'][0]
+    return claude_post('auth/v1/oauth/token', {'grant_type': 'authorization_code', 'code': code, 'redirect_uri': back, 'code_verifier': word}, form=True)[1]['access_token']
+
+
+def claude(token, tool, **a):
+    st, r = claude_post('functions/v1/finance', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': a}}, token)
+    if st != 200: return {'http': st}
+    t = r['result']['content'][0]['text']; return {'error': t} if r['result'].get('isError') else json.loads(t)
+
+
+async def t_finchat(b):
+    """«Мой учёт» через Claude: согласие, запись из чата видна в приложении, журнал и отмена, правки с двух сторон, отключение. SCREEN=390 — один экран."""
+    only = os.environ.get('SCREEN')
+    for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        if only and str(w) != only: continue
+        tag = f'Claude в чате {w}×{h}: '; c = await context(b, (w, h)); pg = await home(c); fits = 'document.documentElement.scrollWidth <= innerWidth'
+        f = await launch(pg, 'finance'); await f.evaluate("Acts.chatOpen()"); check('Нужен аккаунт' in await f.inner_text('#main'), tag + 'гостю — сначала войти'); await pg.evaluate('closeApp()')
+        login_name = await register(pg, 'Кассир'); f = await launch(pg, 'finance'); await finance_load(pg, f)
+        await pg.wait_for_function("Saves.state === 'ok'"); await pg.wait_for_timeout(2200); await pg.evaluate('Saves.sync()'); pid = await pg.evaluate('KuCloud.user.playerId')
+        # согласие: чужой адрес — отказ; без входа — сначала логин; «Не разрешать» — ничего не выдано
+        q = await c.new_page(); q.errs = []; q.on('pageerror', lambda e: q.errs.append(str(e)[:200]))
+        await claude_ask(q, 'https://claude.ai.example.com/cb', 'Claude'); await q.wait_for_selector('#home:not([hidden])'); check('незнакомый адрес' in await q.inner_text('main') and not await q.is_visible('#yes'), tag + 'чужому адресу доступ не даём, хоть он и назвался Claude')
+        ask = await claude_ask(q); await q.wait_for_selector('#yes'); t = await q.inner_text('main'); check('Пустить Claude' in t and login_name in t and 'управление сайтом' in t and await q.evaluate(fits), tag + 'видно, что разрешаем и чей аккаунт')
+        if os.environ.get('SHOTS'): await q.screenshot(path=os.environ['SHOTS'] + f'/consent-{w}.png')
+        async with q.expect_request(lambda r: 'error=access_denied' in r.url): await q.click('#no')
+        ask = await claude_ask(q); await q.wait_for_selector('#yes'); tk = await claude_allow(q, ask); check(claude(tk, 'finance_overview').get('operations_total') == 4 and not q.errs, tag + 'после «Разрешить» Claude видит учёт', q.errs); await q.close()
+        c2 = await context(b, (w, h)); q = await c2.new_page(); ask = await claude_ask(q); await q.wait_for_selector('#l-name'); check(await q.evaluate(fits), tag + 'вход на странице согласия помещается')
+        await q.fill('#l-name', login_name); await q.fill('#l-pass', 'не тот пароль'); await q.click('#l-ok'); await q.wait_for_selector('#err:not([hidden])'); await q.fill('#l-pass', PASS); await q.click('#l-ok'); await q.wait_for_selector('#yes'); check(True, tag + 'неверный пароль — ошибка, верный — вопрос о доступе'); await c2.close()
+        # запись из чата появляется в открытом приложении
+        ev = f.evaluate; n = lambda: ev('Store.data.tx.length'); wallet = (await ev('Store.data.ref.wallets.find(x => !x.off).n'))
+        r = claude(tk, 'finance_add', operations=[{'type': 'expense', 'amount': 123.45, 'wallet': wallet, 'note': 'из чата'}]); check(r.get('status') == 'saved', tag + 'Claude записал', r); await pg.evaluate('Saves.sync()'); await pg.wait_for_timeout(100)
+        check(await n() == 5 and await ev("Store.data.tx.some(x => x.n === 'из чата' && x.a === 12345)") and 'Записи обновились' in await f.inner_text('#toast'), tag + 'открытое приложение само показало запись', await n())
+        # правки с двух сторон: без сети на телефоне и одновременно в чате
+        await c.set_offline(True); await ev("Store.change(D => { D.tx.push({ ...D.tx[0], id: 'PHONE', n: 'с телефона' }); D.ref.wallets[0].n = 'Переименован'; })"); await pg.wait_for_timeout(1800); r = claude(tk, 'finance_add', confirmed=True, operations=[{'type': 'expense', 'amount': 50, 'wallet': wallet, 'item': 'Новая статья', 'kind': 'Новый вид', 'note': 'второй'}]); check(r.get('status') == 'saved', tag + 'Claude записал, пока телефон без сети', r)
+        await c.set_offline(False); await pg.evaluate('Saves.sync()'); await pg.wait_for_function("Saves.state === 'ok'"); s = await ev("[Store.data.tx.length, Store.data.tx.some(x => x.id === 'PHONE'), Store.data.tx.some(x => x.n === 'второй'), Store.data.ref.wallets[0].n, Store.data.ref.items.some(x => x.n === 'Новая статья')]")
+        check(s == [7, True, True, 'Переименован', True] and not await pg.locator('dialog.dlg[open]').count(), tag + 'правки соединились без вопросов', s); r = claude(tk, 'finance_search', text='телефона'); check(r.get('found') == 1 and claude(tk, 'finance_overview')['operations_total'] == 7, tag + 'и в облаке то же самое', r)
+        # приложение закрыто, правки снова с двух сторон
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(600); await pg.evaluate('Saves.sync()'); claude(tk, 'finance_add', operations=[{'type': 'expense', 'amount': 61, 'wallet': 'Переименован', 'note': 'третий'}])
+        await pg.evaluate("(async () => { const k = 'finance_ref', o = JSON.parse(store.get(k)); o.ref.cur = '$'; store.set(k, JSON.stringify(o)); const y = store.keys().filter(k => k.startsWith('finance_tx_')).at(-1), t = JSON.parse(store.get(y)); t.t.pop(); store.set(y, JSON.stringify(t)); await Saves.sync(); })()")
+        s = claude(tk, 'finance_overview'); check(s.get('operations_total') == 7 and s.get('currency') == '$' and not await pg.locator('dialog.dlg[open]').count(), tag + 'удаление здесь и запись там соединились при закрытом приложении', s)
+        # раздел: подключено, журнал, отмена, отключение
+        f = await launch(pg, 'finance'); ev = f.evaluate; await f.wait_for_function('Store.data.tx.length === 7'); await ev("go('data')"); await f.locator('[data-act=chatOpen]').click(); await f.wait_for_selector('.chat-log'); t = await f.inner_text('#main')
+        check('Подключено' in t and 'второй' not in t and 'Записано (1)' in t and await ev(fits) and await ev("[...document.querySelectorAll('#main button')].every(b => b.getBoundingClientRect().right <= innerWidth)"), tag + 'раздел: подключение и журнал помещаются', t[:200])
+        if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f'/chat-{w}.png')
+        check(await ev("$('chat-url') ? $('chat-url').value : ''") == URL + 'functions/v1/finance', tag + 'адрес для подключения')
+        await f.locator('[data-act=chatUndo]').first.click(); await f.wait_for_function("document.querySelectorAll('[data-act=chatUndo]').length === 2"); check(await ev('Store.data.tx.length') == 6, tag + 'отмена из журнала убрала запись', await ev('Store.data.tx.length'))
+        await pg.wait_for_timeout(2500); s = claude(tk, 'finance_history'); check(s['actions'][0]['undone'] and claude(tk, 'finance_overview')['operations_total'] == 6, tag + 'отмена видна и Claude', s)
+        check([await ev('kuBack()'), await ev('page'), await ev('kuBack()'), await ev('page')] == [True, 'data', True, 'more' if w < 960 else 'home'], tag + '«Назад» — по шагам', await ev('page'))
+        await ev('Acts.chatOpen()'); await f.locator('[data-act=chatOff]').first.click(); await f.locator('.ku-dialog .ku-btn', has_text='Отключить').click(); await f.wait_for_selector('text=Как подключить'); check(claude(tk, 'finance_overview') == {'http': 401}, tag + 'после «Отключить» Claude сразу не пускают')
+        # нет последнего общего состояния — как раньше, спросить
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(600); await pg.evaluate("(async () => { await Saves.sync(); await new Promise(r => { const q = indexedDB.deleteDatabase('kuapp_base'); q.onsuccess = q.onerror = r; }); })()")
+        sql(f"update player_saves set value = replace(value, '\"cur\":\"$\"', '\"cur\":\"€\"'), rev = rev + 1 where player_id = '{pid}' and key = 'finance_ref'")
+        await pg.evaluate("(() => { const o = JSON.parse(store.get('finance_ref')); o.ref.cur = '₸'; store.set('finance_ref', JSON.stringify(o)); Saves.sync(); return 1; })()"); await answer(pg, True); await pg.wait_for_function("Saves.state === 'ok'"); check(await pg.evaluate("JSON.parse(store.get('finance_ref')).ref.cur") == '€', tag + 'нечем соединить — вопрос, какой вариант оставить')
+        check(not pg.errs, tag + 'без ошибок', pg.errs[:2]); await c.close()
+
+
 GROUPS = {'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
 

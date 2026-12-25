@@ -104,7 +104,7 @@ function go(name, arg) {
 }
 Acts.go = d => go(d.page, d.arg);
 function render() {
-  const start = Store.empty && !['data', 'home'].includes(page) ? 'home' : page, p = Pages[start];
+  const start = Store.empty && !['data', 'home', 'chat'].includes(page) ? 'home' : page, p = Pages[start];
   $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';
   // на компьютере в меню помещаются все разделы — «назад» нужна только внутри отчётов
   const own = Desk.on && !!document.querySelector(`nav .wide[data-page="${start}"]`), at = own ? start : p.tab || start; $('nav-views').hidden = !Store.data.views.rows.length;
@@ -135,7 +135,7 @@ function txRow(x, withDate) {
 
 /* ── «Добавить»: справа внизу, под большим пальцем. На каждом экране добавляет своё; где вариантов несколько — раскрывает список ── */
 const QUICK = [{ act: 'addTx', t: 'e', n: 'Расход', ic: 'up' }, { act: 'addTx', t: 'i', n: 'Доход', ic: 'income' }, { act: 'addTx', t: 'm', n: 'Перевод', ic: 'swap' }, { act: 'addBuy', n: 'Закупка', ic: 'cart' }, { act: 'addKm', n: 'Пробег', ic: 'car' }, { act: 'aiOpen', n: 'Разнести', ic: 'spark' }];
-const pageNow = () => Pages[Store.empty && !['data', 'home'].includes(page) ? 'home' : page];
+const pageNow = () => Pages[Store.empty && !['data', 'home', 'chat'].includes(page) ? 'home' : page];
 const fabList = () => { const p = pageNow(); return Store.empty ? [] : p.add ? p.add() : [{ act: 'addTx', n: 'Операция' }]; };
 function drawFab() {
   const list = fabList(), dock = Store.empty ? '' : pageNow().dock?.() || '', f = $('fab');

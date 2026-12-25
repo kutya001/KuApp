@@ -8,7 +8,9 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey &
 let sizeT = 0, lastW = innerWidth;
 addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; if (Desk.on || page === 'rep' || sheets.some(s => s.draw)) refresh(); } }, 150); });
 let outside = 0;
-addEventListener('storage', e => { if (e.key === null || Store.own(e.key)) { clearTimeout(outside); outside = setTimeout(() => { Store.load(); refresh(); if (sheets.length) toast('Записи обновились в другой вкладке'); }, 200); } });
+addEventListener('storage', e => { if (e.key === null || Store.own(e.key)) { clearTimeout(outside); outside = setTimeout(() => { if (Store.fresh) return; Store.load(); refresh(); if (sheets.length) toast('Записи обновились в другой вкладке'); }, 200); } });
+/* Платформа забрала из облака правки с другого устройства или из Claude: показать сразу, пока никто не записал поверх */
+window.kuSaves = () => { if (Store.fresh) return; Store.load(); refresh(); toast('Записи обновились'); };
 /* Кнопка «Назад» телефона: один шаг за нажатие — окно или меню, потом раздел выше, потом «Обзор». На «Обзоре» шагать некуда */
 window.kuBack = () => {
   const s = sheets.at(-1);
