@@ -30,3 +30,13 @@ paintMenuBg();
 refreshMenu();
 requestAnimationFrame(frame);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); });
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const modal = topModal();
+  if (modal) closeModal(modal);
+  else if (screen !== 'game') return false;
+  else if (G.state === 'ready' || G.state === 'play' || G.state === 'countdown') pause();
+  else toMenu();                                            // пауза или итог
+  return true;
+};

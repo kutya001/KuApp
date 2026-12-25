@@ -32,6 +32,7 @@ apps/<id>/
 - Не вызывать alert, confirm, prompt и localStorage.clear(). Диалоги — KuArcade.confirm / KuArcade.alert.
 - Значок сохранения на кнопке «←» работает сам; если прогресс хранится не в localStorage — window.parent.PlatformAPI.system.progress(id, 'saved').
 - Долгое сохранение при закрытии — window.kuBeforeClose = () => Promise.
+- Кнопка «Назад» — window.kuBack = () => boolean: сделать один шаг (закрыть окно, пауза, меню) и вернуть true; на первом экране — false.
 
 ## Платформа
 \`\`\`

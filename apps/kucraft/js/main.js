@@ -50,3 +50,21 @@ $('coords').hidden = !S.coords;
 renderHot();
 refreshWorlds().then(syncMenu);
 requestAnimationFrame(loop);
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+let loadBackAt = 0;
+window.kuBack = () => {
+  if (ovOpen('ovLoad')) {                                   // мир открывается или записывается — дождаться, но не запирать, если зависло
+    loadBackAt = loadBackAt || performance.now(); return performance.now() - loadBackAt < 3000;
+  }
+  loadBackAt = 0;
+  const top = STACK.find(ovOpen);
+  // после «Назад» браузер не даст захватить мышь без щелчка: пусть появится подсказка, а не «захват недоступен»
+  if (top === 'ovInv') { lastUnlock = performance.now(); resume(); }
+  else if (top === 'ovPause') exitWorld();                  // с записью мира
+  else if (top) closeOv(top);
+  else if (mode !== 'game') return false;
+  else if (tool === 1) setTool(0);
+  else openPause();
+  return true;
+};

@@ -70,3 +70,19 @@ document.addEventListener('visibilitychange', () => {
   updateMenu();
   KuNet.entry({ open: openNetLobby, start: startNet });
 })();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+async function askLeaveNet() {
+  if (await KuArcade.confirm('Соперник увидит, что вы вышли, партия прервётся.', { title: 'ВЫЙТИ ИЗ ПАРТИИ?', ok: 'Выйти', cancel: 'Остаться', danger: true }) && screen === 'game') toMenu();
+}
+window.kuBack = () => {
+  const lobby = [...document.querySelectorAll('.kn-ov .kn-btn.dim')].pop();      // окно игры по сети: «Отменить» или «Назад»
+  const top = modalStack.length ? modalStack[modalStack.length - 1].id : null;
+  if (lobby) lobby.click();
+  else if (top && isOpen(top)) closeModal(top);
+  else if (screen !== 'game') return false;
+  else if (isOpen('ov-pause') && S.mode === 'net' && net && !S.over) askLeaveNet();
+  else if (isOpen('ov-pause') || isOpen('ov-end')) toMenu();
+  else { openPause(); if (!isOpen('ov-pause')) toMenu(); }
+  return true;
+};

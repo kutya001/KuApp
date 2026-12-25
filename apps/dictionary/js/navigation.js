@@ -33,9 +33,25 @@ function navigate(name,params){
 }
 
 function goBack(){
-  navStack.pop();
-  const prev=navStack[navStack.length-1]||'home';
-  ui.view=prev;
-  showView(prev);
+  // из карточек и теста — туда, откуда их открыли; с остальных экранов — на главный
+  const session=v=>v==='cards'||v==='quiz';
+  let prev='home';
+  if(session(ui.view)){
+    while(navStack.length&&session(navStack[navStack.length-1]))navStack.pop();
+    prev=navStack.pop()||'home';
+  }
+  navStack=prev==='home'?[]:['home'];
+  ui.view='';                      // иначе navigate решит, что мы уже там, и не обновит экран и шапку
   navigate(prev);
 }
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы на главном экране, платформа закроет приложение ═══ */
+window.kuBack = () => {
+  const search=document.getElementById('search-input');
+  if(document.getElementById('modal-bg').classList.contains('show'))closeModal();
+  else if(ui.view==='setup')return false;
+  else if(ui.view!=='home')goBack();
+  else if(search.value){search.value='';filterHome();}
+  else return false;
+  return true;
+};

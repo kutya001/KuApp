@@ -405,3 +405,25 @@ showScreen('menu');
 // запас для последней выбранной версии — пока игрок в меню
 setTimeout(() => refillPool(settings.vid, settings.diff), 2500);
 if (window.KuNet) KuNet.entry({ open: () => startDuelNet(settings.dvid, settings.ddiff), start: beginNetDuel });
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+async function askLeaveDuel() {
+  if (await KuArcade.confirm('Соперник увидит, что вы вышли, дуэль прервётся.', { title: 'ВЫЙТИ ИЗ ДУЭЛИ?', ok: 'Выйти', cancel: 'Остаться', danger: true }) && screen === 'game') $('btn-quit').click();
+}
+window.kuBack = () => {
+  const lobby = [...document.querySelectorAll('.kn-ov .kn-btn.dim')].pop();      // окно игры по сети: «Отменить» или «Назад»
+  if (lobby) lobby.click();
+  else if (genBusy || isOpen('ov-gen')) $('gen-cancel').click();
+  else if (isOpen('ov-rules')) closeRules();
+  else if (isOpen('ov-settings')) $('settings-ok').click();
+  else if (isOpen('ov-new')) close('ov-new');
+  else if (isOpen('ov-camp')) close('ov-camp');
+  else if (isOpen('ov-stats')) close('ov-stats');
+  else if (screen !== 'game') return false;
+  else if (isOpen('ov-pause')) {
+    if (isDuelNet() && !G.over) askLeaveDuel(); else $('btn-quit').click();
+  } else if (anyOverlay()) toMenu();                        // итог
+  else if (G && G.hint) closeHint();
+  else { openPause(); if (!isOpen('ov-pause')) toMenu(); }
+  return true;
+};

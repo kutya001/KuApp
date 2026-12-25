@@ -1,30 +1,28 @@
 'use strict';
 /* Запуск и закрытие приложений. Каждый запуск — новый iframe (а не смена src): так он не добавляет записей
- * в историю браузера, и «Назад» на телефоне закрывает игру, а не всю платформу. */
+ * в историю браузера. Кнопка «Назад» — в back.js. */
 const SANDBOX = 'allow-scripts allow-same-origin allow-modals allow-downloads allow-pointer-lock';
 const CLOSE_WAIT_MS = 20000;
 const closing = new Map();                  // id → Promise: прошлый запуск ещё сохраняет данные
 let session = null;                         // { appId, startTime }
-let splashAt = 0, skipPop = false;
+let splashAt = 0;
 
 const appOpen = () => $('app-view').classList.contains('open');
 
 /* Полный экран на телефоне и планшете: игра занимает всё, без адресной строки и строки состояния.
  * Браузер разрешает его только в ответ на касание, поэтому просим при запуске, а если не вышло или телефон повернули, —
- * при следующем касании в игре. Вышел сам (жест «Назад») — в портрете не настаиваем, в альбоме места мало, вернёмся.
+ * при следующем касании в игре. «Назад» выводит из полного экрана и делает шаг в игре (back.js); касание вернёт его.
  * На iPhone такой возможности у сайтов нет: там помогает установка на экран «Домой». */
 const NO_FULL = new Set(['trainer', 'dictionary', 'tpb', 'marketplace', 'finance']);      // приложения с текстом и формами
 const FullScreen = {
   can: !!(document.documentElement.requestFullscreen && document.fullscreenEnabled),
-  touch: matchMedia('(pointer:coarse)'), wide: matchMedia('(orientation:landscape)'), left: false,
+  touch: matchMedia('(pointer:coarse)'), wide: matchMedia('(orientation:landscape)'),
   get enabled() { return this.can && this.touch.matches && store.get(LS.full) !== '0'; },
-  get wanted() { return this.enabled && appOpen() && !!session && !NO_FULL.has(session.appId) && (!this.left || this.wide.matches); },
+  get wanted() { return this.enabled && appOpen() && !!session && !NO_FULL.has(session.appId); },
   enter() { if (this.wanted && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); },
-  exit() { this.left = false; Turn.stop(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
+  exit() { Turn.stop(); if (document.fullscreenElement) { Back.ownExit(); document.exitFullscreen().catch(() => {}); } },
   watch(fr) { try { fr.contentDocument.addEventListener('pointerup', () => this.enter(), true); } catch {} }
 };
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && appOpen()) FullScreen.left = true; });
-FullScreen.wide.addEventListener('change', () => { FullScreen.left = false; });
 
 /* Как лучше держать телефон: поле orient в apps/index.json (landscape | portrait). Если телефон повёрнут иначе, внизу
  * игры появляется подсказка. «Повернуть» закрепляет положение (Android, только в полном экране) и запоминается для игры. */
@@ -74,7 +72,7 @@ function mountFrame(src) {
     fr.setAttribute('sandbox', SANDBOX);
     fr.allowFullscreen = true;
     fr.addEventListener('load', () => {
-      hideSplash(); SaveMark.hello(); FullScreen.watch(fr); Saves.watch(fr);
+      hideSplash(); SaveMark.hello(); FullScreen.watch(fr); Back.watch(fr); Saves.watch(fr);
       try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
     }, { once: true });
     fr.src = src;
@@ -124,32 +122,27 @@ function launchApp(appId, intent) {
   $('update-bar').classList.remove('show');
   showSplash(g); SaveMark.start(appId);
   $('app-view').classList.add('open');
-  FullScreen.left = false; FullScreen.enter(); Turn.start();
+  FullScreen.enter(); Turn.start();
   const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, wait = [closing.get(appId), Saves.fresh()].filter(Boolean);
   if (wait.length) Promise.all(wait).then(() => { if (session === mine) { showSplash(g); mountFrame(src); } });      // дождаться записи прошлого запуска и прогресса из облака
   else mountFrame(src);
-  try { history[history.state?.kuApp ? 'replaceState' : 'pushState']({ kuApp: appId }, '', '#' + encodeURIComponent(appId)); } catch {}
+  Back.mark();
   Online.ping();
 }
 
-/** fromHistory — вызвано переходом «Назад»: запись истории уже снята. 'switch' — сразу откроется другое приложение. */
-function closeApp(fromHistory) {
+/** how = 'switch' — сразу откроется другое приложение. */
+function closeApp(how) {
   if (!appOpen()) return;
   const { appId, startTime } = session;
   const sec = Math.round((Date.now() - startTime) / 1000);
   if (sec > 5) window.PlatformAPI.system.logSession(appId, sec);
   const mark = SaveMark.run; session = null; SaveMark.stop();
   $('app-view').classList.remove('open');
-  hideSplash(true); if (fromHistory !== 'switch') FullScreen.exit();
+  hideSplash(true); if (how !== 'switch') FullScreen.exit();
   retireFrame(appId).then(() => Saves.push()).then(() => SaveMark.leave(mark));
-  if (!fromHistory && history.state?.kuApp) { skipPop = true; history.back(); }
-  if (page === 'apps') renderCatalog();
+  if (how !== 'switch') Back.mark();
+  if (PAGES[page].catalog) renderCatalog();
   if (page === 'online') Online.load();
   Online.ping();
 }
 $('btn-float-back').insertAdjacentHTML('beforeend', '<i id="save-dot"></i>');
-$('btn-float-back').addEventListener('click', () => closeApp());
-window.addEventListener('popstate', () => {
-  if (skipPop) { skipPop = false; return; }
-  if (appOpen()) closeApp(true);
-});

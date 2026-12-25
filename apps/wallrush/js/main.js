@@ -102,3 +102,20 @@ updateHUD();
 requestAnimationFrame(frame);
 
 KuNet.entry({ open: openNetLobby, start: startNet });
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+async function askLeaveNet() {
+  if (await KuArcade.confirm('Соперник увидит, что вы вышли, партия прервётся.', { title: 'ВЫЙТИ ИЗ ПАРТИИ?', ok: 'Выйти', cancel: 'Остаться', danger: true }) && $('screen-game').classList.contains('active')) toMenu();
+}
+window.kuBack = () => {
+  const lobby = [...document.querySelectorAll('.kn-ov .kn-btn.dim')].pop();      // окно игры по сети: «Отменить» или «Назад»
+  if (lobby) lobby.click();
+  else if ($('menu-rules').classList.contains('open')) $('btn-rules-close').click();
+  else if ($('screen-menu').classList.contains('active')) {
+    if ($('diff-btns').style.display !== 'flex') return false;
+    $('btn-back-main').click();                             // выбор сложности → главное меню
+  } else if ($('menu-pause').classList.contains('open') && isNet() && !gameOver) askLeaveNet();
+  else if (anyMenu() || gameOver) toMenu();                 // пауза или итог
+  else openPause();
+  return true;
+};

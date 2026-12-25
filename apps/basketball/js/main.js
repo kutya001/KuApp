@@ -36,3 +36,13 @@ const Game = {
   setMoneyRack: i => { settings.money = Math.max(0, Math.min(4, i | 0)); saveSettings(); },
   keys: K, _ui: { updateWindChip: () => updateWindChip(), updateLive: () => updateLive() }
 };
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const modal = document.querySelector('.ku-overlay.open .ku-modal');
+  if (modal) closeModal(modal.parentElement.id);
+  else if (state === 'play') pause();
+  else if (state === 'menu') return false;
+  else toMenu();                                            // пауза или итог
+  return true;
+};

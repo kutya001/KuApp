@@ -133,7 +133,7 @@ const Saves = (() => {
       if (await resolve(st, conflicts) === 'later') return;
       st.at = Date.now(); save(st);
       setStatus('Сохранено в облаке, ' + formatTs(st.at), 'ok');
-      if (pull && page === 'apps' && !appOpen()) renderCatalog();
+      if (pull && PAGES[page].catalog && !appOpen()) renderCatalog();
     } catch (e) { e.code === 'OFFLINE' ? setStatus('Нет связи — отправим позже', 'offline') : setStatus('Не удалось: ' + e.message, 'error'); }
   }
   /** Запуски не накладываются: пока идёт один, следующий ждёт его. */

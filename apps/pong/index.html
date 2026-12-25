@@ -16,39 +16,28 @@
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
     <h1 class="ku-logo">ПИНГ-ПОНГ</h1>
-    <p class="ku-tagline">Настоящий стол • Турнир • Аркада • Вдвоём</p>
-    <!-- картинка меню — только в оригинальной графике -->
-    <svg class="hero" viewBox="0 0 340 128" aria-hidden="true">
-      <defs><linearGradient id="hT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fcf"/><stop offset="1" stop-color="#215c9c"/></linearGradient>
-        <radialGradient id="hR" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ee6a5c"/><stop offset="1" stop-color="#c42f25"/></radialGradient>
-        <radialGradient id="hB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a5e66"/><stop offset="1" stop-color="#1d1f24"/></radialGradient></defs>
-      <ellipse cx="170" cy="118" rx="150" ry="8" fill="rgba(60,40,15,.16)"/>
-      <path d="M78 34h184l58 74H20z" fill="url(#hT)"/><path d="M20 108h300v6H20z" fill="#12386b"/>
-      <path d="M78 34h184l58 74H20z" fill="none" stroke="#fff" stroke-width="3"/><path d="M170 34v74" stroke="#fff" stroke-width="1.6"/>
-      <path d="M46 46h248v18H46z" fill="rgba(18,34,48,.4)"/><path d="M46 46h248" stroke="#fff" stroke-width="3.4"/><path d="M46 42v26M294 42v26" stroke="#2c3640" stroke-width="3.4"/>
-      <path d="M232 26Q176 -8 118 72" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <ellipse cx="121" cy="86" rx="7" ry="2.6" fill="rgba(8,20,45,.4)"/><circle cx="118" cy="74" r="6.4" fill="#fffdf6" stroke="#cfc5ad"/>
-      <g transform="rotate(-24 70 84)"><rect x="65" y="100" width="10" height="26" rx="4" fill="#b37a42"/><circle cx="70" cy="82" r="24" fill="#e3bd86"/><path d="M48.500 91A23 23 0 1 1 91.500 91z" fill="url(#hR)"/></g>
-      <g transform="rotate(28 250 26)"><rect x="246.500" y="34" width="7" height="18" rx="3" fill="#b37a42"/><circle cx="250" cy="24" r="15" fill="#e3bd86"/><path d="M236.500 29.500A14.400 14.400 0 1 1 263.500 29.500z" fill="url(#hB)"/></g>
-    </svg>
-    <div class="ku-menu-btns">
-      <button class="ku-btn big primary" id="btn-tennis">🏓 Настольный теннис<span class="best" id="best-tennis">Любитель · до 11</span></button>
-      <button class="ku-btn big accent2" id="btn-tour">🏆 Турнир<span class="best" id="best-tour">7 соперников</span></button>
-      <div class="ku-menu-duo">
-        <button class="ku-btn duo green" id="btn-wall">🧤 У стенки<span class="best" id="best-wall">Рекорд: 0</span></button>
-        <button class="ku-btn duo gold" id="btn-targets">🎯 Мишени<span class="best" id="best-targets">Рекорд: 0</span></button>
-      </div>
-      <button class="ku-btn big blue" id="btn-duo">👥 Вдвоём<span class="best" id="best-duo">на одном экране</span></button>
-      <div class="menu-sep"><span>Вид сверху</span></div>
-      <div class="ku-menu-duo">
-        <button class="ku-btn duo" id="btn-arcade">🎁 Аркада<span class="best" id="best-arcade">с усилениями</span></button>
-        <button class="ku-btn duo" id="btn-match">🟢 Матч с ИИ<span class="best" id="best-match">вид сверху</span></button>
-      </div>
-      <div class="ku-menu-duo">
-        <button class="ku-btn duo" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">10 уровней</span></button>
-        <button class="ku-btn duo" id="btn-endless">♾ Выживание<span class="best" id="best-endless">Рекорд: 0</span></button>
-      </div>
-      <button class="ku-btn duo wide" id="btn-retro">📺 Ретро-понг<span class="best" id="best-retro">чёрно-белый</span></button>
+    <p class="ku-tagline">Веди ракетку — отбивай мяч</p>
+    <!-- два главных режима: один тап — игра с последними настройками -->
+    <div class="modes">
+      <button class="mode" id="btn-classic"><span class="pic-box flat"><svg class="pic" viewBox="0 0 312 128" aria-hidden="true">
+        <path d="M156 10v108" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-dasharray="9 8"/>
+        <path d="M34 88 130 26 178 57" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>
+        <rect class="p0" x="20" y="60" width="11" height="46" rx="5"/><rect class="p1" x="281" y="26" width="11" height="46" rx="5"/><circle cx="186" cy="62" r="8" fill="#fffdf6"/></svg></span>
+        <span class="mode-t"><b>Классика</b><small>Вид сверху, как первый пинг-понг</small><span class="best" id="best-classic">Любитель · до 11</span></span></button>
+      <button class="mode" id="btn-table"><span class="pic-box deep"><svg class="pic" viewBox="0 0 312 128" aria-hidden="true">
+        <path class="tbl" d="M88 26h136l62 82H26z"/><path d="M88 26h136l62 82H26z" fill="none" stroke="#fff" stroke-width="3"/><path d="M156 26v82" stroke="#fff" stroke-width="1.6"/>
+        <path d="M58 48h196v14H58z" fill="rgba(18,34,48,.4)"/><path d="M58 48h196" stroke="#fff" stroke-width="3"/>
+        <path d="M186 22Q164 6 128 78Q118 70 112 92" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>
+        <rect class="p1" x="166" y="17" width="40" height="11" rx="4"/>
+        <ellipse cx="139" cy="86" rx="7" ry="3" fill="rgba(8,20,45,.4)"/><circle cx="136" cy="66" r="7.5" fill="#fffdf6"/>
+        <rect class="p0" x="68" y="99" width="82" height="20" rx="7"/></svg></span>
+        <span class="mode-t"><b>3D</b><small>Стол в перспективе, та же игра</small><span class="best" id="best-table">Любитель</span></span></button>
+    </div>
+    <div class="versus">
+      <div class="ku-seg" id="q-vs" role="group" aria-label="Соперник"><button data-v="ai">Против компьютера</button><button data-v="duo">Вдвоём</button></div>
+      <div class="ku-seg" id="q-level" role="group" aria-label="Уровень компьютера"><button data-v="0">Новичок</button><button data-v="1">Любитель</button><button data-v="2">Профи</button><button data-v="3">Мастер</button></div>
+      <p id="q-duo-note" hidden>На одном экране: каждый ведёт пальцем в своей половине. На клавиатуре — A D и стрелки.</p>
+      <button class="ku-btn" id="btn-more">Ещё режимы ▸</button>
     </div>
     <div class="ku-menu-row">
       <button class="ku-btn ghost" id="btn-rules">📖 Правила</button>
@@ -58,7 +47,7 @@
       <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
     </div>
     <div class="ku-menu-stats" id="menu-stats">Сыграй первый матч!</div>
-    <div class="ku-menu-hint">Палец, мышь, W A S D или стрелки — ракетка · тап, щелчок или пробел — подача · P — пауза</div>
+    <div class="ku-menu-hint">Ракетка: палец, мышь, A D или стрелки · мяч вылетает сам · P — пауза</div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
@@ -116,12 +105,36 @@
   </div>
 </div></div>
 
+<!-- ═══ ЕЩЁ РЕЖИМЫ ═══ -->
+<div class="ku-overlay" id="ov-more"><div class="ku-modal" role="dialog" aria-modal="true">
+  <header><h2>Ещё режимы</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body more-list">
+      <button class="ku-btn big primary" id="btn-tennis">🏓 Настольный теннис со взмахами<span class="best" id="best-tennis">Любитель · до 11</span></button>
+      <button class="ku-btn big accent2" id="btn-tour">🏆 Турнир<span class="best" id="best-tour">7 соперников</span></button>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo green" id="btn-wall">🧤 У стенки<span class="best" id="best-wall">Рекорд: 0</span></button>
+        <button class="ku-btn duo gold" id="btn-targets">🎯 Мишени<span class="best" id="best-targets">Рекорд: 0</span></button>
+      </div>
+      <button class="ku-btn big blue" id="btn-duo">👥 Вдвоём<span class="best" id="best-duo">с закруткой, аркада, ретро</span></button>
+      <div class="menu-sep"><span>Вид сверху</span></div>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo" id="btn-arcade">🎁 Аркада<span class="best" id="best-arcade">с усилениями</span></button>
+        <button class="ku-btn duo" id="btn-match">🌀 С закруткой<span class="best" id="best-match">вращение и подача</span></button>
+      </div>
+      <div class="ku-menu-duo">
+        <button class="ku-btn duo" id="btn-campaign">🎮 Кампания<span class="best" id="best-campaign">10 уровней</span></button>
+        <button class="ku-btn duo" id="btn-endless">♾ Выживание<span class="best" id="best-endless">Рекорд: 0</span></button>
+      </div>
+      <button class="ku-btn duo wide" id="btn-retro">📺 Ретро-понг<span class="best" id="best-retro">чёрно-белый</span></button>
+  </div>
+</div></div>
+
 <!-- ═══ НАСТРОЙКА МАТЧА (с ИИ / вдвоём) ═══ -->
 <div class="ku-overlay" id="ov-setup"><div class="ku-modal" role="dialog" aria-modal="true">
-  <header><h2 id="su-title">🏓 Матч с ИИ</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <header><h2 id="su-title">🌀 Матч с закруткой</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
     <div class="ku-field" id="su-kind"><div class="ku-label">Игра</div>
-      <div class="ku-seg" id="su-duo"><button data-v="plain">Обычная</button><button data-v="arcade">Аркада</button><button data-v="retro">Ретро</button></div></div>
+      <div class="ku-seg" id="su-duo"><button data-v="plain">С закруткой</button><button data-v="arcade">Аркада</button><button data-v="retro">Ретро</button></div></div>
     <div id="su-ai">
       <div class="ku-field"><div class="ku-label">Соперник</div>
         <div class="ku-seg" id="su-level"><button data-v="0">Новичок</button><button data-v="1">Любитель</button><button data-v="2">Профи</button><button data-v="3">Мастер</button></div></div>
@@ -166,7 +179,23 @@
 <div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true">
   <header><h2>📖 Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
   <div class="ku-body">
-    <h3>Настольный теннис (объёмный вид)</h3>
+    <h3>Классика и 3D</h3>
+    <ul class="ku-rules">
+      <li>Просто <b>двигайте ракетку</b> и не пропускайте мяч. Больше ничего не нужно: мяч вылетает от середины сам, стрелки показывают, к кому он полетит. Пропустил — очко сопернику.</li>
+      <li><b>Место удара</b> решает всё: серединой ракетки — прямо, краем — вбок, чем ближе к краю, тем острее угол. От бортиков мяч отскакивает.</li>
+      <li>С каждым ударом мяч летит чуть <b>быстрее</b>, после очка скорость снова обычная.</li>
+      <li><b>Классика</b> — вид сверху. <b>3D</b> — та же игра на столе в перспективе: кольцо на столе и метка у края показывают, куда прилетит мяч (отключается в настройках: «Подсказки у стола»).</li>
+      <li>Под картинками выберите соперника: <b>компьютер</b> четырёх уровней или <b>вдвоём</b>. Выбор запоминается — дальше один тап, и вы в игре. Длина партии — в «Настройках».</li>
+      <li>Партия — до 5, 11 или 21 очка, с разницей в 2 очка (можно отключить).</li>
+    </ul>
+    <h3>Управление</h3>
+    <ul class="ku-rules">
+      <li><b>Телефон</b>: ведите пальцем в любом месте экрана — ракетка повторит движение и не прыгнет под палец. Удобнее вести ниже стола, чтобы ничего не закрывать.</li>
+      <li><b>Компьютер</b>: ракетка идёт за мышью; или клавиши A D, W S, стрелки. P или Esc — пауза.</li>
+      <li><b>Вдвоём</b>: каждый ведёт пальцем в своей половине (стоя — низ и верх, лёжа — лево и право), в «3D» у каждого свой вид на стол. На клавиатуре игрок 1 — A D (W S), игрок 2 — стрелки.</li>
+      <li>В режимах с подачей из «Ещё режимы» мяч подают тапом, щелчком, пробелом или Enter.</li>
+    </ul>
+    <h3>Ещё режимы: настольный теннис со взмахами</h3>
     <ul class="ku-rules">
       <li>Мяч должен один раз удариться о <b>вашу</b> половину — после этого отбейте его так, чтобы он коснулся половины соперника. Второй отскок, сетка или аут — очко противнику. Мяч, задевший <b>ребро</b> стола, засчитан.</li>
       <li><b>Подача</b>: сначала о свою половину, потом через сетку о чужую. Задел сетку и попал — <b>переподача</b>. Подают по 2 раза (в партии до 21 — по 5), при 10:10 — по одному, до разницы в 2 очка.</li>
@@ -174,33 +203,27 @@
       <li><b>Движение вперёд</b> в момент удара — сильный удар с верхним вращением: мяч ныряет и ускоряется от стола. <b>Назад</b> — подрезка: мяч летит медленно и «садится». <b>Вбок</b> — боковое вращение, полёт дугой.</li>
       <li>След мяча показывает вращение: <b>оранжевый</b> — верхнее, <b>голубой</b> — нижнее (просто подставите ракетку — уйдёт в сетку, играйте вверх или подрезайте), <b>зелёный</b> — боковое.</li>
       <li><b>Помощь в ударах</b> (настройки) показывает кружком, куда прилетит мяч, и подстраховывает у сетки. Без неё — всё честно.</li>
+      <li><b>Ракетка</b> здесь держится чуть выше пальца. Тап — подача; взмах вверх — подача сильнее, вниз — с нижним вращением, вбок — с боковым.</li>
     </ul>
     <h3>Тренировки</h3>
     <ul class="ku-rules">
       <li><b>У стенки</b> — половина стола поднята. Мяч в стенку — 1 очко, в мишень — от 3 и больше с каждой серией. Темп растёт, три промаха — конец.</li>
       <li><b>Мишени</b> — пушка подаёт 20 мячей. Круги на столе — 10, 25 и 50 очков, попадания подряд дают до ×2.</li>
     </ul>
-    <h3>Вид сверху</h3>
+    <h3>Другие режимы с видом сверху</h3>
     <ul class="ku-rules">
-      <li>Отбивайте мяч и забивайте за спину соперника; бортики по бокам отражают мяч. Ваша ракетка внизу (на компьютере и лёжа — слева).</li>
-      <li><b>Место удара</b> задаёт угол, <b>движение ракетки</b> закручивает мяч: он уходит в сторону движения и дугой загибается обратно. Каждый удар ускоряет мяч на 4,5 %.</li>
+      <li><b>С закруткой</b> — мяч подаёте вы сами, а <b>движение ракетки</b> закручивает мяч: он уходит в сторону движения и дугой загибается обратно. Каждый удар ускоряет мяч на 4,5 %.</li>
       <li><b>Аркада</b> — над серединой появляются усиления, их забирает тот, чей мяч их задел: широкая ракетка, узкая ракетка соперника, три мяча, огненный удар, заморозка соперника, щит за спиной.</li>
       <li><b>Ретро-понг</b> — как в первых автоматах: квадратный мяч, восемь углов отскока, скорость растёт после 4-го и 12-го удара, вращения нет.</li>
       <li><b>Кампания</b> — 10 уровней с преградами и кирпичами: наберите 3–5 очков раньше ИИ. Из кирпича может выпасть бонус — ловите ракеткой: «шире» на 10 с или ещё два мяча.</li>
       <li><b>Выживание</b> — до первого пропущенного мяча: с каждым голом соперник сильнее, а подача быстрее.</li>
-      <li><b>Вдвоём</b> — на одном экране, на выбор обычная игра, аркада или ретро. Каждый ведёт пальцем в своей половине (стоя — низ и верх, лёжа — лево и право).</li>
+      <li><b>Вдвоём</b> — на одном экране, на выбор игра с закруткой, аркада или ретро.</li>
     </ul>
     <h3>Турнир и соперники</h3>
     <ul class="ku-rules">
       <li>7 соперников по нарастающей, у каждого свой характер; финал — до двух побед. Играть можно за настоящим столом или с видом сверху — прогресс общий.</li>
       <li>ИИ ошибается по-человечески: замечает удар не сразу, неточно оценивает полёт и вращение, не успевает к далёким мячам, устаёт в длинном розыгрыше и волнуется на решающих очках.</li>
       <li><b>Характеры</b>: Ровный — без затей; Стена — надёжно и с подрезкой; Атака — сильно и в угол, но рискует; Винт — закручивает почти всё.</li>
-    </ul>
-    <h3>Управление</h3>
-    <ul class="ku-rules">
-      <li><b>Телефон</b>: ведите пальцем — ракетка держится чуть выше пальца. Тап — подача; в объёмном виде взмах вверх — подача сильнее, вниз — с нижним вращением, вбок — с боковым.</li>
-      <li><b>Компьютер</b>: мышь; клавиши W A S D или стрелки; пробел / Enter / щелчок — подача; P или Esc — пауза.</li>
-      <li><b>Вдвоём</b>: игрок 1 — W S (A D), игрок 2 — ↑ ↓ (← →); подаёт пробелом или Enter тот, чья подача.</li>
     </ul>
     <h3>Достижения и очки</h3>
     <ul class="ku-rules">
@@ -240,10 +263,10 @@
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vibro"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Тряска экрана<input type="checkbox" data-opt="shake"><span class="ku-switch"></span></label>
     <h3>Управление</h3>
-    <label class="ku-switch-row">Помощь в ударах (настольный теннис)<input type="checkbox" data-opt="assist"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row">Подсказки у стола: куда прилетит мяч<input type="checkbox" data-opt="assist"><span class="ku-switch"></span></label>
     <div class="ku-set-row" style="padding-bottom:0">Чувствительность</div>
     <div class="range-row"><input type="range" id="set-sens" min="50" max="200" step="10" aria-label="Чувствительность"><b id="set-sens-v">100%</b></div>
-    <p class="set-note">Палец и мышь: при 100 % ракетка точно под пальцем, выше — достаёт до краёв меньшим движением. Клавиши: скорость ракетки.</p>
+    <p class="set-note">При 100 % ракетка проходит столько же, сколько палец, и стоит точно под курсором мыши; выше — достаёт до краёв меньшим движением. Клавиши: скорость ракетки.</p>
     <div class="ku-field"><div class="ku-label">Поле (вид сверху)</div>
       <div class="ku-seg" id="set-orient"><button data-v="auto">Авто</button><button data-v="v">Стоя</button><button data-v="h">Лёжа</button></div></div>
     <h3>Партия по умолчанию</h3>
@@ -261,11 +284,13 @@
 <script src="js/tennis.js"></script>
 <script src="js/render.js"></script>
 <script src="js/tennis-render.js"></script>
+<script src="js/table-render.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/game.js"></script>
 <script src="js/tennis-game.js"></script>
+<script src="js/quick-game.js"></script>
 <script src="js/input.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/dialogs.js"></script>

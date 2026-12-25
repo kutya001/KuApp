@@ -33,6 +33,7 @@ function openEntry(x, type = 'e', preset) {
   });
   const inp = s.$('#en-sum');
   const setSum = v => { En.sum = cleanSum(v); inp.value = showSum(En.sum); const a = sumOf(En.sum); s.$('#en-total').textContent = En.sum.includes('+') && a ? '= ' + fmt(a) : En.neg ? 'возврат, со знаком минус' : ''; };
+  s.drop = dropEntry;
   inp.oninput = () => setSum(inp.value); setSum(En.sum);
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } };
   s.$('.en-pad').onclick = e => { const k = e.target.closest('[data-key]')?.dataset.key; if (k) setSum(k === 'del' ? En.sum.slice(0, -1) : En.sum + k); };
@@ -82,6 +83,11 @@ Acts.enParty = () => {
   openPicker({ title: 'Контрагент', none: 'Не указан', sel: En.p, groups: [...kinds.map(k => ({ head: { n: k.n }, list: all.filter(x => x.k === k.id) })), { head: kinds.length ? { n: 'Без вида' } : null, list: all.filter(x => !kinds.some(k => k.id === x.k)) }],
     onPick: id => { En.p = id; drawEntry(); }, onNew: n => editRef('parties', null, { n }, id => { En.p = id; drawEntry(); }) });
 };
+/** «Назад» второй раз подряд: закрываем без вопроса, но введённое можно вернуть. */
+function dropEntry() {
+  const { sheet, was, ...v } = En; sheet.close();
+  toast('Операция не записана', 'Вернуть', () => { const x = v.edit && Store.data.tx.find(y => y.id === v.edit); if (v.edit && !x) return toast('Этой операции уже нет'); openEntry(x || null, v.t); Object.assign(En, v); const i = En.sheet.$('#en-sum'); i.value = v.sum; i.oninput(); drawEntry(); });
+}
 function saveEntry() {
   const a = sumOf(En.sum), bad = !a ? 'Введите сумму' : a > FinCore.MAX_SUM ? 'Сумма слишком большая' : En.t === 'm' && (!En.w || !En.w2) ? 'Выберите, откуда и куда перевод' : En.t === 'm' && En.w === En.w2 ? 'Кошельки должны быть разными' : 'ei'.includes(En.t) && !En.w && !En.edit ? 'Выберите кошелёк' : '';
   if (bad) { toast(bad); if (!a) En.sheet.$('#en-sum').focus(); return; }

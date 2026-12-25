@@ -227,3 +227,82 @@ test('2048: слияния по правилам оригинала', () => {
     assert.ok(F.lvl() >= 7 && F.lvl() <= 20, 'уровень ' + F.lvl()); assert.ok(S.st.orders >= 5, 'заказов ' + S.st.orders); assert.ok(S.quest >= 8, 'задание ' + S.quest);
   });
 }
+
+/* ── Пинг-понг: «Классика» и «3D» — простая физика первого Pong ── */
+{
+  const src = html('pong'), PC = new Function(cut(src, 'const PC = (() => {', 'const TT = ') + '; return PC;')();
+  const { FW, FL, R, FACE, DT } = PC, near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+  const world = (o = {}) => new PC.World({ simple: true, seed: 5, firstServer: 0, rules: PC.rulesFor(11, true, 1), serveSpeed: 300, vmax: 800, sides: [{ kind: 'human' }, { kind: 'human' }], ...o });
+  // мяч летит на ракетку, которая сдвинута на off долей полуширины; ракетка при этом может двигаться
+  const hit = (off, move = 0) => {
+    const W = world(), half = W.pads[0].w / 2 + R * PC.HIT_TOL; W.injectBall({ x: 180, y: 500, vx: 0, vy: 400, owner: 1 });
+    for (let i = 0; i < 60 && W.balls[0].vy > 0; i++) { const left = Math.ceil((FACE[0] - R - W.balls[0].y) / (400 * DT)); W.setTarget(0, 180 - off * half - move * Math.max(0, left - 1)); W.step(); }
+    assert.ok(W.balls[0].vy < 0, 'мяч не отбит, off=' + off); return W.balls[0];
+  };
+  test('Пинг-понг: угол зависит только от места удара — симметрично, без вращения', () => {
+    const v = [-0.9, -0.5, -0.2, 0.2, 0.5, 0.9].map(o => hit(o).vx);
+    for (let i = 1; i < v.length; i++) assert.ok(v[i] > v[i - 1], 'ближе к краю — острее: ' + v);
+    for (let i = 0; i < 3; i++) assert.ok(near(v[i], -v[5 - i], 1), 'влево и вправо одинаково: ' + v);
+    for (const m of [-6, 6]) { const b = hit(0.5, m); assert.ok(near(b.vx, v[4], 6), 'движение ракетки не меняет отскок'); assert.equal(b.curve, 0); }
+    assert.ok(Math.abs(hit(0.99).vx) / Math.abs(hit(0.99).vy) <= PC.TAN_MAX + 1e-9);
+  });
+  test('Пинг-понг: ракетка стоит ровно там, куда её привели, и не выходит за поле', () => {
+    const W = world();
+    for (const x of [60, 300, 123.4]) { W.setTarget(0, x); W.step(); assert.equal(W.pads[0].x, x); }
+    W.setTarget(0, -500); W.step(); assert.equal(W.pads[0].x, W.pads[0].w / 2); W.setTarget(0, 9999); W.step(); assert.equal(W.pads[0].x, FW - W.pads[0].w / 2);
+    const V = []; W.setKeys(0, -1); for (let i = 0; i < 40; i++) { W.step(); V.push(W.pads[0].px - W.pads[0].x); }
+    assert.ok(V.every((d, i) => d > 0 && (i < 14 || near(d, V[20], 1e-6))), 'клавиши ведут ровно'); W.setKeys(0, 0); for (let i = 0; i < 12; i++) W.step(); assert.equal(W.pads[0].x, W.pads[0].px, 'и сразу останавливают');
+  });
+  test('Пинг-понг: мяч сам вылетает с середины по очереди, скорость плавно растёт до предела и сбрасывается', () => {
+    const W = world(); let sp = [], serves = [], first = null; W.step(); assert.ok(!W.requestServe(0), 'подавать не нужно');
+    for (let i = 0; i < 120 * 120 && W.rally < 40; i++) {
+      const b = W.balls[0]; if (b && b.held < 0) for (const s of [0, 1]) W.setTarget(s, b.x);
+      W.step(); for (const e of W.drain()) { if (e[0] === 'launch') first = [W.t, W.balls[0].vy]; if (e[0] === 'hit') sp.push(e[2]); }
+    }
+    assert.ok(first[0] > 0.8 && first[0] < 2 && first[1] < 0, 'первый мяч — к сопернику');
+    assert.ok(sp.length >= 40); for (let i = 1; i < sp.length; i++) assert.ok(sp[i] >= sp[i - 1] && sp[i] <= sp[i - 1] * 1.05); assert.equal(sp.at(-1), 800); assert.ok(sp[9] < 460);
+    const Q = world(); for (let i = 0; i < 120 * 40 && serves.length < 6; i++) { Q.setTarget(0, 45); Q.setTarget(1, 45); Q.step(); for (const e of Q.drain()) if (e[0] === 'launch') serves.push([e[1], e[2]]); }
+    assert.deepEqual(serves.map(e => e[0]), [0, 0, 1, 1, 0, 0]); assert.ok(serves.every(e => e[1] === 300), 'после очка — обычная скорость');
+  });
+  test('Пинг-понг: на предельной скорости мяч не проскакивает и не застревает', () => {
+    const r = PC.rng(3);
+    for (let i = 0; i < 400; i++) {
+      const W = world(), x = 20 + 320 * r(), y = 200 + 250 * r(), vx = (r() * 2 - 1) * 900; W.injectBall({ x, y, vx, vy: 800, owner: 1 });
+      W.setTarget(0, PC.xAt(W.balls[0], FACE[0] - R) + (r() * 2 - 1) * 40); let n = 0; while (W.balls[0].vy > 0 && n++ < 200) { W.step(); assert.ok(W.balls.length && W.balls[0].y < FL, 'проскочил'); }
+      assert.ok(n < 200); assert.ok(W.balls[0].x >= R && W.balls[0].x <= FW - R);
+    }
+  });
+  test('Пинг-понг: партия до 11, больше-меньше до разницы в 2', () => {
+    const W = world(); W.score.pts = [10, 10]; const lose = s => { W.injectBall({ x: 40, y: s ? 60 : 540, vx: 0, vy: s ? -400 : 400, owner: 1 - s }); W.setTarget(s, 300); for (let i = 0; i < 40; i++) W.step(); };
+    lose(1); assert.deepEqual(W.score.pts, [11, 10]); assert.ok(!W.score.over); lose(0); lose(1); lose(1); assert.deepEqual(W.score.pts, [13, 11]); assert.ok(W.score.over && W.score.winner === 0);
+  });
+  test('Пинг-понг: «3D» — та же игра, высота только для показа', () => {
+    const start = cut(src, 'function startQuick(', '\n}'); assert.ok(/simple: true, view3d: !!view3d/.test(start)); assert.ok(/new PC\.World/.test(cut(src, 'function begin(', '\n}')));
+    const b = { x: 180, vx: 0, vy: 400, held: -1 }, z = y => PC.height({ ...b, y });
+    for (const vy of [400, -400]) {                              // удар о стол на половине принимающего, над сеткой — с запасом
+      const at = u => PC.height({ ...b, vy, y: vy > 0 ? FACE[1] + R + u * (FACE[0] - FACE[1] - 2 * R) : FACE[0] - R - u * (FACE[0] - FACE[1] - 2 * R) }), ly = PC.landY({ vy });
+      assert.ok(vy > 0 ? ly > FL / 2 + 80 : ly < FL / 2 - 80); assert.ok(near(PC.height({ ...b, vy, y: ly }), PC.ARC.r)); assert.ok(at(0.5) > 0.18, 'над сеткой ' + at(0.5));
+      for (let u = 0; u <= 1; u += 0.01) assert.ok(at(u) >= PC.ARC.r - 1e-9 && Math.abs(at(u + 0.01) - at(u)) < 0.03, 'дуга без рывков');
+    }
+    assert.ok(z(FACE[0] - R) > 0.05);
+    const W = world(); W.injectBall({ x: 100, y: 300, vx: 280, vy: 400, owner: 1 }); const x = PC.xAt(W.balls[0], 540); while (W.balls[0].y < 540) W.step(); assert.ok(Math.abs(W.balls[0].x - x) < 4, 'подсказка показывает верно');
+  });
+  test('Пинг-понг: компьютер на каждом уровне выигрывает разумную долю очков', () => {
+    // «игрок средней руки»: замечает мяч не сразу, ведёт палец не быстрее 700 ед/с, ошибается на треть ракетки
+    const share = lv => {
+      const L = PC.SIMPLE[lv]; let me = 0, ai = 0;
+      for (let g = 0; g < 14; g++) {
+        const W = world({ seed: g * 7 + 1, serveSpeed: L.serve, vmax: L.vmax, sides: [{ kind: 'human' }, { kind: 'ai', skill: L.skill, slip: L.slip, char: 'even' }] }), r = PC.rng(g + 100); let key = '', wait = 0, z = 0, x = 180;
+        for (let n = 0; !W.score.over && n < 120 * 1500; n++) {
+          const b = W.balls[0]; W.drain();
+          if (b && b.held < 0 && b.vy > 0) { const k = b.id + '/' + b.hits; if (k !== key) { key = k; wait = 0.18 + 0.1 * r(); z = PC.gauss(r) * 26 + (r() * 2 - 1) * 24; } if ((wait -= DT) < 0) x += PC.clamp(PC.xAt(b, FACE[0] - R) + z * (1 + Math.max(0, b.base - 400) / 500) - x, -700 * DT, 700 * DT); }
+          W.setTarget(0, x); W.step();
+        }
+        assert.ok(W.score.over, 'партия доигрывается'); me += W.score.pts[0]; ai += W.score.pts[1];
+      }
+      return ai / (me + ai);
+    };
+    const s = [0, 1, 2, 3].map(share), t = s.map(v => v.toFixed(2)).join(' ');
+    assert.ok(s[0] > 0.12 && s[0] < 0.42, 'Новичок: ' + t); assert.ok(s[1] > 0.3 && s[1] < 0.6, 'Любитель: ' + t); assert.ok(s[3] < 0.97 && s[0] < s[1] && s[1] < s[2] && s[2] < s[3], 'уровни по порядку: ' + t);
+  });
+}

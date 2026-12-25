@@ -4,18 +4,18 @@ function begin(cfg) {
   AudioSys.init();
   closeAll();
   const W = cfg.tt ? new TT.World({ rules: cfg.rules, sides: cfg.sides, drill: cfg.drill, assist: settings.assist }) : new PC.World({
-    rules: cfg.rules, sides: cfg.sides, obstacles: cfg.obstacles, powerups: cfg.powerups, retro: cfg.retro, arcade: cfg.arcade,
+    rules: cfg.rules, sides: cfg.sides, obstacles: cfg.obstacles, powerups: cfg.powerups, retro: cfg.retro, arcade: cfg.arcade, simple: cfg.simple, firstServer: cfg.firstServer,
     serveSpeed: cfg.serveSpeed || 330, vmax: cfg.vmax || 800
   });
   S = {
     cfg, mode: cfg.mode, world: W, ended: false, playT: 0, newAch: [], names: cfg.names,
     g: { maxDef: 0, deuce: false }, goals: 0, bestBefore: stats.endless
   };
-  Render.clear(); TR.clear();
+  Render.clear(); TR.clear(); T3.clear();
   Render.setRetro(cfg.retro);
   Render.setColors(null, cfg.oppColor);
   TR.setLook(cfg.look || {});
-  $('screen-game').classList.toggle('tt', !!cfg.tt); $('screen-game').classList.toggle('retro', !!cfg.retro);
+  $('screen-game').classList.toggle('tt', !!(cfg.tt || cfg.view3d)); $('screen-game').classList.toggle('retro', !!cfg.retro);
   $('g-title').textContent = cfg.title;
   $('hud-0-name').textContent = cfg.names[0];
   $('hud-1-name').textContent = cfg.names[1];
@@ -26,7 +26,7 @@ function begin(cfg) {
   layout();
   requestAnimationFrame(layout);            // после показа экрана размеры точнее
   updateHud();
-  if (cfg.mode !== 'survival' && cfg.mode !== 'campaign' && !cfg.drill && !cfg.retro) {
+  if (cfg.mode !== 'survival' && cfg.mode !== 'campaign' && !cfg.drill && !cfg.retro && !cfg.simple) {
     const fs = W.score.matchFirst;
     Render.showBanner(cfg.mode === 'duo' ? `ПОДАЁТ ИГРОК ${fs + 1}` : fs === 0 ? 'ВАША ПОДАЧА' : 'ПОДАЁТ СОПЕРНИК', `Жребий · ${fmtFormat(cfg.rules.points, cfg.rules.games)}`, '#ffd60a', 1.6);
   }
@@ -36,7 +36,7 @@ function startMatch() {
   const lv = settings.aiLevel, ch = settings.aiChar;
   begin({ mode: 'match', rules: PC.rulesFor(settings.points, settings.winBy2, settings.games),
     sides: [{ kind: 'human' }, { kind: 'ai', skill: LEVEL_SKILL[lv], char: ch }],
-    names: ['Вы', 'ИИ'], title: `МАТЧ · ${LEVEL_NAMES[lv].toUpperCase()}`, aiLevel: lv, aiChar: ch, skill: LEVEL_SKILL[lv] });
+    names: ['Вы', 'ИИ'], title: `С ЗАКРУТКОЙ · ${LEVEL_NAMES[lv].toUpperCase()}`, aiLevel: lv, aiChar: ch, skill: LEVEL_SKILL[lv] });
 }
 // внешность соперников турнира в объёмном виде
 const TOUR_LOOK = [{ hair: '#2b211b' }, { hair: '#3b2418', long: true }, { hair: '#1f1a18', skin: '#dba57c' }, { hair: '#5a3320', long: true },
@@ -91,7 +91,7 @@ function updateHud() {
   else $('hud-1-pts').textContent = sc.pts[1];
   $('hud-0-gm').innerHTML = o.games > 1 ? dots(o.games, sc.games[0]) : '';
   $('hud-1-gm').innerHTML = o.games > 1 ? dots(o.games, sc.games[1]) : '';
-  const serving = !drill && !S.cfg.retro && (W.phase === 'serve' || W.phase === 'rally') ? W.server : -1;
+  const serving = !drill && !W.selfServe && (W.phase === 'serve' || W.phase === 'rally') ? W.server : -1;
   $('hud-0').classList.toggle('on', serving === 0);
   $('hud-1').classList.toggle('on', serving === 1);
   let ml, mv;
@@ -125,9 +125,15 @@ function popScore(side) {
 }
 function serveHint() {
   const W = S && S.world, el = $('game-hint');
-  const key = W ? W.phase + (W.pt ? W.pt.server : '') + S.mode : '';
+  const key = W ? (W.simple ? W.score.pts.join() + W.score.gameNo : W.phase) + (W.pt ? W.pt.server : '') + S.mode : '';
   if (key === hintKey) return;
   hintKey = key;
+  if (W && W.simple) {                                        // пока не разыграно первое очко — как водить ракетку
+    if (W.score.pts[0] + W.score.pts[1] + W.score.gameNo > 1) { el.classList.add('off'); return; }
+    el.textContent = S.mode === 'duo' ? (coarse() ? 'Каждый ведёт пальцем в своей половине экрана' : 'Игрок 1 — A D или W S · игрок 2 — стрелки')
+      : coarse() ? 'Ведите пальцем в любом месте — ракетка повторит' : 'Ведите мышью или клавишами A D, стрелками';
+    el.classList.remove('off'); return;
+  }
   if (!W || W.phase !== 'serve' || S.cfg.retro || S.mode === 'targets') { el.classList.add('off'); return; }
   const s = W.pt.server, sc = W.score, every = sc.o.every;
   // номер подачи в серии: «1 из 2» (при «больше-меньше» и в выживании — по одной)
@@ -141,7 +147,7 @@ function serveHint() {
 }
 function serveLabel() {
   const W = S.world;
-  if (W.phase !== 'serve' || S.cfg.retro || S.mode === 'targets') return '';
+  if (W.phase !== 'serve' || W.selfServe || S.mode === 'targets') return '';
   if (S.mode === 'wall') return coarse() ? 'ТАП — НАЧАТЬ' : 'ЩЕЛЧОК — НАЧАТЬ';
   const s = W.pt.server;
   if (S.mode === 'duo') return `ПОДАЁТ ИГРОК ${s + 1}`;
@@ -159,10 +165,10 @@ function handleEvents(evs) {
       case 'hit': {
         const [, side, sp, , , x, y, inSp] = e;
         if (S.cfg.retro) sfx.retro(side); else if (Render.art === 'original') sfx.paddle(sp / 60); else sfx.hit(side, sp);
-        Render.spray(x, y, side === 0 ? -1 : 1, side === 0 ? C.cyan : (S.cfg.oppColor || C.pink), 8);
+        fx().spray(x, y, side === 0 ? -1 : 1, side === 0 ? C.cyan : (S.cfg.oppColor || C.pink), 8);
         if (!W.ai[side]) buzz(12);
-        if (!S.cfg.retro) Render.shake(Math.min(4, sp / 300) * (Render.art === 'original' ? 0.4 : 1));
-        if (W.rally >= 30 && (W.rally === 30 || W.rally % 10 === 0)) Render.float(x, side === 0 ? y - 40 : y + 40, `${W.rally} УДАРОВ!`, C.yellow, 15);
+        if (!S.cfg.retro) fx().shake(Math.min(4, sp / 300) * (Render.art === 'original' ? 0.4 : 1));
+        if (W.rally >= 30 && (W.rally === 30 || W.rally % 10 === 0)) fx().float(x, side === 0 ? y - 40 : y + 40, `${W.rally} УДАРОВ!`, C.yellow, 15);
         if (W.rally >= 30) unlock('rally30');
         if (vsAI() && side === 0) {
           stats.hits++;
@@ -175,21 +181,21 @@ function handleEvents(evs) {
       case 'itemNew': sfx.click(); break;
       case 'item': {
         const [, type, x, y, side] = e, it = PC.ITEMS[type];
-        sfx.power(); Render.float(PC.FW / 2, side === 0 ? y + 44 : y - 44, it.name + '!', C.yellow, 15, S.mode === 'duo' && side === 1);
-        Render.burst(x, y, Render.ITEM_COL[type], 16, 160, 0.5);
+        sfx.power(); fx().float(PC.FW / 2, side === 0 ? y + 44 : y - 44, it.name + '!', C.yellow, 15, S.mode === 'duo' && side === 1);
+        fx().burst(x, y, Render.ITEM_COL[type], 16, 160, 0.5);
         if (vsAI() && side === 0) { stats.items++; if (stats.items >= 50) unlock('items'); }
         break;
       }
-      case 'shield': sfx.wall(); Render.float(e[2], e[1] === 0 ? e[3] - 40 : e[3] + 40, 'ЩИТ!', C.green, 17); break;
-      case 'wall': if (S.cfg.retro) sfx.retro(2); else sfx.wall(); Render.burst(e[1], e[2], '#ffffff', 4, 90, 0.3); break;
-      case 'obstacle': sfx.wall(); Render.burst(e[2], e[3], '#ffffff', 5, 100, 0.3); break;
+      case 'shield': sfx.wall(); fx().float(e[2], e[1] === 0 ? e[3] - 40 : e[3] + 40, 'ЩИТ!', C.green, 17); break;
+      case 'wall': if (S.cfg.retro) sfx.retro(2); else sfx.wall(); fx().burst(e[1], e[2], '#ffffff', 4, 90, 0.3); break;
+      case 'obstacle': sfx.wall(); fx().burst(e[2], e[3], '#ffffff', 5, 100, 0.3); break;
       case 'brick': {
-        sfx.brick(); Render.burst(e[2], e[3], e[4], 24, 220, 0.6); Render.shake(5);
+        sfx.brick(); fx().burst(e[2], e[3], e[4], 24, 220, 0.6); fx().shake(5);
         if (e[5] === 0) { stats.bricks++; if (stats.bricks >= 50) unlock('bricks'); }   // кирпич разбит вашим мячом
         break;
       }
-      case 'powerSpawn': Render.float(e[2], e[3] - 10, e[1] === 'expand' ? '↔' : '●●●', e[1] === 'expand' ? C.blue : C.yellow, 16); break;
-      case 'power': sfx.power(); Render.float(e[2], e[3] - 24, e[1] === 'expand' ? 'ШИРЕ!' : 'МУЛЬТИМЯЧ!', e[1] === 'expand' ? C.blue : C.yellow, 16); Render.burst(e[2], e[3], e[1] === 'expand' ? C.blue : C.yellow, 16, 160, 0.5); break;
+      case 'powerSpawn': fx().float(e[2], e[3] - 10, e[1] === 'expand' ? '↔' : '●●●', e[1] === 'expand' ? C.blue : C.yellow, 16); break;
+      case 'power': sfx.power(); fx().float(e[2], e[3] - 24, e[1] === 'expand' ? 'ШИРЕ!' : 'МУЛЬТИМЯЧ!', e[1] === 'expand' ? C.blue : C.yellow, 16); fx().burst(e[2], e[3], e[1] === 'expand' ? C.blue : C.yellow, 16, 160, 0.5); break;
       case 'expandEnd': sfx.wall(); break;
       case 'point': onPoint(e[1], e[2]); break;
       case 'game': onGame(e[1], e[2], e[3]); break;
@@ -214,12 +220,12 @@ function onPoint(w, info) {
   const human = !W.ai[w], loserSide = 1 - w;
   if (S.cfg.retro) sfx.retro(3); else if (S.mode === 'duo' || human) sfx.win(); else sfx.lose();
   buzz(w === 0 || S.mode === 'duo' ? 25 : [40, 30, 40]);
-  Render.flash(loserSide, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink));
-  if (!S.cfg.retro) Render.burst(PC.FW / 2, loserSide === 0 ? PC.FL - 10 : 10, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink), 40, 260, 0.8);
-  if (!S.cfg.retro) Render.shake(Render.art === 'original' ? 3 : 9);
+  fx().flash(loserSide, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink));
+  if (!S.cfg.retro) fx().burst(PC.FW / 2, loserSide === 0 ? PC.FL - 10 : 10, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink), 40, 260, 0.8);
+  if (!S.cfg.retro) fx().shake(Render.art === 'original' ? 3 : 9);
   const fy = loserSide === 0 ? PC.FL - 110 : 110;
   const label = info.ace ? 'ЭЙС!' : info.curveWin ? 'ЗАКРУТКА!' : '+1';
-  if (!S.cfg.retro) Render.float(PC.FW / 2, fy, label, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink), info.ace || info.curveWin ? 22 : 20, S.mode === 'duo' && w === 1);
+  if (!S.cfg.retro) fx().float(PC.FW / 2, fy, label, w === 0 ? C.cyan : (S.cfg.oppColor || C.pink), info.ace || info.curveWin ? 22 : 20, S.mode === 'duo' && w === 1);
   popScore(w);
   // статистика и достижения (только против ИИ)
   if (vsAI()) pointStats(w, info);
@@ -229,7 +235,7 @@ function onPoint(w, info) {
     W.setAI(1, skill, 'even');
     W.serveSpeed = Math.min(SURV.serveMax, SURV.serve0 + SURV.serveStep * S.goals);
     if (S.goals >= 10) unlock('survivor');
-    if (S.goals === S.bestBefore + 1 && S.bestBefore > 0) Render.float(PC.FW / 2, PC.FL / 2, 'НОВЫЙ РЕКОРД!', C.yellow, 20);
+    if (S.goals === S.bestBefore + 1 && S.bestBefore > 0) fx().float(PC.FW / 2, PC.FL / 2, 'НОВЫЙ РЕКОРД!', C.yellow, 20);
   }
   saveStats();
   updateHud();
@@ -271,9 +277,10 @@ function onEnd() {
   const rallyRow = () => W.longest >= 2 ? ['Лучший розыгрыш', `${W.longest} ${plural(W.longest, 'удар', 'удара', 'ударов')}`] : null;
   const fast = Math.max(W.stats[0].maxHit, W.stats[1].maxHit);
   const speedRow = () => fast > 0 ? ['Самый быстрый мяч', `${S.cfg.tt ? ttKmh(fast) : kmh(fast)} км/ч`] : null;
+  const oppLine = () => LEVEL_NAMES[S.cfg.aiLevel] + (S.cfg.simple ? ' · без закрутки' : ' · ' + charName(S.cfg.aiChar));
   const timeRow = () => ['Время', fmtDur(dur)];
 
-  if (['match', 'tour', 'tennis', 'arcade', 'retro'].includes(mode)) {
+  if (['match', 'table', 'tour', 'tennis', 'arcade', 'retro'].includes(mode)) {
     if (won) {
       stats.wins++; stats.streak++; stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
       unlock('first_win');
@@ -281,12 +288,13 @@ function onEnd() {
       if (S.cfg.skill >= 1 - 1e-6) unlock('master');
     } else stats.streak = 0;
     if (mode !== 'tour' && mode !== 'match') {
-      if (mode === 'tennis') { stats[won ? 'ttW' : 'ttL'][S.cfg.aiLevel]++; if (won) unlock('tennis'); }
+      if (mode === 'table') stats[won ? 'd3W' : 'd3L'][S.cfg.aiLevel]++;
+      else if (mode === 'tennis') { stats[won ? 'ttW' : 'ttL'][S.cfg.aiLevel]++; if (won) unlock('tennis'); }
       else { stats[mode + (won ? 'W' : 'L')]++; if (won && mode === 'retro') unlock('retro'); }
-      entry.opp = `${LEVEL_NAMES[S.cfg.aiLevel]} · ${charName(S.cfg.aiChar)}`;
+      entry.opp = oppLine();
     } else if (mode === 'match') {
       if (won) { stats.freeW++; stats.aiW[S.cfg.aiLevel]++; } else { stats.freeL++; stats.aiL[S.cfg.aiLevel]++; }
-      entry.opp = `${LEVEL_NAMES[S.cfg.aiLevel]} · ${charName(S.cfg.aiChar)}`;
+      entry.opp = oppLine();
     } else {
       stats.tourMatches++;
       const i = S.cfg.tourIdx, o = PC.TOUR[i];
@@ -308,14 +316,15 @@ function onEnd() {
       view.sub = S.champion ? 'Все соперники повержены — титул ваш!'
         : won ? `${o.name} повержен${a}. Следующий соперник — ${nx.name} «${nx.nick}».`
         : `${o.name} «${o.nick}» оказал${o.f ? 'ась' : 'ся'} сильнее. Попробуйте ещё раз!`;
-    } else view.sub = `${LEVEL_NAMES[S.cfg.aiLevel]} · ${charName(S.cfg.aiChar)} · ${fmtFormat(sc.o.points, sc.o.games)}`;
-    view.rows = [['Очки', `${W.stats[0].points} : ${W.stats[1].points}`], ['Эйсы', W.stats[0].aces], rallyRow(), speedRow(), timeRow()];
+    } else view.sub = `${oppLine()} · ${fmtFormat(sc.o.points, sc.o.games)}`;
+    view.rows = [['Очки', `${W.stats[0].points} : ${W.stats[1].points}`], S.cfg.simple ? null : ['Эйсы', W.stats[0].aces], rallyRow(), speedRow(), timeRow()];
     if (mode === 'tour') {
       const ladder = () => { toMenu(); renderTour(); openOv('ov-tour'); };
       if (S.champion) view.btns = [['🏆 Турнирная лестница', 'primary', ladder]];
       else if (won) view.btns = [['Следующий соперник ▶', 'primary', () => startTour()], ['🏆 Турнирная лестница', '', ladder]];
       else view.btns = [['↻ Переиграть', 'primary', () => startTour()], ['🏆 Турнирная лестница', '', ladder]];
-    } else view.btns = [['↻ Реванш', 'primary', () => begin(S.cfg)], ['⚙ Настроить матч', '', () => { toMenu(); setupMode = mode; renderSetup(); openOv('ov-setup'); }]];
+    } else if (S.cfg.simple) view.btns = quickBtns();
+    else view.btns = [['↻ Реванш', 'primary', () => begin(S.cfg)], ['⚙ Настроить матч', '', () => { toMenu(); setupMode = mode; renderSetup(); openOv('ov-setup'); }]];
     if (won) sfx.victory(); else sfx.defeat();
   } else if (mode === 'campaign') {
     const i = S.cfg.levelIdx, L = PC.CAMPAIGN[i], lastLv = i >= PC.CAMPAIGN.length - 1;
@@ -357,8 +366,9 @@ function onEnd() {
     view.big = sc.o.games > 1 ? `${sc.games[0]} : ${sc.games[1]}` : `${sc.done[0][0]} : ${sc.done[0][1]}`;
     view.games = gamesLine();
     view.sub = `Игрок ${sc.winner + 1} (${sideName(sc.winner)}) сильнее`;
-    view.rows = [['Очки', `${W.stats[0].points} : ${W.stats[1].points}`], ['Эйсы', `${W.stats[0].aces} : ${W.stats[1].aces}`], rallyRow(), speedRow(), timeRow()];
-    view.btns = [['↻ Реванш', 'primary', () => begin(S.cfg)], ['⚙ Настроить', '', () => { toMenu(); setupMode = 'duo'; renderSetup(); openOv('ov-setup'); }]];
+    view.rows = [['Очки', `${W.stats[0].points} : ${W.stats[1].points}`], S.cfg.simple ? null : ['Эйсы', `${W.stats[0].aces} : ${W.stats[1].aces}`], rallyRow(), speedRow(), timeRow()];
+    if (S.cfg.simple) view.btns = quickBtns();
+    else view.btns = [['↻ Реванш', 'primary', () => begin(S.cfg)], ['⚙ Настроить', '', () => { toMenu(); setupMode = 'duo'; renderSetup(); openOv('ov-setup'); }]];
     sfx.victory();
   }
   matchLog.unshift(entry);
@@ -400,7 +410,7 @@ function toMenu() {
   S = null; paused = false;
   closeAll();
   keys.clear(); touches.clear();
-  Render.clear(); TR.clear();
+  Render.clear(); TR.clear(); T3.clear();
   showScreen('menu');
 }
 
@@ -422,6 +432,7 @@ function resume() {
   if (!paused) return;
   closeAll();
   paused = false; last = 0;
+  if (S && S.cfg.simple && S.world.phase === 'rally') S.hold = 0.6;
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
 }
 $('btn-pause').addEventListener('click', () => { sfx.click(); pause(); });

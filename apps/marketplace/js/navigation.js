@@ -84,3 +84,17 @@ function getVerifLevel(u){
   if(u.verified>=2) return 2;
   return 1;
 }
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы на главном экране, платформа закроет приложение ═══ */
+window.kuBack = () => {
+  const modal=document.getElementById('modal-bg');
+  if(modal.classList.contains('show')){ modal.classList.remove('show'); return true; }
+  if(document.getElementById('v-otp').classList.contains('active')){ showView('v-login'); return true; }
+  if(!currentUser||!document.getElementById('v-platform').classList.contains('active')) return false;
+  const root=currentUser.role==='seller'?'dashboard':'catalog';
+  if(document.getElementById('hdr-back').style.display!=='none'){ goBack(); return true; }      // карточка, форма, переписка
+  navHistory=[];
+  if(currentTab===root) return false;
+  switchTab(root,false);           // вкладка → главная вкладка
+  return true;
+};

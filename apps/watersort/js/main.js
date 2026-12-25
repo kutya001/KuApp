@@ -117,3 +117,13 @@ if (progress.migrated) {
   KuArcade.toast(`Прогресс прежней версии перенесён: ${progress.migrated} ${plural(progress.migrated, 'уровень', 'уровня', 'уровней')}`, 'good', 3200);
   delete progress.migrated; saveProgress();
 }
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const top = OVERLAYS.filter(isOpen).pop();
+  if (top && top !== 'ov-pause' && top !== 'ov-win') closeOv(top);
+  else if (screen !== 'game') return false;
+  else if (top) toMenu();                                   // пауза или итог
+  else { pauseGame(); if (!anyOverlay()) toMenu(); }
+  return true;
+};

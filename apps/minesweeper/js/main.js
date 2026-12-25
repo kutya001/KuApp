@@ -19,3 +19,15 @@ setInputMode('dig');
 $('#theme-box').hidden = isOrig();
 showScreen('menu');
 requestAnimationFrame(loop);
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const top = OVERLAYS.filter(isOpen).pop();
+  if (top && top !== 'ov-pause' && top !== 'ov-over') closeOv(top);
+  else if (screen !== 'game') return false;
+  else {
+    if (!top) pause();
+    if (top || !anyOverlay()) { saveNow(); toMenu(); }      // пауза или итог
+  }
+  return true;
+};

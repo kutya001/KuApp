@@ -59,3 +59,13 @@ document.querySelectorAll('#set-skin button').forEach(b => { b.onclick = () => {
 window.addEventListener('ku-art', relook);
 relook();
 menu();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const ov = overlay();
+  if (ov && ov.querySelector('[data-close]')) closeOverlay(ov.id);
+  else if (ov) toMenu();                                    // пауза или итог
+  else if (screen !== 'game') return false;
+  else { pause(); if (!overlay()) toMenu(); }
+  return true;
+};

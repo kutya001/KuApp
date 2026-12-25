@@ -26,3 +26,13 @@ saveStats();
 applyView();
 showScreen('menu');
 requestAnimationFrame(loop);
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const top = topOverlay();
+  if (top && top.querySelector('.ku-modal')) closeOv(top.id);
+  else if (top) toMenu();                                   // пауза или итог
+  else if (screen !== 'game') return false;
+  else { pause(); if (!topOverlay()) toMenu(); }
+  return true;
+};

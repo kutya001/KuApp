@@ -25,7 +25,7 @@ function settGeneral(c) {
   c.innerHTML = `<div class="panel">${u ? `
       <div class="me"><span class="avatar">${esc(initials(userLabel(u)))}</span><div><b>${esc(userLabel(u))}</b><span class="muted">${fmt(u.total_xp)} XP · ${u.role === 'admin' ? 'администратор' : 'игрок'}</span></div></div>
       <div class="line"><span>Логин</span><span>${esc(u.login)}</span></div>
-      <div class="btns"><button class="btn sm" data-act="name">Изменить имя</button><button class="btn sm" data-act="password">Сменить пароль</button><button class="btn sm danger" data-act="logout">Выйти</button></div>`
+      <div class="btns"><button class="btn sm" data-act="name">Изменить имя</button><button class="btn sm" data-act="password">Сменить пароль</button>${isAdmin() ? '<button class="btn sm" data-go="admin">Управление сайтом</button>' : ''}<button class="btn sm danger" data-act="logout">Выйти</button></div>`
     : `<div class="me"><span class="avatar guest">Г</span><div><b>Гость</b><span class="muted">${fmt(guestXP())} XP на этом устройстве</span></div></div>
       <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
       <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
@@ -49,7 +49,7 @@ function settMemory(c) {
     c.innerHTML = `<div class="panel"><h3>${esc(editKey)}</h3><textarea class="raw" id="key-val" spellcheck="false">${esc(v)}</textarea><div class="btns"><button class="btn sm primary" data-act="key-save">Сохранить</button><button class="btn sm danger" data-act="key-del">Удалить</button><button class="btn sm ghost" data-act="key-close">Отмена</button></div></div>`;
     return;
   }
-  const keys = store.keys().filter(k => k !== 'kuapp_auth');       // ключи входа не показываем
+  const keys = store.keys().filter(k => k !== 'kuapp_auth' && k !== 'kuapp_device_ai');       // ключи входа и Claude не показываем
   const size = keys.reduce((s, k) => s + (store.get(k) || '').length * 2, 0);
   c.innerHTML = `<div class="panel"><h3>Память этого устройства</h3><div class="line"><span>Сохранения и настройки</span><span>${sizeLabel(size)}</span></div>
       <div class="btns"><button class="btn sm" data-act="clear-games">Удалить сохранения игр</button><button class="btn sm danger" data-act="reset">Сбросить всё</button></div></div>

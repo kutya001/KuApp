@@ -27,7 +27,7 @@ const SaveMark = (() => {
     if (!run) return;
     const k = kind(run), d = $('save-dot');
     if (d.dataset.k !== k) { d.dataset.k = k; d.innerHTML = icon(ICON[k]); }
-    const label = 'Закрыть приложение. ' + text(run, k);
+    const label = 'Назад. ' + text(run, k);
     $('btn-float-back').title = label; $('btn-float-back').setAttribute('aria-label', label);
   }
   function tip(msg, k, ms = 2200) {

@@ -49,6 +49,12 @@ const PC = (() => {
    * скорость растёт ступенями — после 4-го и 12-го удара (как в первых игровых автоматах). */
   const RETRO_ANGLES = [-42, -30, -18, -5, 5, 18, 30, 42];
   const retroSpeed = (v, rally) => v * (rally >= 12 ? 1.75 : rally >= 4 ? 1.35 : 1);
+  /* «Классика» и «3D» — первый Pong: ракетка только ездит, вращения нет, угол зависит лишь от места удара,
+   * мяч сам вылетает от середины к принимающему. По уровням соперника: serve — скорость вылета, vmax — предел,
+   * skill — мастерство (мягче прежнего: закруткой его не обмануть), slip — добавка к шансу ошибиться. */
+  const SIMPLE = [{ serve: 270, vmax: 620, skill: 0, slip: 0.045 }, { serve: 295, vmax: 700, skill: 0.22, slip: 0.025 },
+    { serve: 320, vmax: 760, skill: 0.5, slip: 0.012 }, { serve: 345, vmax: 800, skill: 0.88, slip: 0 }];
+  const SIMPLE_DUO = { serve: 300, vmax: 760 }, SIMPLE_ACCEL = 0.04, SIMPLE_WAIT = 0.8, SIMPLE_FIRST = 1.4;
   /* Аркада: усиления над серединой поля достаются тому, чей мяч их задел.
    * good — помогает хозяину мяча, иначе мешает сопернику; dur — сколько действует, с. */
   const ITEMS = {
@@ -253,17 +259,18 @@ const PC = (() => {
       this.score = new Score(o.rules);
       this.serveSpeed = o.serveSpeed || 330;
       this.vmax = o.vmax || 800;
-      this.accel = o.accel == null ? 0.045 : o.accel;
+      this.accel = o.accel == null ? (o.simple ? SIMPLE_ACCEL : 0.045) : o.accel;
       const sides = o.sides || [{ kind: 'human' }, { kind: 'ai', skill: 0.5 }];
       this.sides = sides;
       this.pads = [0, 1].map(s => new Paddle(s, (sides[s] && sides[s].w) || PW));
       this.ai = [0, 1].map(s => sides[s] && sides[s].kind === 'ai' ? new AI(this, s, aiParams(sides[s].skill, sides[s].char)) : null);
+      for (const ai of this.ai) if (ai) ai.P.miss += sides[ai.s].slip || 0;
       this.obs = (o.obstacles || []).map((c, i) => ({
         i, x0: c.cx - c.w / 2, x1: c.cx + c.w / 2, y0: c.cy - c.h / 2, y1: c.cy + c.h / 2,
         type: c.type === 'brick' ? 'brick' : 'solid', color: c.color || '#ff5d7d', alive: true
       }));
       this.powerOn = !!o.powerups;
-      this.retro = !!o.retro; this.arcade = !!o.arcade;
+      this.retro = !!o.retro; this.simple = !!o.simple; this.selfServe = this.retro || this.simple; this.arcade = !!o.arcade;
       this.items = []; this.itemT = 2;
       this.fx = [0, 1].map(() => ({ wide: 0, small: 0, freeze: 0, shield: false, fire: false }));
       this.balls = []; this.powerups = []; this.events = [];
@@ -298,12 +305,12 @@ const PC = (() => {
       p.keySpeed = KEY_SPEED * (speedK || 1);
       if (dir) {
         // переход с пальца/мыши на клавиши: скорость «догоняния» не превращается в инерцию
-        if (p.ctl !== 'keys') p.v = clamp(p.vel, -p.keySpeed, p.keySpeed);
+        if (p.ctl !== 'keys') p.v = this.simple ? 0 : clamp(p.vel, -p.keySpeed, p.keySpeed);
         p.ctl = 'keys'; p.keyDir = dir;
       } else p.keyDir = 0;
     }
     requestServe(side) {
-      if (this.phase !== 'serve' || this.pt.server !== side || this.ai[side] || this.retro) return false;
+      if (this.phase !== 'serve' || this.pt.server !== side || this.ai[side] || this.selfServe) return false;
       if (this.phaseT < SERVE_MIN) return false;
       this.launch(side);
       return true;
@@ -331,15 +338,22 @@ const PC = (() => {
       this.emit('serve', s);
     }
     placeHeld(b) {
-      if (this.retro) { b.x = FW / 2; b.y = FL / 2; b.vx = b.vy = 0; return; }
+      if (this.selfServe) { b.x = FW / 2; b.y = FL / 2; b.vx = b.vy = 0; return; }
       const p = this.pads[b.held];
       b.x = p.x;
       b.y = b.held === 0 ? FACE[0] - R - 0.5 : FACE[1] + R + 0.5;
       b.vx = 0; b.vy = 0;
     }
-    // ретро: мяч сам вылетает от середины к принимающему
-    launchRetro() {
+    // ретро, «Классика» и «3D»: мяч сам вылетает от середины к принимающему
+    launchSelf() {
       const s = this.pt.server, b = this.balls[0], r = this.rng;
+      if (this.simple) {                                       // точно с середины и полого — первый мяч всегда берётся
+        b.held = -1; b.base = this.serveSpeed; b.x = FW / 2;
+        setDir(b, (r() < 0.5 ? -1 : 1) * (5 + 15 * r()) * DEG, s === 0 ? -1 : 1);
+        this.phase = 'rally'; this.phaseT = 0; this.rally = 0;
+        this.emit('launch', s, b.base, 0);
+        return;
+      }
       b.held = -1; b.base = this.serveSpeed; b.y = FL / 2; b.x = 60 + r() * (FW - 120);
       setDir(b, (r() < 0.5 ? -1 : 1) * (6 + 22 * r()) * DEG, s === 0 ? -1 : 1);
       this.phase = 'rally'; this.phaseT = 0; this.rally = 0;
@@ -347,7 +361,7 @@ const PC = (() => {
     }
     // подача: направление — от места подающего (с края — по диагонали к центру) и движения ракетки
     launch(side) {
-      if (this.phase !== 'serve' || this.pt.server !== side) return;
+      if (this.phase !== 'serve' || this.pt.server !== side || this.selfServe) return;
       const b = this.balls[0], p = this.pads[side], dir = side === 0 ? -1 : 1;
       const pos = clamp((p.x - FW / 2) / Math.max(1, FW / 2 - p.w / 2), -1, 1);
       const pv = clamp(p.vel, -PV_MAX, PV_MAX);
@@ -381,7 +395,7 @@ const PC = (() => {
       if (this.phase === 'serve') {
         const b = this.balls[0];
         this.placeHeld(b);
-        if (this.retro) { if (this.phaseT >= 0.9) this.launchRetro(); }
+        if (this.selfServe) { if (this.phaseT >= (this.retro ? 0.9 : this.t < SIMPLE_FIRST + 0.1 ? SIMPLE_FIRST : SIMPLE_WAIT)) this.launchSelf(); }
         else if (!this.ai[b.held] && this.phaseT >= SERVE_AUTO) this.launch(b.held);
       } else if (this.phase === 'rally') {
         this.noHitT += dt;
@@ -468,6 +482,10 @@ const PC = (() => {
         p.v += clamp(want - p.v, -a, a);
         if (Math.abs(d) <= Math.abs(p.v) * dt && Math.sign(p.v) === Math.sign(d)) { p.x = p.tx; p.v = 0; }
         else p.x += p.v * dt;
+      } else if (this.simple) {
+        // ракетка стоит ровно там, куда её привёл палец или мышь: ни запаздывания, ни сглаживания
+        p.px = p.x = p.tx;
+        p.v = clamp((p.x - x0) / dt, -HUMAN_VMAX, HUMAN_VMAX);
       } else {
         const vm = ice ? 260 : HUMAN_VMAX, v = clamp((p.tx - p.x) / FOLLOW_TAU, -vm, vm);
         p.x += v * dt;
@@ -543,7 +561,7 @@ const PC = (() => {
       b.fire = false;
       if (this.arcade && this.fx[s].fire) { this.fx[s].fire = false; b.fire = true; sp *= FIRE_K; }
       if (this.retro) sp = retroSpeed(this.serveSpeed, this.rally + 1);
-      const pv = this.retro ? 0 : clamp(p.vel, -PV_MAX, PV_MAX);
+      const pv = this.selfServe ? 0 : clamp(p.vel, -PV_MAX, PV_MAX);
       // закрученный мяч «соскальзывает» с ракетки вбок — в сторону, обратную изгибу его траектории
       const kick = clamp(dir * b.curve * SPIN_KICK, -8 * DEG, 8 * DEG);
       b.base = sp;
@@ -726,6 +744,29 @@ const PC = (() => {
     return true;
   }
 
+  /* ═══ Прямой полёт (без закрутки и преград): где мяч пересечёт линию y — с отскоками от бортов ═══ */
+  function xAt(b, y) {
+    if (!b.vy) return b.x;
+    const span = FW - 2 * R, t = (y - b.y) / b.vy;
+    let u = (b.x + b.vx * t - R) % (2 * span);
+    if (u < 0) u += 2 * span;
+    return R + (u > span ? 2 * span - u : u);
+  }
+  /* ═══ «3D»: высота мяча — только для показа, на игру не влияет ═══
+   * Мяч идёт дугой от ракетки через сетку, стучит о половину принимающего и подскакивает к его ракетке.
+   * Всё считается от пройденного пути, поэтому дуга одинакова при любой скорости. Метры, 0 — крышка стола. */
+  const ARC = { face: 0.085, r: 0.02, up: 0.18, hop: 0.07, land: 0.74 };
+  const RUN = FACE[0] - FACE[1] - 2 * R;                       // путь центра мяча от ракетки до ракетки
+  // доля пути от ракетки до ракетки: 0 — удар, 1 — встреча, больше 1 — мяч ушёл за ракетку
+  const progress = b => (b.vy < 0 ? FACE[0] - R - b.y : b.y - FACE[1] - R) / RUN;
+  const landY = b => b.vy < 0 ? FACE[0] - R - ARC.land * RUN : FACE[1] + R + ARC.land * RUN;   // где мяч стукнет о стол
+  function height(b) {
+    const u = b.held >= 0 ? 0.5 : progress(b), q = ARC.land;
+    if (u < q) { const s = Math.max(0, u) / q; return ARC.face * (1 - s) + ARC.r * s + 4 * ARC.up * s * (1 - s); }
+    const s = (u - q) / (1 - q);
+    return s <= 1 ? ARC.r * (1 - s) + ARC.face * s + 4 * ARC.hop * s * (1 - s) : ARC.face - 0.22 * (s - 1) - 0.5 * (s - 1) * (s - 1);
+  }
+
   /* ═══ ИИ-игрок ═══ */
   class AI {
     constructor(world, side, P) {
@@ -746,6 +787,7 @@ const PC = (() => {
       const W = this.w, p = W.pads[this.s], P = this.P;
       p.ctl = 'ai'; p.maxV = P.maxV; p.acc = P.acc;
       if (W.phase === 'serve') {
+        if (W.simple) { p.tx = FW / 2; return; }
         if (W.pt.server === this.s) this.doServe();
         else p.tx = lerp(FW / 2, W.pads[1 - this.s].x, 0.25);   // принимает: чуть смещается к подающему
         return;
@@ -836,7 +878,7 @@ const PC = (() => {
       // точность: чем ниже мастерство, тем сильнее разброс
       off = clamp(off + gauss(r) * 0.22 * (1 - P.aimSkill), -cap, cap);
       this.off = off;
-      this.dash = r() < P.spin ? (r() < 0.5 ? -1 : 1) : 0;
+      this.dash = !W.simple && r() < P.spin ? (r() < 0.5 ? -1 : 1) : 0;
     }
     // перебор смещений (в пределах уверенности cap): куда прилетит мяч у соперника — выбираем
     // точку подальше от того места, где он, скорее всего, будет (после удара игроки смещаются к центру);
@@ -927,6 +969,7 @@ const PC = (() => {
   return {
     FW, FL, R, PT, PW, INSET, FACE, DT, DEG, MAX_ANGLE, TAN_MAX, MAX_BOUNCE, MIN_ANGLE, SERVE_MAX, MAX_CURVE, HIT_TOL,
     SERVE_AUTO, SERVE_MIN, POINT_PAUSE, BREAK_PAUSE, EXPAND_T,
+    SIMPLE, SIMPLE_DUO, SIMPLE_WAIT, ARC, xAt, landY, progress, height,
     LEVELS, CHARS, CAMPAIGN, TOUR, ITEMS, ITEM_R, SHIELD_Y, rulesFor, aiParams,
     Score, World, Ball, Paddle, AI, rng, gauss, clamp, limitAngle, angleOf, setDir
   };

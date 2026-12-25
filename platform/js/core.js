@@ -49,29 +49,38 @@ function initials(name) {
 const isAdmin = () => KuCloud.isAdmin();
 
 /* ── Страницы ── */
-let page = 'apps';
+let page = 'home';
 const PAGES = {
-  apps:     { label: 'Игры',      icon: 'grid' },
-  online:   { label: 'Онлайн',    icon: 'net',  render: () => Online.render() },
-  stats:    { label: 'Рейтинг',   icon: 'cup',  render: () => renderStats() },
-  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true },
+  home:     { label: 'Главная',    icon: 'home', catalog: true },
+  games:    { label: 'Игры',       icon: 'game', catalog: true },
+  tools:    { label: 'Приложения', icon: 'grid', catalog: true },
+  online:   { label: 'Онлайн',     icon: 'net',  render: () => Online.render() },
+  stats:    { label: 'Рейтинг',    icon: 'cup',  render: () => renderStats(), up: 'online' },          // вкладка «Онлайн»
+  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true, up: 'settings' },
   settings: { label: 'Профиль',   icon: 'user', render: () => renderSettings() }
 };
 function go(name) {
-  if (!PAGES[name] || (PAGES[name].admin && !isAdmin())) name = 'apps';
+  if (!PAGES[name] || (PAGES[name].admin && !isAdmin())) name = 'home';
+  const p = PAGES[name], tab = p.catalog ? 'apps' : name;       // Главная, Игры и Приложения — один каталог
+  if (page !== name) resetCatalog();
   page = name;
   $('shell').dataset.page = name;
-  for (const id of Object.keys(PAGES)) $('tab-' + id).hidden = id !== name;
-  $('page-title').hidden = name === 'apps';
-  $('page-title').textContent = PAGES[name].label;
+  $('shell').classList.toggle('catalog-page', !!p.catalog);
+  for (const id of ['apps', 'online', 'stats', 'admin', 'settings']) $('tab-' + id).hidden = id !== tab;
+  $('net-seg').hidden = name !== 'online' && name !== 'stats';
+  $('net-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  $('page-title').hidden = !!p.catalog;
+  $('page-title').textContent = name === 'stats' ? PAGES.online.label : p.label;
   renderNav();
-  if (name === 'apps') renderCatalog(); else PAGES[name].render();
+  if (p.catalog) { renderCatalog(); $('tab-apps').scrollTop = 0; } else p.render();
 }
 function renderNav() {
-  const items = Object.entries(PAGES).filter(([, p]) => !p.admin || isAdmin());
-  const html = cls => items.map(([id, p]) => `<button class="${cls}" data-go="${id}"${id === page ? ' aria-current="page"' : ''}>${icon(p.icon)}<span>${p.label}</span></button>`).join('');
-  $('side-nav').innerHTML = html('item');
-  $('bnav').innerHTML = html('');
+  const now = page === 'stats' ? 'online' : page;
+  const items = Object.entries(PAGES).filter(([id, p]) => id !== 'stats' && (!p.admin || isAdmin()));
+  // на телефоне «Управление» открывается из профиля: шестая кнопка внизу не помещается
+  const html = (cls, list) => list.map(([id, p]) => `<button class="${cls}" data-go="${id}"${id === now || (!cls && now === 'admin' && id === 'settings') ? ' aria-current="page"' : ''}>${icon(p.icon)}<span>${p.label}</span></button>`).join('');
+  $('side-nav').innerHTML = html('item', items);
+  $('bnav').innerHTML = html('', items.filter(([, p]) => !p.admin));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');

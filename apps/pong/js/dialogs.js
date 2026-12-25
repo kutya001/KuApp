@@ -19,6 +19,8 @@ function renderStats() {
   h += card('Ударов ракеткой', s.hits) + card('Кирпичей разбито', s.bricks) + card('Рекорд выживания', s.endless, 'gold');
   h += '</div><h3>Вид сверху: матчи по уровням</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
   LEVEL_NAMES.forEach((n, i) => { h += `<tr><td>${n}</td><td><b class="ku-good">${s.aiW[i]}</b></td><td><b class="ku-bad">${s.aiL[i]}</b></td><td>${pct(s.aiW[i], s.aiL[i])}</td></tr>`; });
+  h += '</table><h3>3D: матчи по уровням</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
+  LEVEL_NAMES.forEach((n, i) => { h += `<tr><td>${n}</td><td><b class="ku-good">${s.d3W[i]}</b></td><td><b class="ku-bad">${s.d3L[i]}</b></td><td>${pct(s.d3W[i], s.d3L[i])}</td></tr>`; });
   h += '</table><h3>Настольный теннис</h3><table class="lvl-table"><tr><th>Уровень</th><th>Побед</th><th>Поражений</th><th>Доля</th></tr>';
   LEVEL_NAMES.forEach((n, i) => { h += `<tr><td>${n}</td><td><b class="ku-good">${s.ttW[i]}</b></td><td><b class="ku-bad">${s.ttL[i]}</b></td><td>${pct(s.ttW[i], s.ttL[i])}</td></tr>`; });
   h += '</table><div class="stats-grid" style="margin-top:10px">';
@@ -40,7 +42,7 @@ function renderAch() {
     return `<div class="ach-item${u ? ' unlocked' : ''}"><div class="ach-icon">${a.icon}</div><div class="ach-info"><h4>${esc(a.title)}</h4><p>${esc(a.desc)}${u ? ' • ' + new Date(u).toLocaleDateString('ru-RU') : ''}</p></div></div>`;
   }).join('');
 }
-const MODE_NAMES = { tennis: '🏓 Настольный теннис', wall: '🧤 У стенки', targets: '🎯 Мишени', arcade: '🎁 Аркада', retro: '📺 Ретро-понг', match: '🟢 Матч сверху', tour: '🏆 Турнир', campaign: '🎮 Кампания', survival: '♾ Выживание', duo: '👥 Вдвоём' };
+const MODE_NAMES = { tennis: '🏓 Настольный теннис', wall: '🧤 У стенки', targets: '🎯 Мишени', arcade: '🎁 Аркада', retro: '📺 Ретро-понг', match: '🟢 Вид сверху', table: '🏓 3D', tour: '🏆 Турнир', campaign: '🎮 Кампания', survival: '♾ Выживание', duo: '👥 Вдвоём' };
 function renderHistory() {
   if (!matchLog.length) { $('hist-list').innerHTML = '<div class="empty">Пока пусто — сыграйте первый матч!</div>'; return; }
   $('hist-list').innerHTML = matchLog.map(h => {

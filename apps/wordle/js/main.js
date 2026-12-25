@@ -92,3 +92,13 @@ buildKbd();
   refreshMenu();
   if (lost) setTimeout(() => toast(LOST_MSG, 'bad', 3000), 600);
 }
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const top = ovStack.length ? ovStack[ovStack.length - 1].id : null;
+  if (top && top !== 'ov-pause' && top !== 'ov-over') closeOv(top);
+  else if (screen !== 'game') return false;
+  else if (top) toMenu();                                   // пауза или итог
+  else if (!busy) { pause(); if (!paused) toMenu(); }       // busy — строка ещё открывается, итог вот-вот запишется
+  return true;
+};

@@ -85,7 +85,7 @@ async function doLogout() {
   await Saves.push();
   await KuCloud.logout();
   toast('Вы вышли. Можно играть как гость.', 'ok');
-  go('apps');
+  go('home');
 }
 async function editName() {
   const v = await ask({ title: 'Ваше имя', label: 'Его видят другие игроки, от 2 до 24 знаков', input: KuCloud.user.name, ok: 'Сохранить', max: 24 });
@@ -108,6 +108,6 @@ function openPassword() { $('pass-login').value = KuCloud.user.login || ''; $('p
 async function removeAccount() {
   const v = await ask({ title: 'Удалить аккаунт навсегда?', text: 'Исчезнут очки, победы, сохранения в облаке и миры КуКрафта в облаке. Прогресс на этом устройстве останется.', label: 'Для подтверждения введите свой логин', input: '', ok: 'Удалить', danger: true, max: 20 });
   if (!v) return;
-  try { await KuCloud.deleteAccount(v); toast('Аккаунт удалён', 'ok'); go('apps'); } catch (e) { toast(e.message, 'err'); }
+  try { await KuCloud.deleteAccount(v); toast('Аккаунт удалён', 'ok'); go('home'); } catch (e) { toast(e.message, 'err'); }
 }
-KuCloud.onUser(() => { renderUser(); if (PAGES[page].admin && !isAdmin()) go('apps'); if (page === 'settings' && settTab === 'general') renderSettings(); });
+KuCloud.onUser(() => { renderUser(); if (PAGES[page].admin && !isAdmin()) go('home'); if (page === 'settings' && settTab === 'general') renderSettings(); });

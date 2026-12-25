@@ -156,3 +156,13 @@ window.addEventListener('resize',()=>{
   applyBoardGeometry();   /* пересчитывает NEXT/HOLD и перерисовывает их */
 });
 initAll();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  if(!$('#confirmOverlay').hidden)closeConfirm();
+  else if(modalOpen)closeAllModals();
+  else if(currentScreen==='menu')return false;
+  else if(pauseOpen()||!$('#overOverlay').hidden)quitToMenu();
+  else{openPause();if(!pauseOpen())quitToMenu();}
+  return true;
+};

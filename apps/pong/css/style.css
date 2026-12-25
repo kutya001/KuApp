@@ -132,7 +132,6 @@ html,body{height:100%;overflow:hidden}
 .char-note{font-size:12px;color:var(--muted);margin:6px 2px 0;line-height:1.4;min-height:34px}
 
 /* ═══ Режимы меню и объёмный вид ═══ */
-.hero{display:none}
 .menu-sep{display:flex;align-items:center;gap:10px;width:min(340px,88vw);margin:4px 0 -2px;color:var(--muted);font:400 11px var(--font-display);letter-spacing:1.4px;text-transform:uppercase}
 .menu-sep::before,.menu-sep::after{content:'';flex:1;height:1px;background:var(--panel-border)}
 .ku-btn.duo.wide{width:min(340px,88vw)}
@@ -144,21 +143,19 @@ html,body{height:100%;overflow:hidden}
 /* ═══ Оригинальная графика: спортзал, синий стол, перекидное табло ═══ */
 html[data-art=original]{--tt-blue:#215c9c;--tt-blue2:#3a80c6;--tt-red:#c8352b;--tt-green:#1d7346;--tt-wood:#b37a42;--tt-cream:#fffaf0}
 html[data-art=original] body.ku::before,html[data-art=original] body.ku::after{display:none}
-html[data-art=original] .hero{display:block;width:min(340px,84vw);height:auto;margin:14px auto 0;flex:none}
-html[data-art=original] #screen-menu .ku-menu-btns{margin-top:16px}
 html[data-art=original] #screen-menu .ku-logo{letter-spacing:.05em;font-size:clamp(34px,9vw,64px)}
 html[data-art=original] #screen-menu .ku-logo .ch{animation:none;color:var(--tt-ink);text-shadow:none}
 html[data-art=original]{--tt-ink:#1b4f88}
 html[data-art=original]:is([data-theme=neon],[data-theme=dark]){--tt-ink:#8fc1f2}
 html[data-art=original][data-theme=warm]{--tt-ink:#8f2c1c}
-html[data-art=original] #screen-menu .ku-menu-btns .ku-btn{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px}
-html[data-art=original] #screen-menu .ku-btn:is(.primary,.accent2,.green,.gold,.blue){color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25);border:2px solid #fff;
+html[data-art=original] #ov-more .ku-btn:not(.icon){backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px}
+html[data-art=original] #ov-more .ku-btn:is(.primary,.accent2,.green,.gold,.blue){color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25);border:2px solid #fff;
   box-shadow:0 0 0 1px rgba(20,40,70,.28),0 3px 8px rgba(20,40,70,.22)}   /* белая кромка, как у стола */
-html[data-art=original] #screen-menu .ku-btn .best{opacity:.95}
-html[data-art=original] #screen-menu .ku-btn.primary{background:linear-gradient(180deg,#2f74ba,var(--tt-blue))}
-html[data-art=original] #screen-menu .ku-btn.accent2{background:linear-gradient(180deg,#d8463b,#b52d24)}
-html[data-art=original] #screen-menu .ku-btn:is(.green,.gold){background:linear-gradient(180deg,#26804f,#19653c)}
-html[data-art=original] #screen-menu .ku-btn.blue{background:linear-gradient(180deg,#4a5158,#2b3036)}
+html[data-art=original] #ov-more .ku-btn .best{opacity:.95}
+html[data-art=original] #ov-more .ku-btn.primary{background:linear-gradient(180deg,#2f74ba,var(--tt-blue))}
+html[data-art=original] #ov-more .ku-btn.accent2{background:linear-gradient(180deg,#d8463b,#b52d24)}
+html[data-art=original] #ov-more .ku-btn:is(.green,.gold){background:linear-gradient(180deg,#26804f,#19653c)}
+html[data-art=original] #ov-more .ku-btn.blue{background:linear-gradient(180deg,#4a5158,#2b3036)}
 /* табло: карточки со счётом */
 html[data-art=original] #hud .ku-stat{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:8px;box-shadow:0 2px 5px rgba(20,30,50,.18)}
 html[data-art=original] #hud .pl{padding:4px 10px 5px;background:var(--tt-red);border:2px solid #fff;color:#fff;outline:1px solid rgba(20,30,50,.22)}
@@ -186,4 +183,42 @@ html[data-art=original] .ku-top-title .t{background:none;color:var(--tt-ink)}
 html[data-art=original] .ku-card h2:is(.win){background:none;color:var(--good)}
 html[data-art=original] .ku-card h2:is(.lose){background:none;color:var(--bad)}
 html[data-art=original] .ku-big-score{text-shadow:none}
-/* узкий экран: «Оригинальная» помещается целиком */
+
+/* ═══ Главный экран: две большие карточки режимов и выбор соперника ═══ */
+.modes{display:grid;grid-template-columns:1fr;gap:12px;width:min(340px,88vw);margin-top:20px;flex:none}
+.mode{display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:18px;border:2px solid var(--panel-border);background:var(--surface,var(--panel));color:var(--text);
+  font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow-btn);transition:transform .15s,border-color .15s;touch-action:manipulation}
+.mode:active{transform:scale(.98)}
+.mode:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (hover:hover){.mode:hover{border-color:var(--accent)}}
+.pic-box{display:flex;justify-content:center;width:100%;background:#0a1036}
+.pic-box.flat{background:linear-gradient(90deg,#11143f,#0a1036)}
+.pic{display:block;width:100%;max-width:330px;height:auto;max-height:clamp(84px,17vh,136px)}
+.pic .p0{fill:#00e5ff} .pic .p1{fill:#ff4dd2} .pic .tbl{fill:#1a2470}
+.mode-t{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;padding:9px 14px 11px}
+.mode-t b{font:400 20px var(--font-display);letter-spacing:.5px}
+.mode-t small{grid-column:1/-1;grid-row:2;font-size:12.5px;color:var(--muted);line-height:1.35}
+.mode-t .best{justify-self:end;font-size:12px;font-weight:600;color:var(--muted);text-align:right}
+.versus{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px;flex:none}
+#q-level button{font-size:12.5px;padding:8px 2px}
+#q-duo-note{margin:0;width:min(340px,88vw);min-height:48px;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center}
+#btn-more{width:min(340px,88vw);margin-top:2px}
+.more-list{display:flex;flex-direction:column;align-items:center;gap:10px}
+.more-list .ku-menu-duo{width:min(340px,100%);gap:10px}
+.more-list .ku-btn.duo:not(.wide){flex:1 1 0;width:auto;min-width:0}
+.more-list .ku-btn:is(.big,.wide),.more-list .menu-sep{width:min(340px,100%)}
+.more-list .ku-btn.big{font-size:17px;padding:13px}
+html[data-art=original] .pic-box.flat{background:linear-gradient(160deg,#2f9a63,#1d7346)}
+html[data-art=original] .pic-box.deep{background:linear-gradient(#cfe6f3 30%,#d9b07a 30%)}
+html[data-art=original] .pic .p0{fill:#d4362c} html[data-art=original] .pic .p1{fill:#2a62b8} html[data-art=original] .pic .tbl{fill:#2f74ba}
+html[data-art=original] .pic-box.deep .p1{fill:#24262a}
+@media (min-width:700px){
+  .modes{grid-template-columns:1fr 1fr;gap:16px;width:min(700px,92vw)}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #screen-menu .ku-tagline{display:none}
+  .modes{margin-top:10px} .pic{max-height:88px}
+  .mode-t{padding:6px 12px 8px}
+  .versus{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(700px,92vw)}
+  #q-duo-note{min-height:0}
+}

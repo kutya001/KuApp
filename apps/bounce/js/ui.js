@@ -372,7 +372,7 @@ function levelWon() {
     const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
     if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('bounce', award, Math.max(1, Math.round(award / 20)))).catch(() => {});
   } catch (e) {}
-  setTimeout(() => showWin({ t, par, stars, score, award, newBest, best: prog.levels[cur].t, replay: !!r, secretNew }), 900);
+  setTimeout(() => { if (screen === 'game' && ended) showWin({ t, par, stars, score, award, newBest, best: prog.levels[cur].t, replay: !!r, secretNew }); }, 900);
 }
 function showWin(o) {
   const last = cur === LEVELS.length - 1, allDone = LEVELS.every((_, i) => levelDone(i));
@@ -402,7 +402,7 @@ function gameOver() {
   $('over-level').textContent = lvTitle(cur);
   $('over-sub').textContent = 'жизни кончились';
   $('over-stats').innerHTML = statTiles([['Кольца', `${total - W.ringsLeft}/${total}`], ['Время', fmtT(W.time)], ['Очки', W.score]]);
-  setTimeout(() => open('ov-over'), 300);
+  setTimeout(() => { if (screen === 'game' && ended) open('ov-over'); }, 300);   // могли уже уйти в меню
 }
 
 /* ── Пауза ── */
@@ -544,3 +544,14 @@ $('btn-reset').onclick = async () => {
 
 /* ── Старт ── */
 showScreen('menu');
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  if (isOpen('ov-rules')) closeRules();
+  else if (isOpen('ov-settings')) closeSettings();
+  else if (isOpen('ov-levels')) closeLevels();
+  else if (screen !== 'game') return false;
+  else if (anyOverlay()) toMenu();                          // пауза или итог
+  else { pause(); if (!anyOverlay()) toMenu(); }
+  return true;
+};

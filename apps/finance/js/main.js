@@ -9,4 +9,15 @@ let sizeT = 0, lastW = innerWidth;
 addEventListener('resize', () => { clearTimeout(sizeT); sizeT = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; if (Desk.on || page === 'rep' || sheets.some(s => s.draw)) refresh(); } }, 150); });
 let outside = 0;
 addEventListener('storage', e => { if (e.key === null || Store.own(e.key)) { clearTimeout(outside); outside = setTimeout(() => { Store.load(); refresh(); if (sheets.length) toast('Записи обновились в другой вкладке'); }, 200); } });
+/* Кнопка «Назад» телефона: один шаг за нажатие — окно или меню, потом раздел выше, потом «Обзор». На «Обзоре» шагать некуда */
+window.kuBack = () => {
+  const s = sheets.at(-1);
+  if (s) {
+    if (s.back?.()) return true;
+    if (s.asked && s.drop) s.drop(); else { s.asked = true; s.el.addEventListener('pointerdown', () => { s.asked = false; }, { once: true }); s.ask(); }      // вопрос уже задавали и закрыли «назад»: второй раз не спрашиваем
+    return true;
+  }
+  const at = pageNow(); if (at === Pages.home) return false;
+  go(at.up && !(Desk.on && at.up === 'more') ? at.up : 'home'); return true;
+};
 render();

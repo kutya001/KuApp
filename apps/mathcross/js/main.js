@@ -43,3 +43,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pha
   const i = document.createElement('i'); i.textContent = t; i.className = c || ''; i.style.left = x * 20 + '%'; i.style.top = y * 20 + '%'; $('hero').appendChild(i);
 });
 menu();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const ov = overlay();
+  if (ov && ov.querySelector('[data-close]')) closeOverlay(ov.id);
+  else if (ov) toMenu();                                    // пауза или итог
+  else if (screen !== 'game') return false;
+  else { pause(); if (!overlay()) toMenu(); }
+  return true;
+};

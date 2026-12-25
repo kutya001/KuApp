@@ -524,3 +524,13 @@ $('btn-reset').addEventListener('click', async () => {
 applyArt();
 refreshMenu();
 requestAnimationFrame(loop);
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const modal = MODALS.find(isOpen);
+  if (modal) closeOv(modal);
+  else if (screen !== 'game') return false;
+  else if (!W || paused || OVERLAYS.some(isOpen)) toMenu(); // пауза или итог
+  else if (!ended) pause();                                 // уровень только что окончен — через секунду появится итог
+  return true;
+};

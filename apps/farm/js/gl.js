@@ -11,7 +11,7 @@
  *  · кадр на верхних ступенях проходит через текстуру: свечение, лучи, тон-кривая (post) — на LOW и ниже ступени 1 этого нет;
  *  · не успеваем к кадру — GOV снижает чёткость и густоту травы ступенями, а не рывком. */
 const LIGHT = (() => { const l = Math.hypot(.55, 1, .42); return [.55 / l, 1 / l, .42 / l]; })(), STAT = { tris: 0, calls: 0 };
-let G2 = false, NT = null, OT = null, sm = null, sd = null, dots = null, PD = null, PS = null, PP = null, P = null, glDead = false;
+let G2 = false, NT = null, OT = null, LT = null, PL = null, sm = null, sd = null, dots = null, PD = null, PS = null, PP = null, P = null, glDead = false;
 let chunks = [], grass = [], outer = [], outGr = [], meadow = new Map(), ground = null, far = null, river = null, disc = null, quad = null, lake = null, shadowDirty = true, occDirty = true, dyn = new Map();
 
 /* ── Качество: 0 — всё, дальше проще. Ступень подбирается по времени кадра и запоминается ── */
@@ -36,11 +36,14 @@ function glSize() { const k = cfg.low ? Math.min(1, DPR) : DPR * GRADE[GOV.lv].k
 
 /* ── Шейдеры. Пишутся на GLSL ES 1.00, для WebGL 2 переводятся в 3.00 (up300). Фрагменты короткие: у каждой поверхности свой ── */
 const MTP = [ // материал (MAT): шаг фактуры u, v; темнее всего, размах; рельеф, блик, его острота, мягкость света
-  [1.3, 1.3, .94, .12, 0, 0, 30, 0], [3.1, .35, .72, .5, 0, .04, 20, 0], [1.3, 1.3, .9, .2, .1, .05, 14, 0], [.9, .9, .7, .52, .5, .07, 24, 0], [2.1, 2.1, .66, .66, .7, .05, 12, .55], [3.3, 3.3, .6, .75, .8, 0, 30, 0],
+  [1.3, 1.3, .94, .12, 0, 0, 30, 0], [3.1, .35, .72, .5, 0, .04, 20, 0], [1.3, 1.3, .9, .2, .1, .05, 14, 0], [1.1, 1.1, .74, .5, .8, .05, 22, .1], [2.1, 2.1, .66, .66, .7, .05, 12, .55], [3.3, 3.3, .6, .75, .8, 0, 30, 0],
   [5, .9, .66, .6, 0, .04, 14, .35], [1, 1, 1, 0, 0, 1, 80, 0], [.6, .6, .93, .13, 0, 0, 30, 0], [1.3, 1.3, .93, .14, 0, .85, 40, 0], [2.6, 2.6, .84, .28, .12, .03, 10, .28], [1.7, 1.7, .9, .18, .12, 0, 30, .1], [0, 0, 1, 0, 0, .03, 14, .12]];
-const VS = `attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP,uM,uL;uniform float uT;uniform vec3 uF;varying vec3 vN,vS;varying vec4 vC,vW;
+const VS = `precision highp float;attribute vec3 aP;attribute vec4 aN;attribute vec4 aC;uniform mat4 uVP,uM,uL;uniform float uT;uniform vec3 uF,uD;varying vec3 vN,vS;varying vec4 vC,vW;
 #ifdef OBJ
 uniform vec4 uMa[16],uMb[16];uniform vec3 uPa[24],uPb[24];varying vec3 vL,vO;varying vec4 vA,vB;
+#endif
+#ifdef LEAF
+uniform vec3 uCr,uCu;varying vec2 vU;
 #endif
 void main(){vec4 p=uM*vec4(aP,1.);float gu=sin(uT*.9+p.x*.31+p.z*.17)*.5+.5;float sw=aN.w;
 #ifdef OBJ
@@ -51,21 +54,41 @@ float wv=smoothstep(.35,1.,sin(p.x*.27+p.z*.16-uT*1.15+sin(p.z*.21+uT*.2)*1.1)*(
 #else
 float s=sw*(.1+.12*gu);
 #endif
+#ifdef LEAF
+if(floor(aC.a*255.+.5)<31.5)s=0.;
+#endif
 p.x+=sin(uT*1.7+p.x*1.1+p.z*.7)*s+s*.5*gu;p.z+=cos(uT*1.3+p.z*1.2)*s*.5;
 #ifndef GROUND
-vec2 q=p.xz-uF.xy;float k=max(sw,0.)*smoothstep(uF.z,0.,length(q));p.xz+=normalize(q+.001)*k*.3;p.y-=k*.12;
+vec2 q=p.xz-uF.xy;float k=max(sw,0.)*smoothstep(uF.z,0.,length(q));
+#ifdef LEAF
+if(s==0.)k=0.;
+#endif
+p.xz+=normalize(q+.001)*k*.3;p.y-=k*.12;
 #endif
 #ifdef GRASS
 p.y-=max(sw,0.)*.45*smoothstep(1.9,.6,(uVP*p).w);  // у самого объектива трава ложится
 #endif
-vN=mat3(uM)*aN.xyz;vC=aC;vW=vec4(p.xyz,smoothstep(.75,1.7,sin(p.x*.13+uT*.045)+sin(p.z*.11-uT*.03+sin(p.x*.07)*1.4)+sin((p.x+p.z)*.19+uT*.02)*.5));
+vN=mat3(uM)*aN.xyz;vC=aC;
+#ifdef LEAF
+// карточки листвы: клетки 0…3 повёрнуты к глазу, 4…7 — деревья целиком, дальше — стоят на месте. Угол карточки — в четвёртом байте цвета
+vec3 N0=vN,q0=p.xyz;{float b=floor(aC.a*255.+.5),ce=floor(b/4.),k=b-ce*4.;vec2 cr=vec2(k>.5&&k<2.5?1.:-1.,k>1.5?1.:-1.);vU=(vec2(mod(ce,4.),floor(ce/4.))+.5+vec2(cr.x,-cr.y)*.484)*.25;vec3 to=cross(uCr,uCu);
+if(ce<3.5){float h=fract(sin(dot(p.xyz,vec3(12.99,45.16,78.23)))*43758.5),an=(h-.5)*1.5+sin(uT*1.6+h*40.)*.05,c=cos(an),s=sin(an);vec2 e=vec2(cr.x*c-cr.y*s,cr.x*s+cr.y*c)*aN.w*1.5;p.xyz+=uCr*e.x+uCu*e.y;p.x+=(gu-.5)*.05*p.y;vN=normalize(vN+(uCr*cr.x+uCu*cr.y)*.32);vC.rgb*=.93+.09*cr.y;}
+else if(ce<7.5){float s=aN.w*8.,w=ce<4.5?.36:ce<5.5?.26:ce<6.5?.8:.6;vec3 u=normalize(vec3(0.,1.,0.)+uCu*.55);p.xyz+=uCr*cr.x*s*.5*w+u*(cr.y*.5+.5)*s;p.x+=(gu-.5)*.04*s*(cr.y+1.);vN=normalize(uCr*cr.x*.75+vec3(0.,.5+cr.y*.2,0.)+to*.45);}}
+#endif
+vW=vec4(p.xyz,smoothstep(.75,1.7,sin(p.x*.13+uT*.045)+sin(p.z*.11-uT*.03+sin(p.x*.07)*1.4)+sin((p.x+p.z)*.19+uT*.02)*.5));
 #ifdef OBJ
 vL=aP;vO=aN.xyz;vA=uMa[m];vB=uMb[m];if(m==12){float t=floor(aC.b*255.+.5),r=floor(t/4.);int k=int(floor(aN.w*127.+.5));vL=vec3((vec2(t-r*4.,r)+aC.rg*.976+.012)*.25,0.);vC.rgb=uPa[k];vA=vec4(uPb[k],t>11.5?1.:0.);}
 #endif
 #ifdef GRASS
 vC.rgb*=.93+sw*(.3*gu+1.5*wv);
 #endif
-vS=(uL*vec4(p.xyz+normalize(vN)*.05,1.)).xyz*.5+.5;gl_Position=uVP*p;}`;
+
+#ifdef LEAF
+{float b=floor(aC.a*255.+.5);vec3 e=b<15.5?mix(p.xyz,q0,.6)+N0*.12+uD*.22:b<31.5?mix(p.xyz,q0,.3)+uD*aN.w*2.6:p.xyz+uD*.12;vS=(uL*vec4(e,1.)).xyz*.5+.5;}
+#else
+vS=(uL*vec4(p.xyz+normalize(vN)*.05,1.)).xyz*.5+.5;
+#endif
+gl_Position=uVP*p;}`;
 const FHEAD = `precision highp float;precision highp int;
 #ifdef HW
 precision highp sampler2DShadow;uniform sampler2DShadow uSh,uDs;
@@ -91,8 +114,8 @@ return m<.004||s.z>1.?1.:mix(1.,a,smoothstep(.004,.05,m));}
 vec3 skyAt(vec3 r){float h=max(r.y,0.);return mix(uFog,mix(uSky,uSky*vec3(.66,.78,.95),smoothstep(.3,.95,h)),smoothstep(0.,.42,h));}
 // тон, воздух и дымка — последнее, что происходит с любым цветом; g — сколько света уйдёт в свечение (альфа кадра)
 vec4 air(vec3 o,vec3 V,float g){
-float bk=max(dot(-V,uD),0.),y=dot(o,vec3(.3,.59,.11));o=mix(vec3(y),o,1.1);o=o/(1.+max(o-.62,0.)*.62);o=mix(o,uTint,uP.z);float ds=distance(vW.xyz,uEye);
-if(uP.w>0.){float e=max(ds-uP.w,0.);vec3 f=1.-exp(-e*vec3(.0031,.0041,.0058));o=mix(o,uFog*vec3(.93,.97,1.02)+uSun*(.1*bk*bk+.32*pow(bk,12.)),f);
+float bk=max(dot(-V,uD),0.),y=dot(o,vec3(.3,.59,.11));o=mix(vec3(y),o,1.07);o=o/(1.+max(o-.62,0.)*.62);o=mix(o,uTint,uP.z);float ds=distance(vW.xyz,uEye);
+if(uP.w>0.){float e=max(ds-uP.w,0.);vec3 f=1.-exp(-e*vec3(.0040,.0051,.0068));o=mix(o,uFog*vec3(.93,.97,1.02)+uSun*(.1*bk*bk+.32*pow(bk,12.)),f);
 float m=uW.y*exp(-max(vW.y+.3,0.)*.85)*(1.-exp(-ds*.03))*(.72+.4*vW.w);o=mix(o,uFog*1.04+uSun*.22*pow(bk,5.),min(m,.9));g*=1.-f.g;}
 return vec4(o,g);}
 // солнце тёплое, тень от неба холодная, снизу подсвечивает освещённая земля
@@ -143,13 +166,14 @@ vec4 d=b,e=a;
 vec4 d=texture2D(uNo,p*1.7),e=texture2D(uNo,p*.0113+.37);
 #endif
 float in_=step(max(abs(p.x-12.),abs(p.y-12.)),15.99);oc*=in_;
-vec3 g=mix(vec3(.22,.37,.13),vec3(.43,.56,.2),a.r*.65+b.b*.45);g=mix(g,vec3(.57,.54,.23),smoothstep(.55,.85,a.b*.6+e.r*.42)*.55);g=mix(g,vec3(.2,.4,.2),smoothstep(.5,.8,e.b*.7+b.g*.3)*.4);g=mix(g,mix(vec3(.33,.54,.18),vec3(.49,.66,.26),a.r*.6+b.b*.4),oc.g*.85);g*=.74+.52*(d.r*.55+b.r*.45);
+// луг: крупные переливы от сочного к выгоревшему, мелкая фактура — приглушённо, чтобы земля не рябила
+vec3 g=mix(vec3(.27,.43,.14),vec3(.42,.555,.19),smoothstep(.25,.75,a.b*.55+b.b*.45));g=mix(g,vec3(.57,.56,.25),smoothstep(.52,.86,e.b*.65+a.b*.35)*.6);g=mix(g,vec3(.2,.42,.22),smoothstep(.52,.84,e.r*.6+a.g*.4)*.45);g=mix(g,mix(vec3(.35,.53,.165),vec3(.455,.62,.22),a.b*.55+b.b*.45),oc.g*.85);g*=.84+.32*(d.r*.6+b.r*.4);
 float st=smoothstep(.93,.8,n.y);vec2 q=floor(p);g*=1.+(mod(q.x+q.y,2.)-.5)*.05*oc.g;g=mix(g,mix(vec3(.42,.4,.36),vec3(.6,.56,.48),b.r),st*smoothstep(.35,.65,b.g*.6+a.r*.5));
-float k=smoothstep(.36,.64,vC.a+(b.r-.5)*.5+(d.g-.5)*.24);vec3 dr=vC.rgb*(.7+.6*(d.r*.6+b.b*.4));c_
-n=normalize(n+vec3(b.r-.5+(d.r-.5)*.6,0.,b.g-.5+(d.g-.5)*.6)*(.42+.2*k));
+float kv=vC.a+(b.r-.5)*.4+(d.g-.5)*.34,k=smoothstep(.4,.6,kv);vec3 dr=vC.rgb*(.84+.32*(d.r*.5+b.b*.5));dr=mix(dr,dr*vec3(1.1,1.06,.98),smoothstep(.75,1.,vC.a));dr*=1.-.2*smoothstep(.72,.45,kv);g*=1.-.16*smoothstep(.16,.42,kv);c_
+n=normalize(n+vec3(b.r-.5+(d.r-.5)*.6,0.,b.g-.5+(d.g-.5)*.6)*(.3+.22*k));
 #ifndef LOW
 if(ds<34.){float z=smoothstep(34.,12.,ds);{vec2 w=p*2.7,i=floor(w),f=fract(w)-.5;float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),m=smoothstep(.5,.66,a.g*.6+a.b*.5)*(1.-oc.g*.55);if(h<.6*m){vec2 o=(vec2(fract(h*173.3),fract(h*917.7))-.5)*.7;float r=length(f-o);vec3 fc=h<.17?vec3(1.,.97,.9):h<.32?vec3(1.,.82,.25):h<.5?vec3(.92,.17,.1):vec3(.62,.54,.95);c=mix(c,fc*(.8+.4*smoothstep(.1,.02,r)),smoothstep(.13,.085,r)*(1.-k)*(1.-oc.r)*z);}}
-{vec2 w=p*4.3+b.rg*.5,i=floor(w),f=fract(w)-.5;float h=fract(sin(dot(i,vec2(39.35,11.13)))*24634.6);if(h<.1+.32*k){vec2 o=(vec2(fract(h*331.),fract(h*773.))-.5)*.5,v=f-o;v.x*=.7+fract(h*57.)*.7;float R=.1+.15*fract(h*121.),r=length(v)/R;if(r<1.25){float s=smoothstep(1.,.82,r)*z;c*=1.-.35*smoothstep(1.25,.9,r)*z;c=mix(c,mix(vec3(.5,.48,.45),vec3(.76,.72,.66),fract(h*911.))*(.8+.4*d.r),s);n=normalize(mix(n,normalize(vec3(v.x*1.6/R,1.,v.y*1.6/R)*vec3(.8,1.,.8)),s*.8));}}}}
+{vec2 w=p*4.3,i=floor(w),f=fract(w)-.5;float h=fract(sin(dot(i,vec2(39.35,11.13)))*24634.6);if(h<.02+.13*k){vec2 o=(vec2(fract(h*331.),fract(h*773.))-.5)*.5,v=f-o;v.x*=.8+fract(h*57.)*.4;float R=.07+.1*fract(h*121.),r=length(v)/R;if(r<1.25){float s=smoothstep(1.,.82,r)*z;c*=1.-.35*smoothstep(1.25,.9,r)*z;c=mix(c,mix(vec3(.5,.48,.45),vec3(.76,.72,.66),fract(h*911.))*(.8+.4*d.r),s);n=normalize(mix(n,normalize(vec3(v.x*1.6/R,1.,v.y*1.6/R)*vec3(.8,1.,.8)),s*.8));}}}}
 #endif
 float un=smoothstep(-.13,-.2,vW.y);c*=1.-.32*smoothstep(-.02,-.13,vW.y);
 float sh=shade()*(1.-.34*oc.r);c*=1.-.24*oc.r;
@@ -172,18 +196,19 @@ gl_FragColor=done(c,n,V,1.,0.,0.,30.,0.,0.,vec3(0.));}`,
 vec2 ring(vec2 p){vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),t=fract(uT*.85+h);vec2 v=f-(vec2(fract(h*91.7),fract(h*317.3))-.5)*.4;float r=length(v),d=r-t*.3;return v/(r+.01)*sin(d*70.)*smoothstep(.05,0.,abs(d))*(1.-t);}
 #endif
 void main(){vec2 p=vW.xz;float g=vC.a,ds=distance(vW.xyz,uEye);vec3 V=normalize(uEye-vW.xyz);vec4 a=texture2D(uNo,p*vec2(.13,.075)+uFw.xy*uT),b=texture2D(uNo,p*.27+uFw.yx*vec2(.4,1.2)*uT),d=texture2D(uNo,p*.83+uFw.xy*vec2(-9.,1.9)*uT);
-vec2 w=vec2(a.r+b.g-1.,a.g+b.r-1.)*.46+(d.rg-.5)*.34;w*=mix(1.,.3,smoothstep(8.,70.,ds))*(.75+.6*uW.z)*mix(1.,.72,uFw.z);
+// волна: четыре гребня под разными углами, шум сбивает их ход — рябь мягкая и не повторяется
+float wp=a.b*7.+b.b*3.;vec2 w=vec2(.8,.6)*cos(dot(p,vec2(2.4,1.8))+uT*1.1+wp)+vec2(-.5,.87)*cos(dot(p,vec2(-2.1,3.6))-uT*1.4+wp*1.3)*.8+vec2(.95,-.3)*cos(dot(p,vec2(6.1,-1.9))+uT*2.+wp*1.9)*.5+vec2(.2,.98)*cos(dot(p,vec2(1.6,7.9))-uT*2.3-wp*1.6)*.45;w=w*.075+(d.rg-.5)*.14;w*=mix(1.,.35,smoothstep(8.,70.,ds))*(.8+.6*uW.z);
 #ifndef LOW
 if(uW.z>.02&&ds<32.)w+=(ring(p*1.5)+ring(p*2.3+4.7)+ring(p*3.1+9.1))*.5*uW.z*smoothstep(32.,14.,ds);
 #endif
-vec3 n=normalize(vec3(w.x,1.,w.y));float sh=shade()*(1.-.42*vW.w*uP.x),nv=max(dot(n,V),0.),e=1.-nv,fr=.06+.86*e*e*e*e;
+vec3 n=normalize(vec3(w.x,1.,w.y));float sh=shade()*(1.-.42*vW.w*uP.x),nv=max(dot(n,V),0.),e=1.-nv,fr=.08+.84*e*e*e;
 vec3 r=reflect(-V,n);r.y=abs(r.y);vec3 s=skyAt(r);float dk=1.-uP.y*.6;
 #ifndef LOW
 float cl=texture2D(uNo,r.xz/(r.y+.22)*.055+vec2(uT*.0011)).b;s=mix(s,(uFog*.6+uSun*.5),smoothstep(.52,.75,cl)*.55*smoothstep(.03,.2,r.y));
 #endif
 s=mix(uAmb*vec3(.22,.36,.34)+uSun*vec3(.05,.09,.05)+uFog*.16,s,smoothstep(.03,.15,r.y+(b.r-.5)*.12));
-vec3 l=uAmb*.75+uSun*(.42*sh+.08),c=mix(vec3(.36,.7,.62),vec3(.045,.36,.47),smoothstep(.05,.95,g))*l*(.88+.4*a.b);c+=uSun*vec3(.02,.1,.08)*max(dot(-V,uD),0.)*sh;
-float ln=sin(g*26.-uT*1.1+a.r*9.+b.b*5.),fm=smoothstep(.24,.02,g+(b.b-.5)*.3)*.75+smoothstep(.72,1.,ln)*smoothstep(.42,.05,g)*.45+smoothstep(.74,.84,b.r*.6+a.g*.45)*.3*(1.-uFw.z);fm*=.55+.7*d.r;
+vec3 l=uAmb*.75+uSun*(.42*sh+.08),c=mix(vec3(.38,.74,.64),vec3(.05,.37,.46),smoothstep(.05,.9,g+(a.b-.5)*.25))*l*(.96+.18*a.b);c+=uSun*vec3(.02,.1,.08)*max(dot(-V,uD),0.)*sh;
+float ln=sin(g*26.-uT*1.1+a.r*9.+b.b*5.),fm=smoothstep(.24,.02,g+(b.b-.5)*.3)*.75+smoothstep(.72,1.,ln)*smoothstep(.42,.05,g)*.45;fm*=.6+.6*d.r;
 float al=mix(.12,.94,smoothstep(.02,.55,g));vec3 o=mix(c,s,fr);al=max(al,fr);
 vec3 H=normalize(V+uD);float k=max(dot(n,H),0.),sp=pow(k,260.)*2.6+pow(k,40.)*.16,gt=step(.982,fract(sin(dot(floor(p*9.),vec2(12.99,78.23)))*43758.5+uT*.35))*max(n.x+n.z,0.)*1.7*smoothstep(26.,6.,ds);o+=uSun*sh*(sp+gt);al=max(al,min(1.,(sp+gt)*sh));
 o=mix(o,vec3(.93,.98,1.)*(uAmb*.9+uSun*.55*sh),min(fm,.85));al=max(al,min(fm,.9));
@@ -192,8 +217,31 @@ if(uLn>.5)for(int i=0;i<6;i++){vec3 q=uLm[i].xyz-vW.xyz;vec3 L=normalize(q);o+=v
 #endif
 if(uNe>.5)o=o*vec3(.9,.85,1.15)+vec3(0.,.5,.75)*(.25+.5*smoothstep(.35,0.,g));
 al*=smoothstep(0.,.06,g+.02);vec4 z=air(o,V,0.);gl_FragColor=vec4(z.rgb,al);}`,
+  // листва: контур из картинки. a — покрытие точки, видеокарта сглаживает край сама (alpha to coverage)
+  leaf: `varying vec2 vU;uniform sampler2D uLf;
+void main(){
+if(uNr>0.){float q=distance(vW.xyz,uEye)/uNr;if(q<1.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.99,78.23)))*43758.5)>q*q*q)discard;}
+vec4 t=texture2D(uLf,vU);float a=t.a;
+#ifdef HW
+vec2 dx=dFdx(vU)*512.,dy=dFdy(vU)*512.;float mp=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));a*=1.+mp*.28;a=clamp((a-.5)/max(fwidth(a),.02)+.5,0.,1.);
+#endif
+if(a<LCUT)discard;vec3 V=normalize(uEye-vW.xyz),n=normalize(vN);float l=dot(t.rgb,vec3(.34));float ce=floor(vC.a*63.75+.05);vec2 cu=fract(vU*4.);float tr=step(4.5,ce)*step(ce,7.5)*step(abs(cu.x-.5),.075)*step(ce<5.5?.9:.72,cu.y);vec3 c=mix(vC.rgb,vec3(.66),tr)*t.rgb*(ce>8.5&&ce<11.5?1.2:1.42);c*=mix(vec3(.84,.94,1.1),vec3(1.1,1.04,.84),l);
+vec4 o=done(c,n,V,shade(),.5,0.,30.,0.,0.,vec3(0.));gl_FragColor=vec4(o.rgb,a);}`,
+  leafd: `varying vec2 vU;uniform sampler2D uLf;
+void main(){if(texture2D(uLf,vU).a<.5)discard;
+#ifdef HW
+gl_FragColor=vec4(1.);
+#else
+vec4 e=fract(vec4(1.,255.,65025.,16581375.)*min(gl_FragCoord.z,.9999));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);
+#endif
+}`,
   // травинки: без фактур, свет проходит насквозь
-  grass: `void main(){vec3 V=normalize(uEye-vW.xyz);gl_FragColor=done(vC.rgb,normalize(vN),V,shade(),.58,0.,30.,0.,0.,vec3(0.));}`
+  grass: `varying vec2 vU;uniform sampler2D uLf;
+void main(){vec4 t=texture2D(uLf,vU);float a=t.a;
+#ifdef HW
+vec2 dx=dFdx(vU)*512.,dy=dFdy(vU)*512.;float mp=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));a*=1.+mp*.22;a=clamp((a-.5)/max(fwidth(a),.02)+.5,0.,1.);
+#endif
+if(a<.12)discard;vec4 o=done(vC.rgb*mix(vec3(.72),t.rgb,.75)*1.22,normalize(vN),normalize(uEye-vW.xyz),shade(),.58,0.,30.,0.,0.,vec3(0.));gl_FragColor=vec4(o.rgb,a);}`
 };
 const VSD = 'attribute vec3 aP;uniform mat4 uL,uM;varying float z;void main(){gl_Position=uL*uM*vec4(aP,1.);z=gl_Position.z*.5+.5;}', FSD = 'precision highp float;varying float z;void main(){\n#ifndef HW\nvec4 e=fract(vec4(1.,255.,65025.,16581375.)*min(z,.9999));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);\n#endif\n}';
 // небо: три ступени синевы, полоса зари, солнце или луна с морями, облака с подсвеченной кромкой, перистые, звёзды и Млечный Путь, радуга. uZ: заря, рассвет ли; в альфе — откуда бьют лучи
@@ -239,51 +287,55 @@ let mains = {};
 /** Набор программ для ступени качества: l — экономная, s — мягкая тень, h — без неё. */
 function mainProgs() {
   const k = low() ? 'l' : GRADE[GOV.lv].taps > 1 ? 's' : 'h'; if (mains[k]) return mains[k]; const d = (k === 'l' ? '#define LOW\n' : k === 's' ? '#define SOFT\n' : '') + '#define LAMPS\n', mk = (n, a = '') => prog(VS, FHEAD + FS[n], d + a);
-  const r = { obj: mk('obj', '#define OBJ\n'), near: mk('obj', '#define OBJ\n#define NEAR\n'), ground: mk('ground', '#define GROUND\n'), river: mk('river', '#define GROUND\n'), far: prog(VS, FHEAD + FS.far, (k === 'l' ? '#define LOW\n' : '') + '#define GROUND\n'), grass: mk('grass', '#define GRASS\n') };
+  const r = { obj: mk('obj', '#define OBJ\n'), near: mk('obj', '#define OBJ\n#define NEAR\n'), ground: mk('ground', '#define GROUND\n'), river: mk('river', '#define GROUND\n'), far: prog(VS, FHEAD + FS.far, (k === 'l' ? '#define LOW\n' : '') + '#define GROUND\n'), grass: mk('grass', '#define GRASS\n#define LEAF\n'), leaf: mk('leaf', '#define LEAF\n#define LCUT ' + (k === 'l' ? '.5' : '.12') + '\n') };
   const A = new Float32Array(64), B = new Float32Array(64), pal = k => { const r = new Float32Array(72); PALV.forEach((v, i) => r.set([v[k] >> 16, v[k] >> 8 & 255, v[k] & 255].map(q => q / 255), i * 3)); return r; }; MTP.forEach((v, i) => { A.set(v.slice(0, 4), i * 4); B.set(v.slice(4), i * 4); }); for (const q of [r.obj, r.near]) { gl.useProgram(q.p); gl.uniform4fv(q.u.uMa, A); gl.uniform4fv(q.u.uMb, B); gl.uniform3fv(q.u.uPa, pal(0)); gl.uniform3fv(q.u.uPb, pal(1)); }
-  for (const n in r) { gl.useProgram(r[n].p); const u = r[n].u; gl.uniform1i(u.uSh, 0); gl.uniform1i(u.uDs, 1); gl.uniform1i(u.uNo, 2); gl.uniform1i(u.uOc, 3); gl.uniform3f(u.uTint, 1, 1, 1); } return mains[k] = r;
+  for (const n in r) { gl.useProgram(r[n].p); const u = r[n].u; gl.uniform1i(u.uSh, 0); gl.uniform1i(u.uDs, 1); gl.uniform1i(u.uNo, 2); gl.uniform1i(u.uOc, 3); gl.uniform1i(u.uLf, 4); gl.uniform3f(u.uTint, 1, 1, 1); } return mains[k] = r;
 }
 
 /* ── Вершины: 20 байт — место 3×f32, нормаль и качание 4×i8, цвет и материал 4×u8 (15 — светится ночью) ── */
 /** Модель → сжатая заготовка: повторы вершин убраны, остались номера. r — четверти оборота. */
 function pack(m, r = 0) {
-  const n = m.w.length, buf = new ArrayBuffer(n * 20), f = new Float32Array(buf), b = new Int8Array(buf), c = new Uint8Array(buf), u = new Int32Array(buf), ix = new Uint32Array(n), C = [1, 0, -1, 0][r], S = [0, 1, 0, -1][r]; let size = 64, k = 0; while (size < n * 2) size <<= 1; const tab = new Int32Array(size).fill(-1);
-  for (let j = 0; j < n; j++) {
-    const a = j * 3, x = m.p[a], z = m.p[a + 2], nx = m.n[a], nz = m.n[a + 2], w = k * 5, o = k * 20 + 12; f[w] = x * C + z * S; f[w + 1] = m.p[a + 1]; f[w + 2] = z * C - x * S; b[o] = (nx * C + nz * S) * 127; b[o + 1] = m.n[a + 1] * 127; b[o + 2] = (nz * C - nx * S) * 127; b[o + 3] = Math.min(127, m.w[j] * 508); c[o + 4] = m.c[a]; c[o + 5] = m.c[a + 1]; c[o + 6] = m.c[a + 2]; c[o + 7] = m.g[j] ? 255 : m.raw ? m.t[j] : m.t[j] * 17;
+  const n = m.w.length, buf = new ArrayBuffer(n * 20), f = new Float32Array(buf), b = new Int8Array(buf), c = new Uint8Array(buf), u = new Int32Array(buf), ix = new Uint32Array(n), C = [1, 0, -1, 0][r], S = [0, 1, 0, -1][r]; let size = 64, k = 0, na = 0, nk = 0, v0 = 0; while (size < n * 2) size <<= 1; const tab = new Int32Array(size).fill(-1);
+  for (const leaf of [0, 1]) { for (let j = 0; j < n; j++) {
+    if (!m.raw && (m.t[j] >= 100 ? 1 : 0) !== leaf) continue; if (m.raw && leaf) break; const a = j * 3, x = m.p[a], z = m.p[a + 2], nx = m.n[a], nz = m.n[a + 2], w = k * 5, o = k * 20 + 12; f[w] = x * C + z * S; f[w + 1] = m.p[a + 1]; f[w + 2] = z * C - x * S; b[o] = (nx * C + nz * S) * 127; b[o + 1] = m.n[a + 1] * 127; b[o + 2] = (nz * C - nx * S) * 127; b[o + 3] = Math.min(127, m.w[j] * 508); c[o + 4] = m.c[a]; c[o + 5] = m.c[a + 1]; c[o + 6] = m.c[a + 2]; c[o + 7] = m.g[j] ? 255 : m.raw ? m.t[j] : leaf ? m.t[j] - 100 : m.t[j] * 17;
     let h = Math.imul(u[w], 0x9e3779b1) ^ Math.imul(u[w + 1], 0x85ebca77) ^ Math.imul(u[w + 2], 0xc2b2ae3d) ^ Math.imul(u[w + 3], 0x27d4eb2f) ^ u[w + 4]; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h = (h ^ h >>> 13) & size - 1;
-    for (;;) { const e = tab[h]; if (e < 0) { tab[h] = k; ix[j] = k++; break; } const q = e * 5; if (u[q] === u[w] && u[q + 1] === u[w + 1] && u[q + 2] === u[w + 2] && u[q + 3] === u[w + 3] && u[q + 4] === u[w + 4]) { ix[j] = e; break; } h = h + 1 & size - 1; }
-  }
-  return { n: k, u: u.slice(0, k * 5), i: ix };
+    for (;;) { const e = tab[h]; if (e < 0) { tab[h] = k; ix[na++] = k++; break; } const q = e * 5; if (u[q] === u[w] && u[q + 1] === u[w + 1] && u[q + 2] === u[w + 2] && u[q + 3] === u[w + 3] && u[q + 4] === u[w + 4]) { ix[na++] = e; break; } h = h + 1 & size - 1; }
+  } if (!leaf) { nk = na; v0 = k; } }
+  return { n: k, u: u.slice(0, k * 5), i: ix, k: nk, v0 };     // k — сколько номеров у плотных граней, v0 — с какой вершины начинается листва
 }
 const packs = new Map();
 /** Заготовка модели из запаса. q — доля деталей: 1 — вблизи, .5 — издалека. */
 function packOf(k, o, key, r = 0, q = 1) { const id = key + '@' + r + (q < .4 ? '~~' : q < 1 ? '~' : ''); let p = packs.get(id); if (!p) { if (packs.size > 1900) packs.clear(); packs.set(id, p = pack(build(k, o, q), r)); } return p; }
 /** Много заготовок → один кусок для видеокарты. list — [{ p, x, y, z, r, s }], r и s — любой поворот и размер. */
 function join(list, old) {
-  let nv = 0, ni = 0; for (const e of list) { nv += e.p.n; ni += e.p.i.length; } const buf = new ArrayBuffer(nv * 20), f = new Float32Array(buf), u = new Int32Array(buf), b = new Int8Array(buf), ix = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni); let v = 0, t = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  let nv = 0, ni = 0, nk = 0; for (const e of list) { nv += e.p.n; ni += e.p.i.length; nk += e.p.k; } const buf = new ArrayBuffer(nv * 20), f = new Float32Array(buf), u = new Int32Array(buf), b = new Int8Array(buf), ix = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni); const C8 = new Uint8Array(buf); let v = 0, t = 0, tl = nk, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (const e of list) {
     const p = e.p, U = p.u, F = new Float32Array(U.buffer, U.byteOffset, U.length), X = e.x, Y = e.y || 0, Z = e.z, turn = e.r || (e.s && e.s !== 1), s = e.s || 1, C = Math.cos(e.r || 0), S = Math.sin(e.r || 0), N = turn && new Int8Array(U.buffer, U.byteOffset, U.byteLength);
     for (let j = 0, a = 0, w = v * 5; j < p.n; j++, a += 5, w += 5) {
       let x = F[a], z = F[a + 2]; const y = F[a + 1] * s + Y; u[w + 3] = U[a + 3]; u[w + 4] = U[a + 4]; if (turn) { const q = x * s, d = z * s; x = q * C + d * S; z = d * C - q * S; const o = w * 4 + 12, h = a * 4 + 12, nx = N[h], nz = N[h + 2]; b[o] = nx * C + nz * S; b[o + 2] = nz * C - nx * S; } x += X; z += Z; f[w] = x; f[w + 1] = y; f[w + 2] = z;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      if (j >= p.v0) { const o = w * 4 + 15, c = C8[o + 4] >> 2; if (c < 8) { if (s !== 1) b[o] = Math.min(127, b[o] * s); const R = b[o] / 127 * (c < 4 ? 1.5 : 8); if (c > 3) { if (y + R > y1) y1 = y + R; } else { if (y + R > y1) y1 = y + R; if (y - R < y0) y0 = y - R; if (x - R < x0) x0 = x - R; if (x + R > x1) x1 = x + R; if (z - R < z0) z0 = z - R; if (z + R > z1) z1 = z + R; } } }     // размер карточки растёт вместе с деревом
     }
-    const I = p.i; for (let j = 0; j < I.length; j++) ix[t++] = I[j] + v; v += p.n;
+    const I = p.i; for (let j = 0; j < p.k; j++) ix[t++] = I[j] + v; for (let j = p.k; j < I.length; j++) ix[tl++] = I[j] + v; v += p.n;
   }
-  return send(buf, ix, [x0, y0, z0, x1, y1, z1], old);
+  return send(buf, ix, [x0, y0, z0, x1, y1, z1], old, nk);
 }
 function attribs() { for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 20, 12); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16); }
-function send(buf, ix, box, old) {
+function send(buf, ix, box, old, nk = ix.length) {
   const r = old || { b: gl.createBuffer(), e: gl.createBuffer(), v: G2 ? gl.createVertexArray() : null }; if (G2) gl.bindVertexArray(r.v); gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, r.e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); if (G2) { attribs(); gl.bindVertexArray(null); }
-  r.n = ix.length; r.t = ix.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT; r.box = box; return r;
+  r.n = nk; r.l = ix.length - nk; r.t = ix.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT; r.box = box; return r;
 }
 function drop(r) { if (!r || !gl) return; gl.deleteBuffer(r.b); gl.deleteBuffer(r.e); if (r.v) gl.deleteVertexArray(r.v); }
 const upMesh = m => join([{ p: pack(m), x: 0, z: 0 }]);
 const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), MM = new Float32Array(16);
 /** part — какую долю куска рисовать: трава вдали реже. */
-function draw(r, p, M, part = 1) {
+const LEAFQ = [];      // отдельные предметы с листвой (находки, живые мелочи): листва рисуется вторым проходом
+function draw(r, p, M, part = 1) { if (M && r && r.l && p !== PD) LEAFQ.push([r, Float32Array.from(M)]);
   const n = r && (part < 1 ? Math.floor(r.n / 3 * part) * 3 : r.n); if (!n) return; if (G2) gl.bindVertexArray(r.v); else { gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, r.e); attribs(); }
   if (p.u.uM) gl.uniformMatrix4fv(p.u.uM, false, M || IDENT); gl.drawElements(gl.TRIANGLES, n, r.t, 0); STAT.tris += n / 3; STAT.calls++;
 }
+/** Листва куска: вторая часть того же буфера. */
+function drawLeaf(r, p, M) { if (!r || !r.l) return; if (G2) gl.bindVertexArray(r.v); else { gl.bindBuffer(gl.ARRAY_BUFFER, r.b); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, r.e); attribs(); } gl.uniformMatrix4fv(p.u.uM, false, M || IDENT); gl.drawElements(gl.TRIANGLES, r.l, r.t, r.n * (r.t === gl.UNSIGNED_SHORT ? 2 : 4)); STAT.tris += r.l / 3; STAT.calls++; }
 const matY = (x, y, z, a, s = 1) => { const C = Math.cos(a) * s, Q = Math.sin(a) * s; MM.set([C, 0, -Q, 0, 0, s, 0, 0, Q, 0, C, 0, x, y, z, 1]); return MM; };
 
 /* ── Что попало в кадр: шесть плоскостей из матрицы ── */
@@ -332,9 +384,10 @@ function initGL() {
   try {
     const opt = { antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance' }; gl = cvG.getContext('webgl2', opt); G2 = !!gl; if (!gl) { gl = cvG.getContext('webgl', opt); if (gl && !gl.getExtension('OES_element_index_uint')) gl = null; } if (!gl) throw new Error('нет WebGL');
     if (!cvG.__b) { cvG.__b = 1; cvG.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; }); cvG.addEventListener('webglcontextrestored', () => { chunks = []; grass = []; outer = []; outGr = []; meadow.clear(); ground = lake = null; PB = null; mains = {}; dyn.clear(); warmFor = ''; shAt.x = 1e9; shadowDirty = occDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); initGL(); }); }
-    GOV.lv = Math.max(0, Math.min(GRADE.length - 1, cfg.lv | 0)); PD = prog(VSD, FSD); PS = prog(VSS, FSS, low() ? '#define LOW\n' : ''); PP = prog(VSP, FSP); postReady(); mainProgs(); gl.enable(gl.DEPTH_TEST);
+    GOV.lv = Math.max(0, Math.min(GRADE.length - 1, cfg.lv | 0)); PD = prog(VSD, FSD); PS = prog(VSS, FSS, low() ? '#define LOW\n' : ''); PP = prog(VSP, FSP); PL = prog(VS, 'precision highp float;' + FS.leafd, '#define LEAF\n#define GROUND\n'); gl.useProgram(PL.p); gl.uniform1i(PL.u.uLf, 4); postReady(); mainProgs(); gl.enable(gl.DEPTH_TEST);
     const mx = gl.getParameter(gl.MAX_TEXTURE_SIZE); sm = shadowMap(Math.min(low() ? 1024 : 2048, mx)); sd = shadowMap(Math.min(1024, mx));
     NT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, NT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTex()); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    LT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, LT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, LEAFN, LEAFN, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(leafData().buffer)); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     OT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, OT); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
     const g = new Mesh(); g.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0); quad = upMesh(g);
     const d = new Mesh(); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, b = (i + 1) / 24 * TAU; d.v(0, .09, 0, 0, 1, 0, 0xffffff); d.v(Math.cos(a), .09, Math.sin(a), 0, 1, 0, 0); d.v(Math.cos(b), .09, Math.sin(b), 0, 1, 0, 0); } disc = upMesh(d);
@@ -386,16 +439,19 @@ function meadowStep() {
 /** Травинки: по треугольнику, цвет у корня — как у земли. Сначала по одной на каждую клетку, потом по второй…: первая половина куска — та же трава, только реже.
  *  kind: 0 — газон, 1 — дикая, 2 — луг вокруг фермы, 3 — пшеничное поле. */
 function blades(cells, per, kind, old) {
-  const n = Math.ceil(cells.length / 2 * per * (kind === 1 || kind === 2 ? 1.25 : 1)) + 8, buf = new ArrayBuffer(n * 60), f = new Float32Array(buf), b = new Int8Array(buf), u = new Uint8Array(buf), wild = kind > 0, corn = kind === 3; let i = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = .5, y0 = 0;
-  const vert = (x, y, z, nx, ny, nz, w, r, g, l) => { if (i >= n * 3) return; f[i * 5] = x; f[i * 5 + 1] = y; f[i * 5 + 2] = z; const o = i * 20 + 12; b[o] = nx; b[o + 1] = ny; b[o + 2] = nz; b[o + 3] = w; u[o + 4] = Math.min(255, r); u[o + 5] = Math.min(255, g); u[o + 6] = Math.min(255, l); i++; };
-  for (let k = 0; k < per; k++) for (let c = 0; c < cells.length; c += 2) {
-    const id = cells[c] * 977 + cells[c + 1] * 131 + k * 7919, x = cells[c] + hash(id, 91), z = cells[c + 1] + hash(id, 92), a = hash(id, 93) * TAU, tall = noise(x * .5 + 7, z * .5), h = corn ? .42 + hash(id, 94) * .16 : (wild ? .1 + tall * .12 : .07) + hash(id, 94) * (wild ? .2 : .09), w = (corn ? .014 : .015) + hash(id, 95) * .012, l = hash(id, 96), C = Math.cos(a), Q = Math.sin(a); if (kind >= 2 && (corn ? fieldAt(x, z) < .3 : dirtAt(x, z) > .3)) continue; const y = kind >= 2 ? landY(x, z) : 0, dry = wild && !corn && l > .8 - tall * .12 ? 1 : 0, cool = wild && !corn ? noise(x * .13 + 31, z * .13) : .5;
-    for (const [e, t] of [[-w, 0], [w, 0], [h * .38, 1]]) { const s = (t ? 1.18 : .66) * (.84 + l * .32), X = x + (t ? -Q * e : C * e), Z = z + (t ? C * e : Q * e); if (corn) vert(X, y + t * h, Z, C * 24, 118, Q * 24, t * 60, (t ? 226 : 150) * (.86 + l * .2), (t ? 176 : 128) * (.86 + l * .2), t ? 70 : 48); else vert(X, y + t * h, Z, C * 24, 118, Q * 24, t * (wild ? 70 : 45), (wild ? 84 + cool * 22 : 112) * s + (l * 26 + dry * 74) * t, (wild ? 130 : 156) * s + dry * 14 * t, (dry ? 74 : wild ? 72 - cool * 26 : 60) * s); }
-    // луговые цветы: полянами, каждая своего цвета
-    if (!corn && wild && k < per * .7) { const m = noise(x * .21 + 50, z * .21 + 9), pn = hash(id, 97); if (pn < (m - .42) * .42) { const H = h * .9 + .05, R = .032 + hash(id, 98) * .022, kd = Math.floor(noise(x * .11 + 80, z * .11 + 3) * 9.99 + hash(id, 99) * 1.6) % 6, P = [[250, 246, 232], [255, 206, 62], [226, 52, 36], [152, 126, 232], [255, 150, 190], [92, 140, 232]][kd], q = y + H; for (const s of [0, 1.571]) { const e = Math.cos(a + s) * R, g = Math.sin(a + s) * R; vert(x - e, q, z - g, 0, 120, 0, 62, P[0], P[1], P[2]); vert(x + e, q + .008, z + g, 0, 120, 0, 62, P[0], P[1], P[2]); vert(x - g, q + R * .9, z + e, 0, 120, 0, 62, P[0] * .86, P[1] * .86, P[2] * .86); } } }
+  // куст — две карточки крест-накрест с рисунком травы: треугольников столько же, сколько в четырёх травинках, а стеблей — десятки
+  const K = Math.max(1, Math.round(per / 4 * (kind === 3 ? .8 : 1))), n = cells.length / 2 * K * 2, buf = new ArrayBuffer(n * 80), f = new Float32Array(buf), b = new Int8Array(buf), u = new Uint8Array(buf), wild = kind > 0, corn = kind === 3; let i = 0, q = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = -1e9, y0 = 1e9;
+  const card = (cell, x, y, z, C, Q, w, h, c, sw) => { for (let k = 0; k < 4; k++) { const e = (k === 1 || k === 2 ? w : -w) / 2, t = k > 1 ? 1 : 0, o = i * 20 + 12; f[i * 5] = x + C * e - Q * h * .16 * t; f[i * 5 + 1] = y + h * t; f[i * 5 + 2] = z + Q * e + C * h * .16 * t; b[o] = Q * 26; b[o + 1] = 120; b[o + 2] = -C * 26; b[o + 3] = t * sw; u[o + 4] = Math.min(255, c[0]); u[o + 5] = Math.min(255, c[1]); u[o + 6] = Math.min(255, c[2]); u[o + 7] = cell * 4 + k; i++; } q++; };
+  for (let k = 0; k < K; k++) for (let c = 0; c < cells.length; c += 2) {
+    const id = cells[c] * 977 + cells[c + 1] * 131 + k * 7919, x = cells[c] + hash(id, 91), z = cells[c + 1] + hash(id, 92); if (kind >= 2 && (corn ? fieldAt(x, z) < .3 : dirtAt(x, z) > .3)) continue;
+    const a = hash(id, 93) * TAU, C = Math.cos(a), Q = Math.sin(a), l = hash(id, 96), tall = noise(x * .5 + 7, z * .5), y = (kind >= 2 ? landY(x, z) : 0) - .015, s = .88 + l * .24, dry = wild && l > .86 - tall * .1, cool = noise(x * .13 + 31, z * .13);
+    const h = corn ? .5 + hash(id, 94) * .16 : (wild ? .15 + tall * .19 : .12) + hash(id, 94) * (wild ? .13 : .06), w = corn ? .5 : h * .55 + .2, col = corn ? [212 * s, 168 * s, 72 * s] : dry ? [186 * s, 176 * s, 88 * s] : [(wild ? 104 + cool * 18 : 118) * s, (wild ? 152 : 164) * s, (wild ? 62 - cool * 10 : 58) * s], sw = corn ? 60 : wild ? 60 : 40;
+    card(corn ? 11 : 9, x, y, z, C, Q, w, h, col, sw);
+    // луговые цветы: полянами, где маки, где ромашки с колокольчиками
+    const m = noise(x * .21 + 50, z * .21 + 9); if (wild && !corn && hash(id, 97) < (m - .44) * 1.15) card(noise(x * .11 + 80, z * .11 + 3) > .6 ? 12 : 13, x, y, z, -Q, C, .34, h * .5 + .17, [225, 225, 225], sw); else card(corn ? 11 : 9, x, y, z, -Q, C, w * .92, h * .9, col, sw);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; if (y + h > y1) y1 = y + h; if (y < y0) y0 = y;
   }
-  const ix = i < 65536 ? new Uint16Array(i) : new Uint32Array(i); for (let j = 0; j < i; j++) ix[j] = j; const r = send(buf.slice(0, i * 20), ix, [x0 - .2, y0 - .2, z0 - .2, x1 + .2, y1, z1 + .2], old); r.corn = corn; return r;
+  const ix = i < 65536 ? new Uint16Array(q * 6) : new Uint32Array(q * 6); for (let j = 0; j < q; j++) { const v = j * 4, o = j * 6; ix[o] = v; ix[o + 1] = v + 1; ix[o + 2] = v + 2; ix[o + 3] = v; ix[o + 4] = v + 2; ix[o + 5] = v + 3; } const r = send(buf.slice(0, i * 20), ix, [x0 - .3, y0, z0 - .3, x1 + .3, y1 + .1, z1 + .3], old); r.corn = corn; return r;
 }
 const THIN = { arch: 1, garl: 1, sign: 1, lamp: 1, mama: 1, balbal: 1, tug: 1, tuur: 1, saba: 1, swing: 1, tunduk: 1 };
 /** Что стоит на клетках — для пятен тени под постройками и цвета газона. */

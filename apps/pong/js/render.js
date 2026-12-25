@@ -230,7 +230,7 @@ const Render = (() => {
   }
   /* Высота мяча над столом (0…1) — только для глаз: летит через сетку, касается чужой половины, подскакивает к ракетке. */
   function hop(b) {
-    if (b.held >= 0) return 0.35;
+    if (b.held >= 0 && b.y !== FL / 2) return 0.35;               // у ракетки; а вылет от середины — уже над сеткой
     const u = b.vy < 0 ? FL - b.y : b.y, B = 445;
     const s = clamp(u < B ? (u - 40) / (B - 40) : (u - B) / 170, 0, 1);
     return u < B ? 0.35 * (1 - s) + 2.7 * s * (1 - s) : 2 * s * (1 - s);
@@ -304,7 +304,9 @@ const Render = (() => {
     }
 
     // подача: кольцо-отсчёт вокруг мяча и подпись
-    if (W.phase === 'serve' && W.balls[0]) {
+    if (W.simple) {
+      if (W.phase === 'serve' && W.balls[0]) drawLaunch(c, W);
+    } else if (W.phase === 'serve' && W.balls[0]) {
       const b = W.balls[0], s = b.held, p = W.pads[s];
       const x = p.px + (p.x - p.px) * a, y = b.y;
       const human = !W.ai[s];
@@ -330,6 +332,17 @@ const Render = (() => {
     }
 
     finish(c, ui, sx, sy);
+  }
+  // «Классика»: мяч вылетит сам — стрелки показывают, к кому
+  function drawLaunch(c, W) {
+    const d = W.pt.server === 0 ? -1 : 1, b = W.balls[0], col = art === 'original' ? '#fffdf4' : sideCol[d < 0 ? 1 : 0];
+    c.strokeStyle = col; c.lineWidth = 4; c.lineCap = c.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const y = b.y + d * (24 + i * 15);
+      c.globalAlpha = 0.25 + 0.6 * Math.max(0, Math.sin(time * 6 - i * 0.9));
+      c.beginPath(); c.moveTo(b.x - 11, y - d * 5); c.lineTo(b.x, y + d * 4); c.lineTo(b.x + 11, y - d * 5); c.stroke();
+    }
+    c.globalAlpha = 1; c.lineCap = 'butt';
   }
   // подписи и табло — поверх всего
   function finish(c, ui, sx, sy) {

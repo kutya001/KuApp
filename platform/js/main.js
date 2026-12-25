@@ -16,10 +16,10 @@ document.addEventListener('click', e => { if (!themePop.hidden && !themePop.cont
 
 /* ── Клавиатура ── */
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!themePop.hidden) closeThemePop(); else if (appOpen() && !document.querySelector('dialog[open]')) closeApp(); return; }
+  if (e.key === 'Escape') { if (!themePop.hidden) closeThemePop(); else if (appOpen() && !document.querySelector('dialog[open]')) Back.step(); return; }
   // «/» — к поиску
   if (e.key === '/' && !appOpen() && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) {
-    e.preventDefault(); if (page !== 'apps') go('apps'); $('apps-search').focus();
+    e.preventDefault(); if (!PAGES[page].catalog) go('home'); $('apps-search').focus();
   }
 });
 
@@ -69,9 +69,9 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
 (async function start() {
   ['mcg_config', 'mcg_user'].forEach(store.del);              // адрес и сессия старого сервера
   const q = new URLSearchParams(location.search), deep = q.get('app') || decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake, ярлык: …/?app=snake
-  if (location.hash || location.search || history.state) history.replaceState(null, '', location.pathname);
+  history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', location.pathname);
   renderUser();
-  go(q.get('go') === 'online' ? 'online' : 'apps');
+  go(q.get('go') === 'online' ? 'online' : 'home');
   const profile = KuCloud.refresh();
   await loadCatalog();
   if (deep && appMeta[deep]) launchApp(deep);

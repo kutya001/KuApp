@@ -449,3 +449,22 @@ if (view3d) setView3d(true);
 renderSettings(); renderKind(); renderMenu();
 requestAnimationFrame(loop);
 KuNet.entry({ open: openNetLobby, start: sess => { showScreen('game'); startNet(sess); } });
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+async function askLeaveNet() {
+  if (await KuArcade.confirm('Соперник увидит, что вы вышли, партия прервётся.', { title: 'ВЫЙТИ ИЗ ПАРТИИ?', ok: 'Выйти', cancel: 'Остаться', danger: true }) && gameScreen.classList.contains('active')) toMenu();
+}
+window.kuBack = () => {
+  const lobby = [...document.querySelectorAll('.kn-ov .kn-btn.dim')].pop();      // окно игры по сети: «Отменить» или «Назад»
+  const open = id => $(id).classList.contains('open');
+  if (lobby) lobby.click();
+  else if (open('menu-spin')) closeSpinPanel();
+  else if (open('menu-rules')) closeSub('menu-rules');
+  else if (open('menu-settings')) closeSub('menu-settings');
+  else if (!gameScreen.classList.contains('active')) return false;
+  else if (open('modal-message')) { if ($('modal-menu').style.display === 'none') closeModal(); else $('modal-menu').click(); }      // сообщение — дальше, итог — в меню
+  else if (open('menu-pause') || open('modal-choice')) {    // выбор после фола закрыть нельзя: партия сохранится вместе с ним
+    if (isNet() && !netFinished && gameState.phase !== 'over') askLeaveNet(); else toMenu();
+  } else openPause();
+  return true;
+};

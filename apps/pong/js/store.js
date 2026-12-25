@@ -44,7 +44,7 @@ const asObj = o => (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
 const num = (v, d) => (typeof v === 'number' && isFinite(v)) ? v : (d || 0);
 const nat = v => Math.max(0, Math.floor(num(v)));
 
-const DEF_SET = { sound: true, vibro: true, shake: true, sens: 1, orient: 'auto', points: 11, winBy2: true, games: 1, aiLevel: 1, aiChar: 'even', assist: true, tourKind: 'tennis', duoKind: 'plain' };
+const DEF_SET = { sound: true, vibro: true, shake: true, sens: 1, orient: 'auto', points: 11, winBy2: true, games: 1, aiLevel: 1, aiChar: 'even', assist: true, tourKind: 'tennis', duoKind: 'plain', vs: 'ai' };
 function loadSettings() {
   const o = asObj(store.get(KEYS.set, {})), s = Object.assign({}, DEF_SET);
   for (const k of ['sound', 'vibro', 'shake', 'winBy2', 'assist']) if (typeof o[k] === 'boolean') s[k] = o[k];
@@ -56,6 +56,7 @@ function loadSettings() {
   if (AI_CHARS.includes(o.aiChar)) s.aiChar = o.aiChar;
   if (['tennis', 'top'].includes(o.tourKind)) s.tourKind = o.tourKind;
   if (['plain', 'arcade', 'retro'].includes(o.duoKind)) s.duoKind = o.duoKind;
+  if (['ai', 'duo'].includes(o.vs)) s.vs = o.vs;               // главный экран: против компьютера или вдвоём
   return s;
 }
 const settings = loadSettings();
@@ -72,6 +73,7 @@ function loadStats() {
   const arr4 = a => [0, 1, 2, 3].map(i => Array.isArray(a) ? nat(a[i]) : 0);
   s.aiW = arr4(o.aiW); s.aiL = arr4(o.aiL);
   s.ttW = arr4(o.ttW); s.ttL = arr4(o.ttL);            // настольный теннис по уровням ИИ
+  s.d3W = arr4(o.d3W); s.d3L = arr4(o.d3L);            // «3D» по уровням ИИ
   return s;
 }
 let stats = loadStats();
@@ -84,7 +86,7 @@ function loadTour() {
 let tour = loadTour();
 const saveTour = () => store.set(KEYS.tour, tour);
 
-const MODES = ['match', 'tour', 'campaign', 'survival', 'duo', 'tennis', 'wall', 'targets', 'arcade', 'retro'];
+const MODES = ['match', 'table', 'tour', 'campaign', 'survival', 'duo', 'tennis', 'wall', 'targets', 'arcade', 'retro'];
 function loadHistory() {
   const a = store.get(KEYS.hist, []);
   if (!Array.isArray(a)) return [];

@@ -41,11 +41,12 @@ async def context(b, size=(390, 844), sw='block', net=True):
 async def home(c):
     pg = await c.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
-    await pg.goto(URL); await pg.wait_for_selector('[data-id="tetris"]')
+    await pg.goto(URL); await pg.wait_for_selector('.last, .blank')
     return pg
 
 
 async def launch(pg, app):
+    if not await pg.locator(f'[data-id="{app}"]').count(): await pg.evaluate("id => go(toolList().some(g => g.id === id) ? 'tools' : 'games')", app)
     await pg.locator(f'[data-id="{app}"]').first.click()
     name = f'/apps/{app}/'
     for _ in range(80):
@@ -102,12 +103,54 @@ async def t_launch(b):
                 over = await f.evaluate('document.documentElement.scrollWidth - innerWidth')
                 text = await f.evaluate("(document.body.innerText || '').trim().length")
                 check(over <= 1 and text > 5, f'{label} {g["id"]}: не пусто и не шире экрана', [over, text])
-                await pg.go_back(); await pg.wait_for_timeout(400)
-                check(not await pg.evaluate('appOpen()'), f'{label} {g["id"]}: «Назад» закрывает')
+                for _ in range(3):                                      # первое нажатие может закрыть окно-приветствие
+                    await pg.go_back(); await pg.wait_for_timeout(300)
+                    if not await pg.evaluate('appOpen()'): break
+                check(not await pg.evaluate('appOpen()'), f'{label} {g["id"]}: «Назад» закрывает с первого экрана')
             except Exception as e: check(False, f'{label} {g["id"]}', str(e)[:200])
             check(not pg.errs, f'{label} {g["id"]}: без ошибок', pg.errs[:2])
             await pg.close()
         await c.close()
+
+
+async def t_menu(b):
+    """Главная, разделы и «Назад» платформы: один шаг, а не выход с сайта."""
+    only = os.environ.get('SIZE')                                     # одна ширина экрана: SIZE=390
+    for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        if only and str(size[0]) != only: continue
+        c = await context(b, size); pg = await home(c); tag = f'Меню {size[0]}×{size[1]}: '; ev = pg.evaluate; at = lambda: ev('page')
+        check(await at() == 'home' and await pg.locator('.blank').count() == 2, tag + 'первый экран — Главная, у новичка подсказки')
+        r = await ev("[gameList().length, toolList().length, allGames().length, toolList().map(g => g.id).sort().join()]"); check(r[0] + r[1] == r[2] and 'finance' in r[3], tag + 'всё поделено на игры и приложения', r)
+        nav = 'side-nav' if size[0] >= 960 else 'bnav'; check(await ev(f"[...document.querySelectorAll('#{nav} button')].map(b => b.innerText.trim()).join()") == 'Главная,Игры,Приложения,Онлайн,Профиль', tag + 'пять разделов')
+        await pg.click(f'#{nav} [data-go=games]'); check(await pg.locator('#apps-body .tile').count() == r[0] and not await pg.locator('#apps-body [data-id=finance]').count(), tag + 'в «Играх» только игры')
+        await pg.click('#apps-body [data-fav=tetris]'); await pg.click(f'#{nav} [data-go=tools]'); check(await pg.locator('#apps-body .tile').count() == r[1], tag + 'в «Приложениях» только приложения'); await pg.click('#apps-body [data-fav=finance]')
+        await ev("store.set(LS.launches, JSON.stringify(Object.fromEntries(['snake', 'pong', 'finance', 'sudoku', 'wordle'].map((id, i) => [id, Date.now() - i * 9e6]))))")
+        await pg.click(f'#{nav} [data-go=home]'); check(await ev("[...document.querySelectorAll('.last')].map(e => e.dataset.id).join()") == 'snake,pong,finance,sudoku', tag + 'четыре последних')
+        check(await ev("[...document.querySelectorAll('.grid.home .tile')].map(e => e.dataset.id).join()") == 'finance,tetris', tag + 'избранное с Главной')
+        check(await ev("document.querySelector('.lasts').getBoundingClientRect().bottom < document.querySelector('.grid.home').getBoundingClientRect().top"), tag + 'последние выше избранного')
+        bad = []
+        for p in ('home', 'games', 'tools', 'online', 'stats', 'settings'):
+            await ev(f"go('{p}')")
+            if not await ev("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.bnav button, .seg button')].every(b => b.scrollWidth <= b.clientWidth + 1)"): bad.append(p)
+        check(not bad, tag + 'ничего не выходит за край', bad)
+        # «Назад»: по шагу за нажатие
+        await ev("go('home')"); await pg.locator('.sec-h').first.click(); await ev("go('games')"); await pg.fill('#apps-search', 'змей'); await pg.go_back(); check(await ev("query === '' && page === 'games'"), tag + '«Назад» снимает поиск')
+        await ev("setFilter('duo')"); await pg.go_back(); check(await ev("filter === 'all' && page === 'games'"), tag + '«Назад» снимает фильтр')
+        await pg.go_back(); check(await at() == 'home', tag + '«Назад» из раздела — на Главную')
+        await pg.click('#top-user' if size[0] < 960 else '#side-user'); await pg.click('#btn-news'); await pg.go_back(); check(await ev("!document.querySelector('dialog[open]') && page === 'settings'"), tag + '«Назад» закрывает окно платформы'); await pg.go_back(); check(await at() == 'home', tag + 'из профиля — на Главную')
+        # игра: шаг отдаётся ей, закрывается только с первого экрана; адрес — игры
+        f = await launch(pg, 'snake'); await f.evaluate("window.__n = 2; window.kuBack = () => __n-- > 0; 1"); check((await ev('location.hash')) == '#snake', tag + 'в адресе — игра')
+        await pg.go_back(); a = await ev('appOpen()'); await pg.locator('#btn-float-back').click(); a2 = await ev('appOpen()'); await pg.go_back(); check(a and a2 and not await ev('appOpen()') and await ev("location.hash") == '', tag + 'игра закрывается, когда ей некуда шагать', [a, a2])
+        f = await launch(pg, 'snake'); await f.evaluate("window.kuBack = () => { throw Error('проба') }; 1"); await pg.go_back(); check(not await ev('appOpen()'), tag + 'ошибка в игре не запирает')
+        f = await launch(pg, 'snake'); await f.evaluate("window.__r = null; window.kuBack = () => true; KuArcade.confirm('Проба?').then(v => { __r = v }); 1"); await pg.go_back(); await pg.wait_for_timeout(100); check(await f.evaluate('__r') is False and await ev('appOpen()'), tag + 'сначала закрывается вопрос игры'); await ev('closeApp()')
+        await pg.locator('.main').click(position={'x': 5, 'y': 5}) if size[0] < 960 else None
+        await ev("go('home')"); await pg.keyboard.press('Shift'); await pg.go_back(); await pg.wait_for_timeout(200); check('Ещё раз' in await pg.inner_text('#toast') and await ev('history.state.kuBack') == 0 and await at() == 'home', tag + 'на Главной — предупреждение, выход со второго раза')
+        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+    c = await context(b, (390, 844)); pg = await home(c); f = await launch(pg, 'snake'); await pg.wait_for_timeout(500)      # полный экран: браузер сам тратит «Назад» на выход из него
+    if await pg.evaluate('!!document.fullscreenElement'):
+        await f.evaluate("window.__n = 0; window.kuBack = () => { __n++; return true }; 1"); await pg.evaluate('document.exitFullscreen()'); await pg.wait_for_timeout(500); check(await f.evaluate('__n') == 1, 'Меню: выход из полного экрана — один шаг в игре')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500); check(not await pg.evaluate('appOpen()'), 'Меню: закрытие игры лишнего шага не делает'); check(await pg.evaluate('page') != 'online' and not pg.errs, 'Меню: без ошибок', pg.errs)
+    await c.close()
 
 
 async def new_world(pg, f):
@@ -128,13 +171,14 @@ async def t_kucraft(b):
     c = await context(b); pg = await home(c)
     f = await launch(pg, 'kucraft'); await new_world(pg, f)
     key = await f.evaluate(PUT)
-    await pg.go_back()
+    await pg.evaluate('closeApp()')
     check(not await pg.evaluate('appOpen()'), 'КуКрафт: платформа закрывает окно сразу')
     f = await launch(pg, 'kucraft')                                    # повторный запуск ждёт записи
     check(await f.evaluate(GET, key) == 3, 'КуКрафт: блок, поставленный перед самым «Назад», сохранён')
     check(await pg.evaluate("document.querySelectorAll('iframe').length") == 1, 'КуКрафт: старое окно выгружено')
     await new_world(pg, f); key = await f.evaluate(PUT)
-    await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(50)
+    for _ in range(4):                                                  # пауза → список миров → закрыть
+        if await pg.evaluate('appOpen()'): await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(700)
     f = await launch(pg, 'kucraft')
     check(await f.evaluate(GET, key) == 3, 'КуКрафт: то же кнопкой «←»')
     await new_world(pg, f)
@@ -147,7 +191,7 @@ async def t_kucraft(b):
 async def t_cache(b):
     c = await context(b); pg = await home(c)
     check(await pg.evaluate('kucraftWorldCount()') == 0, 'очистка: без базы — ноль миров')
-    f = await launch(pg, 'kucraft'); await new_world(pg, f); await pg.go_back(); await pg.wait_for_timeout(1500)
+    f = await launch(pg, 'kucraft'); await new_world(pg, f); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(1500)
     await pg.evaluate("localStorage.setItem('snake_x','1'); go('settings'); settTab = 'memory'; renderSettings()")
     await pg.click('[data-act=clear-games]'); await answer(pg, True, False); await pg.wait_for_timeout(300)
     check(await pg.evaluate('kucraftWorldCount()') == 1 and await pg.evaluate("localStorage.getItem('snake_x')") is None, 'очистка: миры можно оставить')
@@ -167,7 +211,7 @@ async def t_dictionary(b):
     check(await f.evaluate('data.words.length') == 3, 'Словарь: гость читает слова')
     await f.evaluate('openAddWord()')
     check(not await f.evaluate("document.getElementById('modal-bg').classList.contains('show')"), 'Словарь: гостю правка недоступна')
-    await pg.go_back(); await register(pg)
+    await pg.evaluate('closeApp()'); await register(pg)
     f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
     idx = await f.evaluate("data.words.findIndex(w => w.wordFrom === 'Сыр')")
     await f.evaluate(f"openEditWord({idx}); document.getElementById('m-ew-to').value = 'Cheddar'; saveWord({idx})"); await pg.wait_for_timeout(800)
@@ -402,7 +446,7 @@ async def t_builder(b):
     await f.locator(f'text={names[0]}').first.click(); await pg.wait_for_timeout(800)
     title = f.locator(f'input[value="{names[0]}"]').first; await title.fill('Проверка сборки'); await f.locator('button:has-text("Сохранить")').first.click(); await pg.wait_for_timeout(1200)
     check(sorted(sql('select path from content_docs'))[0] == 'workouts/index.json' and int(sql('select count(*) from content_docs')[0]) == 2, 'Конструктор: программа и индекс в базе', sql('select path from content_docs'))
-    await pg.go_back(); f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1200)
+    await pg.evaluate('closeApp()'); f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1200)
     check(any('Проверка сборки' in str(x) for x in await f.evaluate('workoutsIndex.map(w => w.title)')), 'Тренер: видит правку', await f.evaluate('workoutsIndex.map(w => w.title)'))
     check(not pg.errs, 'Конструктор: без ошибок', pg.errs); await c.close()
 
@@ -437,7 +481,7 @@ async def t_news(b):
         check(await pg.evaluate("CHANGELOG.filter(r => versionNewer(r.v, '4.1')).length === document.querySelectorAll('.ver[open]').length && versionNewer('4.10', '4.9')"), n + 'раскрыты непросмотренные версии')
         await pg.locator('.ver').last.locator('summary').click(); check(await pg.locator('.ver').last.evaluate('e => e.open'), n + 'старая версия раскрывается')
         await pg.click('[data-news-close]'); await pg.wait_for_timeout(200); check(await pg.evaluate("!document.querySelector('.news') && !$('btn-news').classList.contains('dot')"), n + 'закрылось, точка пропала')
-        await pg.reload(); await pg.wait_for_selector('[data-id="tetris"]'); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка не возвращается')
+        await pg.reload(); await pg.wait_for_selector('.last, .blank'); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка не возвращается')
         await pg.click('#btn-news'); await pg.locator('[data-news-app=farm]').first.scroll_into_view_if_needed() if await pg.locator('.ver[open] [data-news-app=farm]').count() else await pg.locator('.ver').nth(await pg.evaluate("CHANGELOG.findIndex(r => r.v === '4.2')")).locator('summary').click()
         await pg.locator('.ver[open] [data-news-app=farm]').first.click(); await pg.wait_for_timeout(200); check(await pg.evaluate("appOpen() && !document.querySelector('.news')"), n + 'игра открывается из новостей'); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
     c = await context(b); pg = await home(c); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), 'Новости: у нового игрока точки нет')
@@ -450,7 +494,7 @@ async def t_utils(b):
     check(await f.evaluate("document.querySelectorAll('#root svg').length") > 2, 'Конструктор: работает без внешних библиотек, иконки на месте')
     empty = await f.evaluate("[...document.querySelectorAll('#root svg')].filter(s => !s.innerHTML.trim()).length")
     check(empty == 0, 'Конструктор: пустых иконок нет', empty)
-    await pg.go_back()
+    await pg.evaluate('closeApp()')
     f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1000)
     await f.evaluate("document.querySelector('#btn-reset') && (state.stepIdx = 1, btnReset.click())"); await pg.wait_for_timeout(200)
     check(await f.locator('.ku-dialog').count() == 1, 'Тренер: вопрос о сбросе — окно в стиле платформы')
@@ -491,7 +535,7 @@ async def t_blockblast(b):
             if touch: await touch_drag(pg, a, z)
             else: await pg.mouse.move(*a); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(250)
             check(await ev('S.moves') == m0 + (1 if fits else 0), tag + 'фигура ставится перетаскиванием', [corner, fits])
-        score = await ev('S.score'); await pg.go_back(); f = await launch(pg, 'blockblast'); await pg.wait_for_timeout(400); await f.click('#btn-classic'); await pg.wait_for_timeout(300)
+        score = await ev('S.score'); await pg.evaluate('closeApp()'); f = await launch(pg, 'blockblast'); await pg.wait_for_timeout(400); await f.click('#btn-classic'); await pg.wait_for_timeout(300)
         check(await f.evaluate("__ev('S.score')") == score > 0, tag + 'партия продолжается после выхода')
         if size[0] == 1280:
             m0 = await f.evaluate("__ev('S.moves')"); await f.evaluate("__ev('S.b.fill(0)')"); await f.focus('#cv')
@@ -512,8 +556,8 @@ async def t_full(b):
         check(await pg.evaluate(full), tag + 'включается при запуске игры')
         r = await pg.evaluate("(() => { const r = document.getElementById('app-iframe').getBoundingClientRect(); return [r.left, r.top, r.width - innerWidth, r.height - innerHeight]; })()")
         check(r == [0, 0, 0, 0], tag + 'игра занимает всё окно', r)
-        await pg.evaluate('document.exitFullscreen()'); await pg.wait_for_timeout(300); await pg.touchscreen.tap(size[0] / 2, size[1] - 12); await pg.wait_for_timeout(400)
-        check(await pg.evaluate(full) == (size[0] > size[1]), tag + 'после выхода жестом возвращается касанием только в альбоме')
+        await f.evaluate('window.kuBack = () => true; 1'); await pg.evaluate('document.exitFullscreen()'); await pg.wait_for_timeout(500); await pg.touchscreen.tap(size[0] - 14, size[1] / 2); await pg.wait_for_timeout(500)
+        check(await pg.evaluate(full), tag + 'после «Назад» возвращается касанием')
         await pg.evaluate("launchApp('tetris')"); await pg.wait_for_timeout(300); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(400)
         check(not await pg.evaluate(full), tag + 'выключается при закрытии')
         await launch(pg, 'trainer'); await pg.wait_for_timeout(300); check(not await pg.evaluate(full), tag + 'приложения с текстом — в обычном окне'); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(300)
@@ -679,8 +723,65 @@ async def t_farm3d(b):
     check(await ev('S.inv.wheat') > n, 'Ферма пальцем: большая кнопка собирает'); check(not pg.errs, 'Ферма пальцем: без ошибок', pg.errs); await c.close()
 
 
+async def pong_main(b):
+    """Телефон: старые сохранения читаются, тап → игра, палец ведёт ровно, партия доигрывается, «Ещё режимы», «Назад»."""
+    c = await context(b); pg = await home(c)
+    await pg.evaluate("""localStorage.setItem('pong_stats', JSON.stringify({played:9,wins:5,campaign:3,endless:7,aiW:[2,1,0,0],aiL:[0,1,1,0],ttW:[1,0,0,0],wallBest:44}));
+      localStorage.setItem('pong_settings', JSON.stringify({points:5,aiLevel:0,aiChar:'spinner',winBy2:false,games:1})); localStorage.setItem('pong_history', JSON.stringify([{t:1,mode:'tennis',opp:'Новичок',res:'W',games:[1,0],scores:[[11,4]],dur:60,goals:0}]))""")
+    f = await launch(pg, 'pong'); await pg.locator('#app-splash').wait_for(state='hidden'); ev = f.evaluate; cdp = await c.new_cdp_session(pg); vis = lambda s: f.locator(s).is_visible()
+    check(await ev("[stats.played, stats.aiW[0], stats.endless, stats.wallBest, settings.points, settings.aiLevel, matchLog.length].join()") == '9,2,7,44,5,0,1', 'Пинг-понг: старые сохранения читаются')
+    check(await f.locator('.mode:visible').count() == 2 and not await vis('#btn-tennis') and await vis('#q-level') and await ev('kuBack()') is False, 'Пинг-понг: на главном — два режима, «Назад» закрывает приложение')
+    async def finger(k, x=0, y=0): await cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
+    for btn, name in (('#btn-classic', 'Классика'), ('#btn-table', '3D')):
+        await f.locator(btn).tap(); check(await ev("!!S && S.world.simple && S.world.constructor === PC.World && !!S.cfg.view3d") == (btn == '#btn-table') and await ev("curScreen === 'game' && S.world.simple"), f'Пинг-понг, {name}: один тап — игра')
+        await ev("S.world.phaseT = -60"); k = await ev("S.cfg.view3d ? T3.near() : Render.scale")
+        await finger('touchStart', 60, 780); await pg.wait_for_timeout(80); a = await ev("S.world.pads[0].x"); got = []
+        for i in range(1, 9): await finger('touchMove', 60 + i * 10, 780 - i * 3); await pg.wait_for_timeout(60); got.append(await ev("S.world.pads[0].x") - a)
+        check(a == 180 and all(abs(g - (i + 1) * 10 / k) < 1.5 for i, g in enumerate(got)), f'Пинг-понг, {name}: ракетка повторяет палец', (a, k, got))
+        for x in (370, 385, 300): await finger('touchMove', x, 760); await pg.wait_for_timeout(50)
+        await finger('touchMove', 300 - 30, 760); await pg.wait_for_timeout(60); e = await ev("360 - S.world.pads[0].w / 2 - S.world.pads[0].x"); check(e > 30 / k, f'Пинг-понг, {name}: от края ракетка отходит сразу', e); await finger('touchEnd')
+        box = await ev("(()=>{const r=e=>document.querySelector(e).getBoundingClientRect(),c=r('#cv');return c.left>=0&&c.right<=innerWidth&&c.bottom<=innerHeight&&c.top>=r('#hud').bottom-1})()"); check(box, f'Пинг-понг, {name}: поле не перекрыто')
+        await ev("S.world.phaseT = 5"); await ev("window.__bot = setInterval(() => { if (!S || S.ended) return; const b = S.world.balls[0]; if (b && b.held < 0) S.world.setTarget(0, PC.xAt(b, PC.FACE[0]) + 30 * Math.sin(S.playT * 3)); for (let i = 0; i < 20 && S && !S.ended; i++) { if (b && b.held < 0) S.world.setTarget(0, b.vy > 0 ? PC.xAt(b, PC.FACE[0]) + 30 : 180); S.world.step(); handleEvents(S.world.drain()); } }, 16), 0")
+        await f.locator('#ov-over.open').wait_for(timeout=60000); await ev("clearInterval(__bot)"); check(await ev("Math.max(...S.world.score.pts)") >= 5, f'Пинг-понг, {name}: партия доигрывается')
+        check(await ev("[kuBack(), curScreen, kuBack()].join()") == 'true,menu,false', f'Пинг-понг, {name}: из итога «Назад» — в меню')
+    st = json.loads(await pg.evaluate("localStorage.getItem('pong_stats')")); check(st['played'] == 11 and sum(st['aiW'] + st['aiL']) == 6 and sum(st['d3W'] + st['d3L']) == 1 and st['campaign'] == 3 and st['wallBest'] == 44, 'Пинг-понг: статистика дописывается к прежней', st)
+    await f.locator('#btn-table').tap(); check(await ev("[kuBack(), paused, kuBack(), curScreen, kuBack()].join()") == 'true,true,true,menu,false', 'Пинг-понг: «Назад» — пауза, меню, выход')
+    await f.locator('#btn-more').tap(); await f.locator('#btn-tennis').tap(); check(await vis('#ov-setup') and await ev("[kuBack(), isOpen('ov-more'), kuBack(), topModal() || '-', kuBack()].join()") == 'true,true,true,-,false', 'Пинг-понг: из настройки «Назад» — к списку режимов')
+    for q, want in (('tennis', "!!S.cfg.tt"), ('match', "!S.world.simple && S.mode === 'match'"), ('arcade', "S.world.arcade"), ('retro', "S.world.retro"), ('duo', "S.mode === 'duo' && !S.world.simple"), ('wall', "S.mode === 'wall'"), ('targets', "S.mode === 'targets'"), ('endless', "S.mode === 'survival'"), ('campaign', "S.mode === 'campaign'"), ('tour', "S.mode === 'tour'")):
+        await f.locator('#btn-more').tap(); await f.locator('#btn-' + q).tap(); go = {'campaign': '#lv-play', 'tour': '#tour-play'}.get(q, '#su-play')
+        if q not in ('wall', 'targets', 'endless'): await f.locator(go).tap()
+        await pg.wait_for_timeout(120); check(await ev(f"!!S && ({want})"), 'Пинг-понг: «Ещё режимы» → ' + q); await ev('toMenu()')
+    await f.locator('#q-vs [data-v=duo]').tap(); check(not await vis('#q-level'), 'Пинг-понг: вдвоём — уровень не нужен')
+    for btn in ('#btn-classic', '#btn-table'):
+        await f.locator(btn).tap(); await ev("S.world.phaseT = -60"); await pg.wait_for_timeout(100)
+        for i in range(5): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': 150 + i * 12, 'y': 760, 'id': 1}, {'x': 250 - i * 12, 'y': 200, 'id': 2}]}); await pg.wait_for_timeout(40)
+        p = await ev("S.world.pads.map(p => p.x)"); await finger('touchEnd'); check(p[0] > 210 and p[1] < 150, 'Пинг-понг вдвоём: два пальца ведут две ракетки ' + btn, p); await ev('toMenu()')
+    check(not pg.errs, 'Пинг-понг: главные режимы без ошибок', pg.errs); await c.close()
+
+
+async def pong_desk(b):
+    """Компьютер: мышь — ракетка под курсором, клавиши ведут ровно; оба вида, телефон лёжа."""
+    c = await context(b, (1280, 800)); pg = await home(c); f = await launch(pg, 'pong'); await pg.locator('#app-splash').wait_for(state='hidden'); ev = f.evaluate
+    for btn in ('#btn-classic', '#btn-table'):
+        await f.locator(btn).click(); await ev("S.world.phaseT = -60"); await pg.wait_for_timeout(700)
+        r = await ev("(()=>{const r=document.getElementById('cv').getBoundingClientRect(),q=frameElement.getBoundingClientRect();return [r.left+q.left,r.top+q.top,r.width,r.height]})()")
+        for d in (-90, 0, 70):
+            await pg.mouse.move(r[0] + r[2] / 2 + d, r[1] + r[3] / 2 + d); await pg.wait_for_timeout(80)
+            e = await ev("S.cfg.view3d ? (S.world.pads[0].x - 180) * T3.near() : (S.world.pads[0].x - 180) * Render.scale"); check(abs(e - d) < 2, 'Пинг-понг: ракетка под курсором ' + btn, (d, e))
+        await pg.keyboard.down('KeyA'); await pg.wait_for_timeout(300); await pg.keyboard.up('KeyA'); await pg.wait_for_timeout(200); x = await ev("S.world.pads[0].x"); await pg.wait_for_timeout(100)
+        check(x < 170 and await ev("S.world.pads[0].x") == x, 'Пинг-понг: клавиша ведёт, отпустили — стоит ' + btn, x); await pg.keyboard.press('Escape'); check(await ev('paused'), 'Пинг-понг: Esc — пауза'); await ev('toMenu()')
+    for size in ((844, 390), (390, 844)):
+        await pg.set_viewport_size({'width': size[0], 'height': size[1]})
+        for art in ('neon', 'original'):
+            await ev(f"KuTheme.setArt('{art}')")
+            for vs in ('ai', 'duo'):
+                for d3 in ('false', 'true'): await ev(f"settings.vs='{vs}'; startQuick({d3})"); await pg.wait_for_timeout(150); check(await ev("(()=>{const r=document.getElementById('cv').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.height>200})()"), f'Пинг-понг: поле помещается {size} {art} {vs} {d3}')
+    check(not pg.errs, 'Пинг-понг: компьютер без ошибок', pg.errs); await c.close()
+
+
 async def t_pong(b):
-    """Настольный теннис: палец с запаздыванием ведёт ракетку; тренировки, аркада, ретро, смена вида, прежний матч."""
+    """Главный экран из двух режимов, «Классика» и «3D» пальцем, мышью и клавишами, «Назад»; старые режимы и сохранения."""
+    await pong_main(b); await pong_desk(b)
     c = await context(b); pg = await home(c); f = await launch(pg, 'pong'); await pg.locator('#app-splash').wait_for(state='hidden')
     await f.evaluate("settings.aiLevel = 0; startTennis()"); await f.wait_for_function("S && S.cfg.tt && S.world.phase === 'serve'", timeout=9000)
     cdp = await c.new_cdp_session(pg); x, y = 195.0, 640.0
@@ -876,7 +977,7 @@ async def t_finui(b):
         if w < 1000:                                                  # пальцем: меню остаётся открытым и после того, как палец убрали
             cdp = await c.new_cdp_session(pg); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); await f.locator('.fab-list').wait_for(); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         else: await pg.mouse.move(x, y); await pg.mouse.down(); await f.locator('.fab-list').wait_for(); await pg.mouse.up()
-        await pg.wait_for_timeout(200); check(await f.locator('[role=menuitem]').count() == 5, tag + ': долгое нажатие — всё сразу')
+        await pg.wait_for_timeout(200); check(await f.locator('[role=menuitem]').count() == 6, tag + ': долгое нажатие — всё сразу')
         await pg.keyboard.press('Escape'); check(await f.evaluate('sheets.length') == 0, tag + ': меню закрывается'); check(not pg.errs, tag + ': без ошибок', pg.errs)
         if w == 390:
             # загрузил без входа — приложение говорит об этом; вошёл — всё ушло в облако; новая запись уходит сразу, без закрытия
@@ -891,7 +992,7 @@ async def t_finui(b):
             await f.evaluate("go('data')"); await f.wait_for_function("document.body.innerText.includes('Сохранено в облаке')"); check(cloud() != got and await f.evaluate('Store.data.tx.length') == 6, tag + ': новая запись ушла в облако, не закрывая приложение')
         if w >= 1000:
             # облако включено: правка из таблицы уходит сама, а начатая в это время ячейка не сбивается
-            await pg.go_back(); await pg.wait_for_timeout(500); await register(pg, 'Табличный'); me = await pg.evaluate('KuCloud.user.playerId')
+            await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500); await register(pg, 'Табличный'); me = await pg.evaluate('KuCloud.user.playerId')
             f = await launch(pg, 'finance'); await f.wait_for_function('Store.data.tx.length > 0'); await f.evaluate("go('ops')"); k = pg.keyboard
             revs = lambda: sql(f"select key||':'||rev from player_saves where player_id='{me}' and key like 'finance_tx%' order by 1"); cell = lambda i: f.locator(f'.grid tbody tr[data-i="{i}"] td').nth(9)
             got = revs(); await cell(0).dblclick(); await k.press('Control+a'); await k.type('321'); await k.press('Enter'); await cell(1).dblclick(); await k.press('Control+a'); await k.type('654')
@@ -1013,7 +1114,7 @@ async def t_mathcross(b):
         await ev(f"put({cell}, poolCount().keys().next().value === {v} ? [...poolCount().keys()][1] : poolCount().keys().next().value)"); await ev(f'sel={cell},hint()')
         check(await ev(f'value({cell})===P.sol[{cell}] && S.lock.includes({cell}) && S.hints===2'), tag + 'подсказка исправляет ошибку')
         check(await ev('[...poolCount().values()].every(n=>n>=0)'), tag + 'запас чисел сходится')
-        await pg.go_back(); f = await launch(pg, 'mathcross'); await pg.wait_for_timeout(300); await f.evaluate("__ev(\"start('classic',3,2)\")")
+        await pg.evaluate('closeApp()'); f = await launch(pg, 'mathcross'); await pg.wait_for_timeout(300); await f.evaluate("__ev(\"start('classic',3,2)\")")
         check(await f.evaluate(f"__ev('S.lock.includes({cell}) && S.hints===2')"), tag + 'кроссворд продолжается после выхода')
         await f.evaluate("__ev(\"blanks().forEach(i=>{if(value(i)===null)put(i,P.sol[i])})\")"); await pg.wait_for_timeout(1300)
         check(await f.locator('#ov-win.open').count() == 1, tag + 'победа')
@@ -1115,7 +1216,7 @@ async def t_billiard(b):
     await f.click('#btn-local'); await pg.wait_for_timeout(200)
     for _ in range(12): await ok(f, "gameState.phase !== 'over' && __play(1)")
     check(await ok(f, '!isAi() && !isTrain() && gameState.shotSeq > 3'), 'Бильярд: игра вдвоём работает')
-    await ok(f, "if (gameState.phase === 'over') { closeModalSilent(); initGame('free', 1); } saveGame(true)"); await pg.go_back(); await pg.wait_for_timeout(500)
+    await ok(f, "if (gameState.phase === 'over') { closeModalSilent(); initGame('free', 1); } saveGame(true)"); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500)
     f = await launch(pg, 'billiard'); await pg.wait_for_timeout(300)
     check('вдвоём' in await f.inner_text('#continue-sub'), 'Бильярд: партия вдвоём ждёт после закрытия', await ok(f, "[store.get('billiard_save').slice(0, 900), $('continue-sub').textContent]"))
     check(not pg.errs, 'Бильярд: без ошибок', pg.errs); await c.close()
@@ -1164,7 +1265,7 @@ async def t_farm_queue(b):
         g = await groups(); check(g.endswith('water6') and g.startswith('sow'), n + 'одинаковые дела собраны в строки', g); await f.click('[data-q="dn:0"]'); g2 = await groups(); check(g2.startswith('water6'), n + 'стрелка меняет порядок', g2)
         a = await f.locator('.q-h').nth(0).bounding_box(); z = await f.locator('.q-h').nth(1).bounding_box(); await pg.mouse.move(a['x'] + 8, a['y'] + 15); await pg.mouse.down(); await pg.mouse.move(z['x'] + 8, z['y'] + z['height'] - 3, steps=5); await pg.mouse.up(); check(await groups() == g, n + 'строка перетаскивается', await groups())
         await f.click('[data-q="ex:1"]'); await f.locator('[data-q^="one:"]').first.click(); check((await groups()).endswith('water5'), n + 'убрать одно дело из строки', await groups()); await ev("$('plan-clear').blur()")
-        await ev('save()'); k = await ev('Plan.jobs.length'); await pg.go_back(); await pg.wait_for_timeout(500); f = await launch(pg, 'farm'); ev = f.evaluate; await pg.wait_for_timeout(500); check(await ev('Plan.jobs.length') == k, n + 'очередь сохранилась', (k, await ev('Plan.jobs.length')))
+        await ev('save()'); k = await ev('Plan.jobs.length'); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500); f = await launch(pg, 'farm'); ev = f.evaluate; await pg.wait_for_timeout(500); check(await ev('Plan.jobs.length') == k, n + 'очередь сохранилась', (k, await ev('Plan.jobs.length')))
         await f.click('#btn-play'); await farm_idle(f); r = await ev("S.objs.filter(o => o.k === 'bed').map(o => (o.c ? 1 : 0) + (o.w ? 1 : 0)).join('')"); check(sorted(r) == list('122222'), n + 'после входа всё посажено и полито', r)
         # мена с соседом и купцом
         await ev("S.xp = xpAt[8]; S.coins = 500; S.barn = 9; for (const k of Object.keys(ITEMS)) S.inv[k] = 12; changed(); lvlQ.length = 0; document.querySelectorAll('.ku-overlay.open').forEach(e => e.classList.remove('open')); close(); cam.x = 12; cam.z = 21; clampCam()"); await pg.wait_for_timeout(400)
@@ -1212,11 +1313,30 @@ async def t_farm_life(b, sizes=((1280, 800),)):
         r = await ev("(() => { const T = document.querySelector('.ku-overlay.open'); S.clock = 22 * MIN; co_.f = 0; delete co_.g; S.wolf = -1; const d = F.wolfDue; F.wolfDue = () => true; wolfCd = 0; for (let i = 0; i < 9 && !wolf; i++) { wolfCd = 0; wolfTick(); } F.wolfDue = d; return !!wolf; })()"); check(r, n + 'волк пришёл'); await ev("chaseWolf(true)"); check(await ev("wolf.st === 'flee' && S.st.wolves === 1"), n + 'волк прогнан')
         r = await ev("Object.keys(PLACES).map(p => { const q = SPOT(p), r = route({ t: 'go', x: q.x, z: q.z, s: 0, p }, { x: 12.5, z: 14.5 }), e = r.p[r.p.length - 1]; return [p, r.ok, Math.hypot(e[0] - q.x, e[1] - q.z).toFixed(1)]; }).filter(a => !a[1] || a[2] > 3)"); check(not r, n + 'до всех мест есть дорога', r)
         r = await ev("Object.keys(NPCS).filter(id => { const n = NPCS[id], r = route({ t: 'talk', npc: id, x: n.x, z: n.z, s: 0 }, { x: 12.5, z: 14.5 }); return !r.ok; })"); check(not r, n + 'до каждого жителя можно дойти', r)
-        await ev('save()'); s_ = await ev('JSON.stringify([S.tale, S.pets, S.st.seen])'); await pg.go_back(); await pg.wait_for_timeout(400); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); check(await f.evaluate('JSON.stringify([S.tale, S.pets, S.st.seen])') == s_, n + 'сказание и животные сохранились', (s_, await f.evaluate('JSON.stringify([S.tale, S.pets, S.st.seen])'))); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
+        await ev('save()'); s_ = await ev('JSON.stringify([S.tale, S.pets, S.st.seen])'); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(400); f = await launch(pg, 'farm'); await pg.wait_for_timeout(500); check(await f.evaluate('JSON.stringify([S.tale, S.pets, S.st.seen])') == s_, n + 'сказание и животные сохранились', (s_, await f.evaluate('JSON.stringify([S.tale, S.pets, S.st.seen])'))); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
 
 
 async def t_farm_tale_ph(b): await t_farm_tale(b, ((390, 844),))
 async def t_farm_life_ph(b): await t_farm_life(b, ((390, 844),))
+
+
+async def t_farm_back(b):
+    """«Назад» телефона в Ферме: по одному шагу до главного экрана, ферма сохранена; листва рисуется и на WebGL 1."""
+    c = await context(b); pg = await home(c); await pg.evaluate("localStorage.farm_settings = JSON.stringify({ low: true })"); f = await launch(pg, 'farm'); ev = f.evaluate; await pg.wait_for_timeout(500)
+    st = "[Intro.on, Talk.on, !!Mini.on, playing, (anyOv() || {}).id || '-', !!panel, !!tool, cam.walk].map(v => v === true ? 1 : v || 0).join()"
+    async def steps(n):
+        r = []
+        for _ in range(n): r.append(('' if await ev('kuBack()') else '!') + await ev(st)); await pg.wait_for_timeout(80)
+        return r
+    check(await ev('kuBack()') is False, 'Ферма, «Назад»: на главном экране закрывать нечего')
+    await f.click('#btn-play'); await pg.wait_for_timeout(600); check(await ev('Intro.on'), 'Ферма, «Назад»: идёт облёт'); await steps(2); await pg.wait_for_timeout(200); check(not await ev('Intro.on') and await ev('playing'), 'Ферма, «Назад»: облёт пропущен, ферма открыта')
+    tail = ['0,0,0,1,ov-pause,0,0,0', '0,0,0,0,-,0,0,0', '!0,0,0,0,-,0,0,0']; top = '0,0,0,1,-,0,0,0'
+    for name, js, first in (('окно', "open({ t: 'shop' })", [top]), ('стройка', "setTool({ t: 'build', k: 'path' })", [top]), ('прогулка', 'setWalk(true)', [top]), ('окно на прогулке', "setWalk(true); open({ t: 'shop' })", ['0,0,0,1,-,0,0,1', top]), ('состязание', 'Mini.jamby()', [top]), ('настройки', 'settings()', [top]), ('новый уровень', "ov('ov-level', true)", [top]),
+                            ('разговор с ответами', "Talk.open([['bakai', 'а'], ['bakai', 'б'], ['bakai', 'в']], [['да', 'ок', 1], ['нет', 'ну', 1]], () => {})", ['0,1,0,1,-,0,0,0', top])):
+        await ev("if (!playing) enter(); Talk.end(); if (coach) hideCoach(); HINTS.forEach(h => { S.st.seen['h_' + h.k] = 1; }); lvlQ.length = 0; document.querySelectorAll('.ku-overlay.open').forEach(e => e.classList.remove('open')); " + js); await pg.wait_for_timeout(150)
+        r = await steps(len(first) + 3); check(r == first + tail, f'Ферма, «Назад»: {name} — по шагу до главного экрана', r)
+    s = await ev("[JSON.parse(localStorage.farm_save).s.coins, S.coins]"); check(s[0] is not None and s[0] == s[1], 'Ферма, «Назад»: ферма сохранена', s)
+    await c.close()
 
 
 async def t_farm_play(b):
@@ -1270,10 +1390,10 @@ async def t_farm_play(b):
     for view in ('3d', 'iso', '2d'):
         for t in (12, 22, 5): await f.evaluate(f"applyView('{view}'); S.clock = (Math.floor(S.clock / MIN / 24) * 24 + 24 + {t}) * MIN; changed()"); await pg.wait_for_timeout(250)
     # сохранение и рост без игры
-    await f.evaluate("S.objs.filter(o => o.k === 'bed').forEach(o => { o.c = 'corn'; o.s = S.clock; o.e = S.clock + 60000; o.w = 1; }); setTool(null); save()"); n0 = await f.evaluate('S.objs.length'); await pg.go_back(); await pg.wait_for_timeout(600)
+    await f.evaluate("S.objs.filter(o => o.k === 'bed').forEach(o => { o.c = 'corn'; o.s = S.clock; o.e = S.clock + 60000; o.w = 1; }); setTool(null); save()"); n0 = await f.evaluate('S.objs.length'); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(600)
     await pg.evaluate("(() => { const d = JSON.parse(localStorage.farm_save); d.at -= 36e5; localStorage.farm_save = JSON.stringify(d); })()"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(400)
     check(await f.evaluate("S.objs.length") == n0 and await f.evaluate("S.objs.filter(o => o.k === 'bed').every(o => F.ready(o))"), 'Ферма: сохранилась и выросла без игры'); check('Продолжить' in await f.inner_text('#play-t'), 'Ферма: в меню «Продолжить»')
-    await f.click('#btn-play'); check(await f.locator('#ov-away.open').count() == 1, 'Ферма: рассказывает, сколько созрело'); await f.click('#away-ok'); await pg.go_back(); await pg.wait_for_timeout(500)
+    await f.click('#btn-play'); check(await f.locator('#ov-away.open').count() == 1, 'Ферма: рассказывает, сколько созрело'); await f.click('#away-ok'); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500)
     await pg.evaluate("localStorage.farm_save = '{сломано'"); f = await launch(pg, 'farm'); await pg.wait_for_timeout(300); check(await f.evaluate("S.coins === 60 && localStorage.farm_save_bad === '{сломано'"), 'Ферма: испорченное сохранение отложено, игра открылась')
     # без WebGL — рисованный 2D
     await f.evaluate("gl = null; glDead = true; applyView('3d')"); await pg.wait_for_timeout(200); check(await f.evaluate('cam.mode') == '2d', 'Ферма: без WebGL включается 2D')
@@ -1288,18 +1408,273 @@ async def t_offline(b, stop):
         await pg.wait_for_timeout(500)
     check(any('react-dom' in u for u in n) and any('shoulder_rehab_p4' in u for u in n), 'Офлайн: библиотеки и программы в кэше', len(n))
     stop()
-    await pg.reload(); await pg.wait_for_selector('[data-id="tetris"]')
+    await pg.reload(); await pg.wait_for_selector('.last, .blank')
     for app in ('tetris', 'kucraft', 'tpb', 'trainer'):
         f = await launch(pg, app); await pg.wait_for_timeout(900)
         check(await f.evaluate("document.body.innerText.trim().length") > 20 and 'Нет подключения' not in await f.evaluate('document.body.innerText'), f'Офлайн: {app} открывается')
         if app == 'trainer': await pg.wait_for_timeout(2500); check(await f.evaluate('workoutsData.length') > 1, 'Офлайн: в Тренере все программы', await f.evaluate('workoutsData.length'))
-        await pg.go_back(); await pg.wait_for_timeout(300)
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
     await c.close()
 
 
-GROUPS = {'platform': t_platform, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
-          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
-          'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'launch': t_launch}
+# «Назад» внутри игр: кнопки меню, открывающие окна | как начать партию (щелчки; $ — выражение в приложении)
+BACK_APPS = {
+    '2048': ('btn-rules btn-stats btn-settings', 'btn-new'), 'fifteen': ('btn-rules btn-ach btn-settings', 'btn-new'),
+    'blockblast': ('btn-levels btn-rules btn-settings', 'btn-classic'), 'mathcross': ('btn-rules btn-stats btn-settings', 'btn-classic'),
+    'memory': ('btn-rules btn-history btn-settings', 'btn-classic'), 'minesweeper': ('btn-rules btn-custom btn-settings', 'btn-easy'),
+    'watersort': ('btn-levels btn-rules btn-free btn-settings', 'btn-campaign'), 'wordle': ('btn-rules btn-stats btn-settings', 'btn-free'),
+    'snakepuzzle': ('btn-levels btn-skins btn-rules btn-settings', 'btn-play'), 'basketball': ('btn-rules btn-three btn-settings', 'btn-survival'),
+    'bounce': ('btn-levels btn-rules btn-settings', 'btn-play'), 'breakout': ('btn-levels btn-rules btn-settings', 'btn-arcade'),
+    'dino': ('btn-skins btn-rules btn-practice btn-settings', 'btn-classic'), 'flappy': ('btn-skins btn-train btn-rules btn-settings', 'btn-classic'),
+    'pacman': ('btn-rules btn-stats btn-settings', 'btn-classic'), 'snake': ('btn-rules btn-classic btn-settings', 'btn-endless'),
+    'sudoku': ('btn-new btn-camp btn-stats btn-rules btn-settings btn-duel', 'btn-new new-go'), 'tetris': ('btnRules btnAch btnSettings', 'btnPlayMarathon'),
+    'billiard': ('btn-rules btn-settings btn-net', 'btn-train'), 'reversi': ('btn-rules btn-hist btn-settings btn-net', 'btn-hot'),
+    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'),
+}
+# что сейчас на экране: крупные видимые блоки
+BACK_SEEN = """() => [...document.querySelectorAll('body [id], .ku-dialog, .kn-ov')].filter(e => { const r = e.getBoundingClientRect();
+  return r.width > innerWidth * .4 && r.height > innerHeight * .3 && r.right > 5 && r.left < innerWidth - 5 && r.bottom > 5 && r.top < innerHeight - 5 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).map(e => e.id || e.className).sort().join()"""
+
+
+async def back_apps(b):
+    """Кнопка «Назад» телефона внутри платформы: приложения с формами, КуКрафт и мелкие особенности игр."""
+    await t_back_words(); c = await context(b); pg = await home(c); await register(pg)
+    async def press(n=1):
+        for _ in range(n): await pg.go_back(); await pg.wait_for_timeout(350)
+    opened = lambda: pg.evaluate('appOpen()')
+    async def leave(tag, f, most=8):
+        n = 0
+        while await opened() and n < 9: await press(); n += 1
+        check(n <= most, tag + 'закрывается', n)
+    f = await launch(pg, 'wallrush'); await f.click('#btn-1p'); await press(); ok = await f.evaluate("getComputedStyle(document.getElementById('diff-btns')).display === 'none'"); check(ok and await opened(), 'Назад, wallrush: выбор сложности — обратно в меню'); await leave('Назад, wallrush: ', f, 1)
+
+    tag = 'Назад, dictionary: '; f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200); view = lambda: f.evaluate('ui.view')
+    await f.evaluate("navigate('settings')"); await f.evaluate("openUserMenu()"); await press(); check(await view() == 'settings' and not await f.locator('#modal-bg.show').count(), tag + 'окно закрылось, раздел остался')
+    await press(); check(await view() == 'home' and not await f.locator('#btn-back').is_visible(), tag + 'раздел → главный экран, стрелка в шапке убрана', await view())
+    await f.evaluate("navigate('words')"); await f.evaluate("openSessionConfig('cards')"); await press(); check(await view() == 'words', tag + 'настройка карточек закрылась', await view())
+    await f.evaluate("navigate('cards')"); await pg.wait_for_timeout(200); await press(); check(await view() in ('words', 'home'), tag + 'из карточек — назад', await view()); await press(); check(await view() == 'home', tag + 'и на главный', await view())
+    await f.fill('#search-input', 'хлеб'); await press(); check(await f.input_value('#search-input') == '' and await opened(), tag + 'поиск очищен'); await leave(tag, f, 1)
+
+    tag = 'Назад, marketplace: '; f = await launch(pg, 'marketplace'); await f.wait_for_function('cloudMode && !!currentUser', timeout=8000)
+    await f.evaluate("p => commit('market_save_profile', {p})", {'name': 'Склад', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001', 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()'); tab = lambda: f.evaluate('currentTab')
+    await f.evaluate("switchTab('products')"); await f.evaluate('openProductForm()'); check(await tab() == 'product-form', tag + 'форма открыта', await tab()); await press(); check(await tab() == 'products', tag + 'форма → товары', await tab())
+    await press(); check(await tab() == 'dashboard' and await opened(), tag + 'вкладка → главная вкладка', await tab()); await leave(tag, f, 1)
+
+    tag = 'Назад, tpb: '; f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600); shown = lambda: f.evaluate("() => { document.activeElement.blur(); return !!document.querySelector('.cms-head') + '|' + [...document.querySelectorAll('.mobile-nav-btn.active')].map(e => e.innerText.trim()).join() }")
+    first = await shown(); nav = f.locator('.mobile-nav-btn'); await nav.nth(0).click(); menu = await shown(); await press(); check(menu != first and await shown() == first, tag + 'список закрывается', [first, menu, await shown()])
+    await nav.nth(3).click(); idx = await shown(); await press(); check(idx != first and await shown() == first, tag + 'индексы → редактор', [idx, await shown()])
+    await nav.nth(0).click(); await pg.wait_for_timeout(300); await f.get_by_role('button', name='Создать', exact=True).first.click(); await nav.nth(2).click(); await f.get_by_text('Изменить', exact=True).last.click(); await press(); a = await f.locator('.json-ta').count()
+    await press(); q = await f.locator('.ku-dialog').count(); await press(); q2 = await f.locator('.ku-dialog').count(); check([a, q, q2] == [0, 1, 0] and await opened(), tag + 'JSON закрылся, о неприменённой правке — вопрос', [a, q, q2])
+    await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('JSON.parse(localStorage.cms_programs).length') == 1, tag + 'программа осталась в списке'); await leave(tag, f, 1)
+
+    tag = 'Назад, trainer: '; f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1500)
+    await f.click('#btn-menu'); await press(); check(not await f.locator('body.sidebar-open').count() and await opened(), tag + 'боковое меню закрылось')
+    await f.click('#btn-select-program'); await pg.wait_for_timeout(300); n = 0
+    while n < 4 and await opened() and await f.locator('.modal-backdrop.open').count(): await press(); n += 1
+    check(0 < n < 3 and await opened(), tag + 'выбор программы закрылся', n)
+    if not await f.evaluate('protocol.length'): await f.evaluate('loadProgram(0)'); await pg.wait_for_timeout(500)
+    if await f.evaluate('protocol.length'):
+        await f.click('#btn-main'); await pg.wait_for_timeout(1500); run = await f.evaluate('state.isRunning'); await press(); a = await f.evaluate('[state.isRunning, state.stepIdx < protocol.length]')
+        check(run and a == [False, True] and await opened(), tag + 'тренировка → пауза', [run, a]); await press(); check(await f.locator('.ku-dialog').count() == 1, tag + 'с паузы — вопрос')
+        await press(); check(not await f.locator('.ku-dialog').count() and await opened(), tag + '«Назад» на вопросе — остаться'); await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('state.stepIdx === 0 && !state.isRunning'), tag + 'закончил')
+    else: check(False, tag + 'программа не выбрана')
+    await leave(tag, f, 1)
+
+    tag = 'Назад, kucraft: '; f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(500); await f.evaluate("document.getElementById('btnNew').click()"); await press(); check(not await f.evaluate("__ev('STACK.some(ovOpen)')") and await opened(), tag + 'окно нового мира закрылось')
+    await new_world(pg, f); key = await f.evaluate(PUT); st = lambda: f.evaluate("__ev(\"[mode, running, tool, STACK.filter(ovOpen).join()].join('/')\")")
+    await f.evaluate("__ev('openInv()')"); await press(); check(await st() == 'game/true/0/', tag + 'инвентарь → игра', await st())
+    await f.evaluate("__ev('setTool(1)')"); await press(); check(await st() == 'game/true/0/', tag + 'выделение снято', await st())
+    await press(); check(await st() == 'game/false/0/ovPause', tag + 'игра → пауза', await st())
+    await f.evaluate("document.getElementById('pHelp').click()"); await press(); check(await st() == 'game/false/0/ovPause', tag + 'справка → пауза', await st())
+    await press(); await pg.wait_for_timeout(1500); check((await st()).startswith('menu') and await opened(), tag + 'пауза → список миров', await st()); await leave(tag, f, 2)
+    f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(600); check(await f.evaluate(GET, key) == 3, tag + 'мир записан'); await leave(tag, f, 2)
+
+    # недоигранная партия остаётся после выхода «Назад»
+    f = await launch(pg, '2048'); await leave('Назад, 2048: ', f) if await f.evaluate("!!document.querySelector('.ku-overlay.open')") else None
+    if not await opened(): f = await launch(pg, '2048')
+    await f.evaluate("document.getElementById('btn-new').click()"); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowDown'); await press(2); check(await opened() and await f.locator('#btn-continue').is_visible(), 'Назад, 2048: партия ждёт «Продолжить»'); await leave('Назад, 2048: ', f, 1)
+    check(not pg.errs, 'Назад, приложения: без ошибок', pg.errs[:3]); await c.close()
+
+
+async def t_back_words():
+    sql("""insert into dict_categories (id,name,icon) values ('food','Еда','🍎') on conflict do nothing; insert into dict_languages (code,name) values ('ru','Русский'),('en','English') on conflict do nothing;
+      insert into dict_words (category,lang_from,word_from,lang_to,word_to) values ('food','ru','Хлеб','en','Bread'),('food','ru','Сыр','en','Cheese')""")
+
+
+async def back_net(b):
+    """Партия по сети: «Назад» с паузы спрашивает и молча соперника не бросает."""
+    cs = [await context(b) for _ in range(2)]; ps = [await home(c) for c in cs]
+    for i, p in enumerate(ps): await register(p, f'Игрок{i + 1}')
+    for app, ready in (('tictac', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('reversi', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()")):
+        tag = f'Назад по сети, {app}: '; fs = []
+        for p in ps: await p.evaluate("go('online')"); await p.click(f'[data-quick={app}]'); await p.wait_for_timeout(1500)
+        for p in ps:
+            f = next(f for f in p.frames if f'/apps/{app}/' in f.url); fs.append(f); await f.wait_for_function(ready, timeout=20000)
+        p, f = ps[0], fs[0]; await p.wait_for_timeout(1200)
+        q = 0
+        for _ in range(3):
+            await p.go_back(); await p.wait_for_timeout(400)
+            if await f.locator('.ku-dialog').count(): q = 1; break
+        check(q and await f.evaluate(ready), tag + 'вопрос, партия идёт'); await p.go_back(); await p.wait_for_timeout(400); check(not await f.locator('.ku-dialog').count() and await f.evaluate(ready), tag + '«Назад» на вопросе — остаться')
+        await p.go_back(); await p.wait_for_timeout(400); await f.locator('.ku-dialog .ku-btn').first.click(); await p.wait_for_timeout(700); check(not await f.evaluate(ready), tag + 'вышел')
+        for x in ps: await x.evaluate('closeApp()')
+        await p.wait_for_timeout(500)
+    for p in ps: check(not p.errs, 'Назад по сети: без ошибок', p.errs[:3])
+    for c in cs: await c.close()
+
+
+async def t_back(b):
+    """«Назад» в играх и приложениях: окно → партия → пауза → меню → закрыть, по шагу за нажатие. BACK_PART=1…4 — только часть."""
+    part = int(os.environ.get('BACK_PART', 0))
+    if part in (0, 4): await back_apps(b); await back_net(b)
+    if part == 4: return
+    names = list(BACK_APPS); names = [n for i, n in enumerate(names) if not part or i * 3 // len(names) == part - 1]
+    c = await context(b); pg = await c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
+    back = lambda: pg.evaluate("KuArcade.back() || kuBack()")                # как делает платформа
+    async def seen(): await pg.wait_for_timeout(380); return await pg.evaluate(BACK_SEEN)
+    async def act(q):
+        if q[0] == '$': await pg.evaluate('c => { __ev(c) }', q[1:].replace('~', ' '))
+        else: await pg.evaluate("id => document.getElementById(id).click()", q)
+    async def out(tag):
+        n = 0
+        while n < 9 and await back() is not False: n += 1; await pg.wait_for_timeout(120)
+        check(n <= 8, tag + 'до закрытия не больше восьми нажатий', n)
+    for app in names:
+        tag = f'«Назад», {app}: '; wins, start = BACK_APPS[app]; pg.errs.clear()
+        try:
+            await pg.goto(f'{URL}apps/{app}/index.html'); await pg.wait_for_function('!!window.kuBack', timeout=15000); await pg.wait_for_timeout(500)
+            await out(tag); menu = await seen(); check(await back() is False, tag + 'в главном меню — false')
+            bad = []
+            for w in wins.split():
+                await act(w); o = await seen(); r = await back(); a = await seen()
+                if o == menu or r is not True or a != menu: bad.append([w, o == menu, r, a])
+            check(not bad, tag + 'окна закрываются по одному', bad)
+            for q in start.split(): await act(q); await pg.wait_for_timeout(250)
+            await pg.wait_for_timeout(900); game = await seen(); r = await back(); pause = await seen()
+            check(game != menu and r is True and pause not in (game, menu), tag + 'из партии — пауза', [game, r, pause])
+            sub = await pg.evaluate("() => { const e = [...document.querySelectorAll('[id]')].find(e => /^(p-rules|btn-p-rules|btn-pause-rules|btn-rules2|btnPauseRules)$/.test(e.id) && e.checkVisibility()); if (e) e.click(); return !!e; }")
+            if sub: o = await seen(); r = await back(); a = await seen(); check(o != pause and r is True and a == pause, tag + 'правила с паузы — обратно на паузу', [o, r, a])
+            r = await back(); a = await seen(); check(r is True and a == menu, tag + 'с паузы — в меню', [r, a])
+            check(await back() is False, tag + 'дальше некуда')
+            for q in start.split(): await act(q); await pg.wait_for_timeout(250)
+            if await pg.evaluate("!!document.querySelector('.ku-dialog')"): await pg.locator('.ku-dialog .ku-btn').first.click()
+            await out(tag + 'снова из партии — ')
+        except Exception as e: check(False, tag + 'прерван', repr(e)[:300])
+        check(not pg.errs, tag + 'без ошибок', pg.errs[:3])
+    await c.close()
+
+
+AI_KEY = 'sk-ant-api03-' + 'vydumannyj-klyuch-' * 3          # выдуманный
+
+
+def ai_op(**o):
+    d = dict(row=0, source_text='', type='expense', flow='none', date='2025-12-20', amount='100', currency='', wallet='', wallet_new='', wallet_to='', wallet_to_new='', item='', item_new='', kind='', kind_new='', party='', party_new='', month='', note='', unsure='')
+    return {**d, **o}
+
+
+async def ai_stub(c):
+    """Вместо серверов Claude: очередь ответов и список запросов. Ответ — словарь разбора, (код, тип ошибки), строка stop_reason или 'net'."""
+    st = {'q': [], 'seen': [], 'wait': 0}
+    async def route(r):
+        q = r.request; body = json.loads(q.post_data or '{}'); st['seen'].append({'h': await q.all_headers(), 'b': body, 'url': q.url}); a = st['q'].pop(0) if st['q'] else {} if 'fallbacks' in body and 'system' in body else 'ok'
+        if st['wait']: await asyncio.sleep(st['wait'])
+        cors = {'access-control-allow-origin': '*', 'access-control-expose-headers': '*'}
+        if a == 'net': return await r.abort()
+        try:
+            if isinstance(a, tuple): return await r.fulfill(status=a[0], headers={**cors, 'content-type': 'application/json'}, body=json.dumps({'type': 'error', 'error': {'type': a[1], 'message': 'проба ' + AI_KEY, **(a[2] if len(a) > 2 else {})}}))
+            stop = 'end_turn' if isinstance(a, dict) or a == 'ok' else a; text = 'готово' if not isinstance(a, dict) else json.dumps({'operations': [], 'mileage': [], 'skipped': [], 'statement': {}, 'complete': True, 'comment': '', **a}, ensure_ascii=False)
+            ev = [{'type': 'message_start', 'message': {'model': body['model'], 'usage': {'input_tokens': 5000, 'output_tokens': 1}}}, {'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}}] + [{'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': text[i:i + 40]}} for i in range(0, len(text), 40)] + [{'type': 'message_delta', 'delta': {'stop_reason': stop}, 'usage': {'output_tokens': 1000}}, {'type': 'message_stop'}]
+            await r.fulfill(status=200, headers={**cors, 'content-type': 'text/event-stream'}, body=''.join(f'event: {e["type"]}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n' for e in ev))
+        except Exception: pass                                            # запрос успели отменить
+    await c.route('https://api.anthropic.com/**', route)
+    return st
+
+
+def ai_png(w, h):
+    import struct, zlib
+    part = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(b''.join(b'\0' + b'\xf0\xf4\xff' * w for _ in range(h)))) + part(b'IEND', b'')
+
+
+async def t_finai(b):
+    """«Мой учёт», «Разнести»: ключ, текст, файлы, проверка списка, запись и отмена, ошибки, «назад». Вместо Claude — заглушка."""
+    for (w, h) in SIZES4:
+        c = await context(b, (w, h)); st = await ai_stub(c); pg = await home(c); f = await launch(pg, 'finance'); ev = f.evaluate; tag = f'Разнести {w}×{h}'; await finance_load(pg, f)
+        n = lambda: ev('Store.data.tx.length'); back = lambda: ev('window.kuBack()'); sees = lambda: f.locator('.sheet').last.inner_text(); tick = lambda i: f.locator('.ai-row input').nth(i)
+        async def fits(what):
+            bad = await ev("""(() => { const o = [...document.querySelectorAll('.sheet *, #float *')].filter(e => e.offsetParent && !e.closest('svg, .sr')).filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== 'visible' && e.tagName !== 'INPUT'; }); return o.slice(0, 4).map(e => e.tagName + '.' + (e.className || e.id)); })()""")
+            check(not bad, f'{tag}: {what} — ничего не вылезает', bad)
+        async def ask(text, *q):
+            st['q'] = list(q); await f.locator('#ai-text').fill(text); await f.locator('#ai-go').click()
+        # ключ: неверный не сохраняется, верный виден только хвостом и не попадает ни в копию, ни в список облака
+        await ev("go('home')"); await fits('Обзор с кнопкой'); await f.locator('#ai-fab').click(); check('Нужен ключ' in await sees(), tag + ': без ключа — подсказка'); await fits('окно без ключа')
+        await f.locator('.ai-need .btn').click(); await f.locator('#as-key').fill('пароль'); await f.locator('#as-ok').click(); check('Не похоже' in await sees() and not st['seen'], tag + ': чужая строка не отправляется'); await fits('настройки Claude')
+        st['q'] = [(401, 'authentication_error')]; await f.locator('#as-key').fill(AI_KEY); await f.locator('#as-ok').click(); await f.locator('#as-say.bad').wait_for(); t = await sees()
+        check('не подходит' in t and AI_KEY not in t and not await ev('AiKey.key'), tag + ': неверный ключ не сохранён'); await f.locator('#as-ok').click(); await f.wait_for_function('AiKey.key'); check(await until(pg, ev, 'sheets.length === 1'), tag + ': ключ принят')
+        q = st['seen'][-1]; check(q['url'] == 'https://api.anthropic.com/v1/messages' and q['h']['x-api-key'] == AI_KEY and AI_KEY not in json.dumps(q['b']), tag + ': ключ уходит только в заголовке')
+        r = await ev("[JSON.stringify(FinCore.makeBackup(Store.data)), document.documentElement.outerHTML, Object.keys(localStorage).filter(k => localStorage[k].includes('sk-ant-')), Object.keys(localStorage).some(k => Store.own(k) && localStorage[k].includes('sk-ant'))]")
+        check('sk-ant-api' not in r[0] and AI_KEY not in r[1] and r[2] == ['kuapp_device_ai'] and not r[3], tag + ': ключа нет в копии и на экране', r[2:]); check(await pg.evaluate("!Object.values(SAVE_KEYS).flat().some(p => p && 'kuapp_device_ai'.startsWith(p))") if await pg.evaluate("typeof SAVE_KEYS !== 'undefined'") else True, tag + ': ключ не уходит в облако')
+        # текст → список → правка → запись → отмена
+        ops = [ai_op(source_text='обед 380', amount='380.50', item='i1', wallet='w1', party_new='Кафе <b>Пример</b>'), ai_op(source_text='такси', amount='250', item_new='Такси', kind_new='Дорога', unsure='Непонятно, какой картой'), ai_op(source_text='снял наличные', type='transfer', amount='1000', wallet='w1'), ai_op(source_text='обед', date='2025-12-10', amount='100', wallet='w2', item='i1')]
+        n0 = await n(); await ask('Обед 380,50, такси 250, снял тысячу', {'operations': ops}); await f.locator('.ai-list').wait_for(); b0 = st['seen'][-1]['b']
+        check(b0['model'] == 'claude-opus-5-6' and 'Обед 380,50' in b0['messages'][0]['content'][0]['text'] and 'w1 Карта' in b0['system'][1]['text'] and await n() == n0, tag + ': запрос со справочниками, до проверки ничего не записано')
+        t = await sees(); check([await tick(i).is_checked() for i in range(4)] == [True, True, False, False] and await tick(2).is_disabled() and 'уже записано' in t and 'Новое в справочнике' in t and 'какой картой' in t, tag + ': повтор и неполный перевод без галочки', t[:300])
+        check(await f.locator('#ai-ok').inner_text() == 'Записать всё (2)' and await f.locator('.ai-list b b').count() == 0 and '<b>Пример' in t, tag + ': счёт на кнопке, чужая разметка не исполняется'); await fits('список')
+        await f.locator('.ai-main').nth(2).click(); await f.locator('#ae-ok').click(); check(await ev('sheets.length') == 2, tag + ': без второго кошелька строка не принимается'); await fits('правка'); await f.locator('#ae-w2').select_option(label='Наличные'); await f.locator('#ae-a').fill('1 200,25'); await f.locator('#ae-ok').click()
+        check(await tick(2).is_checked() and '1\u00a0200,25' in (await f.locator('.ai-row').nth(2).inner_text()).replace('\u202f', '\u00a0'), tag + ': правка видна в списке'); await tick(1).uncheck(); check('(2)' in await f.locator('#ai-ok').inner_text(), tag + ': снятая строка не считается')
+        await f.locator('#ai-ok').click(); r = await ev("[Store.data.tx.length, Store.data.tx.slice(-9).filter(x => [38050, 120025].includes(x.a)).map(x => [x.t, walletName(x.w), nameOf('parties', x.p)]), Store.data.ref.kinds.some(k => k.n === 'Дорога')]")
+        check(r[0] == n0 + 2 and sorted(r[1]) == [['e', 'Карта', 'Кафе <b>Пример</b>'], ['m', 'Карта', '']] and not r[2], tag + ': записано только отмеченное, лишнего в справочниках нет', r)
+        await f.locator('#toast button', has_text='Отменить').click(); r = await ev("[Store.data.tx.length, Store.data.ref.parties.some(p => p.n.includes('Кафе')), Ai.count]"); check(r == [n0, False, 4], tag + ': «Отменить» убирает всё сразу и возвращает список', r)
+        # незаписанный список переживает закрытие окна и приложения; «назад» — по шагу
+        await f.locator('#toast button').click(); await f.locator('.ai-list').wait_for(); await f.locator('[data-ai=more]').click(); r = [await back(), await f.locator('.ai-list').count(), await back(), await ev('sheets.length'), await ev("$('ai-fab').classList.contains('has')"), await back()]
+        check(r == [True, 1, True, 0, True, False], tag + ': «назад» — к списку, закрыть окно, дальше выход', r)
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500); f = await launch(pg, 'finance'); ev = f.evaluate; await f.wait_for_function('Store.data.tx.length > 0'); await f.locator('#ai-fab').click(); check(await f.locator('.ai-row').count() == 4, tag + ': список цел после выхода из приложения')
+        await f.locator('[data-ai=clear]').click(); await f.locator('.ku-dialog .ku-btn', has_text='Удалить').click(); await f.locator('#ai-text').wait_for()
+        # файлы: картинка сжимается, длинный снимок режется, таблица уходит строками, пропуски и итоги видны
+        async def attach(btn, *files):
+            async with pg.expect_file_chooser() as fc: await f.locator(f'[data-ai={btn}]').click()
+            await (await fc.value).set_files(list(files)); await f.locator('.ai-file').nth(len(files) - 1).wait_for()
+        await attach('pics', {'name': 'чек.png', 'mimeType': 'image/png', 'buffer': ai_png(2600, 1300)}, {'name': 'список.png', 'mimeType': 'image/png', 'buffer': ai_png(400, 1600)}); await fits('картинки')
+        st['q'] = [{'operations': [ai_op(amount='70', wallet='w1')]}]; await f.locator('#ai-go').click(); await f.locator('.ai-list').wait_for(); pics = [x for x in st['seen'][-1]['b']['messages'][0]['content'] if x['type'] == 'image']
+        r = await ev("async l => Promise.all(l.map(async d => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + d; await i.decode(); return [i.width, i.height]; }))", [p['source']['data'] for p in pics]); check(r[0] == [2000, 1000] and len(r) == 4 and all(x == [400, 760] for x in r[1:3]), tag + ': картинки сжаты и разрезаны', r)
+        await f.locator('[data-ai=more]').click(); csv = 'Дата;Описание;Сумма\r\n20.12.2025;Кофе;-50,00\r\n20.12.2025;Кофе;-50,00\r\n21.12.2025;Хлеб;-30,00\r\n'
+        await attach('file', {'name': 'выписка.csv', 'mimeType': 'text/csv', 'buffer': csv.encode('cp1251')}); ops = [ai_op(row=i, source_text='кофе', amount='50.00', flow='out', wallet='w1') for i in (2, 3)]
+        st['q'] = [{'operations': ops, 'skipped': [{'row': 1, 'text': 'Заголовок', 'reason': 'не операция'}], 'statement': {'total_out': '130.00'}}]; await f.locator('#ai-go').click(); await f.locator('.ai-list').wait_for(); t = await sees()
+        check('2: 20.12.2025 | Кофе' in st['seen'][-1]['b']['messages'][0]['content'][0]['text'] and 'разница 30' in t and 'строки таблицы: 4' in t and await f.locator('.ai-row').count() == 3 and await f.locator('.ai-row input:checked').count() == 3, tag + ': выписка сверена, пропуск назван, одинаковые строки не повтор', t[:600]); await fits('список с выпиской')
+        # PDF, HEIC, вставка из буфера, голос
+        await f.locator('[data-ai=more]').click(); await attach('file', {'name': 'выписка.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 proba'}); k = await f.locator('.ai-file').count()
+        async with pg.expect_file_chooser() as fc: await f.locator('[data-ai=pics]').click()
+        await (await fc.value).set_files([{'name': 'a.heic', 'mimeType': 'image/heic', 'buffer': b'proba'}]); await f.locator('.ku-dialog').wait_for(); check('HEIC' in await f.locator('.ku-dialog').inner_text() and await f.locator('.ai-file').count() == k == 1, tag + ': HEIC — понятное сообщение'); await ev('KuArcade.back()'); await pg.wait_for_timeout(250)
+        await ev("(async () => { const c = document.createElement('canvas'); c.width = c.height = 50; const d = new DataTransfer(); d.items.add(new File([await new Promise(r => c.toBlob(r))], 'снимок.png', { type: 'image/png' })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, cancelable: true })); })()"); check(await until(pg, ev, "document.querySelectorAll('.ai-file').length === 2"), tag + ': снимок экрана вставляется')
+        await f.locator('#ai-text').fill('Обед 100'); has = await ev("!!(window.SpeechRecognition || window.webkitSpeechRecognition)"); await ev("(window.webkitSpeechRecognition || class {}).prototype.start = function () { window.rec = this; }"); await f.locator('#ai-mic').click()
+        if has: await ev("rec.onresult({ results: [[{ transcript: 'такси двести' }]] })"); check(await f.locator('#ai-text').input_value() == 'Обед 100, такси двести' and await f.locator('#ai-mic').get_attribute('aria-pressed') == 'true', tag + ': голос добавляется к тексту'); await ev("rec.onerror({ error: 'not-allowed' })"); check('Разрешите' in await f.locator('#ai-mic-say').inner_text() and await f.locator('#ai-mic').get_attribute('aria-pressed') == 'false', tag + ': нет доступа к микрофону — подсказка')
+        else: check('на клавиатуре' in await f.locator('#ai-mic-say').inner_text(), tag + ': без распознавания — подсказка')
+        await f.locator('#ai-go').click(); await f.locator('.ai-list').wait_for(); r = [x['b']['messages'][0]['content'][0]['type'] for x in st['seen'][-3:]]; check(r == ['text', 'image', 'document'], tag + ': текст, картинка и PDF ушли каждый своим запросом', r); check('не нашлось' in await f.locator('.ku-dialog').inner_text(), tag + ': пустой разбор объяснён'); await ev('KuArcade.back()'); await pg.wait_for_timeout(250)
+        # продолжение, отказ, ошибки, остановка
+        await f.locator('[data-ai=more]').click(); await ask('Много всего', {'operations': [ai_op(amount='11', source_text='раз')], 'complete': False}, {'operations': [ai_op(amount='12', source_text='два')]}); await f.wait_for_function('Ai.count === 5'); check('первые 1 операций' in json.dumps(st['seen'][-1]['b'], ensure_ascii=False), tag + ': длинный источник читается в несколько ответов')
+        for a, word, tries in (((401, 'authentication_error'), 'не подходит', 1), ((402, 'billing_error'), 'нет денег', 1), ((429, 'rate_limit_error'), 'Слишком много запросов', 3), ((429, 'rate_limit_error', {'details': {'error_code': 'enforced_spend_limit_reached'}}), 'лимит расходов', 1), ((529, 'overloaded_error'), 'перегружен', 3), ('net', 'Нет связи', 3), ('refusal', 'отказался', 1), ('max_tokens', 'не поместился', 1)):
+            await ev('Ai.pause.splice(0, 9, 10, 10)'); await f.locator('[data-ai=more]').click(); k = len(st['seen']); await ask('Проба', *[a] * 3); await f.locator('.card.warn').wait_for(); t = await sees(); check(word in t and AI_KEY not in t and len(st['seen']) - k == tries and await ev('Ai.count') == 5, f'{tag}: ошибка «{word}» словами, список цел', [t[:200], len(st['seen']) - k])
+            if word == 'не поместился': st['q'] = [{'operations': [ai_op(amount='13')]}]; await f.locator('[data-ai=again]').click(); check(await until(pg, ev, 'Ai.count === 6'), tag + ': «Повторить» после ошибки')
+            else: await f.locator('[data-ai=forget]').click()
+        await f.locator('[data-ai=more]').click(); st['wait'] = 1.5; await ask('Долго', {'operations': [ai_op(amount='14')]}); await f.locator('.ai-run').wait_for(); await fits('идёт разбор'); r = [await back(), await ev('sheets.length')]; check(r == [True, 0] and await until(pg, ev, 'Ai.count === 7'), tag + ': свёрнутый разбор доделан', r); await f.locator('#toast button').click()
+        await f.locator('[data-ai=more]').click(); await ask('Стоп', {'operations': [ai_op()]}); await f.locator('[data-ai=stop]').click(); await f.locator('.card.warn').wait_for(); check('Остановлено' in await sees() and await ev('Ai.count') == 7, tag + ': остановка'); st['wait'] = 0
+        # «назад» из любого места за несколько нажатий; начатая операция спрашивает один раз и её можно вернуть
+        for go in ("Ai.open(); Acts.aiSetup()", "fabMenu(QUICK)", "go('list', 'kinds')", "go('rep', 'sum')", "go('data'); Acts.aiSetup()", "openEntry(); Acts.enParty()"):
+            await ev(f'{go}; 1'); r = 0
+            while r < 9 and await back(): r += 1; await pg.wait_for_timeout(20)
+            check(0 < r < 7 and await ev("page === 'home' && !sheets.length"), f'{tag}: «назад» до Обзора — {go}', r)
+        await ev("openEntry(); En.sheet.$('[data-key=\"7\"]').click()"); await back(); await f.locator('.ku-dialog').wait_for(); await ev('KuArcade.back()'); await pg.wait_for_timeout(300); check(await ev('sheets.length') == 1, tag + ': отказ закрывать оставляет окно'); await back(); check(await ev('sheets.length') == 0, tag + ': второе «назад» закрывает'); await f.locator('#toast button').click(); check(await ev("$('en-sum').value") == '7', tag + ': введённое вернулось'); await ev('sheets.at(-1).close()')
+        # другой аккаунт на том же устройстве ключа не видит; удаление ключа
+        if w == 390:
+            await pg.evaluate('closeApp()'); await pg.wait_for_timeout(400); await register(pg, 'Другой'); f = await launch(pg, 'finance'); ev = f.evaluate; check(await ev('[AiKey.key, Ai.count]') == ['', 0], tag + ': другому аккаунту ключ и список не видны'); sync = sql("select count(*) from player_saves where value::text like '%sk-ant%' or key like '%device_ai%'"); check(sync == ['0'], tag + ': в облаке ключа нет', sync)
+            await pg.evaluate('closeApp()'); await pg.evaluate('KuCloud.logout()'); await pg.wait_for_function('!KuCloud.user'); f = await launch(pg, 'finance'); ev = f.evaluate
+        await ev("go('data')"); await f.locator('main [data-act=aiSetup]').click(); await f.locator('#as-del').click(); await f.locator('.ku-dialog .ku-btn', has_text='Удалить').click(); check(await until(pg, ev, '!AiKey.key') and 'sk-ant-api' not in await ev("localStorage.getItem('kuapp_device_ai')"), tag + ': ключ удалён')
+        check(not pg.errs, tag + ': без ошибок', pg.errs); await c.close()
+
+
+GROUPS = {'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+          'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
+          'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
 
 async def main():

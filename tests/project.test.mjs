@@ -52,13 +52,13 @@ test('облачные сохранения: у каждого приложен�
   const keys = new Function('LS', 'return ' + src)({ favs: 'kuapp_favs' });
   assert.deepEqual(Object.keys(keys).filter(id => id && !apps.includes(id)), []);
   const all = Object.values(keys).flat();
-  for (const secret of ['kuapp_auth', 'kuapp_secret', 'kuapp_user', 'kuapp_pid', 'cms_cfg', 'mcg_guest_scores']) assert.ok(!all.some(p => secret.startsWith(p)), secret);
+  for (const secret of ['kuapp_auth', 'kuapp_secret', 'kuapp_user', 'kuapp_pid', 'cms_cfg', 'mcg_guest_scores', 'kuapp_device_ai']) assert.ok(!all.some(p => secret.startsWith(p)), secret);
 });
 
 test('облачные сохранения: ключи, которые пишут игры, есть в списке', () => {
   const src = read('platform/js/saves.js').match(/const SAVE_KEYS = (\{[\s\S]*?\n\});/)[1], keys = new Function('LS', 'return ' + src)({ favs: 'kuapp_favs' });
   // копии данных с сервера, готовые поля судоку, список удалённых миров (сами миры — в kucraft_worlds), служебное управление и рынок со своими таблицами
-  const local = ['wl_cache', 'sudoku2_pool', 'sudoku2_cache', 'kucraft_deleted', 'trainer_docs', 'stroymarket_data', 'cms_programs', 'cms_cfg'];
+  const local = ['wl_cache', 'sudoku2_pool', 'sudoku2_cache', 'kucraft_deleted', 'trainer_docs', 'stroymarket_data', 'cms_programs', 'cms_cfg', 'kuapp_device_ai'];
   const files = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(d, e.name)] : []);
   let n = 0;
   for (const app of apps) {

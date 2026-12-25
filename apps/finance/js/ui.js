@@ -14,6 +14,7 @@ const ICONS = {
   tag: 'M4 12V4h8l8 8-8 8zM8 8h.01', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', income: 'M12 4v12M7 11l5 5 5-5M5 20h14', file: 'M6 3h8l5 5v13H6zM14 3v5h5', save: 'M12 4v11M7 11l5 5 5-5M4 19h16',
   cart: 'M3 4h3l2 11h10l2-8H7M9.5 19.5h.01M16.5 19.5h.01', eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10.5 21h3',
   repeat: 'M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', cloud: 'M7 18a4.5 4.5 0 0 1-.6-8.9 6 6 0 0 1 11.5 1.2A3.9 3.9 0 0 1 17.5 18z', calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', layers: 'M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5', line: 'M4 18l5-6 4 3 7-9M4 21h16', up: 'M12 20V5M6 11l6-6 6 6',
+  spark: 'M10 3.5l1.9 5.1 5.1 1.9-5.1 1.9L10 17.5l-1.9-5.1L3 10.5l5.1-1.9zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z', mic: 'M12 14.5a3 3 0 0 0 3-3V6.5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3', camera: 'M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', image: 'M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M15 9h.01', key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12.5 19.5 4M16 7.5l3 3',
   car: 'M4 16v-4l2-5h12l2 5v4zM4 16v3M20 16v3M7.5 13h.01M16.5 13h.01', undo: 'M9 8H4V3M4 8a9 9 0 1 1-1 6', goal: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -133,13 +134,14 @@ function txRow(x, withDate) {
 }
 
 /* ── «Добавить»: справа внизу, под большим пальцем. На каждом экране добавляет своё; где вариантов несколько — раскрывает список ── */
-const QUICK = [{ act: 'addTx', t: 'e', n: 'Расход', ic: 'up' }, { act: 'addTx', t: 'i', n: 'Доход', ic: 'income' }, { act: 'addTx', t: 'm', n: 'Перевод', ic: 'swap' }, { act: 'addBuy', n: 'Закупка', ic: 'cart' }, { act: 'addKm', n: 'Пробег', ic: 'car' }];
+const QUICK = [{ act: 'addTx', t: 'e', n: 'Расход', ic: 'up' }, { act: 'addTx', t: 'i', n: 'Доход', ic: 'income' }, { act: 'addTx', t: 'm', n: 'Перевод', ic: 'swap' }, { act: 'addBuy', n: 'Закупка', ic: 'cart' }, { act: 'addKm', n: 'Пробег', ic: 'car' }, { act: 'aiOpen', n: 'Разнести', ic: 'spark' }];
 const pageNow = () => Pages[Store.empty && !['data', 'home'].includes(page) ? 'home' : page];
 const fabList = () => { const p = pageNow(); return Store.empty ? [] : p.add ? p.add() : [{ act: 'addTx', n: 'Операция' }]; };
 function drawFab() {
   const list = fabList(), dock = Store.empty ? '' : pageNow().dock?.() || '', f = $('fab');
   f.hidden = !list.length; f.setAttribute('aria-label', list.length > 1 ? 'Добавить' : 'Добавить: ' + (list[0]?.n || '').toLowerCase()); f.lastElementChild.textContent = list.length === 1 ? list[0].n : 'Добавить';
   if (list.length > 1) f.setAttribute('aria-haspopup', 'menu'); else f.removeAttribute('aria-haspopup');
+  const ai = $('ai-fab'), left = Ai.count; ai.hidden = f.hidden || !['home', 'ops'].includes(page); ai.classList.toggle('has', left > 0); ai.setAttribute('aria-label', left ? `Разнести: не записано ${left}` : 'Разнести');
   $('dock').innerHTML = dock; $('dock').hidden = !dock; document.body.classList.toggle('has-dock', !!dock);
 }
 function fabMenu(list, pressed) {

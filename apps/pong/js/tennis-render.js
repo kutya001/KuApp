@@ -42,6 +42,15 @@ const TR = (() => {
     if (spare > 0) oy -= spare * 0.42;
     key = '';
   }
+  // камера для «3D» (table-render.js): тот же зал, но кадр подобран по столу; o — угол, отдаление и что должно поместиться
+  function camera(w, h, ratio, o) {
+    cv = document.getElementById('cv'); W = Math.round(w); H = Math.round(h); dpr = ratio;
+    sn = Math.sin(o.th); cs = Math.cos(o.th); cy = 0.2 + o.D * cs; cz = o.D * sn;
+    F = 1; ox = oy = 0;
+    const top = project(0, o.top[0], o.top[1])[1], low = project(0, o.low[0], o.low[1])[1], side = project(o.side[0], o.side[1], o.side[2])[0];
+    F = Math.min(W / 2 / side, (H - o.foot - o.head) / (low - top));
+    ox = W / 2; oy = o.head - top * F + Math.max(0, H - o.foot - o.head - (low - top) * F) * 0.5;
+  }
   const poly = (c, pts, fill, stroke, lw) => {
     c.beginPath(); pts.forEach((p, i) => { const q = project(p[0], p[1], p[2]); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); });
     c.closePath();
@@ -52,7 +61,7 @@ const TR = (() => {
   const isClassic = () => Render.art === 'original';
 
   /* ── Зал (неподвижный слой) ── */
-  function layer() { const m = document.createElement('canvas'); m.width = cv.width; m.height = cv.height; const c = m.getContext('2d'); c.scale(dpr, dpr); return [m, c]; }
+  function layer() { const m = document.createElement('canvas'); m.width = Math.round(W * dpr); m.height = Math.round(H * dpr); const c = m.getContext('2d'); c.scale(dpr, dpr); return [m, c]; }
   function buildHall() {
     const [m, c] = layer(), back = -5.2, wallTop = 4, classic = isClassic(), hz = project(0, back, FLOOR)[1];
     if (classic) {
@@ -347,5 +356,7 @@ const TR = (() => {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   window.addEventListener('ku-art', () => { key = ''; });
-  return { setLayout, project, unproject, draw, update, float, mark, puff, shake, setHint, setLook, clear, get size() { return [W, H]; } };
+  // детали зала, которыми пользуется «3D»
+  const kit = { camera, poly, quad, buildHall, buildTable, drawNet, drawOpponent, label, body, isClassic, lighten };
+  return { kit, setLayout, project, unproject, draw, update, float, mark, puff, shake, setHint, setLook, clear, get size() { return [W, H]; } };
 })();

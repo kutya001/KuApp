@@ -48,6 +48,18 @@ const App = () => {
     if (programs.length) lsSet('cms_programs', JSON.stringify(programs));
   }, [programs]);
   const active = programs.find(p => p.id === activeId);
+  // Кнопка «Назад» телефона: один шаг назад; false — мы на главном экране, платформа закроет приложение.
+  // Список программ и правки в них сохраняются сами; неприменённая правка JSON при закрытии панели остаётся в ней.
+  window.kuBack = () => {
+    const phone = window.innerWidth < 768, step = f => { ReactDOM.flushSync(f); return true; };
+    if (phone && (sidebarOpen || mobileTab === 'sidebar')) return step(() => { setSidebarOpen(false); setMobileTab('editor'); });
+    if (mainTab !== 'editor') return step(() => setMainTab('editor'));
+    if (showJsonCol && active || phone && mobileTab === 'json') return step(() => { setShowJsonCol(false); setMobileTab('editor'); });
+    if (!active) return false;
+    if (!jsonEditing) return step(() => setActiveId(null));
+    KuArcade.confirm('Правка JSON не применена и пропадёт.', { title: 'ЗАКРЫТЬ ПРОГРАММУ?', ok: 'Закрыть', cancel: 'Остаться' }).then(ok => { if (ok) { setJsonEditing(false); setActiveId(null); } });
+    return true;
+  };
   useEffect(() => {
     if (active && !jsonEditing) {
       const j = JSON.stringify(toGH(active), null, 2);

@@ -87,6 +87,12 @@
    * KuArcade.confirm('Сбросить рекорды?', { title: 'Сброс', ok: 'Сбросить', cancel: 'Отмена', danger: true }) → Promise<boolean>
    * KuArcade.alert('Готово', { title: '…', ok: 'Понятно' }) → Promise<void>
    * Esc / тап по подложке — отмена; фокус на «ОК» (для danger — на «Отмена»), Enter жмёт кнопку в фокусе. */
+  var openDialogs = [];                          // что закрывать кнопкой «Назад»
+  /** «Назад»: закрыть верхний диалог как отмену. true — было что закрывать. Платформа вызывает сама, до window.kuBack(). */
+  function back() {
+    if (!openDialogs.length) return false;
+    openDialogs[openDialogs.length - 1](false); return true;
+  }
   function dialog(message, o, withCancel) {
     o = o || {};
     return new Promise(function (resolve) {
@@ -109,6 +115,7 @@
       var prevFocus = document.activeElement;
       function done(v) {
         document.removeEventListener('keydown', onKey, true);
+        openDialogs = openDialogs.filter(function (d) { return d !== done; });
         if (ov.parentNode) ov.parentNode.removeChild(ov);
         try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
         resolve(withCancel ? v : undefined);
@@ -118,6 +125,7 @@
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); done(false); }
       }
+      openDialogs.push(done);
       ok.onclick = function () { done(true); };
       if (cancel) cancel.onclick = function () { done(false); };
       ov.addEventListener('pointerdown', function (e) { if (e.target === ov) done(false); });
@@ -292,6 +300,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.KuArcade = { embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog,
+  window.KuArcade = { embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog, back: back,
     confetti: confetti, celebrate: celebrate };
 })();

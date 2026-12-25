@@ -59,5 +59,5 @@ const Intro = (() => {
       if (t < 0) { veil = 1 + t / .45; $('cine-v').style.opacity = Math.max(0, Math.min(1, veil)); return; } home(); const D = 3.1, k = Math.min(1, t / D), e = 1 - Math.pow(1 - k, 3); cam.x = last.x; cam.z = last.z; cam.y = last.y; cam.yaw = last.yaw + (1 - e) * 1.1; cam.pitch = last.pitch + (1 - e) * .12; cam.dist = last.dist + (1 - e) * 34; veil = Math.max(0, 1 - t / 1.1); if (k >= 1) { finish(); return; }
     } $('cine-v').style.opacity = Math.max(0, Math.min(1, veil));
   }
-  return Object.assign(I, { play, skip, step, finish, SHOTS });
+  return Object.assign(I, { play, back() { if (list.length && scene >= list.length || !list.length) finish(); else skip(); }, skip, step, finish, SHOTS });
 })();

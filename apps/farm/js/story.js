@@ -21,7 +21,9 @@ const Talk = (() => {
   function next() { if (!T.on) return; if (tm) { full(); return; } if (i === L.length - 1 && pick && !ans) return; snd('click'); if (++i < L.length) line(); else end(); }
   function choose(k) { const p = pick[k], who = L[i][0]; ans = true; F.befriend(who, p[2]); fx.push({ x: npcA(who).x, z: npcA(who).z, y: 1.6, it: null, txt: '♥', col: '#ff7d95', t: 0 }); snd('pop'); L = [...L, [who, p[1]]]; i++; line(); }
   function end() { clearInterval(tm); tm = 0; T.on = false; $('talk').hidden = true; cineOff(); if (back) camFly(back, .9); const f = cb; cb = null; if (f) f(); if (cam.walk) veil(); }
-  return Object.assign(T, { open, next, choose, end });
+  /** «Назад»: договорить до конца — к ответам, если их ждут, иначе разговор закрыт. */
+  function skip() { if (!T.on) return; if (i < L.length - 1) { i = L.length - 1; line(); if (pick && !ans) { full(); return; } } end(); }
+  return Object.assign(T, { open, next, choose, end, skip });
 })();
 
 /* ── Ход сказания ── */

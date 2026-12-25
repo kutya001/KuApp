@@ -18,6 +18,7 @@ function layout() {
   const sw = stage.clientWidth, sh = stage.clientHeight;
   if (!sw || !sh) return;
   let aw, ah;
+  if (S.cfg.view3d) { layoutTT(sg, stage, sw, sh, true); return; }
   if (S.cfg.tt) { layoutTT(sg, stage, sw, sh); return; }
   if (side) {
     const cw = Math.max($('hud-0').offsetWidth, $('hud-mid').offsetWidth, $('hud-1').offsetWidth, 96);
@@ -32,13 +33,16 @@ function layout() {
   stage.classList.toggle('mid', !side && ah - fh * s > sh * 0.3);
 }
 // объёмный вид: холст занимает всё место; на невысоком экране показатели — по бокам
-function layoutTT(sg, stage, sw, sh) {
+function layoutTT(sg, stage, sw, sh, quick) {
   const side = window.innerHeight <= 560 && window.innerWidth > window.innerHeight;
   sg.classList.toggle('side', side); sg.classList.toggle('lay-h', side); sg.classList.toggle('lay-v', !side);
   let aw = sw, ah = sh - $('hud').offsetHeight - 10;
   if (side) { aw = sw - 2 * (Math.max($('hud-0').offsetWidth, $('hud-mid').offsetWidth, $('hud-1').offsetWidth, 96) + 10); ah = sh; }
-  aw = Math.min(aw - 2, ah * 1.8); ah = Math.min(ah - 2, aw * 1.75);
-  TR.setLayout(Math.max(200, aw), Math.max(180, ah), Math.min(2, window.devicePixelRatio || 1), coarse());
+  const duo = quick && S.mode === 'duo';                       // вдвоём каждому — своя половина кадра
+  if (!duo) aw = Math.min(aw, ah * (quick ? 2.1 : 1.8) + 2);
+  aw -= 2; ah = Math.min(ah - 2, aw * 1.75);
+  if (quick) T3.setLayout(Math.max(200, aw), Math.max(180, ah), Math.min(2, window.devicePixelRatio || 1), { touch: coarse(), duo });
+  else TR.setLayout(Math.max(200, aw), Math.max(180, ah), Math.min(2, window.devicePixelRatio || 1), coarse());
   stage.classList.toggle('mid', !side && sh - ah > sh * 0.3);
 }
 let layoutRaf = 0;
@@ -59,7 +63,7 @@ function applyKeys() {
   }
   if (S.mode === 'duo') {
     W.setKeys(0, keyDir(P1_NEG, P1_POS), settings.sens);
-    W.setKeys(1, keyDir(P2_NEG, P2_POS), settings.sens);
+    W.setKeys(1, keyDir(P2_NEG, P2_POS) * (S.cfg.view3d ? Math.sign(T3.dragX(1, 1)) : 1), settings.sens);
   } else W.setKeys(0, Math.sign(keyDir(P1_NEG, P1_POS) + keyDir(P2_NEG, P2_POS)), settings.sens);
 }
 // подача с клавиатуры/мыши: в одиночных режимах — вы, вдвоём — тот, чья подача
@@ -75,7 +79,7 @@ window.addEventListener('keydown', e => {
   const c = e.code;
   if (c === 'Escape' || c === 'KeyP') {
     if (e.repeat) return;
-    const modal = ['ov-rules', 'ov-settings', 'ov-stats', 'ov-ach', 'ov-history', 'ov-setup', 'ov-tour', 'ov-levels'].find(isOpen);
+    const modal = topModal();
     if (modal) { if (c === 'Escape') { e.preventDefault(); closeModal(modal); } return; }
     if (curScreen !== 'game' || !S) return;
     e.preventDefault();
@@ -94,6 +98,15 @@ function screenToField(cx, cy) {
   const r = $('cv').getBoundingClientRect();
   return Render.toField(cx - r.left, cy - r.top);
 }
+// палец: ракетка повторяет его движение из любого места экрана — не прыгает под палец и не закрыта им
+function dragBy(rec, cx, cy) {
+  const dx = cx - rec.lx, dy = cy - rec.ly;
+  rec.lx = cx; rec.ly = cy;
+  const d = S.cfg.view3d ? T3.dragX(dx, rec.side) : (Render.orient === 'v' ? dx : dy) / Render.scale;
+  // сдвиг прибавляется к текущему месту: упёрлись в край — назад ракетка пойдёт сразу
+  S.world.setTarget(rec.side, S.world.pads[rec.side].tx + d * settings.sens);
+}
+// мышь: ракетка точно под курсором
 function steer(side, gx) {
   const x = FW / 2 + (gx - FW / 2) * settings.sens;
   S.world.setTarget(side, x);
@@ -118,10 +131,11 @@ gameEl.addEventListener('touchstart', e => {
       steerTT(t.clientX, t.clientY, true);
       continue;
     }
-    const [gx, gy] = screenToField(t.clientX, t.clientY);
-    const side = touchSide(gy);
-    touches.set(t.identifier, { side, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 });
-    steer(side, gx);
+    const r = $('cv').getBoundingClientRect();
+    const side = S.mode !== 'duo' ? 0 : S.cfg.view3d ? T3.sideAt(t.clientX - r.left, t.clientY - r.top) : touchSide(screenToField(t.clientX, t.clientY)[1]);
+    // ракетку ведёт последний палец на этой половине
+    for (const q of touches.values()) if (q.side === side) q.idle = true;
+    touches.set(t.identifier, { side, x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, t: performance.now(), moved: 0 });
   }
 }, { passive: false });
 gameEl.addEventListener('touchmove', e => {
@@ -132,8 +146,7 @@ gameEl.addEventListener('touchmove', e => {
     if (!rec) continue;
     rec.moved = Math.max(rec.moved, Math.hypot(t.clientX - rec.x, t.clientY - rec.y));
     if (S.cfg.tt) { steerTT(t.clientX, t.clientY, true); continue; }
-    const [gx] = screenToField(t.clientX, t.clientY);
-    steer(rec.side, gx);
+    if (rec.idle) { rec.lx = t.clientX; rec.ly = t.clientY; } else dragBy(rec, t.clientX, t.clientY);
   }
 }, { passive: false });
 const touchEnd = e => {
@@ -141,6 +154,7 @@ const touchEnd = e => {
     const rec = touches.get(t.identifier);
     if (!rec) continue;
     touches.delete(t.identifier);
+    if (!rec.idle) { const q = [...touches.values()].reverse().find(q => q.side === rec.side); if (q) q.idle = false; }
     if (S && S.cfg.tt && e.type === 'touchend') {
       // тап — ровная подача, взмах — подача с силой и вращением
       const ms = performance.now() - rec.t, dx = t.clientX - rec.x, dy = t.clientY - rec.y;
@@ -156,8 +170,7 @@ gameEl.addEventListener('touchcancel', touchEnd);
 gameEl.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch' || !S || paused || S.ended || S.mode === 'duo') return;
   if (S.cfg.tt) { steerTT(e.clientX, e.clientY, false); return; }
-  const [gx] = screenToField(e.clientX, e.clientY);
-  steer(0, gx);
+  steer(0, S.cfg.view3d ? T3.mouseX(e.clientX - $('cv').getBoundingClientRect().left) : screenToField(e.clientX, e.clientY)[0]);
 });
 gameEl.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' || e.button !== 0 || !S || paused || S.ended) return;

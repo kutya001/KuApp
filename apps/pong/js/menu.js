@@ -1,8 +1,10 @@
 'use strict';
 /* ═══ Экраны и окна ═══ */
 let curScreen = 'menu';
-const OVERLAYS = ['ov-pause', 'ov-over', 'ov-setup', 'ov-tour', 'ov-levels', 'ov-rules', 'ov-stats', 'ov-ach', 'ov-history', 'ov-settings'];
+const OVERLAYS = ['ov-pause', 'ov-over', 'ov-setup', 'ov-tour', 'ov-levels', 'ov-rules', 'ov-stats', 'ov-ach', 'ov-history', 'ov-settings', 'ov-more'];
 const isOpen = id => $(id).classList.contains('open');
+// открытое окно с крестиком: его закрывают Esc и «Назад»
+const topModal = () => ['ov-rules', 'ov-settings', 'ov-stats', 'ov-ach', 'ov-history', 'ov-setup', 'ov-tour', 'ov-levels', 'ov-more'].find(isOpen);
 const anyOverlay = () => OVERLAYS.some(isOpen) || !!document.querySelector('.ku-dialog');
 let returnTo = null;                          // окно, в которое вернуться после правил/настроек (пауза)
 function openOv(id) {
@@ -33,11 +35,25 @@ $$('[data-close]').forEach(b => b.addEventListener('click', () => { sfx.click();
 // тап по подложке модального окна закрывает его (карточки паузы/итогов — нет)
 $$('.ku-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.querySelector('.ku-modal')) closeModal(o.id); }));
 
+/* «Назад» от платформы — один шаг: окно → игра → пауза → меню; false — закрывать нечего, приложение можно закрыть. */
+window.kuBack = () => {
+  const modal = topModal();
+  if (modal) { closeModal(modal); return true; }
+  if (curScreen !== 'game' || !S) return false;
+  if (paused || S.ended) toMenu(); else pause();
+  return true;
+};
+
 /* ═══ Меню ═══ */
 function charName(id) { return (PC.CHARS[id] || PC.CHARS.even).name; }
 function fmtFormat(points, games) { return `до ${points}` + (games > 1 ? ` · до ${games} побед` : ''); }
 function refreshMenu() {
-  $('best-match').textContent = `вид сверху`;
+  const ai = settings.vs !== 'duo', sum = a => a.reduce((x, y) => x + y, 0), wins = (w, l) => sum(w) + sum(l) ? `Побед: ${sum(w)}` : '';
+  segSet('q-vs', settings.vs); segSet('q-level', settings.aiLevel); $('q-level').hidden = !ai; $('q-duo-note').hidden = ai;
+  const who = ai ? LEVEL_NAMES[settings.aiLevel] : 'Вдвоём';
+  $('best-classic').textContent = `${who} · ${fmtFormat(settings.points, settings.games)}`;
+  $('best-table').textContent = [who, ai ? wins(stats.d3W, stats.d3L) : ''].filter(Boolean).join(' · ');
+  $('best-match').textContent = 'вращение и подача';
   const o = PC.TOUR[tour.stage];
   $('best-tour').textContent = tour.stage > 0 ? `Соперник ${tour.stage + 1} из ${PC.TOUR.length}: ${o.name} «${o.nick}»`
     : stats.titles ? `🏆 Титулов: ${stats.titles} · новый турнир` : `${PC.TOUR.length} соперников · лестница`;
@@ -49,7 +65,7 @@ function refreshMenu() {
   $('best-arcade').textContent = stats.arcadeW + stats.arcadeL ? `Побед: ${stats.arcadeW}` : 'с усилениями';
   $('best-retro').textContent = stats.retroW + stats.retroL ? `Побед: ${stats.retroW}` : 'чёрно-белый';
   $('best-endless').textContent = 'Рекорд: ' + stats.endless;
-  $('best-duo').textContent = 'на одном экране';
+  $('best-duo').textContent = 'с закруткой, аркада, ретро';
   const got = ACH.filter(a => unlocked[a.id]).length;
   $('menu-stats').textContent = stats.played ? `Сыграно матчей: ${stats.played} • Побед над ИИ: ${stats.wins} • Достижений: ${got}/${ACH.length}` : 'Сыграй первый матч!';
 }
@@ -57,7 +73,7 @@ function refreshMenu() {
 /* ── Настройка матча (с ИИ / вдвоём) ── */
 let setupMode = 'match';
 function segSet(id, v) { $$(`#${id} button`).forEach(b => b.classList.toggle('active', b.dataset.v === String(v))); }
-const SETUP_TITLE = { match: '🟢 Матч: вид сверху', duo: '👥 Вдвоём', tennis: '🏓 Настольный теннис', arcade: '🎁 Аркада с усилениями', retro: '📺 Ретро-понг' };
+const SETUP_TITLE = { match: '🌀 Матч с закруткой', duo: '👥 Вдвоём', tennis: '🏓 Настольный теннис', arcade: '🎁 Аркада с усилениями', retro: '📺 Ретро-понг' };
 function renderSetup() {
   $('su-title').textContent = SETUP_TITLE[setupMode];
   $('su-kind').hidden = setupMode !== 'duo'; segSet('su-duo', settings.duoKind);
@@ -84,12 +100,20 @@ $('su-win2').addEventListener('change', () => { settings.winBy2 = $('su-win2').c
 bindSeg('su-duo', 'duoKind', v => v);
 $('su-assist').addEventListener('change', () => { settings.assist = $('su-assist').checked; saveSettings(); renderSettings(); });
 $('su-play').addEventListener('click', () => { if (setupMode === 'duo') startDuo(); else if (setupMode === 'tennis') startTennis(); else if (setupMode === 'match') startMatch(); else startVariant(setupMode); });
-for (const m of ['tennis', 'arcade', 'retro']) $('btn-' + m).addEventListener('click', () => { AudioSys.init(); sfx.click(); setupMode = m; renderSetup(); openOv('ov-setup'); });
+for (const m of ['tennis', 'arcade', 'retro']) $('btn-' + m).addEventListener('click', () => { AudioSys.init(); sfx.click(); setupMode = m; renderSetup(); openFromMore('ov-setup'); });
 $('btn-wall').addEventListener('click', () => { AudioSys.init(); startDrill('wall'); });
 $('btn-targets').addEventListener('click', () => { AudioSys.init(); startDrill('targets'); });
 $$('#tour-kind button').forEach(b => b.addEventListener('click', () => { sfx.click(); settings.tourKind = b.dataset.v; saveSettings(); renderTour(); }));
-$('btn-match').addEventListener('click', () => { AudioSys.init(); sfx.click(); setupMode = 'match'; renderSetup(); openOv('ov-setup'); });
-$('btn-duo').addEventListener('click', () => { AudioSys.init(); sfx.click(); setupMode = 'duo'; renderSetup(); openOv('ov-setup'); });
+for (const m of ['match', 'duo']) $('btn-' + m).addEventListener('click', () => { AudioSys.init(); sfx.click(); setupMode = m; renderSetup(); openFromMore('ov-setup'); });
+
+/* ── Главный экран: два режима, соперник, остальное — в «Ещё режимы» ── */
+$('btn-classic').addEventListener('click', () => { AudioSys.init(); sfx.click(); startQuick(false); });
+$('btn-table').addEventListener('click', () => { AudioSys.init(); sfx.click(); startQuick(true); });
+$$('#q-vs button').forEach(b => b.addEventListener('click', () => { sfx.click(); settings.vs = b.dataset.v; saveSettings(); refreshMenu(); }));
+$$('#q-level button').forEach(b => b.addEventListener('click', () => { sfx.click(); settings.aiLevel = +b.dataset.v; saveSettings(); refreshMenu(); }));
+$('btn-more').addEventListener('click', () => { sfx.click(); openOv('ov-more'); });
+// окно режима поверх списка: закрыли — снова список
+function openFromMore(id) { if (isOpen('ov-more')) { closeOv('ov-more'); returnTo = 'ov-more'; } openOv(id); }
 
 /* ── Турнир ── */
 function renderTour() {
@@ -115,7 +139,7 @@ function levelLabel(skill) {
   if (i >= 3 || (i === 2 && f >= 0.67)) return LEVEL_NAMES[3];
   return f >= 0.67 ? LEVEL_NAMES[i + 1] : LEVEL_NAMES[i] + (f >= 0.34 ? '+' : '');
 }
-$('btn-tour').addEventListener('click', () => { AudioSys.init(); sfx.click(); renderTour(); openOv('ov-tour'); });
+$('btn-tour').addEventListener('click', () => { AudioSys.init(); sfx.click(); renderTour(); openFromMore('ov-tour'); });
 $('tour-play').addEventListener('click', () => startTour());
 $('tour-reset').addEventListener('click', async () => {
   const ok = await KuArcade.confirm('Начать турнир с первого соперника? Пройденные этапы обнулятся (титулы и статистика сохранятся).', { title: 'ТУРНИР ЗАНОВО', ok: 'Начать заново', danger: true });
@@ -150,6 +174,6 @@ $('lv-play').addEventListener('click', () => startLevel(lvSel));
 $('btn-campaign').addEventListener('click', () => {
   AudioSys.init(); sfx.click();
   lvSel = Math.min(stats.campaign, PC.CAMPAIGN.length - 1);
-  renderLevels(); openOv('ov-levels');
+  renderLevels(); openFromMore('ov-levels');
 });
 $('btn-endless').addEventListener('click', () => { AudioSys.init(); startSurvival(); });

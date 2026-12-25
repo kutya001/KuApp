@@ -628,3 +628,13 @@ saveStats();          // перенос прежнего формата реко
 refreshMenu();
 requestAnimationFrame(frame);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { hero.w = 0; R.freshFonts(); dirty = true; });
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const modal = ['rules', 'stats', 'ach', 'history', 'settings'].find(isOpen);
+  if (modal) closeModal(modal);
+  else if (screen !== 'game') return false;
+  else if (anyOverlay()) toMenu();                          // пауза или итог
+  else { pauseGame(); if (!paused) toMenu(); }
+  return true;
+};

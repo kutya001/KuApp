@@ -13,6 +13,17 @@ const UI = {
   timers: [], lastTs: 0, modalBack: null, saved: false, recPrev: 0, recToast: false, hudCache: {},
   toastQ: [], toastTimer: 0, statTab: 'campaign',
 
+  /* ── Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ── */
+  back() {
+    const modal = MODALS.find(m => this.isOpen(m)), setup = SETUPS.find(m => this.isOpen(m));
+    if (modal) this.closeModal();
+    else if (setup) this.close(setup);
+    else if (this.state === 'MENU') return false;
+    else if (this.state === 'PLAYING' || this.state === 'READY') this.pause();
+    else if (this.state !== 'DYING') { this.quitGame(); this.toMenu(); }      // пауза или итог; после аварии итог вот-вот появится
+    return true;
+  },
+
   /* ── Таймеры партии (взрыв, окно итогов, звёзды) — снимаются при рестарте и выходе в меню ── */
   later(fn, ms) { const id = setTimeout(() => { this.timers = this.timers.filter(t => t !== id); fn(); }, ms); this.timers.push(id); },
   clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; },
@@ -659,3 +670,4 @@ const UI = {
 };
 
 UI.init();
+window.kuBack = () => UI.back();

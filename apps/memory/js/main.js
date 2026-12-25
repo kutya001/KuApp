@@ -89,3 +89,13 @@ window.addEventListener('pagehide', () => { if (G && !G.over) { clockRun(false);
 buildMenu();
 checkAch(Object.assign({ streak: dailyStreak() }, profileCtx()));     // накопленное прежней версией (молча)
 refreshMenu();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const modal = MODALS.find(isOpen);
+  if (modal) closeOv(modal);
+  else if (screen !== 'game') return false;
+  else if (paused || isOpen('ov-over')) toMenu();
+  else { pause(); if (!paused) toMenu(); }
+  return true;
+};

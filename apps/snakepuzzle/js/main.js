@@ -117,3 +117,13 @@ window.addEventListener('ku-art', () => { pickWorld(); bgCanvas = null; fade = n
 window.addEventListener('resize', () => { sizeHero(); if (screen === 'game') layout(); });
 requestAnimationFrame(loop);
 if (/[?&]check\b/.test(location.search)) runCheck();
+
+/* ═══ Кнопка «Назад» телефона: один шаг назад; false — мы в главном меню, платформа закроет игру ═══ */
+window.kuBack = () => {
+  const tops = document.querySelectorAll('.ku-overlay.open'), top = tops[tops.length - 1];
+  if (top && top.querySelector('.ku-modal')) close(top.id);
+  else if (screen !== 'game') return false;
+  else if (top) toMenu();                                   // пауза или итог
+  else if (phase !== 'winning' && phase !== 'won') { stopHold(); pause(); }      // победа: итог вот-вот появится и запишется
+  return true;
+};

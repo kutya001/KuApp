@@ -28,7 +28,7 @@
 <div class="shell" id="shell">
   <!-- Боковое меню — компьютер и планшет -->
   <aside class="side">
-    <a class="brand" href="#" data-go="apps" aria-label="KuApp — каталог"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
+    <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
     <nav class="side-nav" id="side-nav" aria-label="Разделы"></nav>
     <div class="side-cats" id="side-cats" role="group" aria-label="Категории"></div>
     <button class="user-card" id="side-user" data-go="settings"></button>
@@ -36,7 +36,7 @@
 
   <main class="main">
     <header class="top">
-      <a class="brand" href="#" data-go="apps" aria-label="KuApp — каталог"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
+      <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
       <h1 class="top-title" id="page-title" hidden></h1>
       <div class="search" id="search-box">
         <span data-icon="search"></span>
@@ -53,10 +53,11 @@
     </header>
 
     <section class="page" id="tab-apps">
-      <div class="chips-bar"><div class="chips" id="apps-chips" role="group" aria-label="Фильтр каталога"></div>
+      <div class="chips-bar" id="chips-bar"><div class="chips" id="apps-chips" role="group" aria-label="Фильтр каталога"></div>
         <button class="icon-btn sm" id="btn-view" aria-label="Вид списка"></button></div>
       <div class="catalog" id="apps-body"></div>
     </section>
+    <div class="seg net-seg" id="net-seg" hidden><button data-go="online">Игры по сети</button><button data-go="stats">Рейтинг</button></div>
     <section class="page narrow" id="tab-online" hidden></section>
     <section class="page narrow" id="tab-stats" hidden></section>
     <section class="page" id="tab-admin" hidden><div class="seg" id="admin-tabs"></div><div id="admin-body"></div><div id="tab-data" hidden></div></section>
@@ -101,7 +102,7 @@
 
 <!-- Открытое приложение -->
 <div class="app-view" id="app-view">
-  <button id="btn-float-back" title="Закрыть приложение" aria-label="Закрыть приложение" data-icon="back"></button>
+  <button id="btn-float-back" title="Назад" aria-label="Назад" data-icon="back"></button>
   <div class="splash" id="app-splash" hidden aria-hidden="true"><div class="splash-ico" id="splash-ico"></div><div class="splash-name" id="splash-name"></div><i></i></div>
   <div class="save-tip" id="save-tip" role="status" hidden></div>
   <div class="turn-tip" id="turn-tip" role="status" hidden></div>
@@ -122,6 +123,7 @@
 <script src="platform/js/saves.js"></script>
 <script src="platform/js/api.js"></script>
 <script src="platform/js/app-frame.js"></script>
+<script src="platform/js/back.js"></script>
 <script src="platform/js/catalog.js"></script>
 <script src="platform/js/shortcuts.js"></script>
 <script src="platform/js/online.js"></script>
