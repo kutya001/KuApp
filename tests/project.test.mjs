@@ -58,7 +58,7 @@ test('облачные сохранения: у каждого приложен�
 test('облачные сохранения: ключи, которые пишут игры, есть в списке', () => {
   const src = read('platform/js/saves.js').match(/const SAVE_KEYS = (\{[\s\S]*?\n\});/)[1], keys = new Function('LS', 'return ' + src)({ favs: 'kuapp_favs' });
   // копии данных с сервера, готовые поля судоку, список удалённых миров (сами миры — в kucraft_worlds), служебное управление и рынок со своими таблицами
-  const local = ['wl_cache', 'sudoku2_pool', 'sudoku2_cache', 'kucraft_deleted', 'trainer_docs', 'stroymarket_data', 'cms_programs', 'cms_cfg', 'kuapp_device_ai'];
+  const local = ['wl_cache', 'sudoku2_pool', 'sudoku2_cache', 'kucraft_deleted', 'trainer_docs', 'stroymarket_data', 'cms_programs', 'cms_cfg', 'kuapp_device_ai', 'kuapp_device_tables'];
   const files = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : /\.(js|html)$/.test(e.name) ? [path.join(d, e.name)] : []);
   let n = 0;
   for (const app of apps) {

@@ -1,6 +1,14 @@
 'use strict';
 /* Авто: пробег по датам, километры за месяц, напоминания по пробегу («замена масла на 180 000 км») и сами машины. */
 const kmText = n => n.toLocaleString('ru-RU') + '\u00a0км';
+const litres = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '\u00a0л';
+/** Строка «Литры» в карточке операции. */
+const fuelFact = x => { const p = x.t === 'e' && FinCore.isFuel(refs().items.get(x.i)) && FinCore.parseLitres(x.n); return p && ['Литры', `${p.l.toLocaleString('ru-RU')}\u00a0л по ${fmtShort(Math.round(Math.abs(x.a) / p.l))}`]; };
+/** Остров «Топливо» в «Авто»: этот год, подробности — в отчёте. */
+function fuelCard() {
+  const y = FinCore.today().slice(0, 4), f = FinCore.fuel(Store.data, y); if (!f.l) return '';
+  return `<section class="card fuel"><div class="card-head"><h3>Топливо, ${y} год</h3><button type="button" class="link" data-act="repFuel" data-p="${y}">Подробно</button></div>${fuelStat(f)}</section>`;
+}
 /** Напоминания, которым пора или скоро, — только у машин, на которых ездят. */
 const autoAlarms = () => { const A = Store.data.auto, off = new Set(A.cars.filter(c => c.off).map(c => c.id)); return A.ev.filter(x => !off.has(x.c) && ['late', 'soon'].includes(FinCore.due(A, x).st)); };
 Pages.auto = {
@@ -9,7 +17,7 @@ Pages.auto = {
   draw(main) {
     const A = Store.data.auto, car = id => A.cars.find(c => c.id === id), km = kmText;
     const cars = [...new Set([...A.cars.map(c => c.id), ...A.log.map(x => x.c), ...A.ev.map(x => x.c)])].sort((a, b) => (car(a)?.off || 0) - (car(b)?.off || 0));
-    main.innerHTML = `<div class="narrow">${cars.map(id => {
+    main.innerHTML = `<div class="narrow">${fuelCard()}${cars.map(id => {
       const c = car(id), log = A.log.filter(x => x.c === id), last = log.at(-1), first = log[0], end = new Map(); for (const x of log) end.set(x.d.slice(0, 7), x.km);
       const ms = [...end.keys()], run = ms.map((m, i) => ({ m, km: i ? end.get(m) - end.get(ms[i - 1]) : end.get(m) - first.km })).slice(-12).reverse(), max = Math.max(1, ...run.map(r => r.km));
       const ev = A.ev.filter(x => x.c === id).sort((a, b) => (a.ok || 0) - (b.ok || 0) || a.km - b.km), title = esc(c?.n || 'Без машины');

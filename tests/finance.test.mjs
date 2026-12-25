@@ -158,3 +158,18 @@ test('Разнести: запрос и ключ', () => {
   assert.ok(!F.scrub(`плохой ключ ${key}!`).includes('xxx')); assert.ok(!JSON.stringify(F.explain(401, { message: key })).includes('xxxx')); assert.ok(!JSON.stringify(q).includes('sk-ant'));
   assert.deepEqual([F.explain(429, {}).retry, F.explain(429, { details: { error_code: 'enforced_spend_limit_reached' } }).retry, F.explain(529).retry, F.explain(402).retry], [true, undefined, true, undefined]);
 });
+
+test('Литры в примечании: разбор, запись на место, статистика', () => {
+  const p = n => { const r = C.parseLitres(n); return r && [r.l, r.n]; };
+  for (const [n, want] of [['Бензин-45', [45, 'Бензин']], ['Газ-24', [24, 'Газ']], ['Бензин-45,5 (87,9 сом/л)', [45.5, 'Бензин']], ['АИ-95 40 л', [40, 'Бензин']], ['Бензин 95 - 40', [40, 'Бензин']], ['Газпром 30л', [30, '']], ['дт 60', [60, 'Дизель']], ['45', [45, '']], ['88 сом за литр, 45 литров', [45, '']],
+    ['Бензин 4000 сом', null], ['Бензин-1000', null], ['Газпром', null], ['4000', null], ['мойка', null], ['10 л/100', null], ['', null]]) assert.deepEqual(p(n), want, n);
+  assert.equal(C.setLitres('', 45.5, 'Газ'), 'Газ-45,5'); assert.equal(C.setLitres('мойка', 30, 'Бензин'), 'Бензин-30, мойка'); assert.equal(C.setLitres('Бензин-45, мойка', 46), 'Бензин-46, мойка'); assert.equal(C.setLitres('Бензин-45, мойка', null), 'мойка'); assert.equal(C.setLitres('Бензин', 20), 'Бензин-20');
+  const D = C.starter(); D.ref.items.push({ id: 'f', n: 'Топливо', k: '' }); D.auto.cars.push({ id: 'c', n: 'Авто' }); const t = (id, d, a, n, i = 'f') => D.tx.push({ id, t: 'e', d, a, w: '', w2: '', k: '', i, p: '', n, m: '' }), km = (d, v, c = 'c') => D.auto.log.push({ id: d + c, d, c, km: v, n: '' });
+  t('1', '2024-02-10', 100000, 'Бензин-10'); t('2', '2024-03-05', 400000, 'Бензин-50'); t('3', '2024-03-25', 100000, 'Газ-30'); t('4', '2024-03-26', 70000, 'Бензин-99', 'чужая'); km('2024-02-28', 1000); km('2024-03-30', 2000);
+  const f = C.fuel(D, '2024-03'); assert.deepEqual([f.l, f.a, f.price, f.km, f.rate, f.kinds.map(k => k.n)], [80, 500000, 6250, 1000, 8, ['Бензин', 'Газ']]);
+  assert.equal(C.fuel(D, '2024-02').rate, 0); assert.equal(C.fuel(D, '').l, 90); t('5', '2024-03-27', 50000, ''); assert.deepEqual([C.fuel(D, '2024-03').miss.length, C.fuel(D, '2024-03').rate], [1, 0], 'без литров расход был бы занижен');
+});
+test('Отбор: доходы — три вида, одинаковые ID статей расхода и дохода не путаются', () => {
+  const x = (id, t, i) => ({ id, t, i, d: '2024-01-01', a: 1, w: 'w', w2: '', k: '', p: '', n: '', m: '' }), tx = [x('1', 'e', 'S'), x('2', 'i', 'S'), x('3', 'a', 'S'), x('4', 'h', 'q'), x('5', 'm', '')], f = o => C.filter(tx, o, () => '').map(r => r.id).reverse().join('');
+  assert.deepEqual([f({ type: 'inc' }), f({ type: 'pay' }), f({ type: 'acc' }), f({ type: 'hold' }), f({ i: 'S', il: 'items' }), f({ i: 'S', il: 'srcs' })], ['234', '2', '3', '4', '1', '23']);
+});

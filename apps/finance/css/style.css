@@ -180,6 +180,8 @@ html:is([data-theme=dark],[data-theme=neon]) .seg button[aria-pressed=true]{back
 .chip.on .ic{width:16px;height:16px}
 .chips.line{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(-1*var(--pad));padding:0 var(--pad);scrollbar-width:none}.chips.line .chip{flex:none;white-space:nowrap}
 @media (hover:hover) and (pointer:fine){.chips.line{flex-wrap:wrap}}
+.en-lit{display:flex;align-items:center;gap:12px}.en-lit input:not(#x){width:110px}.en-lit .hint{margin:0}
+#ops-tabs{display:grid;gap:6px}
 .chip.more.more{margin:0;border-style:dashed;color:var(--accent)}
 .day{margin:0 -12px;padding:0 12px 14px;content-visibility:auto;contain-intrinsic-size:auto 200px}
 .day .isle{padding:0 var(--pad)}
@@ -457,6 +459,7 @@ html.desk[data-theme=warm]{--thead:#f7e8ce;--tadd:#f8e0c8}
 .duo.kinds{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
 .duo.pcats,.duo.parties{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .solo{flex:1;min-height:0;display:flex;flex-direction:column}
+.report .duo.who{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 .report .duo{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr)}
 .duo.auto{grid-template-columns:minmax(0,1.33fr) minmax(0,1fr)}
 .duo>.col{display:flex;flex-direction:column;min-height:0}
@@ -464,11 +467,12 @@ html.desk[data-theme=warm]{--thead:#f7e8ce;--tadd:#f8e0c8}
 .trio-c{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:14px;margin-bottom:14px;flex:none}
 .trio-c .meter{padding:5px 0}.trio-c .read{min-height:0}
 .tabs{flex:none;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
-.tabs .seg{width:max-content;min-width:min(100%,560px)}.tabs .seg button{padding:4px 14px;min-height:36px}
-.strip{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin:0 4px 12px}.strip .seg{width:230px}.strip .big{font-size:28px}
+.tabs .seg{width:max-content;min-width:min(100%,560px)}.tabs .seg button{padding:4px 12px;min-height:36px}
+.strip{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin:0 4px 12px}.strip .seg{width:230px}.strip .seg+.seg,.strip.right .seg{width:auto;min-width:330px}.strip.right{justify-content:flex-end}.strip .big{font-size:28px}
 .desk .full>.report{flex:1;min-height:0;display:flex;flex-direction:column}.full .report>.fill{flex:1;display:flex;flex-direction:column}
 .share{display:flex;align-items:center;gap:8px;justify-content:flex-end}.share .bar{width:54px;margin:0;flex:none}.share span{min-width:32px}
-.desk .report:is(.r-sum,.r-days,.r-months,.r-years,.r-line,.r-settle){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
+.desk .report:is(.r-sum,.r-days,.r-months,.r-years,.r-line,.r-settle,.r-fuel){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
+.r-fuel>section:has(.chart){grid-area:1/2/4/3}.desk .report.r-fuel{grid-template-rows:auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
 .desk .report.r-sum{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
 .r-sum>section:nth-child(2){grid-area:1/2/4/3}.desk .report.r-sum{grid-template-rows:auto auto 1fr}.r-sum>:not(section:nth-child(2)){grid-column:1}
 .desk .report.r-settle{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}.r-settle:has(>section:nth-child(3))>section:first-child{grid-column:1/-1}
@@ -490,7 +494,7 @@ html.desk[data-theme=warm]{--thead:#f7e8ce;--tadd:#f8e0c8}
 .g-help{margin-left:auto;width:34px;height:34px;border-radius:50%;font-weight:600;border:1px solid var(--line)}
 .g-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .g-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;outline:0;scrollbar-width:thin;scrollbar-color:var(--border-hi) transparent;border-top:1px solid var(--line)}
-.grid:not(:has(.g-foot)) .g-scroll{border-radius:0 0 19px 19px}
+.grid:not(:has(.g-foot:not([hidden]))) .g-scroll{border-radius:0 0 19px 19px}
 .g-scroll table{table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px;width:auto}
 .g-scroll tr{border:0}
 .g-scroll thead{position:sticky;top:0;z-index:2}
@@ -531,8 +535,16 @@ td:last-child:has(.g-ok){padding:0 6px}
 .g-tick{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:7px;border:1.5px solid var(--muted);vertical-align:middle;cursor:pointer}
 .g-tick.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.g-tick .ic{width:15px;height:15px;stroke-width:2.6}
 .g-none{position:sticky;left:0;padding:22px 16px}
-.g-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 22px;padding:9px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--text-soft);font-variant-numeric:tabular-nums}
-.g-foot span:first-child{margin-right:auto}.g-foot b{font-weight:600;color:var(--text)}.g-foot b:is(.good){color:var(--good)}.g-foot b:is(.bad){color:var(--bad)}
+.g-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:6px 16px;min-height:38px;border-top:1px solid var(--line);font-size:14px;color:var(--text-soft);font-variant-numeric:tabular-nums}.g-foot[hidden],.g-pages[hidden]{display:none}
+.g-sums{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 22px}
+.g-sums span:first-child{margin-right:auto}.g-foot b{font-weight:600;color:var(--text)}.g-foot b:is(.good){color:var(--good)}.g-foot b:is(.bad){color:var(--bad)}
+.g-pages{display:flex;align-items:center;gap:6px;white-space:nowrap}.g-pages label{display:flex;align-items:center;gap:5px}.g-pages .g-btn:disabled{opacity:.35}
+.g-pages select:not(#x){width:auto;min-height:28px;padding:1px 34px 1px 11px;font-size:13.5px;border-radius:10px}
+.g-scroll .g-band td{padding:0;overflow:visible;background:var(--thead);cursor:pointer}.g-band td>div{position:sticky;left:0;width:var(--gw);display:flex;align-items:center;gap:8px;padding-right:14px;color:var(--text-soft)}
+.g-band b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis}.g-band small{font-size:12.5px;flex:none}.g-band span{margin-left:auto;display:flex;gap:18px;flex:none}.g-band em{font-style:normal}.g-band em b:is(.good){color:var(--good)}
+.g-arr{flex:none;display:grid;color:var(--muted)}.g-arr .ic{width:16px;height:16px;transition:transform .12s}.g-arr.on .ic{transform:rotate(90deg)}
+.g-tools .g-help~.g-help{margin-left:0}.g-help .ic{width:18px;height:18px}.g-tools>.link{min-height:34px}
+.g-line{position:absolute;z-index:8;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent);pointer-events:none}.g-scroll th.drag{opacity:.5}.g-drag,.g-drag *{cursor:grabbing!important;user-select:none}
 .grid[data-grid=last]{border:0;background:none;box-shadow:none}.grid[data-grid=last] tbody tr{cursor:pointer}
 /* Правка в ячейке, список под ней и отбор */
 .g-ed{position:absolute;z-index:6;height:var(--row);min-width:0}
@@ -552,6 +564,9 @@ td:last-child:has(.g-ok){padding:0 6px}
 .g-pop .search{height:38px;border-radius:12px}.g-pop .search input:not(#x){font-size:14px}
 .g-vals{max-height:260px;overflow-y:auto;scrollbar-width:thin}.g-vals .check{min-height:32px;padding:0 4px;font-size:14px}.g-vals .check span{flex:1;min-width:0;overflow-wrap:anywhere}.g-vals .check input{width:18px;height:18px}
 .g-pop .pair input:not(#x){min-height:38px;font-size:14px;padding:4px 10px;border-radius:12px}.g-pop .chip{min-height:32px;padding:2px 11px;font-size:13px}
+.g-menu{position:fixed;z-index:60;width:auto;min-width:210px;max-width:340px;max-height:calc(100dvh - 12px);overflow-y:auto;padding:5px;gap:0}
+.g-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:4px 12px 4px 9px;border-radius:10px;font-size:14px;text-align:left}.g-menu button:is(:hover,:focus-visible){background:rgba(var(--hi-rgb),.08)}
+.g-menu .ic{flex:none;width:17px;height:17px;color:var(--muted)}.g-menu span{min-width:0;overflow-wrap:anywhere}.g-menu hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--line)}
 .g-pf{display:flex;justify-content:space-between}.g-pf .link{min-height:32px}
 .keys td{white-space:normal;text-align:left}.keys th{white-space:nowrap;padding-right:14px}
 @media (max-width:1300px){
@@ -561,7 +576,7 @@ td:last-child:has(.g-ok){padding:0 6px}
 @media (max-width:1180px){
   .full .duo{flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:none}
   .full .duo>.fill{height:max(340px,calc(100dvh - 170px))}
-  .desk .report:is(.r-sum,.r-days,.r-months,.r-years,.r-line,.r-settle){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .desk .report:is(.r-sum,.r-days,.r-months,.r-years,.r-line,.r-settle,.r-fuel){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .tabs .seg button{padding:4px 10px;font-size:14px}
 }
 @media (max-width:1499px){.g-scroll table{font-size:13.5px}.g-scroll td{padding:0 8px}.g-sort{padding:0 8px}}

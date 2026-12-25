@@ -280,12 +280,12 @@ const FinCore = (() => {
     }
     return [...m.values()].map(r => ({ ...r, months: [...r.months.values()].sort((a, b) => a.m < b.m ? 1 : -1) })).sort((a, b) => b.acc - a.acc || b.paid - a.paid);
   }
-  /** Отбор ленты, новые сверху. f: { type, w, k, i, p, from, to, q }; w «-» — без кошелька; type «inc» — выплаты, «calc» — начисления и удержания. */
+  /** Отбор ленты, новые сверху. f: { type, w, k, i, il, p, from, to, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
   function filter(tx, f, text) {
-    const T = { exp: 'e', inc: 'i', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
+    const T = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
     for (let n = tx.length - 1; n >= 0; n--) {
       const x = tx[n];
-      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && x.i !== f.i || f.p && x.p !== f.p) continue;
+      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && (x.i !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && x.p !== f.p) continue;
       if (f.from && x.d < f.from || f.to && x.d > f.to) continue;
       if (words.length) { const s = text(x); if (!words.every(w => s.includes(w))) continue; }
       out.push(x);
@@ -355,6 +355,44 @@ const FinCore = (() => {
   }
   const totals = list => { const r = { inc: 0, exp: 0 }; for (const x of list) if (x.t === 'i') r.inc += x.a; else if (x.t === 'e') r.exp += x.a; return r; };
 
+  /* ── Топливо: литры живут в примечании к расходу — «Бензин-45», «Газ-24», «45,5 л» ── */
+  const FUEL_ITEM = /топлив|бензин|солярк|дизел|заправк(?!.*картридж)|гсм/, FUEL = '(?<![а-яa-z])(?:бензин[а-я]*|газ[аеуом]{0,2}|диз[а-я]*|дт|соляр[а-я]*|топлив[а-я]*|пропан[а-я]*|метан[а-я]*)(?![а-я])', NUM = '\\d+(?:[.,]\\d+)?', MAX_LITRES = 500;
+  const RE_L = new RegExp(`(${NUM})\\s*(?:л|литр[а-я]*)(?![а-яa-z/])`), RE_WORD = new RegExp(`${FUEL}(?:\\s*[-–—:=]\\s*|\\s+)(?:(?:76|80|92|95|98|100)(?:\\s*[-–—:]\\s*|\\s+)(?=\\d))?(${NUM})(?!\\d|[.,]\\d|\\s*(?:сом|с(?![а-я])|км|%|руб|тенге|[$€₸]))`), RE_ONLY = new RegExp(`^[\\s:–—-]*(${NUM})\\s*$`), RE_HEAD = new RegExp(`^${FUEL}\\s*[-–—:=]?\\s*`, 'i');
+  /** Примечание → { l — литры, n — чем заправлялись, at: [начало, конец] числа } или null. Цена за литр и марка бензина литрами не считаются. */
+  function parseLitres(note) {
+    const blank = m => ' '.repeat(m.length), s = String(note || '').toLowerCase().replace(/ё/g, 'е').replace(/\d[\d\s.,]*(?:[а-я$€₸]+\.?)?\s*(?:\/|за\s)\s*(?:1\s*)?(?:л|литр[а-я]*)(?![а-я])/g, blank).replace(/(?<![а-яa-z])(?:аи|ai)\s*[-–]?\s*\d{2,3}(?!\d)/g, blank);
+    const m = RE_L.exec(s) || RE_WORD.exec(s) || RE_ONLY.exec(s); if (!m) return null;
+    const l = parseQty(m[1]), from = m.index + m[0].lastIndexOf(m[1]); if (!l || l > MAX_LITRES) return null;
+    const word = String(note).toLowerCase(), has = re => new RegExp('(?<![а-яa-z])(?:' + re + ')').test(word);
+    return { l, n: has('газ[аеуом]{0,2}(?![а-я])|пропан|метан') ? 'Газ' : has('диз|дт(?![а-я])|соляр') ? 'Дизель' : has('бензин|аи') ? 'Бензин' : '', at: [from, from + m[1].length] };
+  }
+  /** Вписать литры в примечание: прежнее число заменяется на месте, нового нет — в начало «Бензин-45». l = null — убрать. */
+  function setLitres(note, l, kind) {
+    const s = String(note || ''), p = parseLitres(s), v = l ? String(Math.round(l * 1000) / 1000).replace('.', ',') : '';
+    if (p && v) return s.slice(0, p.at[0]) + v + s.slice(p.at[1]);
+    const rest = (p ? s.slice(0, p.at[0]).replace(RE_HEAD, '') + s.slice(p.at[1]).replace(/^\s*(?:л|литр[а-я]*)(?![а-я])\.?/i, '') : s.replace(new RegExp(RE_HEAD.source + '$', 'i'), '')).replace(/^[\s,;]+/, '').trim();
+    return v ? `${kind || 'Бензин'}-${v}${rest ? ', ' + rest : ''}` : rest;
+  }
+  const isFuel = item => !!item && FUEL_ITEM.test(String(item.n).toLowerCase().replace(/ё/g, 'е'));
+  const fuelIds = data => new Set(data.ref.items.filter(isFuel).map(x => x.id));
+  /** Заправки за период: { list, l, a, c, price, kinds, miss — без литров, km, rate — литров на 100 км }. a — только там, где литры известны. */
+  function fuel(data, period = '', ids = fuelIds(data)) {
+    const r = { list: [], l: 0, a: 0, all: 0, c: 0, price: 0, kinds: [], miss: [], km: 0, rate: 0 }, kinds = new Map(), every = [];
+    for (const x of data.tx) if (x.t === 'e' && ids.has(x.i)) {
+      const p = parseLitres(x.n); every.push([x, p]); if (!x.d.startsWith(period)) continue;
+      const q = { x, l: p?.l || 0, n: p?.n || '' }, back = x.a < 0 ? -1 : 1; r.list.push(q); r.all += x.a; if (!p) { r.miss.push(x); continue; }
+      const k = kinds.get(q.n) || { n: q.n || 'Топливо', l: 0, a: 0, c: 0 }; kinds.set(q.n, k); for (const o of [r, k]) { o.l += p.l * back; o.a += x.a; o.c++; }
+    }
+    r.l = Math.round(r.l * 1000) / 1000; r.price = r.l > 0 ? Math.round(r.a / r.l) : 0; r.kinds = [...kinds.values()].sort((a, b) => b.l - a.l);
+    // расход: заправки между первым и последним показанием одометра. Показание недельной давности годится как начало месяца
+    const from = period ? addDays(period.length === 7 ? period + '-01' : period + '-01-01', -7) : '', to = period.length === 7 ? lastDay(period) : period ? period + '-12-31' : '9999', cars = new Map();
+    for (const x of data.auto.log) if (x.d >= from && x.d <= to) { const s = cars.get(x.c); if (s) s.b = x; else cars.set(x.c, { a: x, b: x }); }
+    const span = [...cars.values()].filter(s => s.b.km > s.a.km).sort((x, y) => x.a.d < y.a.d ? -1 : 1), one = span.every((s, i) => !i || s.a.d >= span[i - 1].b.d);      // две машины сразу — не понять, какую заправляли
+    if (span.length && one) { const near = every.filter(([x]) => span.some(s => x.d > s.a.d && x.d <= s.b.d)), l = near.reduce((s, [x, p]) => s + (p ? x.a < 0 ? -p.l : p.l : 0), 0), miss = near.filter(e => !e[1]).length, km = span.reduce((s, c) => s + c.b.km - c.a.km, 0);
+      if (km >= 100 && l > 0 && miss <= near.length / 10) { r.km = km; r.rate = Math.round(l / km * 1000) / 10; } }
+    return r;
+  }
+
   /* ── Закупки и напоминания ── */
   /** Количество: до тысячных, запятая или точка. */
   function parseQty(v) { const n = typeof v === 'number' ? v : /^\d+([.,]\d+)?$/.test(String(v ?? '').replace(/\s/g, '')) ? Number(String(v).replace(/\s/g, '').replace(',', '.')) : NaN; return n >= 0 && n < 1e7 ? Math.round(n * 1000) / 1000 : null; }
@@ -385,7 +423,7 @@ const FinCore = (() => {
     return { data: r.data, at: o.at };
   }
 
-  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
+  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
     emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();
 globalThis.FinCore = FinCore;                          // для сервера: там файл подключается как модуль

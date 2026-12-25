@@ -36,13 +36,13 @@ function openEntry(x, type = 'e', preset) {
   const keys = ['7', '8', '9', 'del', '4', '5', '6', '+', '1', '2', '3', ',', '0', '00', 'ok'];
   const s = En.sheet = openSheet({
     title: x ? 'Правка операции' : preset ? 'Повторить операцию' : 'Новая операция', cls: 'entry', focus: '#en-sum',
-    guard: async () => { const { sheet, was, ...now } = En; now.view = JSON.parse(was).view; return JSON.stringify(now) === was || !En.sum || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); },
+    guard: async () => { const { sheet, was, lit, ...now } = En; now.view = JSON.parse(was).view; return JSON.stringify(now) === was || !En.sum || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); },
     body: `<div class="en-top"><div id="en-type"></div><div class="en-sum"><label for="en-sum" class="lbl">Сумма, ${esc(cur())}</label><input id="en-sum" inputmode="none" autocomplete="off" placeholder="0" maxlength="60" aria-describedby="en-total"><output id="en-total"></output></div></div>
       <div class="en-fields" id="en-fields"></div>
       <div class="en-pad" role="group" aria-label="Клавиатура суммы">${keys.map(k => k === 'ok' ? `<button type="button" class="ok" id="en-ok">${x ? 'Сохранить' : 'Записать'}</button>` : `<button type="button" data-key="${k}" ${k === 'del' ? 'aria-label="Стереть"' : ''}>${k === 'del' ? ic('erase') : k}</button>`).join('')}</div>`
   });
   const inp = s.$('#en-sum');
-  const setSum = v => { En.sum = cleanSum(v); inp.value = showSum(En.sum); const a = sumOf(En.sum); s.$('#en-total').textContent = En.sum.includes('+') && a ? '= ' + fmt(a) : En.neg ? 'возврат, со знаком минус' : ''; };
+  const setSum = v => { En.sum = cleanSum(v); inp.value = showSum(En.sum); const a = sumOf(En.sum); s.$('#en-total').textContent = En.sum.includes('+') && a ? '= ' + fmt(a) : En.neg ? 'возврат, со знаком минус' : ''; litPrice(); };
   s.drop = dropEntry;
   inp.oninput = () => setSum(inp.value); setSum(En.sum);
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveEntry(); } };
@@ -62,6 +62,9 @@ function drawEntry() {
     if (En.t === 'e') { const kinds = kindsByUse(En.k); if (kinds.length) h += `<div class="fld"><span class="lbl">Вид расхода</span><div class="chips line" id="en-kinds">${chip('enKind', '', 'Недавние', !En.view)}${kinds.map(k => chip('enKind', k.id, k.n, En.view === k.id)).join('')}</div></div>`; }
     h += `<div class="fld"><span class="lbl">Статья${sel && En.t === 'e' && En.k && !En.view ? `: ${esc(nameOf('kinds', En.k))}` : ''}</span><div class="chips" id="en-items">${rec.map(r => chip('enItem', r.id, r.n, En.i === r.id)).join('')}<button type="button" class="chip more" data-act="enAll">Все статьи…</button></div></div>`;
   }
+  const isFuel = En.t === 'e' && FinCore.isFuel(refs().items.get(En.i)), lit = isFuel && FinCore.parseLitres(En.n);
+  if (!isFuel && En.lit && En.n === En.lit) En.n = En.lit = '';                                                   // выбрали другую статью — литры от топлива не нужны
+  if (isFuel) h += `<div class="fld"><label class="lbl" for="en-l">Литры</label><div class="en-lit"><input id="en-l" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="0" value="${lit ? String(lit.l).replace('.', ',') : ''}" aria-describedby="en-price"><output id="en-price" class="hint"></output></div></div>`;
   h += big === 'm' ? wal('w', 'Откуда') + wal('w2', 'Куда') : 'ei'.includes(En.t) ? wal('w', En.t === 'e' ? 'Из кошелька' : 'В кошелёк') : '<p class="hint">Расчёт с работодателем: остаток кошелька не меняется.</p>';
   h += `<div class="fld"><span class="lbl">Дата</span><div class="chips">${chip('enDate', t, 'Сегодня', En.d === t)}${chip('enDate', y, 'Вчера', En.d === y)}<input type="date" id="en-date" aria-label="Дата" value="${En.d}"></div></div>`;
   if (big === 'i') { const months = []; for (let i = 1; i > -24; i--) months.push(FinCore.addMonths(t.slice(0, 7), i)); if (!months.includes(En.m)) months.push(En.m);
@@ -71,9 +74,15 @@ function drawEntry() {
   const box = s.$('#en-fields'), top = box.scrollTop, left = s.$('#en-kinds')?.scrollLeft || 0; box.innerHTML = h; box.scrollTop = top;
   const line = s.$('#en-kinds'), on = line?.querySelector('[aria-pressed=true]'); if (on) { line.scrollLeft = left; const a = on.offsetLeft - line.offsetLeft, w = line.clientWidth; if (a < line.scrollLeft || a + on.offsetWidth > line.scrollLeft + w) line.scrollLeft = a - (w - on.offsetWidth) / 2; }
   s.$('#en-date').onchange = e => { if (FinCore.isDate(e.target.value)) { const same = En.m === En.d.slice(0, 7); En.d = e.target.value; if (same && !En.edit) En.m = En.d.slice(0, 7); drawEntry(); } };
-  s.$('#en-n').oninput = e => { En.n = e.target.value; };
+  s.$('#en-n').oninput = e => { En.n = e.target.value; if (isFuel) { const p = FinCore.parseLitres(En.n); s.$('#en-l').value = p ? String(p.l).replace('.', ',') : ''; litPrice(); } };
+  if (isFuel) s.$('#en-l').oninput = e => { const v = e.target.value.trim(), l = v ? FinCore.parseQty(v) : 0; if (l === null || l > 500) return litPrice('Число не распознано'); En.n = En.lit = FinCore.setLitres(En.n, l, lastFuel()); s.$('#en-n').value = En.n; litPrice(); };
+  litPrice();
   if (s.$('#en-m')) s.$('#en-m').onchange = e => { En.m = e.target.value; };
 }
+/** Чем заправлялись в прошлый раз: с этого слова начнётся примечание. */
+const lastFuel = () => { const ids = FinCore.fuelIds(Store.data), tx = Store.data.tx; for (let i = tx.length - 1; i >= 0; i--) if (tx[i].t === 'e' && ids.has(tx[i].i)) { const n = FinCore.parseLitres(tx[i].n)?.n; if (n) return n; } return 'Бензин'; };
+/** Рядом с литрами — цена за литр: видно, если ошиблись цифрой. */
+function litPrice(err) { const o = En.sheet?.$('#en-price'); if (!o) return; const p = FinCore.parseLitres(En.n), a = sumOf(En.sum); o.textContent = err || (p && a ? `${fmtShort(Math.round(a / p.l))} ${cur()} за литр` : 'запишем в примечание'); }
 /** После нажатия перерисовываем поля и возвращаем фокус на ту же кнопку. */
 function redrawEntry(act, v) { drawEntry(); [...En.sheet.el.querySelectorAll(`[data-act="${act}"]`)].find(b => b.dataset.v === v)?.focus({ preventScroll: true }); }
 Acts.enType = d => { if (d.v === En.t) return; if ((d.v === 'e') !== (En.t === 'e') || d.v === 'm') { En.i = ''; En.k = ''; En.view = ''; if (d.v === 'e' && !En.edit) { Object.assign(En, defItem()); En.view = En.k; } } En.t = d.v; if (d.v === 'm') { if (En.w2 === En.w) En.w2 = ''; } if (!En.w) En.w = defOf('wallets')?.id || ''; redrawEntry('enType', d.v); };

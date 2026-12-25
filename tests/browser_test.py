@@ -795,6 +795,10 @@ async def t_pong(b):
         await pg.wait_for_timeout(35)
         if i == 60: await f.evaluate("KuTheme.setArt('neon')")
         if i == 90: await f.evaluate("KuTheme.setArt('original')")
+    # соперник может держать мяч сколько угодно: розыгрыш есть — перестаём отбивать, и очко обязано засчитаться
+    for i in range(300):
+        if sum(pts) >= 1: break
+        x += (30 - x) * .35; await touch('touchMove'); await f.evaluate("S.world.phase === 'serve' && S.world.server === 0 && S.world.requestServe(0)"); pts = await f.evaluate('S.world.score.pts'); await pg.wait_for_timeout(50)
     await touch('touchEnd'); check(best >= 4 and sum(pts) >= 1, 'Пинг-понг: пальцем получаются розыгрыши', (best, pts))
     for run in ("startDrill('wall')", "startDrill('targets')", "startVariant('arcade')", "startVariant('retro')", "startMatch()", "startTour(0)", "startDuo()"):
         await f.evaluate(run); await pg.wait_for_timeout(450); check(await f.evaluate("!!S && !S.ended"), 'Пинг-понг: ' + run)
@@ -934,6 +938,7 @@ async def finui_tables(pg, f, tag):
     await f.locator('.g-fil[data-k=t]').click(); await f.locator('.g-pop .check', has_text='Перевод').click(); await k.press('Escape'); r = [await col(1), await f.locator('.g-chips .chip').count(), await ev('sheets.length')]; check(r == [['Перевод'], 1, 0], tag + ': отбор по столбцу', r); await f.locator('.g-chips .chip').click(); check(len(await col(1)) == n, tag + ': отбор снят')
     # удалить с отменой, повторить
     await f.locator('.grid tbody tr[data-i="1"] [data-g=del]').click(); m = await tx(); await f.locator('#toast button').click(); check([m, await tx()] == [n - 1, n], tag + ': строка удалена и возвращена'); await f.locator('.grid tbody tr[data-i="0"] [data-g=copy]').click(); await k.press('Control+Enter'); await f.wait_for_function(f'Store.data.tx.length === {n + 1}'); await k.press('Escape'); await k.press('Control+z'); check(await tx() == n, tag + ': строка повторена и убрана')
+    await finui_menu(pg, f, tag, n)
     # остальные списки: закупка с фактом, лимит, пробег, новый кошелёк
     await ev("Buys.tab = 'o'; go('buys')"); await f.locator('[data-act=buyDone]').click(); await f.locator('#toast button').click(); await ev("Buys.tab = 'a'; go('buys')"); r = await ev("[...document.querySelectorAll('.grid th small')].map(e => e.textContent)"); check(r.count('план') == 4 and r.count('факт') == 4 and await ev("Store.data.buys.filter(x => x.s === 'o').length") == 1, tag + ': закупки — план и факт рядом', r)
     await ev("go('list', 'kinds')"); await f.locator('[data-grid=ref-kinds] tbody tr td').nth(1).dblclick(); await k.type('9000'); await k.press('Enter'); check(await ev("Store.data.ref.kinds[0].b") == 900000 and await f.locator('.grid').count() == 2, tag + ': лимит записан в ячейке, виды и статьи рядом'); await k.press('Control+z')
@@ -947,7 +952,62 @@ async def finui_tables(pg, f, tag):
           const over = [...document.querySelectorAll('main *, nav *, #float *')].filter(e => e.offsetParent && !e.closest('.slide, .g-scroll, .tabs, svg, .sr')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); });
           const side = [...document.querySelectorAll('.g-scroll')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.closest('.grid').dataset.grid), m = $('main').getBoundingClientRect(), last = $('main').firstElementChild.getBoundingClientRect();
           if (over.length || document.documentElement.scrollWidth > innerWidth || innerWidth > 1300 && side.length || m.right - last.right > 40) out.push([p, a, over.length, side]); } return out; })()"""); check(not bad, f'{tag}: на {vw}×{vh} всё во всю ширину и помещается', bad)
-    await ev("go('ops')"); r = await ev("(async () => { const sc = document.querySelector('.g-scroll'); let max = 0; for (let i = 0; i < 20; i++) { sc.scrollTop = i * 11000; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); max = Math.max(max, sc.querySelectorAll('tbody tr').length); } return [max, sc.querySelectorAll('tbody tr[data-i]').length > 10, document.querySelector('.g-foot').textContent.includes('6')]; })()"); check(r[0] < 90 and r[1], tag + ': 6000 операций — рисуются только видимые строки', r)
+    await ev("go('ops')"); await pg.wait_for_timeout(200); r = await ev("[document.querySelectorAll('.g-pages span').length, document.querySelector('.g-pages span').textContent.replace(/\\s/g, ''), document.querySelector('.g-sums').textContent.replace(/\\s/g, '').startsWith('600')]"); check(r[0] == 1 and r[1].startswith('1–100из600') and r[2], tag + ': страницы по 100, итог — по всем', r)
+    await f.locator('[data-pg="1"]').click(); await f.locator('[data-pg="1"]').click(); a = await f.locator('.g-pages span').inner_text(); await f.locator('.g-scroll').focus(); await k.press('Alt+PageUp'); r = [a.replace('\xa0', ''), (await f.locator('.g-pages span').inner_text()).replace('\xa0', '')]; check(r[0].startswith('201–300') and r[1].startswith('101–200'), tag + ': листаются кнопкой и клавишами', r)
+    for v, m in (('25', 25), ('500', 500), ('0', 6000)):
+        await f.locator('.g-pages select').select_option(v); r = await ev("[+document.querySelector('.g-scroll').getAttribute('aria-rowcount') - 2, JSON.parse(localStorage.getItem('kuapp_device_tables')).ops.n, Store.keys?.().includes?.('kuapp_device_tables') || false]"); check((r[0] == m if v != '0' else r[0] >= 6000) and r[1] == int(v) and not r[2], tag + f': по {v} на странице, выбор запомнен', r)
+    r = await ev("(async () => { const sc = document.querySelector('.g-scroll'); let max = 0; for (let i = 0; i < 20; i++) { sc.scrollTop = i * 11000; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); max = Math.max(max, sc.querySelectorAll('tbody tr').length); } return [max, sc.querySelectorAll('tbody tr[data-i]').length > 10, document.querySelector('.g-foot').textContent.includes('6')]; })()"); check(r[0] < 90 and r[1], tag + ': 6000 операций — рисуются только видимые строки', r)
+
+
+async def finui_menu(pg, f, tag, n):
+    """Компьютер: меню ячейки, отбор «только» и «кроме», группы, порядок столбцов."""
+    k = pg.keyboard; ev = f.evaluate; rows = lambda: ev("[...document.querySelectorAll('.grid tbody tr[data-i]:not(.g-band)')].length"); bands = lambda: ev("[...document.querySelectorAll('.g-band')].map(r => r.querySelector('b').textContent)"); pick = lambda t: f.locator('.g-menu button', has_text=t).first.click(); heads = lambda: ev("[...document.querySelectorAll('.grid th .g-sort')].map(e => e.dataset.k).join()")
+    cell = lambda t, c: f.locator('.grid tbody tr[data-i]:not(.g-band)', has_text=t).first.locator(f'td[data-c="{c}"]'); kinds = await ev("new Set(Store.data.tx.map(x => nameOf('kinds', x.k))).size")
+    await cell('Питание', 3).click(button='right'); t = await f.locator('.g-menu').inner_text(); check('Только «Питание»' in t and 'Кроме «Питание»' in t and 'Сгруппировать' in t and 'Сортировать' in t, tag + ': правая кнопка — меню ячейки', t)
+    await pick('Только «Питание»'); r = [await rows(), await ev("[...document.querySelectorAll('.grid tbody td[data-c=\"3\"]')].every(e => e.textContent === 'Питание')")]; check(0 < r[0] < n and r[1], tag + ': «Только» отбирает по значению', r); got = r[0]
+    await f.locator('.g-chips .chip').click(); await cell('Питание', 3).click(button='right'); await pick('Кроме'); r = await rows(); check(r == n - got and 'кроме Питание' in await f.locator('.g-chips').inner_text(), tag + ': «Кроме» прячет значение', r); await f.locator('.g-chips .chip').click()
+    # группы: свёрнуты, с итогами; раскрываются мышью и клавишами; второй уровень; сортировка групп по сумме
+    await cell('Питание', 3).click(button='right'); await pick('Сгруппировать'); b = await bands(); r = [await rows(), len(b), 'Питание' in b, await f.locator('.g-band', has_text='Питание').inner_text()]; check(r[0] == 0 and r[1] == kinds and r[2] and 'Расходы' in r[3], tag + ': группы по виду с итогами', (r, kinds))
+    await f.locator('.g-band', has_text='Питание').click(); check(await rows() == got, tag + ': группа раскрылась', await rows()); await k.press('ArrowLeft'); a = await rows(); await k.press('ArrowRight'); check([a, await rows()] == [0, got], tag + ': стрелки сворачивают и раскрывают')
+    await k.press('ArrowDown'); await k.press('ArrowDown'); await k.press('ArrowUp'); check(await ev("document.querySelector('.grid td.at') !== null"), tag + ': стрелки ходят и по строкам группы')
+    await f.locator('.g-tools [data-g=groups]').click(); await pick('Дата по месяцам'); await f.locator('[data-g=wide]').click(); r = [await rows(), await f.locator('.g-chips .chip').count(), await ev("[...document.querySelectorAll('.g-band td > div')].some(e => e.style.paddingLeft === '30px')")]; check(r == [n, 2, True], tag + ': два уровня, развернуть всё', r)
+    fit = await ev("(() => { const s = document.querySelector('.g-scroll').getBoundingClientRect(); return [...document.querySelectorAll('.g-band td > div')].every(e => { const r = e.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1; }); })()"); check(fit, tag + ': строка группы не шире таблицы')
+    await f.locator('.grid tbody tr[data-i]:not(.g-band) td[data-c="9"]').first.dblclick(); await k.press('Control+a'); await k.type('55,5'); await k.press('Enter'); r = await ev("Store.data.tx.filter(x => x.a === 5550).length"); await k.press('Control+z'); check(r == 1 and await ev("Store.data.tx.filter(x => x.a === 5550).length") == 0, tag + ': правка внутри группы записывается', r)
+    await f.locator('.g-chips .chip').nth(1).click(); await f.locator('.g-sort[data-k=a]').click(); r = await ev("(() => { const m = new Map(); for (const x of Store.data.tx) m.set(nameOf('kinds', x.k) || 'Без вида', (m.get(nameOf('kinds', x.k) || 'Без вида') || 0) + x.a); return [...m].sort((a, b) => b[1] - a[1]).map(e => e[0]); })()"); check(await bands() == r, tag + ': группы встают по сумме', (await bands(), r)); await f.locator('.g-sort[data-k=a]').click(); await f.locator('.g-sort[data-k=a]').click()
+    await f.locator('.g-chips .chip').first.click(); check(await rows() == n and not await bands(), tag + ': группы убраны')
+    # порядок столбцов: перетащить, вернуть; клавиатура: Shift+F10
+    was = await heads(); a = await f.locator('th[data-ci="9"] .g-sort').bounding_box(); z = await f.locator('th[data-ci="1"] .g-sort').bounding_box(); await pg.mouse.move(a['x'] + 20, a['y'] + 15); await pg.mouse.down(); await pg.mouse.move(z['x'] + 60, z['y'] + 15, steps=6); await pg.mouse.move(z['x'] + 4, z['y'] + 15); await pg.mouse.up(); await pg.wait_for_timeout(100)
+    r = await heads(); check(r.startswith('d,a,t,i') and await f.locator('th[aria-sort=ascending], th[aria-sort=descending]').count() == 0, tag + ': столбец перетащен, сортировка не сработала', r); await ev("go('home'); go('ops')"); check(await heads() == r, tag + ': порядок запомнен')
+    await f.locator('th[data-ci="1"] .g-sort').click(button='right'); await pick('Сдвинуть вправо'); r = await heads(); check(r.startswith('d,t,a,i'), tag + ': столбец сдвинут из меню', r); await f.locator('th[data-ci="1"] .g-sort').click(button='right'); await pick('Вернуть порядок'); check(await heads() == was, tag + ': прежний порядок возвращён')
+    await f.locator('.grid tbody tr[data-i="2"] td[data-c="2"]').click(); await k.press('Shift+F10'); a = await f.locator('.g-menu').count(); await k.press('Escape'); check([a, await f.locator('.g-menu').count(), await ev("document.activeElement.className"), await ev('sheets.length')] == [1, 0, 'g-scroll', 0], tag + ': меню с клавиатуры, Esc закрывает')
+
+
+async def finui_fuel(pg, f, tag, w):
+    """Литры в записи и в отчёте; доходы — выплаты, начисления, удержания."""
+    ev = f.evaluate
+    await ev("""Store.change(D => { D.ref.kinds.push({ id: 'kf', n: 'Машина' }); D.ref.items.push({ id: 'if', n: 'Топливо', k: 'kf' }); D.ref.cars; D.auto.cars.push({ id: 'cf', n: 'Проверка' });
+      for (const [i, d, km] of [[1, '2024-03-01', 1000], [2, '2024-03-31', 2000]]) D.auto.log.push({ id: 'OF' + i, d, c: 'cf', km, n: '' });
+      const w = D.ref.wallets[0].id, t = (id, d, a, n) => D.tx.push({ id, t: 'e', d, a, w, w2: '', k: 'kf', i: 'if', p: '', n, m: '' }); t('F1', '2024-03-10', 400000, 'Бензин-50'); t('F2', '2024-03-20', 176000, 'Бензин-22, мойка'); t('F3', '2024-04-02', 100000, 'Газ-25'); t('F4', '2024-04-05', 90000, ''); D.tx.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); })""")
+    await ev("openEntry(null, 'e', { i: 'if', k: 'kf' }); $('en-sum').value = '4000'; $('en-sum').oninput()"); check(await f.locator('#en-l').is_visible(), tag + ': у топлива есть поле «Литры»')
+    await f.locator('#en-l').fill('45,5'); r = await ev("[En.n, $('en-n').value, $('en-price').textContent]"); check(r[0] == r[1] == 'Газ-45,5' and '87,91' in r[2], tag + ': литры пишутся в примечание, видна цена литра', r)
+    await f.locator('#en-n').fill('Бензин-40'); check(await f.locator('#en-l').input_value() == '40', tag + ': из примечания литры видны в поле'); await f.locator('#en-l').fill('41'); check(await ev('En.n') == 'Бензин-41', tag + ': число меняется на месте')
+    fit = await ev("(() => { const b = document.querySelector('.en-fields'); return b.scrollWidth <= b.clientWidth + 1; })()"); check(fit, tag + ': поле литров помещается')
+    await f.locator('#en-kinds .chip', has_text='Недавние').click(); await f.locator('#en-items .chip[aria-pressed=false]:not(.more)').first.click(); r = await ev("[En.n, !!$('en-l')]"); check(r == ['', False], tag + ': другая статья — литры убраны', r); await ev("while (sheets.length) sheets.at(-1).close()")
+    await ev("Acts.repFuel({ p: '2024' })"); t = (await f.inner_text('#rep')).replace('\xa0', ' '); check('97 л' in t and '7,2 л' in t and '80' in t and 'Без литров: 1' in t and 'Газ' in t, tag + ': отчёт «Топливо» — литры, цена, расход', t[:300])
+    await ev("Acts.openTx({ id: 'F1' })"); t = (await f.locator('.sheet').last.inner_text()).replace('\xa0', ' '); check('50 л по 80' in t, tag + ': литры в карточке', t[:200]); await ev("sheets.at(-1).close()")
+    # доходы: три вида
+    await ev("""Store.change(D => { const s = (id, t, a) => D.tx.push({ id, t, d: '2024-05-31', a, w: t === 'i' ? D.ref.wallets[0].id : '', w2: '', k: '', i: D.ref.srcs[0]?.id || '', p: '', n: '', m: '2024-05' }); s('A1', 'a', 1000000); s('A2', 'h', 150000); s('A3', 'i', 500000); D.tx.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); }); Ops.f = { type: 'inc', q: '', from: '2024-05-01', to: '2024-05-31' }; go('ops')""")
+    ids = lambda: ev("FinCore.filter(Store.data.tx, Ops.f, searchText).map(x => x.t).sort().join('')"); got = [await ids()]
+    for n in ('Выплаты', 'Начисления', 'Удержания'): await f.locator('.seg[aria-label="Вид дохода"] button', has_text=n).click(); got.append(await ids())
+    check(got == ['ahi', 'i', 'a', 'h'], tag + ': «Доходы» — выплаты, начисления и удержания', got)
+    r = await ev("[...document.querySelectorAll('.seg')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && [...e.children].every(b => b.scrollWidth <= b.clientWidth + 1); })"); check(r, tag + ': переключатели помещаются')
+    await ev("Rep.scope = 'month'; Rep.m = '2024-05'; Rep.kind = 'a'; go('rep', 'kinds')"); a = (await f.inner_text('#rep')).replace('\xa0', ' '); await ev("go('rep', 'sum')"); t = (await f.inner_text('#rep')).replace('\xa0', ' '); check('10 000' in a and 'Начислено' in t and '1 500' in t and '3 500' in t, tag + ': отчёты считают начисленное и удержанное', (a[:120], t[:300]))
+    await ev("""Store.change(D => { D.ref.parties.push({ id: 'pz', n: 'ОсОО Пример', k: '' }); for (const x of D.tx) if (/^A[123]$/.test(x.id)) x.p = 'pz'; }); Rep.kind = 'i'; go('rep', 'who')"""); t = ' '.join((await f.inner_text('#rep')).replace('\xa0', ' ').split()); check('ОсОО Пример' in t and all(s in t for s in ('Начислено', '10 000', '1 500', '5 000', '3 500')) and ('Осталось' in t), tag + ': по контрагенту — начислено, удержано, выплачено, осталось', t[:300])
+    await ev("Acts.openRef({ l: 'parties', id: 'pz' })"); t = (await f.locator('.sheet').last.inner_text()).replace('\xa0', ' '); check('Осталось выплатить' in t and '3 500' in t, tag + ': то же в карточке контрагента', t[:300]); await f.locator('.sheet [data-act=openSettle]').click(); r = [await ev('page + pageArg'), await ev('sheets.length'), await f.locator('[data-settle=pz]').is_visible()]; check(r == ['repsettle', 0, True], tag + ': оттуда — по месяцам', r)
+    await ev("Rep.scope = 'month'; Rep.m = '2024-05'")
+    for z in ('i', 'a', 'h'):
+        bad = await ev("t => { const out = []; for (const id of ['kinds', 'who', 'top']) { Rep.kind = t; go('rep', id); if (/NaN|undefined/.test($('rep').innerHTML) || [...document.querySelectorAll('main .seg')].some(e => e.getBoundingClientRect().right > innerWidth)) out.push(id); } return out; }", z); check(not bad, tag + ': отчёты по виду дохода ' + z, bad)
+    await ev("""Rep.kind = 'e'; Store.change(D => { D.ref.parties = D.ref.parties.filter(x => x.id !== 'pz'); D.tx = D.tx.filter(x => !/^[FA]\\d$/.test(x.id)); D.auto.log = D.auto.log.filter(x => x.c !== 'cf'); D.auto.cars = D.auto.cars.filter(x => x.id !== 'cf'); D.ref.items = D.ref.items.filter(x => x.id !== 'if'); D.ref.kinds = D.ref.kinds.filter(x => x.id !== 'kf'); }); Ops.f = { type: '', q: '' }; go('home')""")
 
 
 async def finui_defaults(c, pg, f, tag, w):
@@ -980,7 +1040,7 @@ async def finui_defaults(c, pg, f, tag, w):
         check(got == ['exp|exp', 'inc|inc', 'exp|exp', '|', '|'], tag + ': свайп листает вкладки, у края останавливается', got)
         await swipe(a, a - 20); await swipe(a, a - 30, max(4, y - 120)); r = [await kind(), await ev("sheets.length"), await ev("$('ops-list').style.transform")]; check(r == ['|', 0, ''], tag + ': короткое движение и прокрутка вкладку не меняют', r)
         for _ in range(5): await swipe(a, z)
-        check(await kind() == 'calc|calc', tag + ': до последней вкладки', await kind()); await ev("Ops.f = { type: '', q: '' }; go('ops')")
+        check(await kind() == 'mov|mov', tag + ': до последней вкладки', await kind()); await ev("Ops.f = { type: '', q: '' }; go('ops')")
     await ev("""Store.change(D => { markDef(D, 'items', ''); markDef(D, 'wallets', 'w1'); D.ref.kinds = D.ref.kinds.filter(k => !/^k[qz]/.test(k.id)); D.ref.items = D.ref.items.filter(i => !/^iq/.test(i.id)); }); go('home')""")
 
 
@@ -1007,7 +1067,7 @@ async def t_finui(b):
           for (const [a, l] of [['openBuy', Store.data.buys], ['openEv', Store.data.auto.ev]]) for (const x of l) { Acts[a]({ id: x.id }); if (sheets.length !== 1 || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(a); while (sheets.length) sheets.at(-1).close(); } return out; })()"""); check(not bad, tag + ': карточки кошельков, статей, продуктов, закупок и напоминаний', bad)
         if w < 1000: check(await f.evaluate("(() => { for (const p of ['home', 'ops', 'buys', 'auto', 'views', 'reports']) { go(p); if (document.querySelector('.grid')) return false; } return !Desk.on && [...document.querySelectorAll('nav .wide')].every(e => !e.offsetParent); })()"), tag + ': таблиц нет, карточки как были')
         else: await finui_tables(pg, f, tag)
-        await finui_defaults(c, pg, f, tag, w)
+        await finui_defaults(c, pg, f, tag, w); await finui_fuel(pg, f, tag, w)
         await f.evaluate("go('home')"); b1 = await f.locator('#fab').bounding_box(); x, y = b1['x'] + 20, b1['y'] + 20
         if w < 1000:                                                  # пальцем: меню остаётся открытым и после того, как палец убрали
             cdp = await c.new_cdp_session(pg); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); await f.locator('.fab-list').wait_for(); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
@@ -1719,6 +1779,8 @@ async def claude_ask(pg, back='https://claude.ai/api/mcp/auth_callback', name='C
     """Открыть страницу согласия так, как это делает Claude."""
     word = 'word-' + 'x' * 40; ch = base64.urlsafe_b64encode(hashlib.sha256(word.encode()).digest()).rstrip(b'=').decode()
     # чужой адрес сервер не зарегистрирует, но номер приложения можно собрать и самому: страница обязана отказать сама
+    async def there(r): await r.fulfill(status=200, content_type='text/html', body='ok')          # куда возвращает согласие: без страницы переход обрывался бы посреди следующего
+    await pg.route(lambda u: u.startswith(back), there)
     cid = (claude_post('api/oauth/register', {'client_name': name, 'redirect_uris': [back]})[1] or {}).get('client_id') or base64.urlsafe_b64encode(json.dumps({'n': name, 'r': [back]}).encode()).rstrip(b'=').decode()
     await pg.goto(URL + 'connect.html?' + urllib.parse.urlencode({'client_id': cid, 'redirect_uri': back, 'response_type': 'code', 'state': 's', 'code_challenge': ch, 'code_challenge_method': 'S256', 'scope': 'finance', 'resource': URL + 'api/mcp'}))
     return cid, word, back
@@ -1728,7 +1790,7 @@ async def claude_allow(pg, ask):
     """Нажать «Разрешить» и обменять код на пропуск."""
     cid, word, back = ask
     async with pg.expect_request(lambda r: r.url.startswith(back)) as q: await pg.click('#yes')
-    a = urllib.parse.parse_qs(urllib.parse.urlparse((await q.value).url).query); assert a['state'] == ['s'] and a['iss'] == [URL.rstrip('/')]
+    await pg.wait_for_url(back + '**'); a = urllib.parse.parse_qs(urllib.parse.urlparse((await q.value).url).query); assert a['state'] == ['s'] and a['iss'] == [URL.rstrip('/')]
     return claude_post('api/oauth/token', {'grant_type': 'authorization_code', 'code': a['code'][0], 'client_id': cid, 'redirect_uri': back, 'code_verifier': word}, form=True)[1]['access_token']
 
 
@@ -1753,6 +1815,7 @@ async def t_finchat(b):
         ask = await claude_ask(q); await q.wait_for_selector('#yes'); t = await q.inner_text('main'); check('Пустить Claude' in t and login_name in t and 'управление сайтом' in t and await q.evaluate(fits), tag + 'видно, что разрешаем и чей аккаунт')
         if os.environ.get('SHOTS'): await q.screenshot(path=os.environ['SHOTS'] + f'/consent-{w}.png')
         async with q.expect_request(lambda r: 'error=access_denied' in r.url): await q.click('#no')
+        await q.wait_for_url('**error=access_denied**')
         ask = await claude_ask(q); await q.wait_for_selector('#yes'); tk = await claude_allow(q, ask); check(claude(tk, 'finance_overview').get('operations_total') == 4 and not q.errs, tag + 'после «Разрешить» Claude видит учёт', q.errs); await q.close()
         c2 = await context(b, (w, h)); q = await c2.new_page(); ask = await claude_ask(q); await q.wait_for_selector('#l-name'); check(await q.evaluate(fits), tag + 'вход на странице согласия помещается')
         await q.fill('#l-name', login_name); await q.fill('#l-pass', 'не тот пароль'); await q.click('#l-ok'); await q.wait_for_selector('#err:not([hidden])'); await q.fill('#l-pass', PASS); await q.click('#l-ok'); await q.wait_for_selector('#yes'); check(True, tag + 'неверный пароль — ошибка, верный — вопрос о доступе'); await c2.close()
@@ -1776,7 +1839,7 @@ async def t_finchat(b):
         await f.locator('[data-act=chatUndo]').first.click(); await f.wait_for_function("document.querySelectorAll('[data-act=chatUndo]').length === 2"); check(await ev('Store.data.tx.length') == 6, tag + 'отмена из журнала убрала запись', await ev('Store.data.tx.length'))
         await pg.wait_for_timeout(2500); s = claude(tk, 'finance_history'); check(s['actions'][0]['undone'] and claude(tk, 'finance_overview')['operations_total'] == 6, tag + 'отмена видна и Claude', s)
         check([await ev('kuBack()'), await ev('page'), await ev('kuBack()'), await ev('page')] == [True, 'data', True, 'more' if w < 960 else 'home'], tag + '«Назад» — по шагам', await ev('page'))
-        await ev('Acts.chatOpen()'); await f.locator('[data-act=chatOff]').first.click(); await f.locator('.ku-dialog .ku-btn', has_text='Отключить').click(); await f.wait_for_selector('text=Как подключить'); check(claude(tk, 'finance_overview') == {'http': 401}, tag + 'после «Отключить» Claude сразу не пускают')
+        await ev('Acts.chatOpen()'); await f.locator('[data-act=chatOff]').first.click(); await f.locator('.ku-dialog .ku-btn', has_text='Отключить').click(); await f.wait_for_function("$('toast').textContent.includes('Доступ отключён')"); check(claude(tk, 'finance_overview') == {'http': 401}, tag + 'после «Отключить» Claude сразу не пускают')
         # программа на этом компьютере и смена пароля
         q = await c.new_page(); await claude_ask(q, 'http://localhost:9/callback', 'Claude Code'); await q.wait_for_selector('#yes'); check('на этом компьютере' in await q.inner_text('main'), tag + 'о программе на компьютере предупреждаем отдельно')
         ask = await claude_ask(q); await q.wait_for_selector('#yes'); tk = await claude_allow(q, ask); await q.close(); check('error' not in claude(tk, 'finance_overview'), tag + 'подключился заново')

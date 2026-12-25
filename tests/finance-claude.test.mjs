@@ -168,6 +168,13 @@ t('повреждённый учёт не трогаем', async () => {
   assert.match((await call(k, 'finance_add', { operations: [{ type: 'expense', amount: 5 }] })).error, /не читается/); assert.equal(S.sql(`select value from public.player_saves where key = 'finance_ref' and player_id = (select id from public.players where login = '${p.login}')`), '{');
 });
 
+t('топливо и виды доходов', async () => {
+  const { t: k } = await ready(); await call(k, 'finance_directory_save', { list: 'expense_item', name: 'Топливо', kind: 'Транспорт', confirmed: true });
+  const add = async o => { const r = await call(k, 'finance_add', { confirmed: true, operations: [o] }); assert.equal(r.status, 'saved', JSON.stringify(r)); };
+  await add({ type: 'expense', amount: 4000, item: 'Топливо', note: 'Бензин-50', date: '2026-11-05' }); await add({ type: 'accrual', amount: 9000, date: '2026-11-30' }); await add({ type: 'deduction', amount: 900, date: '2026-11-30' });
+  const f = await call(k, 'finance_report', { report: 'fuel', period: '2026' }); assert.deepEqual([f.litres, f.price_per_litre, f.parts.length, f.by_fuel[0].fuel], [50, 80, 1, 'Бензин']); assert.equal((await call(k, 'finance_search', { item: 'Топливо' })).operations[0].litres, 50);
+  const s = await call(k, 'finance_report', { report: 'summary', period: '2026-11' }); assert.deepEqual([s.accrued, s.deducted], [9000, 900]); assert.equal((await call(k, 'finance_report', { report: 'categories', period: '2026-11', direction: 'accrual' })).categories[0].total, 9000);
+});
 test('Соединение: статья по умолчанию остаётся одна, побеждает устройство', () => {
   const b = C.starter(), copy = () => structuredClone(b), m = copy(), c = copy(); m.ref.items[0].def = 1; c.ref.items[1].def = 1;
   assert.deepEqual(X.merge(b, m, c).ref.items.filter(x => x.def).map(x => x.id), [b.ref.items[0].id]);

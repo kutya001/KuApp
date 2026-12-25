@@ -22,8 +22,8 @@ Acts.openTx = d => openCard(() => {
   const x = Store.data.tx.find(y => y.id === d.id); if (!x) return null;
   const cm = FinCore.today().slice(0, 7), l = x.t === 'e' ? 'items' : 'srcs', has = x.t !== 'm' && x.i, list = has && FinCore.series(Store.data.tx, x.d.slice(0, 7) > FinCore.addMonths(cm, -12) ? cm : x.d.slice(0, 7), 12, y => y.t === x.t && y.i === x.i), n = has ? usage().get(l + x.i) || 0 : 0;
   return { title: FinCore.TYPES[x.t], body: `<p class="big">${amount(x)} <small>${esc(cur())}</small></p><p class="what">${esc(itemName(x))}</p>
-      ${facts([['Дата', dayFull(x.d)], x.t === 'e' && x.i && ['Вид расхода', nameOf('kinds', x.k)], x.t === 'm' ? ['Откуда', walletName(x.w)] : 'ei'.includes(x.t) && ['Кошелёк', walletName(x.w)], x.t === 'm' && ['Куда', walletName(x.w2)], ['Контрагент', nameOf('parties', x.p)], 'iah'.includes(x.t) && x.m && ['За месяц', monthName(x.m)], ['Примечание', x.n], x.ts && ['Записана', FinCore.stampRu(x.ts)]])}
-      ${has && n > 1 ? `<section class="card"><div class="card-head"><h3>${esc(nameOf(l, x.i))} по месяцам</h3><button type="button" class="link" data-act="openOps" data-i="${esc(x.i)}">Все ${n.toLocaleString('ru-RU')}</button></div>${chartBox}</section>` : ''}`,
+      ${facts([['Дата', dayFull(x.d)], x.t === 'e' && x.i && ['Вид расхода', nameOf('kinds', x.k)], x.t === 'm' ? ['Откуда', walletName(x.w)] : 'ei'.includes(x.t) && ['Кошелёк', walletName(x.w)], x.t === 'm' && ['Куда', walletName(x.w2)], ['Контрагент', nameOf('parties', x.p)], 'iah'.includes(x.t) && x.m && ['За месяц', monthName(x.m)], fuelFact(x), ['Примечание', x.n], x.ts && ['Записана', FinCore.stampRu(x.ts)]])}
+      ${has && n > 1 ? `<section class="card"><div class="card-head"><h3>${esc(nameOf(l, x.i))} по месяцам</h3><button type="button" class="link" data-act="openOps" data-l="${l}" data-i="${esc(x.i)}">Все ${n.toLocaleString('ru-RU')}</button></div>${chartBox}</section>` : ''}`,
     foot: cardFoot([{ act: 'delTx', id: x.id, n: 'Удалить', ic: 'trash', icon: true, cls: 'danger' }, { act: 'copyTx', id: x.id, n: 'Повторить', ic: 'repeat' }, { act: 'editTx', id: x.id, n: 'Изменить', ic: 'edit', cls: 'main' }]),
     after: s => { if (has && n > 1) yearBars(s, list, x.t === 'e' ? 'exp' : 'inc', x.d.slice(0, 7)); } };
 });
@@ -37,7 +37,7 @@ Acts.openRef = d => openCard(() => {
     return { title: 'Продукт', foot, body: `<p class="what">${esc(x.n)}</p>${facts([['Категория', nameOf('pcats', x.k)], ['Закупок', String(list.length)]])}${list.length ? `<section class="card"><h3>Закупки и цены</h3><div class="rows">${list.map(buyRow).join('')}</div></section>` : ''}` };
   }
   const T = { wallets: y => y.w === x.id || y.w2 === x.id, items: y => y.t === 'e' && y.i === x.id, kinds: y => y.t === 'e' && y.k === x.id, srcs: y => y.t !== 'e' && y.i === x.id, parties: y => y.p === x.id }[l], tx = D.tx.filter(T), last = tx.slice(-5).reverse(), key = { wallets: 'w', items: 'i', srcs: 'i', kinds: 'k', parties: 'p' }[l];
-  const ops = last.length ? `<section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps" data-${key}="${esc(x.id)}">Все ${tx.length.toLocaleString('ru-RU')}</button></div><div class="rows">${last.map(y => txRow(y, true)).join('')}</div></section>` : '<p class="empty">Операций пока нет</p>';
+  const ops = last.length ? `<section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps" data-l="${l}" data-${key}="${esc(x.id)}">Все ${tx.length.toLocaleString('ru-RU')}</button></div><div class="rows">${last.map(y => txRow(y, true)).join('')}</div></section>` : '<p class="empty">Операций пока нет</p>';
   if (l === 'wallets') {
     const line = FinCore.balanceLine(D, cm, x.id).slice(-13), f = FinCore.turnover(D, cm).find(r => r.id === x.id) || { inc: 0, exp: 0, into: 0, out: 0 }, a = FinCore.balances(D).get(x.id) || 0;
     return { title: 'Кошелёк', foot, body: `<p class="big ${a < 0 ? 'bad' : ''}">${fmt(a)} <small>${esc(cur())}</small></p><p class="what">${esc(x.n)}</p>
@@ -45,11 +45,15 @@ Acts.openRef = d => openCard(() => {
       after: s => { if (line.length > 1) Chart.line(s.$('.chart'), { lines: [{ cls: 'net', v: line.map(r => r.a) }], area: true, label: 'Остаток на конец месяца', tick: i => i % 3 === 0 ? FinCore.monthShort(line[i].m) : '', read: i => `<b>${monthName(line[i].m)}:</b> ${fmtShort(line[i].a)}` }); } };
   }
   const inc = l === 'srcs' || l === 'parties' && !tx.some(y => y.t === 'e'), t = l === 'srcs' ? x.t || 'i' : inc ? 'i' : 'e', mine = tx.filter(y => y.t === t), list = FinCore.series(mine, cm, 12, () => true), year = list.reduce((s, r) => s + r.a, 0), all = mine.reduce((s, y) => s + y.a, 0), full = list.filter(r => r.a).length;
+  const pay = l === 'parties' && FinCore.settle(tx).find(r => r.acc || r.hold);
   return { title: { items: 'Статья расхода', kinds: 'Вид расхода', srcs: 'Статья дохода', parties: 'Контрагент' }[l], foot, body: `<p class="big">${fmtShort(year)} <small>${esc(cur())} за 12 месяцев</small></p><p class="what">${esc(x.n)}</p>
       <dl class="kpi"><div><dt>В среднем в месяц</dt><dd>${fmtShort(round(full ? year / 12 : 0))}</dd></div><div><dt>За всё время</dt><dd>${fmtShort(round(all))}</dd></div>${l === 'items' ? `<div><dt>Вид расхода</dt><dd class="word">${esc(nameOf('kinds', x.k) || 'Не указан')}</dd></div>` : ''}${l === 'parties' && x.k ? `<div><dt>Вид контрагента</dt><dd class="word">${esc(nameOf('pkinds', x.k))}</dd></div>` : ''}${x.b ? `<div><dt>Лимит в месяц</dt><dd>${fmtShort(x.b)}</dd></div>` : ''}</dl>
-      ${year ? `<section class="card"><h3>По месяцам</h3>${chartBox}</section>` : ''}${ops}`,
+      ${pay ? `<section class="card"><div class="card-head"><h3>Расчёты за всё время</h3><button type="button" class="link" data-act="openSettle" data-p="${esc(x.id)}">По месяцам</button></div>${payOf(pay)}</section>` : ''}${year ? `<section class="card"><h3>По месяцам</h3>${chartBox}</section>` : ''}${ops}`,
     after: s => { if (year) yearBars(s, list, inc ? 'inc' : 'exp'); } };
 });
+
+/** Расчёты с контрагентом по месяцам — в отчёте, сразу раскрытые. */
+Acts.openSettle = d => { while (sheets.length) sheets.at(-1).close(); Rep.scope = 'all'; Rep.open.add('s' + d.p); go('rep', 'settle'); [...document.querySelectorAll('[data-settle]')].find(e => e.dataset.settle === d.p)?.scrollIntoView({ block: 'start' }); };
 
 /* ── Закупка ── */
 Acts.openBuy = d => openCard(() => {

@@ -6,7 +6,7 @@ function homeParts() {
   const D = Store.data, now = FinCore.today(), cm = now.slice(0, 7), m = Home.month || cm, bal = FinCore.balances(D);
   let total = 0; for (const a of bal.values()) total += a;
   const list = [...bal].filter(([id, a]) => a || (id && refs().wallets.get(id) && !refs().wallets.get(id).off)).sort((a, b) => b[1] - a[1]);
-  const mt = FinCore.months(D.tx).get(m) || { inc: 0, exp: 0 }, mine = D.tx.filter(x => x.d.startsWith(m)), net = mt.inc - mt.exp;
+  const mt = FinCore.months(D.tx).get(m) || { inc: 0, exp: 0 }, mine = D.tx.filter(x => x.d.startsWith(m)), net = mt.inc - mt.exp, calc = mine.reduce((r, x) => { if (x.t === 'a') r.a += x.a; else if (x.t === 'h') r.h += x.a; return r; }, { a: 0, h: 0 });
   // честное сравнение: прошлый месяц — до того же числа
   const pm = FinCore.addMonths(m, -1), upto = m === cm ? pm + now.slice(7) : pm + '-31'; let prev = 0;
   for (const x of D.tx) if (x.t === 'e' && x.d.startsWith(pm) && x.d <= upto) prev += x.a;
@@ -20,10 +20,10 @@ function homeParts() {
     hero: `<button type="button" class="hero" data-act="go" data-page="rep" data-arg="line"><span class="lbl">Всего в кошельках</span><span class="big">${fmt(total)} <small>${esc(cur())}</small></span>${was !== undefined ? `<small>${total >= was ? '+' : ''}${fmtShort(round(total - was))} с начала месяца</small>` : ''}${Chart.spark(trend.map(r => r.a), 'net')}</button>`,
     month: `<section class="card"><div class="card-head">${stepper('homeMonth', monthName(m), m < cm)}</div>
         <dl class="trio${mt.inc >= 1e8 || mt.exp >= 1e8 ? ' long' : ''}"><div><dt>Доходы</dt><dd>${fmtShort(mt.inc)}</dd></div><div><dt>Расходы</dt><dd>${fmtShort(mt.exp)}</dd></div><div><dt>Итог</dt><dd class="${net < 0 ? 'bad' : net ? 'good' : ''}">${net > 0 ? '+' : ''}${fmtShort(net)}</dd></div></dl>
-        ${diff !== null ? `<p class="hint">Расходы ${diff ? (diff > 0 ? 'больше' : 'меньше') + ` на ${Math.abs(diff)}%` : 'такие же'}, чем ${m === cm ? 'к этому дню прошлого месяца' : 'месяцем раньше'} (${fmtShort(prev)})</p>` : ''}</section>`,
+        ${diff !== null ? `<p class="hint">Расходы ${diff ? (diff > 0 ? 'больше' : 'меньше') + ` на ${Math.abs(diff)}%` : 'такие же'}, чем ${m === cm ? 'к этому дню прошлого месяца' : 'месяцем раньше'} (${fmtShort(prev)})</p>` : ''}${calc.a || calc.h ? `<p class="hint">${[calc.a && `Начислено ${fmtShort(calc.a)}`, calc.h && `удержано ${fmtShort(calc.h)}`, `выплачено ${fmtShort(mt.inc)}`].filter(Boolean).join(', ')}</p>` : ''}</section>`,
     limits: lim.length ? `<section class="card"><h3>Лимиты месяца</h3>${lim.map(k => { const a = spent.get(k.id) || 0, left = k.b - a;
         return `<button type="button" class="meter" data-act="openOps" data-k="${esc(k.id)}" data-m="${m}"><span class="line"><span>${esc(k.n)}</span><span class="sum">${fmtShort(a)} из ${fmtShort(k.b)}</span></span>${bar(a / k.b, left < 0 ? 'over' : a / k.b > .85 ? 'near' : '')}<small class="${left < 0 ? 'bad' : ''}">${left < 0 ? 'Превышен на ' + fmtShort(-left) : 'Осталось ' + fmtShort(left)}</small></button>`; }).join('')}</section>` : '',
-    top: `<section class="card"><h3>Крупнейшие статьи</h3>${top.length ? top.map(t => `<button type="button" class="meter" data-act="openOps" data-k="${esc(t.k)}" data-i="${esc(t.id)}" data-m="${m}"><span class="line"><span>${esc(nameOf('items', t.id) || nameOf('kinds', t.k) || 'Без статьи')}</span><span class="sum">${fmtShort(t.a)}</span></span>${bar(t.a / top[0].a)}</button>`).join('') : '<p class="empty">В этом месяце расходов нет</p>'}</section>` };
+    top: `<section class="card"><h3>Крупнейшие статьи</h3>${top.length ? top.map(t => `<button type="button" class="meter" data-act="openOps" data-l="items" data-k="${esc(t.k)}" data-i="${esc(t.id)}" data-m="${m}"><span class="line"><span>${esc(nameOf('items', t.id) || nameOf('kinds', t.k) || 'Без статьи')}</span><span class="sum">${fmtShort(t.a)}</span></span>${bar(t.a / top[0].a)}</button>`).join('') : '<p class="empty">В этом месяце расходов нет</p>'}</section>` };
 }
 Pages.home = {
   title: 'Мой учёт',

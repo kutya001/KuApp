@@ -65,7 +65,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
     for (const f of fs.readdirSync(path.join(ROOT, 'supabase/migrations')).sort()) psql(['-1', '-f', path.join(ROOT, 'supabase/migrations', f)]);
     sql(`create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;`);
 
-    const restPort = 20000 + Math.floor(Math.random() * 20000);
+    const restPort = await new Promise((ok, no) => { const n = http.createServer(); n.once('error', no); n.listen(0, '127.0.0.1', () => { const { port } = n.address(); n.close(() => ok(port)); }); });      // свободный порт выдаёт система: случайный мог быть занят
     rest = spawn(process.env.POSTGREST || 'postgrest', [], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env,
       PGRST_DB_URI: `postgres://authenticator@/postgres?host=${encodeURIComponent(dir)}`, PGRST_DB_SCHEMAS: 'public', PGRST_DB_ANON_ROLE: 'anon',
       PGRST_JWT_SECRET: SECRET, PGRST_SERVER_PORT: String(restPort), PGRST_SERVER_HOST: '127.0.0.1', PGRST_DB_MAX_ROWS: '10000' } });
