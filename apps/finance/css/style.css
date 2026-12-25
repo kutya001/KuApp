@@ -168,6 +168,7 @@ html:is([data-theme=dark],[data-theme=neon]) .seg button[aria-pressed=true]{back
 /* ── Операции ── */
 .tools{position:sticky;top:0;z-index:3;padding:10px;display:grid;gap:8px;background:var(--glass-bg);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);margin-bottom:10px}
 .tools>*{min-width:0}
+.ops{touch-action:pan-y pinch-zoom;min-height:100%;overflow-x:clip}
 .tools-row{display:flex;gap:8px}
 .search{flex:1;display:flex;align-items:center;gap:8px;min-width:0;height:44px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:var(--in-bg);color:var(--muted)}
 .search:focus-within{outline:2px solid var(--accent);outline-offset:-1px}
@@ -177,7 +178,9 @@ html:is([data-theme=dark],[data-theme=neon]) .seg button[aria-pressed=true]{back
 .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500}
 .chip.on{display:inline-flex;align-items:center;gap:6px;padding-right:10px}
 .chip.on .ic{width:16px;height:16px}
-.chip.more{border-style:dashed;color:var(--accent)}
+.chips.line{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(-1*var(--pad));padding:0 var(--pad);scrollbar-width:none}.chips.line .chip{flex:none;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){.chips.line{flex-wrap:wrap}}
+.chip.more.more{margin:0;border-style:dashed;color:var(--accent)}
 .day{margin:0 -12px;padding:0 12px 14px;content-visibility:auto;contain-intrinsic-size:auto 200px}
 .day .isle{padding:0 var(--pad)}
 .day h3{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:500;color:var(--muted);padding:4px 6px 6px}

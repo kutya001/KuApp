@@ -29,6 +29,11 @@ const nameOf = (list, id) => !id ? '' : refs()[list].get(id)?.n ?? 'Не най�
 const walletName = id => id && id !== '-' ? nameOf('wallets', id) : 'Без кошелька';
 const itemName = x => x.t === 'm' ? 'Перевод' : x.t === 'e' ? nameOf('items', x.i) || nameOf('kinds', x.k) || 'Без статьи' : nameOf('srcs', x.i) || FinCore.TYPES[x.t];
 /** Видимые записи списка (и та, что уже выбрана), по алфавиту. */
+/** Что выбирать само в новой записи: отмечена может быть одна запись списка. Кошелёк без отметки — первый по списку, статья — никакая. */
+const defOf = l => Store.data.ref[l].find(x => x.def && !x.off) || (l === 'wallets' && Store.data.ref.wallets.find(w => !w.off)) || null;
+/** Отметить запись id (пусто — снять отметку) прямо в данных D. */
+const markDef = (D, l, id) => { const d = Grid.state('ops'); if (d.draft && !d.draft.a && !d.draft.n) d.draft = null;      // пустая строка добавления в таблице соберётся заново
+  D.ref[l] = D.ref[l].map(x => { if (x.id === id) return x.def ? x : { ...x, def: 1 }; if (!x.def) return x; const { def, ...y } = x; return y; }); };
 const visible = (list, sel) => Store.data.ref[list].filter(x => !x.off || x.id === sel).sort((a, b) => a.n.localeCompare(b.n, 'ru'));
 
 /* ── Действия: <button data-act="имя" data-…> ── */

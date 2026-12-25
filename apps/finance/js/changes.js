@@ -77,8 +77,10 @@ const FinChanges = (() => {
     // ссылка на запись справочника, которую другая сторона удалила, — вернуть запись
     for (let again = true; again;) { again = false; const need = used(D);
       for (const l of [...REFS, 'cars']) { const have = byId(get(D, l)); for (const from of [mine, cloud, base]) for (const x of get(from, l)) if (need.has(l + '|' + x.id) && !have.has(x.id)) { get(D, l).push(x); have.set(x.id, x); again = true; } } }
-    const defs = D.ref.wallets.filter(w => w.def), keep = defs.find(w => mine.ref.wallets.some(x => x.id === w.id && x.def)) || defs[0];
-    if (defs.length > 1) D.ref.wallets = D.ref.wallets.map(w => { if (!w.def || w === keep) return w; const { def, ...rest } = w; return rest; });
+    for (const l of ['wallets', 'items']) {      // «по умолчанию» — только одна запись списка
+      const defs = D.ref[l].filter(w => w.def), keep = defs.find(w => mine.ref[l].some(x => x.id === w.id && x.def)) || defs[0];
+      if (defs.length > 1) D.ref[l] = D.ref[l].map(w => { if (!w.def || w === keep) return w; const { def, ...rest } = w; return rest; });
+    }
     const views = v => JSON.stringify(v), [vb, vm, vc] = [base, mine, cloud].map(x => views(x.views));
     if (vm === vb) D.views = cloud.views; else if (vc === vb) D.views = mine.views; else { D.views = { cols: [...mine.views.cols], rows: [...mine.views.rows] }; C.addViews(D.views, cloud.views.cols, cloud.views.rows, true); }
     sort(D); return D;

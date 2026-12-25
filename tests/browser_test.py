@@ -950,6 +950,40 @@ async def finui_tables(pg, f, tag):
     await ev("go('ops')"); r = await ev("(async () => { const sc = document.querySelector('.g-scroll'); let max = 0; for (let i = 0; i < 20; i++) { sc.scrollTop = i * 11000; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); max = Math.max(max, sc.querySelectorAll('tbody tr').length); } return [max, sc.querySelectorAll('tbody tr[data-i]').length > 10, document.querySelector('.g-foot').textContent.includes('6')]; })()"); check(r[0] < 90 and r[1], tag + ': 6000 операций — рисуются только видимые строки', r)
 
 
+async def finui_defaults(c, pg, f, tag, w):
+    """Кошелёк и статья по умолчанию, выбор «вид → статья», свайп по вкладкам операций."""
+    ev = f.evaluate; en = lambda: ev("[En.t, En.w, En.k, En.i, En.view].join()"); shut = lambda: ev("while (sheets.length) sheets.at(-1).close()")
+    await ev("""Store.change(D => { D.ref.kinds.push({ id: 'kq', n: 'Дорога' }); for (let i = 0; i < 9; i++) D.ref.kinds.push({ id: 'kz' + i, n: 'Прочий вид ' + i }); D.ref.items.push({ id: 'iq1', n: 'Топливо', k: 'kq' }, { id: 'iq2', n: 'Такси', k: 'kq' }); })""")
+    if w < 1000:
+        await ev("go('more')"); await f.locator('#def-w').select_option('w2'); await f.locator('#def-i').select_option('iq2')
+        r = await ev("[Store.data.ref.wallets.filter(x => x.def).map(x => x.id).join(), Store.data.ref.items.filter(x => x.def).map(x => x.id).join(), $('def-w').value, $('def-i').value]"); check(r == ['w2', 'iq2', 'w2', 'iq2'], tag + ': по умолчанию — один кошелёк и одна статья', r)
+        await ev("go('ops')"); await f.locator('#fab').click()
+    else:
+        await ev("Store.change(D => markDef(D, 'wallets', 'w2')); go('list', 'kinds')"); await f.locator('#def-i').select_option('iq2'); r = await ev("Store.data.ref.items.filter(x => x.def).map(x => x.id).join()"); check(r == 'iq2', tag + ': статья по умолчанию выбирается над таблицей', r)
+        await ev("go('ops')"); r = await f.locator('.grid').inner_text(); check('Такси' in r, tag + ': строка добавления сразу со статьёй'); await ev("openEntry()")
+    check(await en() == 'e,w2,kq,iq2,kq', tag + ': новая запись сразу с кошельком и статьёй', await en())
+    await f.locator('#en-kinds .chip', has_text='Питание').click(); r = [await en(), await f.locator('#en-items .chip').all_inner_texts()]; check(r[0] == 'e,w2,k1,,k1' and 'Обеды' in r[1] and 'Такси' not in r[1], tag + ': вид расхода показывает только свои статьи', r)
+    await f.locator('#en-items .chip', has_text='Обеды').click(); check(await en() == 'e,w2,k1,i1,k1', tag + ': статья внутри вида', await en())
+    await f.locator('#en-items .chip', has_text='Обеды').click(); check(await en() == 'e,w2,k1,,k1', tag + ': статью можно снять, вид остаётся', await en())
+    await f.locator('#en-kinds .chip', has_text='Недавние').click(); await f.locator('#en-items .chip', has_text='Топливо').click(); check(await en() == 'e,w2,kq,iq1,', tag + ': «Недавние» — статьи любых видов', await en())
+    r = await ev("(() => { const s = document.querySelector('.sheet').getBoundingClientRect(), k = $('en-kinds').getBoundingClientRect(); return [s.right <= innerWidth && k.right <= s.right + 1, document.querySelector('.en-fields').scrollWidth <= document.querySelector('.en-fields').clientWidth + 1]; })()"); check(all(r), tag + ': виды не распирают окно', r)
+    await ev("Acts.enType({ v: 'i' })"); r = await en(); await ev("Acts.enType({ v: 'e' })"); check(r == 'i,w2,,,' and await en() == 'e,w2,kq,iq2,kq', tag + ': расход → доход → расход', (r, await en())); await shut()
+    r = await ev("(() => { const x = Store.data.tx.find(y => y.t === 'e' && y.i === 'i1'); openEntry(x); return [En.w === x.w, En.i, En.view]; })()"); check(r == [True, 'i1', 'k1'], tag + ': правка не подставляет значения по умолчанию', r); await shut()
+    if w < 1000:
+        cdp = await c.new_cdp_session(pg); await ev("Ops.f = { type: '', q: '' }; go('ops')"); box = await f.locator('#ops-list').bounding_box(); y = box['y'] + 40; kind = lambda: ev("Ops.f.type + '|' + document.querySelector('.tools .seg [aria-pressed=true]').dataset.v")
+        async def swipe(x1, x2, y2=y):
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x1, 'y': y}]})
+            for i in range(1, 7): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x1 + (x2 - x1) * i / 6, 'y': y + (y2 - y) * i / 6}]})
+            await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(260)
+        a, z = box['x'] + box['width'] - 40, box['x'] + 60; got = []
+        for x1, x2 in ((a, z), (a, z), (z, a), (z, a), (z, a)): await swipe(x1, x2); got.append(await kind())
+        check(got == ['exp|exp', 'inc|inc', 'exp|exp', '|', '|'], tag + ': свайп листает вкладки, у края останавливается', got)
+        await swipe(a, a - 20); await swipe(a, a - 30, max(4, y - 120)); r = [await kind(), await ev("sheets.length"), await ev("$('ops-list').style.transform")]; check(r == ['|', 0, ''], tag + ': короткое движение и прокрутка вкладку не меняют', r)
+        for _ in range(5): await swipe(a, z)
+        check(await kind() == 'calc|calc', tag + ': до последней вкладки', await kind()); await ev("Ops.f = { type: '', q: '' }; go('ops')")
+    await ev("""Store.change(D => { markDef(D, 'items', ''); markDef(D, 'wallets', 'w1'); D.ref.kinds = D.ref.kinds.filter(k => !/^k[qz]/.test(k.id)); D.ref.items = D.ref.items.filter(i => !/^iq/.test(i.id)); }); go('home')""")
+
+
 async def t_finui(b):
     """«Мой учёт»: «+» справа под пальцем, отчёты, карточки, облако. SCREEN=390 — один экран."""
     for (w, h) in SIZES4:
@@ -973,6 +1007,7 @@ async def t_finui(b):
           for (const [a, l] of [['openBuy', Store.data.buys], ['openEv', Store.data.auto.ev]]) for (const x of l) { Acts[a]({ id: x.id }); if (sheets.length !== 1 || /NaN|undefined/.test(document.querySelector('.sheet').innerHTML)) out.push(a); while (sheets.length) sheets.at(-1).close(); } return out; })()"""); check(not bad, tag + ': карточки кошельков, статей, продуктов, закупок и напоминаний', bad)
         if w < 1000: check(await f.evaluate("(() => { for (const p of ['home', 'ops', 'buys', 'auto', 'views', 'reports']) { go(p); if (document.querySelector('.grid')) return false; } return !Desk.on && [...document.querySelectorAll('nav .wide')].every(e => !e.offsetParent); })()"), tag + ': таблиц нет, карточки как были')
         else: await finui_tables(pg, f, tag)
+        await finui_defaults(c, pg, f, tag, w)
         await f.evaluate("go('home')"); b1 = await f.locator('#fab').bounding_box(); x, y = b1['x'] + 20, b1['y'] + 20
         if w < 1000:                                                  # пальцем: меню остаётся открытым и после того, как палец убрали
             cdp = await c.new_cdp_session(pg); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]}); await f.locator('.fab-list').wait_for(); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})

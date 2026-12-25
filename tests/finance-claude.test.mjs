@@ -167,3 +167,9 @@ t('повреждённый учёт не трогаем', async () => {
   const { p, t: k } = await ready(); S.sql(`update public.player_saves set value = '{' where key = 'finance_ref' and player_id = (select id from public.players where login = '${p.login}')`);
   assert.match((await call(k, 'finance_add', { operations: [{ type: 'expense', amount: 5 }] })).error, /не читается/); assert.equal(S.sql(`select value from public.player_saves where key = 'finance_ref' and player_id = (select id from public.players where login = '${p.login}')`), '{');
 });
+
+test('Соединение: статья по умолчанию остаётся одна, побеждает устройство', () => {
+  const b = C.starter(), copy = () => structuredClone(b), m = copy(), c = copy(); m.ref.items[0].def = 1; c.ref.items[1].def = 1;
+  assert.deepEqual(X.merge(b, m, c).ref.items.filter(x => x.def).map(x => x.id), [b.ref.items[0].id]);
+  assert.deepEqual(X.merge(b, copy(), c).ref.items.filter(x => x.def).map(x => x.id), [b.ref.items[1].id]);
+});

@@ -10,23 +10,33 @@ function cleanSum(v) {
     return i < 0 ? a : (a || '0') + ',' + p.slice(i + 1).replace(/,/g, '').slice(0, 2);
   }).join('+');
 }
-/** Часто используемые недавно статьи: из последних 150 операций этого вида. */
-function recent(t, limit) {
+/** Часто используемые недавно статьи: из последних 150 операций этого вида. k — только статьи этого вида расхода. */
+function recent(t, limit, k = '') {
   const m = new Map(), tx = Store.data.tx, l = t === 'e' ? 'items' : 'srcs'; let n = 0;
-  for (let i = tx.length - 1; i >= 0 && n < 150; i--) if (tx[i].t === t && tx[i].i) { n++; m.set(tx[i].i, (m.get(tx[i].i) || 0) + 1 - n / 400); }
-  const seen = [...m].sort((a, b) => b[1] - a[1]).map(e => refs()[l].get(e[0])).filter(x => x && !x.off);
-  for (const x of Store.data.ref[l]) if (seen.length < limit && !x.off && !seen.includes(x) && (l === 'items' || !x.t || x.t === t)) seen.push(x);
+  for (let i = tx.length - 1; i >= 0 && n < 150; i--) if (tx[i].t === t && tx[i].i && (!k || tx[i].k === k)) { n++; m.set(tx[i].i, (m.get(tx[i].i) || 0) + 1 - n / 400); }
+  const seen = [...m].sort((a, b) => b[1] - a[1]).map(e => refs()[l].get(e[0])).filter(x => x && !x.off && (!k || x.k === k));
+  for (const x of Store.data.ref[l]) if (seen.length < limit && !x.off && !seen.includes(x) && (l === 'items' ? !k || x.k === k : !x.t || x.t === t)) seen.push(x);
   return seen.slice(0, limit);
 }
+/** Виды расходов: чаще используемые — ближе. */
+function kindsByUse(sel) {
+  const m = new Map(), tx = Store.data.tx; let n = 0;
+  for (let i = tx.length - 1; i >= 0 && n < 150; i--) if (tx[i].t === 'e' && tx[i].k) { n++; m.set(tx[i].k, (m.get(tx[i].k) || 0) + 1); }
+  return visible('kinds', sel).sort((a, b) => (m.get(b.id) || 0) - (m.get(a.id) || 0));
+}
+/** Статья расхода по умолчанию вместе с её видом. */
+const defItem = () => { const x = defOf('items'); return { i: x?.id || '', k: x?.k || '' }; };
+/* En.view — чьи статьи показаны: id вида расхода, пусто — недавние любого вида. Это только вид окна, в запись не идёт */
 function openEntry(x, type = 'e', preset) {
-  const def = Store.data.ref.wallets.find(w => w.def && !w.off) || Store.data.ref.wallets.find(w => !w.off), d = FinCore.today();
+  const def = defOf('wallets'), d = FinCore.today();
   En = x ? { ...x, edit: x.id, neg: x.a < 0, sum: fmt(Math.abs(x.a)).replace(/\u00a0/g, '').replace(/,00$/, '') }
-    : { t: type, sum: '', d, w: def?.id || '', w2: '', k: '', i: '', p: '', n: '', m: d.slice(0, 7), ...preset };
+    : { t: type, sum: '', d, w: def?.id || '', w2: '', k: '', i: '', p: '', n: '', m: d.slice(0, 7), ...(type === 'e' ? defItem() : {}), ...preset };
+  En.view = En.t === 'e' ? En.k : '';
   En.was = JSON.stringify(En);
   const keys = ['7', '8', '9', 'del', '4', '5', '6', '+', '1', '2', '3', ',', '0', '00', 'ok'];
   const s = En.sheet = openSheet({
     title: x ? 'Правка операции' : preset ? 'Повторить операцию' : 'Новая операция', cls: 'entry', focus: '#en-sum',
-    guard: async () => { const { sheet, was, ...now } = En; return JSON.stringify(now) === was || !En.sum || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); },
+    guard: async () => { const { sheet, was, ...now } = En; now.view = JSON.parse(was).view; return JSON.stringify(now) === was || !En.sum || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); },
     body: `<div class="en-top"><div id="en-type"></div><div class="en-sum"><label for="en-sum" class="lbl">Сумма, ${esc(cur())}</label><input id="en-sum" inputmode="none" autocomplete="off" placeholder="0" maxlength="60" aria-describedby="en-total"><output id="en-total"></output></div></div>
       <div class="en-fields" id="en-fields"></div>
       <div class="en-pad" role="group" aria-label="Клавиатура суммы">${keys.map(k => k === 'ok' ? `<button type="button" class="ok" id="en-ok">${x ? 'Сохранить' : 'Записать'}</button>` : `<button type="button" data-key="${k}" ${k === 'del' ? 'aria-label="Стереть"' : ''}>${k === 'del' ? ic('erase') : k}</button>`).join('')}</div>`
@@ -47,10 +57,10 @@ function drawEntry() {
   const y = FinCore.addDays(FinCore.today(), -1), t = FinCore.today();
   let h = '';
   if (big !== 'm') {
-    const list = En.t === 'e' ? 'items' : 'srcs', rec = recent(En.t, 7), sel = refs()[list].get(En.i);
+    const list = En.t === 'e' ? 'items' : 'srcs', rec = recent(En.t, En.view ? 14 : 7, En.view), sel = refs()[list].get(En.i);
     if (sel && !rec.includes(sel)) rec.unshift(sel);
-    const kindOnly = En.t === 'e' && !En.i && En.k;
-    h += `<div class="fld"><span class="lbl">Статья${sel && En.t === 'e' && En.k ? `: ${esc(nameOf('kinds', En.k))}` : ''}</span><div class="chips">${kindOnly ? chip('enItem', '', nameOf('kinds', En.k) + ' — без статьи', true) : ''}${rec.map(r => chip('enItem', r.id, r.n, En.i === r.id)).join('')}<button type="button" class="chip more" data-act="enAll">Все статьи…</button></div></div>`;
+    if (En.t === 'e') { const kinds = kindsByUse(En.k); if (kinds.length) h += `<div class="fld"><span class="lbl">Вид расхода</span><div class="chips line" id="en-kinds">${chip('enKind', '', 'Недавние', !En.view)}${kinds.map(k => chip('enKind', k.id, k.n, En.view === k.id)).join('')}</div></div>`; }
+    h += `<div class="fld"><span class="lbl">Статья${sel && En.t === 'e' && En.k && !En.view ? `: ${esc(nameOf('kinds', En.k))}` : ''}</span><div class="chips" id="en-items">${rec.map(r => chip('enItem', r.id, r.n, En.i === r.id)).join('')}<button type="button" class="chip more" data-act="enAll">Все статьи…</button></div></div>`;
   }
   h += big === 'm' ? wal('w', 'Откуда') + wal('w2', 'Куда') : 'ei'.includes(En.t) ? wal('w', En.t === 'e' ? 'Из кошелька' : 'В кошелёк') : '<p class="hint">Расчёт с работодателем: остаток кошелька не меняется.</p>';
   h += `<div class="fld"><span class="lbl">Дата</span><div class="chips">${chip('enDate', t, 'Сегодня', En.d === t)}${chip('enDate', y, 'Вчера', En.d === y)}<input type="date" id="en-date" aria-label="Дата" value="${En.d}"></div></div>`;
@@ -58,16 +68,19 @@ function drawEntry() {
     h += `<label class="fld"><span class="lbl">За какой месяц</span><select id="en-m">${months.map(m => `<option value="${m}" ${m === En.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>`; }
   if (big !== 'm') h += `<div class="fld"><span class="lbl">Контрагент</span><button type="button" class="field-btn" data-act="enParty"><span>${esc(nameOf('parties', En.p) || 'Не указан')}</span>${ic('down')}</button></div>`;
   h += `<label class="fld"><span class="lbl">Примечание</span><input id="en-n" maxlength="500" autocomplete="off" value="${esc(En.n)}" placeholder="Необязательно"></label>`;
-  const box = s.$('#en-fields'), top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
+  const box = s.$('#en-fields'), top = box.scrollTop, left = s.$('#en-kinds')?.scrollLeft || 0; box.innerHTML = h; box.scrollTop = top;
+  const line = s.$('#en-kinds'), on = line?.querySelector('[aria-pressed=true]'); if (on) { line.scrollLeft = left; const a = on.offsetLeft - line.offsetLeft, w = line.clientWidth; if (a < line.scrollLeft || a + on.offsetWidth > line.scrollLeft + w) line.scrollLeft = a - (w - on.offsetWidth) / 2; }
   s.$('#en-date').onchange = e => { if (FinCore.isDate(e.target.value)) { const same = En.m === En.d.slice(0, 7); En.d = e.target.value; if (same && !En.edit) En.m = En.d.slice(0, 7); drawEntry(); } };
   s.$('#en-n').oninput = e => { En.n = e.target.value; };
   if (s.$('#en-m')) s.$('#en-m').onchange = e => { En.m = e.target.value; };
 }
 /** После нажатия перерисовываем поля и возвращаем фокус на ту же кнопку. */
 function redrawEntry(act, v) { drawEntry(); [...En.sheet.el.querySelectorAll(`[data-act="${act}"]`)].find(b => b.dataset.v === v)?.focus({ preventScroll: true }); }
-Acts.enType = d => { if (d.v === En.t) return; if ((d.v === 'e') !== (En.t === 'e') || d.v === 'm') { En.i = ''; En.k = ''; } En.t = d.v; if (d.v === 'm') { if (En.w2 === En.w) En.w2 = ''; } if (!En.w) En.w = Store.data.ref.wallets.find(w => w.def)?.id || ''; redrawEntry('enType', d.v); };
+Acts.enType = d => { if (d.v === En.t) return; if ((d.v === 'e') !== (En.t === 'e') || d.v === 'm') { En.i = ''; En.k = ''; En.view = ''; if (d.v === 'e' && !En.edit) { Object.assign(En, defItem()); En.view = En.k; } } En.t = d.v; if (d.v === 'm') { if (En.w2 === En.w) En.w2 = ''; } if (!En.w) En.w = defOf('wallets')?.id || ''; redrawEntry('enType', d.v); };
 Acts.enWallet = d => { const i = d.v.indexOf(':'), key = d.v.slice(0, i), id = d.v.slice(i + 1), other = key === 'w' ? 'w2' : 'w'; if (En.t === 'm' && En[other] === id) En[other] = En[key]; En[key] = id; redrawEntry('enWallet', d.v); };
-Acts.enItem = d => { if (!d.v || En.i === d.v) { En.i = ''; En.k = ''; } else setItem(d.v); redrawEntry('enItem', d.v); };
+Acts.enItem = d => { if (En.i === d.v) { En.i = ''; En.k = En.view; } else setItem(d.v); redrawEntry('enItem', d.v); };
+/** Сначала вид, потом статья. Без статьи запись уйдёт на сам вид; «Недавние» — статьи любых видов. */
+Acts.enKind = d => { En.view = d.v; if (d.v ? En.k !== d.v : !En.i) { En.i = ''; En.k = d.v; } redrawEntry('enKind', d.v); };
 function setItem(id) { En.i = id; if (En.t === 'e') En.k = refs().items.get(id)?.k || ''; else if (!En.edit) { const t = refs().srcs.get(id)?.t; if (t) En.t = t; } }
 Acts.enDate = d => { const same = En.m === En.d.slice(0, 7); En.d = d.v; if (same && !En.edit) En.m = d.v.slice(0, 7); redrawEntry('enDate', d.v); };
 Acts.enAll = () => {
@@ -75,8 +88,8 @@ Acts.enAll = () => {
     onPick: id => { if (id) setItem(id); else En.i = ''; drawEntry(); }, onNew: n => editRef('srcs', null, { n, t: En.t }, id => { setItem(id); drawEntry(); }) });
   const items = visible('items', En.i), kinds = visible('kinds', En.k), loose = items.filter(x => !kinds.some(k => k.id === x.k));
   openPicker({ title: 'Статья расхода', none: 'Без статьи', sel: En.i || En.k, groups: [...kinds.map(k => ({ head: k, list: items.filter(x => x.k === k.id) })), { head: { n: 'Без вида' }, list: loose }],
-    onPick: id => { if (refs().kinds.has(id) && !refs().items.has(id)) { En.k = id; En.i = ''; } else if (id) setItem(id); else { En.i = ''; En.k = ''; } drawEntry(); },
-    onNew: n => editRef('items', null, { n, k: En.k }, id => { setItem(id); drawEntry(); }) });
+    onPick: id => { if (refs().kinds.has(id) && !refs().items.has(id)) { En.k = id; En.i = ''; } else if (id) setItem(id); else { En.i = ''; En.k = ''; } En.view = En.k; drawEntry(); },
+    onNew: n => editRef('items', null, { n, k: En.k }, id => { setItem(id); En.view = En.k; drawEntry(); }) });
 };
 Acts.enParty = () => {
   const all = visible('parties', En.p), kinds = visible('pkinds');

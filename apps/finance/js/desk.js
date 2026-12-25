@@ -10,7 +10,7 @@
   const undoable = (put, was, text) => { if (!put(was, null)) return; refresh(); toast(text, 'Отменить', () => { if (put(null, was)) refresh(); }); };
 
   /* ── Операции ── */
-  const defWallet = () => (D().ref.wallets.find(w => w.def && !w.off) || D().ref.wallets.find(w => !w.off))?.id || '', CLS = { e: 'exp', i: 'inc', a: 'soft', h: 'soft', m: 'soft' };
+  const defWallet = () => defOf('wallets')?.id || '', CLS = { e: 'exp', i: 'inc', a: 'soft', h: 'soft', m: 'soft' };
   const OPS = [
     { k: 'd', n: 'Дата', t: 'date', get: x => x.d, set: (y, v, fresh) => { if (fresh && y.m === y.d.slice(0, 7)) y.m = v.slice(0, 7); y.d = v; } },
     { k: 't', n: 'Тип', t: 'pick', fit: 1, get: x => x.t, show: x => FinCore.TYPES[x.t], pad: 17, html: x => `<i class="key ${CLS[x.t]}"></i>${FinCore.TYPES[x.t]}`, opts: () => Object.entries(FinCore.TYPES).map(([id, n]) => ({ id, n })),
@@ -31,7 +31,7 @@
     const i = from ? S.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return;
     if (to) { const { id, t, d, a, w, w2, k, i: it, p, n, m } = to, y = { id, t, d, a, w: w || '', w2: t === 'm' ? w2 : '', k: t === 'e' ? k || '' : '', i: t === 'm' ? '' : it || '', p: t === 'm' ? '' : p || '', n: n || '', m: 'iah'.includes(t) ? m || d.slice(0, 7) : '' }, ts = to.ts || !from && FinCore.nowStamp(); if (ts) y.ts = ts; if (from) S.tx[i] = y; else S.tx.push(y); } else S.tx.splice(i, 1);
   });
-  const blankTx = prev => { const t = prev?.t || Pages.ops.add()[0].t, d = prev?.d || FinCore.today(); return { id: FinCore.newId(), t, d, a: 0, w: 'ah'.includes(t) ? '' : prev?.w || defWallet(), w2: prev?.w2 || '', k: '', i: '', p: '', n: '', m: 'iah'.includes(t) ? prev?.m || d.slice(0, 7) : '' }; };
+  const blankTx = prev => { const t = prev?.t || Pages.ops.add()[0].t, d = prev?.d || FinCore.today(); return { id: FinCore.newId(), t, d, a: 0, w: 'ah'.includes(t) ? '' : prev?.w || defWallet(), w2: prev?.w2 || '', k: '', i: '', ...(t === 'e' ? defItem() : {}), p: '', n: '', m: 'iah'.includes(t) ? prev?.m || d.slice(0, 7) : '' }; };
   page('ops', main => {
     const f = Ops.f, now = Object.keys(PERIODS).find(k => k !== 'own' && periodOf(k)[0] === (f.from || '') && periodOf(k)[1] === (f.to || '')); main.className = 'full'; Grid.state('ops').q = f.q || '';
     Grid.mount(main, {
@@ -121,16 +121,15 @@
     stat.rev = Store.rev; return (stat.map = m);
   };
   const clean = o => { const y = { ...o }; for (const f of ['k', 'b', 'open', 'def', 'off']) if (!y[f]) delete y[f]; return y; };
-  /** Заменить, добавить или убрать запись справочника. Возвращает отмену: вместе с записью вернутся прежний кошелёк по умолчанию и виды у операций. */
+  /** Заменить, добавить или убрать запись справочника. Возвращает отмену: вместе с записью вернутся прежняя отметка «по умолчанию» и виды у операций. */
   const putRef = l => (from, to) => {
-    const at = from ? D().ref[l].findIndex(x => x.id === from.id) : -1, def = D().ref.wallets.find(w => w.def)?.id, moved = new Map(); if (from && at < 0) return false;
-    const setDef = (S, id) => { S.ref.wallets = S.ref.wallets.map(w => { const { def: _, ...y } = w; return w.id === id ? { ...y, def: 1 } : w.def ? y : w; }); };
+    const at = from ? D().ref[l].findIndex(x => x.id === from.id) : -1, hasDef = l === 'wallets' || l === 'items', def = D().ref[l].find(w => w.def)?.id, moved = new Map(); if (from && at < 0) return false;
     if (!Store.change(S => {
       const L = S.ref[l]; if (from && to) L[at] = clean(to); else if (to) L.push(clean(to)); else L.splice(at, 1);
-      if (l === 'wallets' && to?.def && !from?.def) setDef(S, to.id);
+      if (hasDef && to?.def && !from?.def) markDef(S, l, to.id);
       if (l === 'items' && from && to && (from.k || '') !== (to.k || '')) S.tx.forEach((x, i) => { if (x.t === 'e' && x.i === to.id) { moved.set(x.id, x.k); S.tx[i] = { ...x, k: to.k || '' }; } });      // статья переехала — операции за ней
     })) return false;
-    return () => Store.change(S => { const L = S.ref[l], i = to ? L.findIndex(x => x.id === to.id) : -1; if (from && to) L[i] = from; else if (to) L.splice(i, 1); else L.splice(at, 0, from); if (l === 'wallets') setDef(S, def); if (moved.size) S.tx.forEach((x, i) => { if (moved.has(x.id)) S.tx[i] = { ...x, k: moved.get(x.id) }; }); });
+    return () => Store.change(S => { const L = S.ref[l], i = to ? L.findIndex(x => x.id === to.id) : -1; if (from && to) L[i] = from; else if (to) L.splice(i, 1); else L.splice(at, 0, from); if (hasDef) markDef(S, l, def); if (moved.size) S.tx.forEach((x, i) => { if (moved.has(x.id)) S.tx[i] = { ...x, k: moved.get(x.id) }; }); });
   };
   function refGrid(box, l) {
     const U = usage(), R = stat(), up = FinCore.NEST[l], bal = l === 'wallets' && FinCore.balances(D()), used = x => U.get(l + x.id) || 0, S = (k, f) => x => R.get(k + x.id)?.[f] || 0, kids = CHILD[l] && new Map(); if (kids) for (const x of D().ref[CHILD[l]]) kids.set(x.k, (kids.get(x.k) || 0) + 1);
@@ -145,14 +144,15 @@
       prods: () => { const last = new Map(); for (const b of D().buys) if (b.s !== 'x') last.set(b.p, b.s === 'd' ? b.a2 ?? b.a : b.a); return [name, pick('Категория', 'pcats', 'Без категории'), sum('a', 'Цена', 'последняя', x => last.get(x.id) || 0), count('Закупок'), off]; }
     }[l]();
     Grid.mount(box, {
-      id: 'ref-' + l, title: TABS[tabOf(l)].length > 1 ? TITLE[l] : '', label: TITLE[l], cols, none: 'Список пуст — впишите название в первую строку', actW: ['pkinds', 'pcats'].includes(l) ? 48 : 68, quiet: ['items', 'pkinds', 'pcats'].includes(l), slot: l === 'wallets' ? `<label class="g-cur">Валюта <select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : '',
+      id: 'ref-' + l, title: TABS[tabOf(l)].length > 1 ? TITLE[l] : '', label: TITLE[l], cols, none: 'Список пуст — впишите название в первую строку', actW: ['pkinds', 'pcats'].includes(l) ? 48 : 68, quiet: ['items', 'pkinds', 'pcats'].includes(l), slot: l === 'wallets' ? `<label class="g-cur">Валюта <select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : l === 'items' ? `<label class="g-cur">По умолчанию <select id="def-i"><option value="">Не выбирать</option>${defItems()}</select></label>` : '',
       rows: () => [...D().ref[l]].sort((a, b) => (a.off || 0) - (b.off || 0) || a.n.localeCompare(b.n, 'ru')), row: x => x.off ? 'off' : '', blank: p => ({ id: FinCore.newId(), n: '', ...(up || l === 'parties' ? { k: p?.k || '' } : {}), ...(l === 'srcs' ? { t: p?.t || 'i' } : {}) }), first: 'n',
       check: y => !y.n ? ['n', 'Введите название'] : D().ref[l].some(o => o.id !== y.id && FinCore.norm(o.n) === FinCore.norm(y.n) && (!up || (o.k || '') === (y.k || ''))) ? ['n', 'Такое название уже есть'] : null, save: putRef(l), said: (x, y) => `${x ? 'Изменено' : 'Добавлено'}: ${y.n}`,
       foot: n => [`${Grid.num(n.length)} в списке`, l === 'wallets' && fold('Всего', fmtShort(sumOf(n, x => bal.get(x.id)))), l === 'kinds' && n.some(x => x.b) && fold('Лимиты', fmtShort(sumOf(n, x => x.b))), ['kinds', 'items'].includes(l) && fold('За месяц', fmtShort(sumOf(n, S(l, 'm'))))],
       open: ['pkinds', 'pcats'].includes(l) ? null : x => Acts.openRef({ l, id: x.id }),
       del: x => { if (used(x) || kids?.get(x.id)) return toast('Удалить нельзя: запись используется. Её можно скрыть'); const back = putRef(l)(x, null); if (back) { refresh(); toast(`«${x.n}» удалено`, 'Отменить', () => { if (back()) refresh(); }); } }
     });
-    if ($('cur')) $('cur').onchange = e => { if (Store.change(S => { S.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
+    if (l === 'items') $('def-i').onchange = e => setDefault('items', e.target.value);
+    if (l === 'wallets') $('cur').onchange = e => { if (Store.change(S => { S.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
   }
   page('list', main => {
     const t = tabOf(pageArg), L = TABS[t]; main.className = 'full';
