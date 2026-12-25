@@ -19,3 +19,15 @@
 .splash i{width:120px;height:4px;border-radius:2px;background:rgba(var(--hi-rgb),.12);overflow:hidden;position:relative}
 .splash i::after{content:'';position:absolute;inset:0;width:40%;border-radius:2px;background:rgb(var(--c));animation:load 1s ease-in-out infinite}
 @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+/* Значок сохранения на кнопке «←» (не выходит за занятый ею угол 64×64) и короткая надпись рядом; нажатиям не мешают */
+#save-dot{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:var(--on-accent);border:2px solid var(--bg1);pointer-events:none}
+#save-dot svg{width:12px;height:12px;stroke-width:3.4}
+.save-tip{position:absolute;z-index:3;left:calc(max(14px,env(safe-area-inset-left,0px)) + 54px);top:calc(max(14px,env(safe-area-inset-top,0px)) + 5px);display:flex;align-items:center;gap:8px;min-height:34px;padding:6px 12px 6px 9px;max-width:calc(100vw - 84px);border-radius:12px;background:var(--surface);color:var(--text);border:1px solid var(--border-hi);box-shadow:0 6px 20px rgba(var(--sh-rgb),.35);font-size:14px;line-height:1.25;pointer-events:none;animation:saveIn .2s ease}
+.save-tip[hidden]{display:none}.save-tip svg{width:18px;height:18px;flex:none;stroke-width:2.6;color:var(--good)}
+#save-dot:is([data-k=busy],[data-k=later],[data-k=exit]){background:var(--accent)}
+#save-dot:is([data-k=guest],[data-k=device],[data-k=offline],[data-k=wait]){background:var(--gold)}#save-dot[data-k=error]{background:var(--bad)}
+.save-tip:is([data-k=guest],[data-k=device],[data-k=offline],[data-k=wait]) svg{color:var(--gold)}.save-tip[data-k=error] svg{color:var(--bad)}.save-tip[data-k=exit] svg{color:var(--accent)}
+#save-dot:is([data-k=busy],[data-k=later]) svg{animation:saveUp .7s ease-in-out infinite alternate}
+:fullscreen .save-tip{left:68px;top:19px}
+@keyframes saveIn{from{opacity:0;transform:translateX(-8px)}}@keyframes saveUp{from{transform:translateY(1.5px)}to{transform:translateY(-1.5px)}}
+@media(prefers-reduced-motion:reduce){.save-tip,#save-dot svg{animation:none!important}}

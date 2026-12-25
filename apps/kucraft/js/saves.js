@@ -17,7 +17,7 @@ function saveWorld() {
   fillMeta();
   const data = withData ? { id: cur.id, v: 1, W, H, blocks: rleEnc(blk), meta: rleEnc(met) } : null;
   saving = dbPut(Object.assign({}, cur), data)
-    .then(() => { lastSave = performance.now(); })
+    .then(() => { lastSave = performance.now(); tellPlatform('device'); })
     .catch(e => {
       if (withData) dirtyWorld = true;
       lastSave = performance.now();

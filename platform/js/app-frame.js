@@ -74,7 +74,7 @@ function mountFrame(src) {
     fr.setAttribute('sandbox', SANDBOX);
     fr.allowFullscreen = true;
     fr.addEventListener('load', () => {
-      hideSplash(); FullScreen.watch(fr); Saves.watch(fr);
+      hideSplash(); SaveMark.hello(); FullScreen.watch(fr); Saves.watch(fr);
       try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
     }, { once: true });
     fr.src = src;
@@ -122,7 +122,7 @@ function launchApp(appId, intent) {
   const mine = session = { appId, startTime: Date.now() };
   const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
   $('update-bar').classList.remove('show');
-  showSplash(g);
+  showSplash(g); SaveMark.start(appId);
   $('app-view').classList.add('open');
   FullScreen.left = false; FullScreen.enter(); Turn.start();
   const src = /^https?:\/\//.test(g.file) ? g.file : './apps/' + g.file, wait = [closing.get(appId), Saves.fresh()].filter(Boolean);
@@ -138,15 +138,16 @@ function closeApp(fromHistory) {
   const { appId, startTime } = session;
   const sec = Math.round((Date.now() - startTime) / 1000);
   if (sec > 5) window.PlatformAPI.system.logSession(appId, sec);
-  session = null;
+  const mark = SaveMark.run; session = null; SaveMark.stop();
   $('app-view').classList.remove('open');
   hideSplash(true); if (fromHistory !== 'switch') FullScreen.exit();
-  retireFrame(appId).then(() => Saves.push());
+  retireFrame(appId).then(() => Saves.push()).then(() => SaveMark.leave(mark));
   if (!fromHistory && history.state?.kuApp) { skipPop = true; history.back(); }
   if (page === 'apps') renderCatalog();
   if (page === 'online') Online.load();
   Online.ping();
 }
+$('btn-float-back').insertAdjacentHTML('beforeend', '<i id="save-dot"></i>');
 $('btn-float-back').addEventListener('click', () => closeApp());
 window.addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; return; }

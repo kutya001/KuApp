@@ -4,6 +4,8 @@
  * и при выходе: побеждает более поздняя копия (meta.played). Удалённый мир остаётся в облаке пустой отметкой. */
 const TOMB_KEY = 'kucraft_deleted', CLOUD_MAX = 8000000;
 let syncing = null;
+/** Показать на платформе, где сейчас лежит мир: device — на устройстве, ok — и в облаке. */
+const tellPlatform = s => { try { window.parent.PlatformAPI?.system.progress?.('kucraft', s); } catch (e) {} };
 const readTombs = () => { try { return JSON.parse(localStorage.getItem(TOMB_KEY)) || {}; } catch (e) { return {}; } };
 const writeTombs = t => { try { localStorage.setItem(TOMB_KEY, JSON.stringify(t)); } catch (e) {} };
 function markDeleted(id) { if (!KuCloud.user) return; const t = readTombs(); t[id] = Date.now(); writeTombs(t); }
@@ -69,6 +71,7 @@ async function runSync() {
       await put({ world_id: id, meta: m, data, saved_at: m.played || 0, deleted: false });
     }
     hint(skipped ? 'Миры сохранены в облаке, кроме ' + skipped + ': слишком большие или повреждены. Для них есть экспорт в файл.' : 'Миры сохраняются на устройстве и в облаке.');
-  } catch (e) { hint('Миры сохранены на устройстве. Облако: ' + e.message); }
+    tellPlatform(skipped ? 'error' : 'ok');
+  } catch (e) { tellPlatform(e.code === 'OFFLINE' ? 'offline' : 'error'); hint('Миры сохранены на устройстве. Облако: ' + e.message); }
   return changed;
 }

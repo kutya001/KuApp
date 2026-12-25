@@ -15,7 +15,11 @@ const CloudDocs = {
     if (!r.ok) throw new Error(`Не удалось прочитать ${path}: ${r.status}`);
     return { data: await r.json(), ver: null };
   },
-  write: (path, data, ver) => KuCloud.rpc('save_doc', { p_path: path, p_content: data, p_base: Number.isInteger(ver) ? ver : null }),
+  async write(path, data, ver) {
+    const next = await KuCloud.rpc('save_doc', { p_path: path, p_content: data, p_base: Number.isInteger(ver) ? ver : null });
+    try { window.parent.PlatformAPI?.system.progress?.('tpb', 'saved'); } catch {}
+    return next;
+  },
   async remove(path, ver) {
     if (Number.isInteger(ver)) await KuCloud.rpc('delete_doc', { p_path: path, p_base: ver });
   },

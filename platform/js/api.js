@@ -31,7 +31,9 @@ window.PlatformAPI = {
     /** Сохранены ли записи приложения в облаке: { state: off | guest | busy | ok | offline | wait | error, text }. Об изменении сообщает событие окна ku-cloud. */
     cloud: () => !KuCloud.configured ? { state: 'off', text: '' } : !KuCloud.user ? { state: 'guest', text: '' } : { state: Saves.state, text: Saves.status },
     /** Приложение записало данные — отправить в облако сразу, не дожидаясь закрытия. */
-    saved: () => Saves.soon()
+    saved: () => Saves.soon(),
+    /** Для приложений со своим хранилищем — что показать игроку: saved | device | ok | offline | error (см. save-mark.js). */
+    progress: (appId, state) => SaveMark.progress(appId, state)
   },
   ui: {
     showToast: (msg, type) => toast(msg, type),

@@ -30,6 +30,7 @@ apps/<id>/
 - Левый верхний угол 64×64 занят кнопкой «←» платформы.
 - Сохранения — localStorage с префиксом id. Добавьте префикс в SAVE_KEYS (platform/js/saves.js), и они попадут в облако.
 - Не вызывать alert, confirm, prompt и localStorage.clear(). Диалоги — KuArcade.confirm / KuArcade.alert.
+- Значок сохранения на кнопке «←» работает сам; если прогресс хранится не в localStorage — window.parent.PlatformAPI.system.progress(id, 'saved').
 - Долгое сохранение при закрытии — window.kuBeforeClose = () => Promise.
 
 ## Платформа

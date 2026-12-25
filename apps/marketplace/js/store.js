@@ -15,8 +15,9 @@ function applySnapshot(snap){
 }
 /** Действие с данными: fn на сервере или local в демо. Возвращает false, если сервер отказал. */
 async function commit(fn,args,local){
-  if(!cloudMode){ local(); saveDB(); return true; }
-  try{ applySnapshot(await KuCloud.rpc(fn,args)); return true; }
+  const tell=s=>{ try{ window.parent.PlatformAPI?.system.progress?.('marketplace',s); }catch(e){} };
+  if(!cloudMode){ local(); saveDB(); tell('device'); return true; }
+  try{ applySnapshot(await KuCloud.rpc(fn,args)); tell('saved'); return true; }
   catch(e){ toast(e.message,'err'); return false; }
 }
 

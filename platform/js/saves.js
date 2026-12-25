@@ -1,8 +1,8 @@
 'use strict';
 /* Облачные сохранения: сохранения игр из localStorage ↔ таблица player_saves.
  *
- * Игры ничего не знают об облаке и работают без сети. Платформа после входа, перед запуском игры, во время неё (раз в
- * 20 секунд, если прогресс изменился), при выходе из игры и при закрытии вкладки сравнивает три версии ключа — на устройстве, в облаке и последнюю общую (kuapp_sync: версия rev и отпечаток):
+ * Игры ничего не знают об облаке и работают без сети. Платформа после входа, перед запуском игры, во время неё (не чаще
+ * раза в 20 секунд, если прогресс изменился), при выходе из игры и при закрытии вкладки сравнивает три версии ключа — на устройстве, в облаке и последнюю общую (kuapp_sync: версия rev и отпечаток):
  *   изменилось только здесь → отправить; только в облаке → забрать; и там и там → спросить игрока.
  * Новая игра: добавьте её префиксы в SAVE_KEYS, иначе её сохранения останутся только на устройстве. */
 const SAVE_KEYS = {
@@ -35,6 +35,7 @@ const Saves = (() => {
   const setStatus = (t, s) => {
     status = t; state = s; const el = $('sync-status'); if (el) el.textContent = t;
     try { const w = $('app-iframe').contentWindow; w.dispatchEvent(new w.Event('ku-cloud')); } catch {}
+    SaveMark.cloud(s);
   };
   const ready = () => KuCloud.configured && !!KuCloud.user;
 
@@ -151,11 +152,12 @@ const Saves = (() => {
   /** Приложение записало важное (например, «Мой учёт»): отправить, не дожидаясь закрытия. Частые записи уходят вместе. */
   let soonT = 0;
   const soon = () => { if (!ready()) return; clearTimeout(soonT); soonT = setTimeout(() => queue(false), 1500); };
-  /* Игра во фрейме записала прогресс — браузер сообщает об этом событием storage. Отправляем прямо во время игры. */
-  let autoT = 0;
+  /* Игра во фрейме записала прогресс — браузер сообщает об этом событием storage. Отправляем прямо во время игры:
+   * после затишья — почти сразу, дальше не чаще раза в AUTO_MS. */
+  let autoT = 0, autoAt = 0;
   window.addEventListener('storage', e => {
     if (autoT || e.key === null || !ready() || owner(e.key) === null) return;
-    autoT = setTimeout(() => { autoT = 0; if (ready()) queue(false); }, AUTO_MS);
+    autoT = setTimeout(() => { autoT = 0; autoAt = Date.now(); if (ready()) queue(false); }, Math.max(2000, autoAt + AUTO_MS - Date.now()));
   });
   /** Вкладку сворачивают или закрывают: событие доходит до окна игры, когда она уже дописала своё. */
   const watch = fr => { try { fr.contentWindow.addEventListener('visibilitychange', () => { if (fr.contentDocument?.hidden && ready()) queue(false); }); } catch {} };

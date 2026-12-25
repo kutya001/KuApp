@@ -261,6 +261,43 @@ async def t_saves(b):
     await c.close(); await c2.close()
 
 
+async def t_progress(b):
+    """Видно, что прогресс сохраняется: значок на «←», надпись рядом, итог после выхода — гость, аккаунт, без сети, свои хранилища."""
+    kind = lambda pg: pg.evaluate('SaveMark.kind')
+    async def tip(pg, text, ms=6000):
+        try: await pg.wait_for_function("t => !$('save-tip').hidden && $('save-tip').textContent.includes(t)", arg=text, timeout=ms); return True
+        except Exception: return False
+    async def said(pg, text, ms=9000):
+        try: await pg.wait_for_function("t => $('toast').classList.contains('show') && $('toast').textContent.includes(t)", arg=text, timeout=ms); return True
+        except Exception: return False
+    c = await context(b, (360, 640)); pg = await home(c); f = await launch(pg, 'snake')
+    check(await tip(pg, 'Без входа прогресс только на этом устройстве') and await kind(pg) == 'guest', 'Прогресс: гость предупреждён сразу')
+    await f.evaluate("localStorage.setItem('snake_best', '7')"); check(await tip(pg, 'Сохранено на этом устройстве') and await kind(pg) == 'device', 'Прогресс: гость видит запись на устройстве')
+    await pg.evaluate('closeApp()'); check(await said(pg, 'Змейка: прогресс сохранён на этом устройстве'), 'Прогресс: итог после выхода у гостя', await pg.inner_text('#toast'))
+    name = await register(pg, 'Заметный'); await pg.evaluate("$('toast').className = 'toast'"); me = await pg.evaluate('KuCloud.user.playerId')
+    f = await launch(pg, 'snake'); check(await tip(pg, 'Прогресс сохраняется сам') and await kind(pg) == 'ok', 'Прогресс: с аккаунтом — галочка')
+    box = await pg.evaluate("(() => { const d = $('save-dot').getBoundingClientRect(), t = $('save-tip').getBoundingClientRect(); return [d.right, d.bottom, t.right, getComputedStyle($('save-tip')).pointerEvents]; })()")
+    check(box[0] <= 64 and box[1] <= 64 and box[2] <= 360 and box[3] == 'none', 'Прогресс: значок в своём углу, надпись на экране и не мешает касаниям', box)
+    await pg.wait_for_function("$('save-tip').hidden"); await f.evaluate("localStorage.setItem('snake_best', '8')"); await pg.wait_for_function("SaveMark.kind === 'later'", timeout=2000)
+    ok = await tip(pg, 'Прогресс сохранён'); val = sql(f"select value from player_saves where player_id='{me}' and key='snake_best'")
+    check(ok and val == ['8'] and await kind(pg) == 'ok', 'Прогресс: «сохранён» появляется, когда запись уже в базе', val)
+    await c.set_offline(True); await f.evaluate("localStorage.setItem('snake_best', '9')"); check(await tip(pg, 'Нет сети', 26000) and await kind(pg) == 'offline', 'Прогресс: без сети — честно сказано')
+    await c.set_offline(False); check(await tip(pg, 'Прогресс сохранён', 12000), 'Прогресс: сеть вернулась — досохранилось')
+    await pg.evaluate('closeApp()'); check(await said(pg, 'Змейка: прогресс сохранён'), 'Прогресс: итог после выхода', await pg.inner_text('#toast'))
+    await pg.evaluate("$('toast').className = 'toast'"); await launch(pg, 'snake'); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(900)
+    check(not await pg.evaluate("$('toast').classList.contains('show') && /Змейка/.test($('toast').textContent)"), 'Прогресс: ничего не менялось — лишнего не говорит', await pg.inner_text('#toast'))
+    f = await launch(pg, 'kucraft'); await f.evaluate("tellPlatform('device')"); check(await kind(pg) == 'exit' and await tip(pg, 'в облако — при выходе'), 'Прогресс: КуКрафт — мир пока на устройстве', await kind(pg))
+    await f.evaluate("tellPlatform('ok')"); check(await kind(pg) == 'ok', 'Прогресс: КуКрафт — мир в облаке'); await pg.evaluate('closeApp()')
+    f = await launch(pg, 'marketplace'); await f.wait_for_function('cloudMode && !!currentUser', timeout=8000)
+    await f.evaluate("commit('market_save_profile', {p: {name: 'Лавка', role: 'buyer', email: 'l@x.kg', phone: '+996700000003', emailVerified: true}})"); check(await tip(pg, 'Данные сохранены'), 'Прогресс: СтройМаркет сообщает о записи')
+    await pg.evaluate('closeApp()'); bad = []
+    for app in await pg.evaluate('allGames().map(g => g.id)'):
+        await pg.evaluate('id => launchApp(id)', app); await pg.wait_for_function("SaveMark.run?.hello", timeout=20000)
+        if not await pg.evaluate("SaveMark.run.id === session.appId && !!$('save-dot').querySelector('svg path') && ['ok', 'busy', 'later'].includes(SaveMark.kind)"): bad.append((app, await kind(pg)))
+    check(not bad, 'Прогресс: значок есть во всех играх и приложениях', bad); check(not pg.errs, 'Прогресс: без ошибок', pg.errs)
+    await c.close()
+
+
 async def t_market(b):
     """Продавец и покупатель с разных устройств: товар → заявка → переписка."""
     async def user(size, prof):
@@ -1260,7 +1297,7 @@ async def t_offline(b, stop):
     await c.close()
 
 
-GROUPS = {'platform': t_platform, 'saves': t_saves, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'platform': t_platform, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'launch': t_launch}
 
