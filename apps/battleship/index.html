@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Морской бой</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku ku-nobg">
+<main id="sea">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section class="s s-menu on" data-s="menu">
+    <canvas id="hero" aria-hidden="true"></canvas>
+    <div class="m-in">
+      <div class="m-head"><h1>Морской бой</h1><p>Найдите и потопите флот соперника первым</p></div>
+      <div class="m-card">
+        <button class="ku-btn primary big" id="btn-resume-net" hidden><span>Вернуться в бой</span><small>партия по сети ещё идёт</small></button>
+        <button class="ku-btn primary big" id="btn-continue" hidden><span>Продолжить</span><small id="continue-sub"></small></button>
+        <div class="ku-seg" id="lvl" role="radiogroup" aria-label="Сложность"><button role="radio" data-v="easy">Лёгкий</button><button role="radio" data-v="mid">Обычный</button><button role="radio" data-v="hard">Сложный</button></div>
+        <button class="ku-btn primary big" id="btn-ai"><span>Против компьютера</span><small>за победу 20 опыта</small></button>
+        <button class="ku-btn big" id="btn-net"><span>По сети</span><small>за победу — рейтинговый опыт</small></button>
+        <button class="ku-btn big" id="btn-hot"><span>Вдвоём на одном телефоне</span></button>
+        <div class="m-row"><button class="ku-btn" data-open="ov-rules" id="btn-rules">Правила</button><button class="ku-btn" data-open="ov-set" id="btn-settings">Настройки</button><button class="ku-btn" data-ku-theme></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ РАССТАНОВКА ═══ -->
+  <section class="s s-place" data-s="place">
+    <header class="p-top"><b id="p-t">Расставьте корабли</b><small id="p-s"></small></header>
+    <div class="p-board"><canvas id="cv-place" tabindex="0" role="application" aria-label="Поле для расстановки: стрелки двигают корабль, пробел поворачивает, Enter — следующий корабль"></canvas></div>
+    <div class="p-side">
+      <p class="p-hint">Перетащите корабль на поле. Нажмите на корабль — он повернётся. Корабли не касаются друг друга даже углами.<span class="kb"> С клавиатуры: стрелки двигают, пробел поворачивает, Enter — следующий корабль.</span></p>
+      <div class="dock" id="dock"></div>
+      <div class="p-btns"><button class="ku-btn" id="p-rand">Случайно</button><button class="ku-btn" id="p-clear">Очистить</button><button class="ku-btn primary" id="p-ok">В бой</button></div>
+    </div>
+  </section>
+
+  <!-- ═══ БОЙ ═══ -->
+  <section class="s s-bt" data-s="battle">
+    <header class="bt-top"><div class="bt-st" id="st"><b id="st-t"></b><small id="st-s"></small></div><span class="bt-time" id="tm" role="timer" aria-label="Осталось на ход" hidden></span>
+      <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></header>
+    <div class="bt-foe"><canvas id="cv-foe" tabindex="0" role="application" aria-label="Поле соперника: стрелки — выбор клетки, Enter — выстрел"></canvas><div class="cap"><b id="n-foe"></b><div class="fleet" id="f-foe" role="img"></div></div></div>
+    <div class="bt-me"><canvas id="cv-me" role="img" aria-label="Ваше поле"></canvas><div class="cap"><b id="n-me">Ваш флот</b><div class="fleet" id="f-me" role="img"></div><small id="last"></small></div></div>
+  </section>
+
+  <!-- ═══ ОЖИДАНИЕ И ПЕРЕДАЧА ТЕЛЕФОНА ═══ -->
+  <section class="s s-wait" data-s="wait"><div class="n-in"><canvas id="radar" aria-hidden="true"></canvas><h2 id="w-t"></h2><p id="w-s"></p><button class="ku-btn" id="w-off">Отменить</button></div></section>
+  <section class="s s-pass" data-s="pass"><div class="n-in"><h2 id="ps-t"></h2><p id="ps-s"></p><button class="ku-btn primary big" id="ps-ok">Я готов</button></div></section>
+</main>
+<canvas id="drag" aria-hidden="true"></canvas>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<!-- ═══ ПАУЗА ═══ -->
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
+  <button class="ku-btn primary" data-close>Продолжить</button>
+  <button class="ku-btn" data-ku-theme></button>
+  <button class="ku-btn" data-open="ov-set">Настройки</button>
+  <button class="ku-btn" data-open="ov-rules">Правила</button>
+  <button class="ku-btn danger" id="btn-giveup">Сдаться</button>
+  <button class="ku-btn ghost" id="btn-quit">В меню</button>
+</div></div>
+
+<!-- ═══ КОНЕЦ ПАРТИИ ═══ -->
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t">
+  <h2 id="o-t"></h2><p id="o-s"></p>
+  <div class="o-xp" id="o-xp"></div><div class="o-st" id="o-st"></div><p id="o-n" hidden></p>
+  <button class="ku-btn primary" id="btn-again">Ещё раз</button>
+  <button class="ku-btn" data-close>Посмотреть поле</button>
+  <button class="ku-btn ghost" id="btn-over-menu">В меню</button>
+</div></div>
+
+<!-- ═══ ПРАВИЛА ═══ -->
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body rules">
+    <p>У каждого поле 10×10 и десять кораблей:</p><div class="r-fl" id="r-fl" role="img" aria-label="один четырёхпалубный, два трёхпалубных, три двухпалубных, четыре однопалубных"></div>
+    <p>Корабли стоят прямо и не касаются друг друга даже углами.</p>
+    <p>Нажмите на клетку поля соперника — это выстрел. Пока палец на экране, клетку можно сменить. Попали — стреляете ещё раз. Мимо — ходит соперник.</p>
+    <p>Когда корабль потоплен, клетки вокруг него отмечаются сами: там уже ничего нет.</p>
+    <p>По сети на расстановку даётся 90 секунд, на ход — 30. Не успели — ход переходит сопернику, три пропуска подряд — поражение. Выйти из начатого боя — тоже поражение.</p>
+    <p>С клавиатуры: стрелки выбирают клетку, Enter стреляет, P — пауза.</p>
+  </div>
+</div></div>
+
+<!-- ═══ НАСТРОЙКИ ═══ -->
+<div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div data-ku-art></div>
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="s-snd"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="s-vib"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Меньше движения</span><input type="checkbox" id="s-calm"><span class="ku-switch"></span></label>
+  </div>
+</div></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/store.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/place.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/online.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

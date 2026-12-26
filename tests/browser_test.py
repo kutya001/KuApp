@@ -93,6 +93,7 @@ async def answer(pg, *values):
 
 async def t_launch(b):
     apps = [g for c in json.loads((ROOT / 'apps/index.json').read_text('utf-8'))['categories'] for g in c['games']]
+    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")      # новая игра закрыта, пока её не откроет администратор
     only = os.environ.get('SCREEN')                                  # один экран: SCREEN=844 — удобно запускать параллельно
     for label, size in SCREENS.items():
         if only and str(size[0]) != only: continue
@@ -371,6 +372,7 @@ async def t_market(b):
 
 async def t_online(b):
     """Крестики-нолики по сети: комната, ходы двух игроков, выход соперника. Realtime на стенде нет — работает опрос."""
+    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")
     c1 = await context(b); p1 = await home(c1); await register(p1, 'Первый'); f1 = await launch(p1, 'tictac')
     c2 = await context(b, (1280, 800)); p2 = await home(c2); await register(p2, 'Второй'); f2 = await launch(p2, 'tictac')
     await f1.evaluate("settings.v = 'c3'; openNetLobby()"); await f1.locator('text=/создать комнату/i').first.click()
@@ -392,7 +394,7 @@ async def t_online(b):
     await p1.wait_for_timeout(1500); check(sql('select count(*) from matches') == ['1'], 'Сеть: победа засчитана', sql('select * from matches'))
     # приглашение из раздела «Онлайн»: у второго игрока открывается игра и партия начинается
     await p1.evaluate('closeApp()'); await p2.evaluate('closeApp()'); await p1.wait_for_timeout(300)
-    for app, ready in (('reversi', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()"), ('tictac', "typeof net !== 'undefined' && !!net")):
+    for app, ready in (('reversi', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()"), ('tictac', "typeof net !== 'undefined' && !!net"), ('battleship', "typeof NET !== 'undefined' && !!NET")):
         await p2.evaluate('Online.ping()'); await p1.evaluate("go('online')"); await p1.evaluate('Online.load()')
         await p1.locator('.user-row', has_text='Второй').locator('[data-call]').click(); await p1.locator(f'dialog[open] button[value={app}]').click()
         for _ in range(60):
@@ -1553,7 +1555,7 @@ BACK_APPS = {
     'pacman': ('btn-rules btn-stats btn-settings', 'btn-classic'), 'snake': ('btn-rules btn-classic btn-settings', 'btn-endless'),
     'sudoku': ('btn-new btn-camp btn-stats btn-rules btn-settings btn-duel', 'btn-new new-go'), 'tetris': ('btnRules btnAch btnSettings', 'btnPlayMarathon'),
     'billiard': ('btn-rules btn-settings btn-net', 'btn-train'), 'reversi': ('btn-rules btn-hist btn-settings btn-net', 'btn-hot'),
-    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'),
+    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'), 'battleship': ('btn-rules btn-settings btn-net', 'btn-ai p-rand p-ok'),
 }
 # что сейчас на экране: крупные видимые блоки
 BACK_SEEN = """() => [...document.querySelectorAll('body [id], .ku-dialog, .kn-ov')].filter(e => { const r = e.getBoundingClientRect();
@@ -2133,8 +2135,9 @@ async def t_access(b):
 
 
 sys.path.insert(0, str(ROOT / 'tests'))
+import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
-GROUPS = {'diarywork': t_diarywork, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
