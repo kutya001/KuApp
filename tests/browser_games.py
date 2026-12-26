@@ -220,6 +220,7 @@ async def t_finish(b):
 
 async def t_theme(b):
     """«Тема» в меню и в паузе каждой игры: четыре темы, видно сразу, на всей платформе."""
+    T.sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")
     cat = json.loads((T.ROOT / 'apps/index.json').read_text('utf-8'))['categories']
     games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games']]
     for size in sizes():

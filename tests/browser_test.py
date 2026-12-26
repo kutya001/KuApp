@@ -680,7 +680,7 @@ async def swipe(pg, x0, y0, x1, y1, steps=8):
 
 async def t_art(b):
     """Графика каждой игры переключается на ходу туда и обратно, без ошибок, и помнится."""
-    c = await context(b); pg = await home(c)
+    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing"); c = await context(b); pg = await home(c)
     cat = json.loads((ROOT / 'apps/index.json').read_text(encoding='utf-8'))
     for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden')]:
         id_ = g['id']; pg.errs.clear(); f = await launch(pg, id_); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
@@ -2065,6 +2065,7 @@ async def t_diarytime(b):
 
 async def t_access(b):
     """Доступ: таблица администратора, меню гостя и игрока, ссылка на закрытое, отказ сервера."""
+    sql("delete from private.access_rules where app_id = 'battleship'")      # другие группы её открывают
     only = os.environ.get('SIZE')
     for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(size[0]) != only: continue
