@@ -76,3 +76,5 @@ html:is([data-theme=neon],[data-theme=dark]) .seg button.on{background:var(--sur
 .update-bar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:14px;background:var(--surface-3);border:1px solid var(--border-hi);white-space:nowrap;z-index:300;font-size:14px;box-shadow:0 10px 30px rgba(var(--sh-rgb),.4)}
 .update-bar.show{display:flex}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:.01ms!important}}
+/* палец: любая кнопка не меньше 44px */
+@media(pointer:coarse){.btn.sm,.seg button{min-height:44px}.icon-btn.sm{width:44px;height:44px}}

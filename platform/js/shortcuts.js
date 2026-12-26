@@ -1,28 +1,108 @@
 'use strict';
-/* Ярлык игры на рабочий стол. Сайт не может поставить его сам: страница link.html?app=<id> подключает описание
- * links/<id>.json со своим именем и картинкой, а подтверждает установку игрок. Файлы links/ делает scripts/make-links.py. */
+/* Прямая ссылка, «Поделиться» и отдельная установка каждого приложения.
+ * Адрес …/a/<id>/ отдаёт ту же index.html (перенаправление в vercel.json), но сразу открывает приложение и показывает своё
+ * описание links/a/<id>.json: своё имя, значок и область адресов — поэтому игры ставятся на телефон и компьютер порознь.
+ * На копии сайта без таких перенаправлений (GitHub Pages) остаются прежние ссылки …/?app=<id> и страница link.html. */
+const ROOT = new URL('./', document.baseURI).pathname, DIRECT = !/\.github\.io$/.test(location.hostname);
 const isStandalone = () => matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true;
+const appLink = id => location.origin + ROOT + (DIRECT ? `a/${encodeURIComponent(id)}/` : '?app=' + encodeURIComponent(id));
 
-function openShortcutPage(id) {
-  const url = new URL('link.html?app=' + encodeURIComponent(id), location.href);
-  // из установленного KuApp новый значок не поставить — нужна обычная вкладка браузера
-  if (isStandalone() && /Android/.test(navigator.userAgent)) location.href = `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${url.protocol.slice(0, -1)};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+/** Приложение, за которым пришли по ссылке, но без входа оно закрыто: откроется, как только появится доступ. */
+const Wanted = { id: '', set(id) { this.id = id; }, clear() { this.id = ''; denied = ''; } };
+
+/** Режим одного приложения: адрес /a/<id>/, общего меню нет. */
+const Solo = {
+  id: window.KuSolo || '', installing: !!window.KuSolo && new URLSearchParams(location.search).has('install'), done: false,
+  /** Перейти в обычный KuApp, не перезагружая страницу. */
+  leave() {
+    if (!this.id) return;
+    this.id = ''; this.installing = false;
+    document.documentElement.classList.remove('solo'); document.title = 'KuApp';
+    document.querySelector('link[rel=manifest]').href = 'manifest.json';
+    history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', ROOT);
+  },
+  /** «←» на первом экране: в обычной вкладке — в каталог, в отдельно установленном приложении сначала спросить. */
+  async out() {
+    if (!this.id) return;
+    if (isStandalone() && !await ask({ title: 'Открыть весь KuApp?', text: 'Это приложение установлено отдельно. Можно перейти к остальным играм и приложениям.', ok: 'Открыть KuApp', cancel: 'Остаться' })) return;
+    this.leave(); closeApp(); go('home');
+  },
+  named() { const g = appMeta[this.id]; if (g) { document.title = g.name; document.querySelector('meta[name=apple-mobile-web-app-title]').content = g.name; } },
+  installed() { if (this.installing) { this.done = true; renderCatalog(); } },
+  installHtml() {
+    const g = appMeta[this.id];
+    if (!g) return '<div class="empty"><b>Такого приложения нет</b>Возможно, в ссылке ошибка.<br><button class="btn sm" data-go="home">Открыть KuApp</button></div>';
+    return `<div class="inst panel" style="${cardVars(g)}">${art(g)}<h2>${esc(g.name)}</h2>${this.done ? '<p class="muted">Готово: значок появится через несколько секунд.</p>'
+      : `<p class="muted">Свой значок и своё окно, без меню KuApp.</p>${installEvt ? '<button class="btn primary" data-install>Установить</button>' : steps(thisDevice(), true)}`}
+      <button class="btn" data-id="${esc(g.id)}">Открыть сейчас</button></div>`;
+  }
+};
+
+const thisDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'pc';
+/* Устройство → название и шаги. Первый шаг на самой странице установки уже сделан. */
+const STEPS = {
+  pc: ['Компьютер', ['Откройте прямую ссылку в Chrome или Edge.', 'Нажмите значок установки в адресной строке или «Установить» в меню браузера.', 'Значок появится на рабочем столе, приложение откроется своим окном.']],
+  android: ['Android', ['Откройте прямую ссылку в Chrome.', 'Откройте меню ⋮ и выберите «Установить приложение» или «Добавить на главный экран».', 'Подтвердите. Значок появится среди приложений телефона.']],
+  ios: ['iPhone', ['Откройте прямую ссылку в Safari.', 'Нажмите «Поделиться», затем «На экран Домой».', 'Нажмите «Добавить». На iPhone сайт не может сделать это сам.']]
+};
+const steps = (dev, here) => `<ol class="steps">${STEPS[dev][1].slice(here ? 1 : 0).map(s => `<li><span>${s}</span></li>`).join('')}</ol>`;
+
+/** Страница установки. Из установленного KuApp новый значок не поставить — на Android просим открыть обычный Chrome. */
+function openInstall(id) {
+  const url = new URL(DIRECT ? appLink(id) + '?install' : 'link.html?app=' + encodeURIComponent(id), document.baseURI);
+  if (isStandalone() && thisDevice() === 'android') location.href = `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${url.protocol.slice(0, -1)};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
   else window.open(url.href, '_blank', 'noopener');
 }
-async function offerShortcut(id) {
-  const g = appMeta[id];
-  if (g && canPlay(id) && await ask({ title: `${g.icon || ''} ${g.name}`, text: 'Сделать ярлык на рабочий стол? Он сразу откроет это приложение.', ok: 'Сделать ярлык' })) openShortcutPage(id);
+async function copyLink(id) {
+  try { await navigator.clipboard.writeText(appLink(id)); toast('Ссылка скопирована', 'ok'); }
+  catch { toast('Не получилось скопировать: выделите ссылку и скопируйте вручную', 'err'); }
 }
-function openShortcuts() {
-  const d = document.createElement('dialog');
-  d.className = 'dlg wide news'; d.setAttribute('aria-labelledby', 'sc-title');
-  d.innerHTML = `<header><div><h2 id="sc-title">Ярлык на рабочий стол</h2><p class="muted small">Выберите игру или приложение</p></div><button type="button" class="icon-btn" data-sc-close aria-label="Закрыть">${icon('close')}</button></header>
-    <div class="news-list sc-list" tabindex="-1">${catalog.map(c => ({ ...c, games: c.games.filter(g => !g.lock) })).filter(c => c.games.length).map(c => `<h4>${esc(catLabel(c))}</h4><div class="row">${c.games.map(g => `<button type="button" class="mini" style="${cardVars(g)}" data-sc="${esc(g.id)}">${art(g)}<span>${esc(g.name)}</span></button>`).join('')}</div>`).join('')}</div>`;
+async function shareLink(id) {
+  if (!navigator.share) return copyLink(id);
+  try { await navigator.share({ title: appName(id), url: appLink(id) }); } catch (e) { if (e.name !== 'AbortError') copyLink(id); }
+}
+
+/** Окно приложения: ссылка, «Поделиться», установка, избранное. */
+function appSheet(id) {
+  const g = appMeta[id];
+  if (!g || !canPlay(id) || document.querySelector('dialog[open]')) return;
+  const d = document.createElement('dialog'), cat = fullCatalog.find(c => c.games.some(x => x.id === id)), mine = thisDevice();
+  d.className = 'dlg app'; d.setAttribute('aria-label', g.name);
+  const head = `<button type="button" class="icon-btn dlg-x" data-k="close" aria-label="Закрыть">${icon('close')}</button><div class="app-h" style="${cardVars(g)}">${art(g)}<div><h2>${esc(g.name)}</h2><span class="muted small">${isTools(cat) ? 'Приложение' : esc(catLabel(cat))}</span></div></div>`;
+  const main = () => { d.innerHTML = `${head}<span class="link-box">${esc(appLink(id))}</span><div class="rows">${rowB('play', 'Открыть', '', 'data-k="open"')}${rowB('link', 'Скопировать ссылку', 'Сразу открывает это приложение', 'data-k="copy"', '', '')}${rowB('share', 'Поделиться', 'Отправить ссылку другу', 'data-k="share"', '', '')}${rowB('install', 'Установить отдельно', 'Свой значок и своё окно, без меню KuApp', 'data-k="inst"')}${rowB('star', favs().includes(id) ? 'Убрать из избранного' : 'В избранное', '', 'data-k="fav"', '', '')}</div>`; };
+  const inst = dev => {
+    const here = dev === mine && !(mine === 'ios' && isStandalone());       // на другом устройстве помогает только ссылка
+    d.innerHTML = `${head}<h3>Установить отдельно</h3><div class="seg">${Object.entries(STEPS).map(([k, s]) => `<button data-dev="${k}" class="${k === dev ? 'on' : ''}">${s[0]}</button>`).join('')}</div>${steps(dev)}
+      <button class="btn primary wide" data-k="${here ? 'install' : 'copy'}">${here ? 'Открыть страницу установки' : 'Скопировать ссылку'}</button><button class="btn ghost wide" data-k="main">Назад</button>`;
+  };
+  const show = fn => (...a) => { fn(...a); d.scrollTop = 0; };
+  const act = { close: () => d.close(), open: () => { d.close(); launchApp(id); }, copy: () => copyLink(id), share: () => shareLink(id), inst: () => show(inst)(mine), main: show(main), install: () => { d.close(); openInstall(id); }, fav: () => { toggleFav(id); main(); } };
   d.addEventListener('click', e => {
-    const b = e.target.closest('[data-sc]');
-    if (b || e.target === d || e.target.closest('[data-sc-close]')) d.close();
-    if (b) openShortcutPage(b.dataset.sc);
+    if (e.target === d) { d.close(); return; }
+    const b = e.target.closest('[data-k],[data-dev]');
+    if (b) b.dataset.dev ? show(inst)(b.dataset.dev) : act[b.dataset.k]();
   });
   d.addEventListener('close', () => d.remove());
-  document.body.append(d); d.showModal();
+  main(); document.body.append(d); d.showModal();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-more]');
+  if (b) appSheet(b.dataset.more); else if (e.target.closest('[data-install]')) installNow();
+});
+/* Правая кнопка или долгое нажатие на плитке. iPhone о долгом нажатии сайту не сообщает — считаем сами. */
+$('apps-body').addEventListener('contextmenu', e => { const t = e.target.closest('.tile[data-id],.last[data-id]'); if (t) { e.preventDefault(); appSheet(t.dataset.id); } });
+{
+  let timer = 0, x = 0, y = 0, held = false;
+  const stop = () => clearTimeout(timer);
+  $('apps-body').addEventListener('pointerdown', e => {
+    stop();
+    const t = e.target.closest('.tile[data-id],.last[data-id]');
+    if (e.pointerType === 'mouse' || !t || e.target.closest('[data-fav],[data-more]')) return;
+    x = e.clientX; y = e.clientY;
+    timer = setTimeout(() => { held = true; appSheet(t.dataset.id); }, 500);
+  });
+  addEventListener('pointerdown', () => { held = false; }, true);
+  addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { stop(); setTimeout(() => { held = false; }, 60); });
+  addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);      // отпустили палец — это не запуск и не закрытие окна
 }

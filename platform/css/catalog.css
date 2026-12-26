@@ -2,7 +2,7 @@
 .chips-bar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5;margin:0 -16px;padding:4px 10px 8px 16px;background:linear-gradient(var(--chips-bg,var(--bg1)) 78%,transparent)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px 0;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:38px;padding:7px 14px;border-radius:19px;background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:14px;font-weight:500;white-space:nowrap}
+.chip{flex:none;min-height:44px;padding:7px 14px;border-radius:22px;background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:14px;font-weight:500;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--accent);border-color:transparent;color:var(--on-accent)}
 .chip .n{margin-left:6px;opacity:.7;font-size:12px}
 
@@ -43,7 +43,7 @@ html:is([data-theme=light],[data-theme=warm]) .art.txt{color:color-mix(in srgb,r
 .tile .desc,.tile .tags{display:none}
 .tile .net{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:8px;background:rgba(var(--lo-rgb),.62);display:grid;place-items:center;color:var(--text)}
 .tile .net svg{width:14px;height:14px}
-.fav{position:absolute;right:0;top:0;width:40px;height:40px;display:grid;place-items:center;color:var(--text);opacity:.5}
+.fav{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;color:var(--text);opacity:.5}
 .fav svg{width:17px;height:17px}
 .fav[aria-pressed=true]{opacity:1;color:var(--gold)}.fav[aria-pressed=true] svg{fill:currentColor}
 .tile:active .art{transform:scale(.96)}
@@ -51,7 +51,7 @@ html:is([data-theme=light],[data-theme=warm]) .art.txt{color:color-mix(in srgb,r
 
 /* Вид «список»: с описаниями */
 .catalog.list .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:8px}
-.catalog.list .tile{display:grid;grid-template-columns:56px 1fr 40px;column-gap:14px;align-items:center;padding:10px 4px 10px 10px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.catalog.list .tile{display:grid;grid-template-columns:56px 1fr 44px 44px;column-gap:14px;align-items:center;padding:10px 4px 10px 10px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
 .catalog.list .tile .art{width:56px;font-size:32px;border-radius:15px;grid-row:1/4}
 .catalog.list .tile .name{grid-column:2;margin:0;text-align:left;font-size:16px;font-weight:600}
 .catalog.list .tile .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;grid-column:2;font-size:13px;line-height:1.35;color:var(--muted)}
@@ -59,6 +59,33 @@ html:is([data-theme=light],[data-theme=warm]) .art.txt{color:color-mix(in srgb,r
 .catalog.list .tile .net{display:none}
 .catalog.list .fav{position:static;grid-column:3;grid-row:1/4}
 @media(min-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:20px 16px}.tile .art{font-size:54px}.lasts{grid-template-columns:repeat(4,1fr)}.grid.home{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.grid.home .tile .art{font-size:46px}}
-@media(min-width:960px){.chips-bar{margin:0 -28px;padding:0 28px 10px}.chips .chip.cat{display:none}}
+@media(min-width:960px){.chips-bar{margin:0 -28px;padding:0 28px 10px;align-items:flex-start}.chips{flex-wrap:wrap;-webkit-mask:none;mask:none}}
 @media(max-height:480px){.last{min-height:62px}.last .art{width:44px;height:44px;font-size:25px}}
 @media(max-width:350px){.last{flex-direction:column;align-items:flex-start;gap:6px}}
+
+
+/* Плитка: кнопка «⋯» — ссылка и установка */
+.tile{-webkit-touch-callout:none;user-select:none}
+.more-w{position:absolute;inset:0 0 auto 0;aspect-ratio:1;pointer-events:none}
+.more{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;color:var(--text);opacity:.6;pointer-events:auto;border-radius:12px}
+.more svg{width:18px;height:18px}
+.grid.home .more-w{display:none}
+.catalog.list .more-w{position:static;aspect-ratio:auto;grid-column:4;grid-row:1/4}.catalog.list .more{position:static}
+@media(hover:hover){.more:hover{opacity:1;background:rgba(var(--hi-rgb),.1)}}
+.catalog.list .tile .name:not(:has(+.desc:not(:empty))){grid-row:1/4}
+@media(max-width:380px){.catalog.list .tile{column-gap:8px}.catalog.list .tile .name{font-size:15px}}
+.sc-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:14px 8px}.sc-row .mini{width:auto}
+
+/* Окно приложения и страница отдельной установки */
+.dlg.app{padding:20px;width:min(440px,calc(100vw - 24px))}
+.app-h{display:flex;align-items:center;gap:14px;margin-bottom:14px;padding-right:40px}.app-h .art{width:60px;height:60px;font-size:33px;border-radius:17px}.app-h .art.txt{font-size:18px}.app-h h2{padding:0;font-size:20px}
+.dlg.app .dlg-x{top:12px;right:12px}
+.dlg .rows{padding:0;margin:8px -8px 0}.dlg .btn.wide{width:100%}.dlg.app .btn.ghost.wide{margin-top:4px}.dlg.app h3{margin-bottom:10px}
+.link-box{display:block;padding:10px 14px;border-radius:10px;background:rgba(var(--hi-rgb),.06);font-size:14px;color:var(--text-2);overflow-wrap:anywhere;user-select:all}
+.steps{list-style:none;display:grid;gap:12px;margin:16px 0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--hi-rgb),.09);font-size:14px;font-weight:600}
+.steps li span{padding-top:3px}
+@media(max-width:599px){.dlg.app{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+.inst{max-width:420px!important;margin:max(4vh,0px) auto;justify-items:center;text-align:center;padding:26px 22px}.inst .art{width:104px;height:104px;font-size:58px;border-radius:28px}.inst .art.txt{font-size:32px}.inst .btn{width:100%}.inst .steps{text-align:left;width:100%;margin:4px 0}
+.deny .btns{justify-content:center}

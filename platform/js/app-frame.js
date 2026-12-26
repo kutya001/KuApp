@@ -114,10 +114,12 @@ function hideSplash(now) {
 /** intent — что игра должна сделать сразу после запуска (см. KuNet.entry). */
 function launchApp(appId, intent) {
   const g = appMeta[appId];
-  if (!g) return;
+  if (Solo.id && appId !== Solo.id) Solo.leave();            // приглашение в другую игру
+  if (!g) { if (Solo.id) showDenied(appId); return; }
   if (Access.peek) { toast(Access.open(appId) ? `Откроется «${g.name}»` : 'Откроется окно регистрации'); return; }
-  if (!Access.open(appId)) { if (Access.later(appId)) openLogin('register'); else showDenied(appId); return; }
+  if (!Access.open(appId)) { Wanted.set(appId); if (Access.later(appId) && !Solo.id) openLogin('register'); else showDenied(appId); return; }
   if (appOpen()) closeApp('switch');
+  Wanted.clear(); Solo.installing = false;
   window.KuIntent = intent || null;
   const mine = session = { appId, startTime: Date.now() };
   const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
@@ -145,6 +147,7 @@ function closeApp(how) {
   if (how !== 'switch') Back.mark();
   if (PAGES[page].catalog) renderCatalog();
   if (page === 'online') Online.load();
+  if (page === 'profile') XpPage.show();
   Online.ping();
 }
 $('btn-float-back').insertAdjacentHTML('beforeend', '<i id="save-dot"></i>');

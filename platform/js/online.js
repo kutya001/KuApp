@@ -114,7 +114,7 @@ const Online = (() => {
     if (!home) { c.innerHTML = quick + (homeErr ? errorState(homeErr, 'Online.load') : '<div class="spin"></div>'); return; }
     const { players: ps, rooms, stats, recent } = home;
     c.innerHTML = quick
-      + `<div class="panel"><h3>Сейчас на сайте <span class="muted">${ps.length ? ps.length : ''}</span></h3>${ps.length ? ps.map((p, i) => `<div class="user-row"><span class="avatar dot">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>${p.app ? (canPlay(p.app) ? 'в игре: ' + esc(appName(p.app)) : 'в игре') : 'выбирает игру'} · ${fmt(p.xp)} XP</small></div><button class="btn sm primary" data-call="${i}">Позвать</button></div>`).join('')
+      + `<div class="panel"><h3>Сейчас на сайте <span class="muted">${ps.length ? ps.length : ''}</span></h3>${ps.length ? ps.map((p, i) => `<div class="user-row"><span class="avatar dot">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>${p.app ? (canPlay(p.app) ? 'в игре: ' + esc(appName(p.app)) : 'в игре') : 'выбирает игру'} · ${fmt(p.xp)} опыта</small></div><button class="btn sm primary" data-call="${i}">Позвать</button></div>`).join('')
         : '<p class="muted">Других игроков пока нет. Создайте комнату и отправьте код другу.</p>'}</div>`
     ;
     rest.innerHTML = (rooms.length ? `<div class="panel"><h3>Ждут соперника</h3>${rooms.map((r, i) => { const id = gameApp(r.game); return `<div class="user-row"><div><b>${esc(appName(id))}</b><small>${esc(r.host)}${r.meta?.label ? ' · ' + esc(r.meta.label) : ''}</small></div><button class="btn sm primary" data-join="${i}">Играть</button></div>`; }).join('')}</div>` : '')

@@ -1,0 +1,27 @@
+{
+ "id": "/a/tetris/",
+ "name": "Тетрис",
+ "short_name": "Тетрис",
+ "description": "Марафон, спринт, ультра, копатель, дзен и Block Blast — по современным правилам.",
+ "lang": "ru",
+ "start_url": "/a/tetris/",
+ "scope": "/a/tetris/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../tetris-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../tetris-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

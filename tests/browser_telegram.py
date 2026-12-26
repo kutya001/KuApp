@@ -39,6 +39,9 @@ async def confirm(pg, chat, tap='Да, это я'):
     tg(do='say', chat=chat, text='/start ' + url.split('start=')[1]); tg(do='tap', chat=chat, label=tap)
 
 
+ACC = "profTab = 'acc'; go('profile')"      # «Профиль», вкладка «Аккаунт»
+
+
 async def t_telegram(b):
     check, sql = T.check, T.sql; only = os.environ.get('SCREEN')
     for label, size in T.SCREENS.items():
@@ -79,11 +82,11 @@ async def t_telegram(b):
         await confirm(po, old); check(await title(po, 'С возвращением, Айжан'), tag + 'прежний игрок привязал'); await po.click('dialog.tg [data-t=x]'); await po.evaluate('Saves.sync()'); await po.wait_for_timeout(700)
         check(sql(f"select value from player_saves s join players p on p.id = s.player_id where p.login = '{lo}' and key = 'snake_best'") == ['40'], tag + 'сохранение с экрана привязки не потерялось')
         # профиль: смена по коду; настройки; /stop
-        await pn.evaluate("go('settings')"); await pn.wait_for_selector('#tg-profile .st.good'); await pn.wait_for_selector('#tg-notify .sw'); await fits(pn, tag, 'blocks'); await pn.locator('#tg-notify').scroll_into_view_if_needed(); await shot(pn, 'notify')
+        await pn.evaluate(ACC); await pn.wait_for_selector('#tg-profile .st.good'); await fits(pn, tag, 'profile'); await pn.evaluate("openSett('tg')"); await pn.wait_for_selector('#tg-notify .sw'); await fits(pn, tag, 'blocks'); await pn.locator('#tg-notify').scroll_into_view_if_needed(); await shot(pn, 'notify')
         await pn.click('[data-t="app:net"]'); await pn.wait_for_function("document.querySelector('[data-t=\"app:net\"]').getAttribute('aria-checked') === 'false'"); await pn.select_option('[data-hour=from]', '22'); await pn.wait_for_timeout(400)
-        check(sql(f"select off::text || quiet_from from private.tg_people s join players p on p.id = s.player_id where login = '{ln}'") == ['{net}22'], tag + 'переключатель и часы сохранены'); await pn.click('[data-t="app:net"]'); tg(do='say', chat=new, text='/stop'); await pn.evaluate("go('settings')"); await pn.click('[data-t=start]'); await pn.wait_for_timeout(400)
+        check(sql(f"select off::text || quiet_from from private.tg_people s join players p on p.id = s.player_id where login = '{ln}'") == ['{net}22'], tag + 'переключатель и часы сохранены'); await pn.click('[data-t="app:net"]'); tg(do='say', chat=new, text='/stop'); await pn.evaluate("openSett('tg')"); await pn.click('[data-t=start]'); await pn.wait_for_timeout(400)
         check(sql("select count(*) from private.tg_people where stopped") == ['0'], tag + 'после /stop можно включить на сайте')
-        await pn.click('[data-t=change]'); await pn.wait_for_selector('#tg-code'); await fits(pn, tag, 'change-code'); await pn.fill('#tg-code', '1'); await pn.click('[data-t=go]'); await pn.wait_for_function("document.querySelector('.tg .err')?.textContent.includes('не подошёл')")
+        await pn.evaluate(ACC); await pn.click('[data-t=change]'); await pn.wait_for_selector('#tg-code'); await fits(pn, tag, 'change-code'); await pn.fill('#tg-code', '1'); await pn.click('[data-t=go]'); await pn.wait_for_function("document.querySelector('.tg .err')?.textContent.includes('не подошёл')")
         code = re.search(r'<code>(\d{6})', last(new)['text'])[1]; await pn.fill('#tg-code', code); await pn.click('[data-t=go]'); await confirm(pn, other); check(await title(pn, 'Telegram сменён'), tag + 'смена по коду из прежнего чата'); await pn.click('dialog.tg .btn[data-t=x]')
         sql('delete from private.tg_tries'); await pn.click('[data-t=change]'); await pn.click('dialog.tg [data-t=lost]'); await pn.fill('#tg-pass', T.PASS); await pn.fill('#tg-why', 'Сменился номер'); await fits(pn, tag, 'change-lost'); await pn.click('[data-t=send]'); check(await title(pn, 'Просьба отправлена'), tag + 'просьба ушла'); await fits(pn, tag, 'change-sent'); await pn.click('dialog.tg .btn[data-t=x]')
         await pa.evaluate('renderAdmin()'); await pa.wait_for_selector('[data-t^="yes:"]'); await fits(pa, tag, 'admin-request'); await pa.click('[data-t^="no:"]'); await pa.wait_for_function("!document.querySelector('[data-t^=\"no:\"]')")

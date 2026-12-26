@@ -13,6 +13,8 @@ PORT = int(os.environ.get('PORT', 8791))
 URL = f'http://127.0.0.1:{PORT}/'
 SCREENS = {'360×640': (360, 640), '390×844': (390, 844), '844×390': (844, 390), '1280×800': (1280, 800)}
 results = []
+sys.path.insert(0, str(ROOT / 'tests'))
+from browser_menu import t_xp, t_links
 
 
 def check(ok, name, extra=''):
@@ -123,7 +125,7 @@ async def t_menu(b):
         c = await context(b, size); pg = await home(c); tag = f'Меню {size[0]}×{size[1]}: '; ev = pg.evaluate; at = lambda: ev('page')
         check(await at() == 'home' and await pg.locator('.blank').count() == 2, tag + 'первый экран — Главная, у новичка подсказки')
         r = await ev("[gameList().length, toolList().length, allGames().length, toolList().map(g => g.id).sort().join()]"); check(r[0] + r[1] == r[2] and 'finance' in r[3], tag + 'всё поделено на игры и приложения', r)
-        nav = 'side-nav' if size[0] >= 960 else 'bnav'; check(await ev(f"[...document.querySelectorAll('#{nav} button')].map(b => b.innerText.trim()).join()") == 'Главная,Игры,Приложения,Онлайн,Профиль', tag + 'пять разделов')
+        nav = 'side-nav' if size[0] >= 960 else 'bnav'; check(await ev(f"[...document.querySelectorAll('#{nav} button')].map(b => b.innerText.trim()).join()") == ('Главная,Игры,Приложения,Онлайн' if size[0] >= 960 else 'Главная,Игры,Приложения,Онлайн,Профиль'), tag + 'разделы меню')
         await pg.click(f'#{nav} [data-go=games]'); check(await pg.locator('#apps-body .tile').count() == r[0] and not await pg.locator('#apps-body [data-id=finance]').count(), tag + 'в «Играх» только игры')
         await pg.click('#apps-body [data-fav=tetris]'); await pg.click(f'#{nav} [data-go=tools]'); check(await pg.locator('#apps-body .tile').count() == r[1], tag + 'в «Приложениях» только приложения'); await pg.click('#apps-body [data-fav=finance]')
         await ev("store.set(LS.launches, JSON.stringify(Object.fromEntries(['snake', 'pong', 'finance', 'sudoku', 'wordle'].map((id, i) => [id, Date.now() - i * 9e6]))))")
@@ -131,7 +133,7 @@ async def t_menu(b):
         check(await ev("[...document.querySelectorAll('.grid.home .tile')].map(e => e.dataset.id).join()") == 'finance,tetris', tag + 'избранное с Главной')
         check(await ev("document.querySelector('.lasts').getBoundingClientRect().bottom < document.querySelector('.grid.home').getBoundingClientRect().top"), tag + 'последние выше избранного')
         bad = []
-        for p in ('home', 'games', 'tools', 'online', 'stats', 'settings'):
+        for p in ('home', 'games', 'tools', 'online', 'stats', 'profile', 'settings'):
             await ev(f"go('{p}')")
             if not await ev("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.bnav button, .seg button')].every(b => b.scrollWidth <= b.clientWidth + 1)"): bad.append(p)
         check(not bad, tag + 'ничего не выходит за край', bad)
@@ -139,7 +141,7 @@ async def t_menu(b):
         await ev("go('home')"); await pg.locator('.sec-h').first.click(); await ev("go('games')"); await pg.fill('#apps-search', 'змей'); await pg.go_back(); check(await ev("query === '' && page === 'games'"), tag + '«Назад» снимает поиск')
         await ev("setFilter('duo')"); await pg.go_back(); check(await ev("filter === 'all' && page === 'games'"), tag + '«Назад» снимает фильтр')
         await pg.go_back(); check(await at() == 'home', tag + '«Назад» из раздела — на Главную')
-        await pg.click('#top-user' if size[0] < 960 else '#side-user'); await pg.click('#btn-news'); await pg.go_back(); check(await ev("!document.querySelector('dialog[open]') && page === 'settings'"), tag + '«Назад» закрывает окно платформы'); await pg.go_back(); check(await at() == 'home', tag + 'из профиля — на Главную')
+        await pg.click('#bnav [data-go=profile]' if size[0] < 960 else '#side-user'); await pg.click('#btn-news'); await pg.go_back(); check(await ev("!document.querySelector('dialog[open]') && page === 'profile'"), tag + '«Назад» закрывает окно платформы'); await pg.go_back(); check(await at() == 'home', tag + 'из профиля — на Главную')
         # игра: шаг отдаётся ей, закрывается только с первого экрана; адрес — игры
         f = await launch(pg, 'snake'); await f.evaluate("window.__n = 2; window.kuBack = () => __n-- > 0; 1"); check((await ev('location.hash')) == '#snake', tag + 'в адресе — игра')
         await pg.go_back(); a = await ev('appOpen()'); await pg.locator('#btn-float-back').click(); a2 = await ev('appOpen()'); await pg.go_back(); check(a and a2 and not await ev('appOpen()') and await ev("location.hash") == '', tag + 'игра закрывается, когда ей некуда шагать', [a, a2])
@@ -194,7 +196,7 @@ async def t_cache(b):
     c = await context(b); pg = await home(c)
     check(await pg.evaluate('kucraftWorldCount()') == 0, 'очистка: без базы — ноль миров')
     f = await launch(pg, 'kucraft'); await new_world(pg, f); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(1500)
-    await pg.evaluate("localStorage.setItem('snake_x','1'); go('settings'); settTab = 'memory'; renderSettings()")
+    await pg.evaluate("localStorage.setItem('snake_x','1'); go('settings'); settTab = 'memory'; settOpen = true; renderSettings()")
     await pg.click('[data-act=clear-games]'); await answer(pg, True, False); await pg.wait_for_timeout(300)
     check(await pg.evaluate('kucraftWorldCount()') == 1 and await pg.evaluate("localStorage.getItem('snake_x')") is None, 'очистка: миры можно оставить')
     check(await pg.evaluate("!!localStorage.getItem('mcg_launches')"), 'очистка: ключи платформы на месте')
@@ -250,12 +252,12 @@ async def t_platform(b):
     check(await pg.evaluate("localStorage.getItem('snake_best')") == '25', 'Облако: новый рекорд пришёл на первое устройство')
     # приложение отправляет очки через PlatformAPI
     await pg.evaluate("PlatformAPI.gameplay.submitScore('snake', 100, 5)")
-    check(await pg.evaluate('KuCloud.user.total_xp') == 5 and sql(f"select total_xp from players where id='{me}'") == ['5'], 'Очки и XP сохранены')
+    check(await pg.evaluate('KuCloud.user.total_xp') == 5 and sql(f"select total_xp from players where id='{me}'") == ['5'], 'Очки и опыт сохранены')
     await pg.evaluate("go('stats')"); await pg.wait_for_selector('.board, .empty')
     # администратор
     ca = await context(b, (1280, 800)); pa = await home(ca); await login_admin(pa)
     # профиль: имя и пароль
-    await pg.evaluate("go('settings')"); await pg.click('[data-act=name]'); await pg.fill('dialog.dlg[open] input', 'Проба Два'); await answer(pg, True); await pg.wait_for_timeout(400)
+    await pg.evaluate("profTab = 'acc'; go('profile')"); await pg.click('[data-act=name]'); await pg.fill('dialog.dlg[open] input', 'Проба Два'); await answer(pg, True); await pg.wait_for_timeout(400)
     check(sql(f"select name from players where id='{me}'") == ['Проба Два'] and 'Проба Два' in await pg.inner_text('.me'), 'Профиль: имя изменено')
     await pg.click('[data-act=password]'); await pg.fill('#pass-old', PASS); await pg.fill('#pass-new', 'новый-пароль-1'); await pg.click('#btn-pass'); await pg.wait_for_function("!$('pass').open")
     check(True, 'Профиль: пароль изменён')
@@ -294,13 +296,14 @@ async def t_saves(b):
     await pg.goto('about:blank'); check(await wait('snake_best', '12', 5000), 'Сохранения: закрыли вкладку во время игры — прогресс в базе', val('snake_best'))
     c2 = await context(b, (1280, 800)); p2 = await home(c2); await login(p2, name); await p2.evaluate('Saves.sync()'); check(await p2.evaluate("localStorage.getItem('snake_best')") == '12', 'Сохранения: прогресс пришёл на другое устройство')
     await p2.goto('about:blank'); sql(f"update player_saves set value = '40', rev = rev + 1 where player_id='{me}' and key='snake_best'")
-    await c2.add_init_script("if (location.pathname.includes('/apps/snake/')) window.seen = localStorage.getItem('snake_best')")
+    # что лежит на устройстве в миг запуска игры. Не в самом окне игры: браузер иногда не выполняет там начальный скрипт повторно
+    await c2.add_init_script("{ const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src'); Object.defineProperty(HTMLIFrameElement.prototype, 'src', { ...d, set(v) { if (v.includes('/apps/snake/')) window.seen = localStorage.getItem('snake_best'); d.set.call(this, v); } }); }")
     await p2.goto(URL + '?app=snake'); f = None
     for _ in range(90):
         f = next((f for f in p2.frames if '/apps/snake/' in f.url), None)
         if f: break
         await p2.wait_for_timeout(100)
-    await f.wait_for_load_state(); seen = await f.evaluate('window.seen')
+    await f.wait_for_load_state(); seen = await p2.evaluate('window.seen')
     check(seen == '40', 'Сохранения: ярлык открывает игру уже со свежим прогрессом', seen)
     await p2.evaluate('closeApp()'); await p2.wait_for_timeout(600); check(val('snake_best') == ['40'] and await p2.evaluate("!document.querySelector('dialog.dlg[open]')"), 'Сохранения: лишних вопросов нет', val('snake_best'))
     for q in (pg, p2): check(not q.errs, 'Сохранения: без ошибок', q.errs)
@@ -488,7 +491,7 @@ async def t_news(b):
         await pg.click('#btn-news'); await pg.locator('[data-news-app=farm]').first.scroll_into_view_if_needed() if await pg.locator('.ver[open] [data-news-app=farm]').count() else await pg.locator('.ver').nth(await pg.evaluate("CHANGELOG.findIndex(r => r.v === '4.2')")).locator('summary').click()
         await pg.locator('.ver[open] [data-news-app=farm]').first.click(); await pg.wait_for_timeout(200); check(await pg.evaluate("appOpen() && !document.querySelector('.news')"), n + 'игра открывается из новостей'); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
     c = await context(b); pg = await home(c); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), 'Новости: у нового игрока точки нет')
-    await pg.evaluate("go('settings'); settTab = 'update'; renderSettings()"); await pg.click('[data-act=news]'); check(await pg.locator('.news').count() == 1, 'Новости: открываются из профиля'); await c.close()
+    await pg.evaluate("go('settings'); settTab = 'update'; settOpen = true; renderSettings()"); await pg.click('[data-act=news]'); check(await pg.locator('.news').count() == 1, 'Новости: открываются из настроек'); await c.close()
 
 
 async def t_utils(b):
@@ -564,7 +567,7 @@ async def t_full(b):
         await pg.evaluate("launchApp('tetris')"); await pg.wait_for_timeout(300); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(400)
         check(not await pg.evaluate(full), tag + 'выключается при закрытии')
         await launch(pg, 'trainer'); await pg.wait_for_timeout(300); check(not await pg.evaluate(full), tag + 'приложения с текстом — в обычном окне'); await pg.locator('#btn-float-back').click(); await pg.wait_for_timeout(300)
-        await pg.evaluate("go('settings')"); await pg.locator('[data-act=full-off]').click(); await pg.evaluate("go('apps')"); await launch(pg, 'tetris'); await pg.wait_for_timeout(300)
+        await pg.evaluate("openSett('screen')"); await pg.locator('[data-act=full-off]').click(); await pg.evaluate("go('apps')"); await launch(pg, 'tetris'); await pg.wait_for_timeout(300)
         check(not await pg.evaluate(full), tag + 'настройка выключает'); check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
@@ -616,11 +619,10 @@ async def t_shell(b):
     check(await pg.locator('[data-id="clicker"]').count() == 0 and await pg.evaluate("appName('clicker')") == 'Атлет', 'Убранной игры нет в каталоге')
     f = await launch(pg, 'tetris'); check(await f.evaluate("document.documentElement.dataset.art") == 'original', 'Игра открылась в оригинальной графике')
     await f.evaluate("KuTheme.setArt('neon')"); check(await f.evaluate("KuTheme.art()") == 'neon' and await pg.evaluate("KuTheme.art()") == 'original', 'Выбор внутри игры не меняет общий')
-    await pg.locator('#btn-float-back').click(); await pg.evaluate("go('settings')"); await pg.locator('[data-act=art-original]').click()
+    await pg.locator('#btn-float-back').click(); await pg.evaluate("openSett('view')"); await pg.locator('[data-act=art-original]').click()
     check(await pg.evaluate("localStorage.kuapp_art_tetris===undefined&&localStorage.kuapp_art==='original'"), 'Общий выбор отменяет выбор в играх')
-    await pg.locator('[data-act=shortcuts]').click(); check(await pg.locator('[data-sc]').count() == await pg.evaluate('allGames().length'), 'Ярлыки: все приложения в списке')
-    async with c.expect_page() as pi: await pg.locator('[data-sc=kucraft]').click()
-    q = await pi.value; await q.wait_for_selector('#steps:not([hidden])'); cdp = await c.new_cdp_session(q); m = await cdp.send('Page.getAppManifest')
+    await pg.evaluate("openSett('links')"); check(await pg.locator('.sc-row [data-more]').count() == await pg.evaluate('allGames().length'), 'Ярлыки: все приложения в списке')
+    q = await c.new_page(); await q.goto(URL + 'link.html?app=kucraft'); await q.wait_for_selector('#steps:not([hidden])'); cdp = await c.new_cdp_session(q); m = await cdp.send('Page.getAppManifest')
     check(m['url'].endswith('/links/kucraft.json') and not m['errors'] and await q.title() == 'КуКрафт', 'Ярлык: описание своей игры без ошибок', m['errors'])
     await q.click('#open'); await q.wait_for_function("typeof appOpen==='function'&&appOpen()"); check('/#kucraft' in q.url, 'Ярлык открывает игру', q.url)
     check(await q.evaluate("Turn.need") == 'landscape', 'Поворот: КуКрафту нужен альбом'); await q.wait_for_selector('#turn-tip:not([hidden])')
@@ -2137,7 +2139,7 @@ async def t_access(b):
 sys.path.insert(0, str(ROOT / 'tests'))
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
-GROUPS = {'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

@@ -22,7 +22,7 @@ const Access = (() => {
     const run = { who: mine }; job = run;
     const ask = KuCloud.rpc('my_access').then(d => {
       if (who() !== mine) return;
-      const next = { who: mine, all: !!d.all, open: d.open || [], later: d.later || [] }, was = JSON.stringify(now());
+      const next = { who: mine, all: !!d.all, open: d.open || [], later: d.later || [] }, was = JSON.stringify(data);      // именно то, по чему построено меню: в хранилище ответ могла уже положить другая вкладка
       data = next; failed = null; at = Date.now(); store.set(LS.access, JSON.stringify(next));
       if (was !== JSON.stringify(next)) buildCatalog();
     }).catch(() => { if (who() === mine && !now()) { failed = mine; buildCatalog(); } }).finally(() => { if (job === run) job = null; });

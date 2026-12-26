@@ -1,7 +1,7 @@
 'use strict';
 /* Общее для модулей платформы: ключи хранилища, состояние, мелкие функции.
  * Модули — обычные скрипты с общей областью видимости; порядок подключения — в index.html. */
-const LS = { access: 'kuapp_access', launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen', art: 'kuapp_art', turn: 'kuapp_turn', mine: 'kuapp_private_owner' };
+const LS = { access: 'kuapp_access', launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen', art: 'kuapp_art', turn: 'kuapp_turn', mine: 'kuapp_private_owner', xpQueue: 'kuapp_xp_queue' };
 /* Ключи самой платформы: «очистить данные игр» их не трогает */
 const PLATFORM_KEYS = new Set([...Object.values(LS), 'kuapp_user', 'kuapp_pid', 'kuapp_auth', 'kuapp_lock']);
 
@@ -56,34 +56,46 @@ const PAGES = {
   tools:    { label: 'Приложения', icon: 'grid', catalog: true },
   online:   { label: 'Онлайн',     icon: 'net',  render: () => Online.render() },
   stats:    { label: 'Рейтинг',    icon: 'cup',  render: () => renderStats(), up: 'online' },          // вкладка «Онлайн»
-  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true, up: 'settings' },
-  settings: { label: 'Профиль',   icon: 'user', render: () => renderSettings() }
+  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true, up: 'profile' },
+  profile:  { label: 'Профиль',    icon: 'user', render: () => renderProfile() },
+  settings: { label: 'Настройки',  icon: 'gear', render: () => renderSettings(), up: 'profile', back: () => settBack() }
 };
+/** Компьютер: слева есть меню. */
+const wide = matchMedia('(min-width:960px)');
 function go(name) {
   if (!PAGES[name] || (PAGES[name].admin && !isAdmin())) name = 'home';
   const p = PAGES[name], tab = p.catalog ? 'apps' : name;       // Главная, Игры и Приложения — один каталог
   if (Access.peek && !PAGES[name].catalog) { Access.look(null); if (name === 'admin') return; }      // чужое меню — только каталог
-  if (page !== name) resetCatalog();
-  page = name; denied = '';
+  if (page !== name) { resetCatalog(); settOpen = false; }
+  page = name;
   $('shell').dataset.page = name;
   $('shell').classList.toggle('catalog-page', !!p.catalog);
-  for (const id of ['apps', 'online', 'stats', 'admin', 'settings']) $('tab-' + id).hidden = id !== tab;
+  for (const id of ['apps', 'online', 'stats', 'admin', 'profile', 'settings']) $('tab-' + id).hidden = id !== tab;
   $('net-seg').hidden = name !== 'online' && name !== 'stats';
   $('net-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
-  $('page-title').hidden = !!p.catalog;
-  $('page-title').textContent = name === 'stats' ? PAGES.online.label : p.label;
+  renderTitle();
   renderNav();
   if (p.catalog) { renderCatalog(); $('tab-apps').scrollTop = 0; } else p.render();
 }
+/** Шапка: заголовок страницы, а на телефоне в «Настройках» и «Управлении» — ещё и «←». */
+function renderTitle() {
+  const p = PAGES[page];
+  $('page-title').hidden = !!p.catalog;
+  $('page-title').textContent = page === 'stats' ? PAGES.online.label : page === 'settings' && settOpen && !wide.matches ? SETT[settTab][1] : p.label;
+  $('btn-up').hidden = p.up !== 'profile' || wide.matches;
+}
+wide.addEventListener('change', () => { renderTitle(); if (page === 'settings' && !appOpen()) renderSettings(); });
 function renderNav() {
   const now = page === 'stats' ? 'online' : page;
-  const items = Object.entries(PAGES).filter(([id, p]) => id !== 'stats' && (!p.admin || isAdmin()));
-  // на телефоне «Управление» открывается из профиля: шестая кнопка внизу не помещается
-  const html = (cls, list) => list.map(([id, p]) => `<button class="${cls}" data-go="${id}"${id === now || (!cls && now === 'admin' && id === 'settings') ? ' aria-current="page"' : ''}>${icon(p.icon)}<span>${p.label}</span></button>`).join('');
-  $('side-nav').innerHTML = html('item', items);
-  $('bnav').innerHTML = html('', items.filter(([, p]) => !p.admin));
+  const html = (cls, ids, on = now) => ids.map(id => `<button class="${cls}" data-go="${id}"${id === on ? ' aria-current="page"' : ''}>${icon(PAGES[id].icon)}<span>${PAGES[id].label}</span></button>`).join('');
+  $('side-nav').innerHTML = html('item', ['home', 'games', 'tools', 'online', ...(isAdmin() ? ['admin'] : [])]);
+  $('side-sett').innerHTML = html('item', ['settings']);
+  $('side-user').toggleAttribute('aria-current', page === 'profile');
+  // на телефоне «Управление» и «Настройки» открываются из профиля
+  $('bnav').innerHTML = html('', ['home', 'games', 'tools', 'online', 'profile'], PAGES[page].up === 'profile' ? 'profile' : now);
 }
+$('btn-up').addEventListener('click', () => { if (!PAGES[page].back?.()) go('profile'); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
-  if (b) { e.preventDefault(); go(b.dataset.go); }
+  if (b) { e.preventDefault(); Wanted.clear(); Solo.leave(); go(b.dataset.go); }
 });

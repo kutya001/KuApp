@@ -1,0 +1,27 @@
+{
+ "id": "/a/dino/",
+ "name": "Дино",
+ "short_name": "Дино",
+ "description": "Раннер как Chrome Dino: испытание дня, хардкор, тренировка, 9 скинов.",
+ "lang": "ru",
+ "start_url": "/a/dino/",
+ "scope": "/a/dino/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../dino-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../dino-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

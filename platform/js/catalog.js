@@ -49,10 +49,10 @@ function useCatalog(data) {
 function buildCatalog() {
   catalog = !Access.ready() ? [] : fullCatalog.map(c => ({ ...c, games: c.games.flatMap(g => Access.open(g.id) ? [g] : Access.later(g.id) ? [{ ...g, lock: true }] : []) })).filter(c => c.games.length);
   $('peek').hidden = !Access.peek; $('peek-who').textContent = Access.peek ? 'Так видит меню: ' + Access.peek.name : '';
-  if (denied && canPlay(denied) && !appOpen()) { const id = denied; denied = ''; launchApp(id); }      // вошли — и доступ есть
+  if (Wanted.id && canPlay(Wanted.id) && !appOpen()) launchApp(Wanted.id);      // вошли — и доступ есть: открыть то, за чем пришли
   if (PAGES[page].catalog) renderCatalog();
 }
-function showDenied(id) { if (!PAGES[page].catalog) go('home'); resetCatalog(); denied = id; renderCatalog(); $('tab-apps').scrollTop = 0; }
+function showDenied(id) { denied = ''; if (!PAGES[page].catalog) go('home'); resetCatalog(); denied = id; renderCatalog(); $('tab-apps').scrollTop = 0; }
 /** Приложения, которые появились в файле после правки каталога в базе. Скрыть приложение — "hidden": true. */
 function withNewApps(doc, file) {
   if (!Array.isArray(doc?.categories) || !Array.isArray(file?.categories)) return doc;
@@ -73,22 +73,22 @@ function modernPath(f) {
 }
 
 function filters() {
-  const all = gameList(), out = [{ id: 'all', label: 'Все', n: all.length }];
+  const all = gameList(), out = [{ id: 'all', label: 'Все', n: all.length }, ...gameCats().map(c => ({ id: c.id, label: catLabel(c), n: c.games.length }))];
   for (const t in TAGS) { const n = all.filter(g => tagsOf(g).includes(t)).length; if (n) out.push({ id: t, label: TAGS[t], n }); }
-  return out.concat(gameCats().map(c => ({ id: c.id, label: catLabel(c), n: c.games.length, cat: true })));
+  return out;
 }
 function setFilter(id) {
-  filter = id; query = ''; denied = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true;
+  filter = id; query = ''; Wanted.clear(); $('apps-search').value = ''; $('apps-search-clear').hidden = true;
   renderCatalog(); $('tab-apps').scrollTop = 0;
 }
 function renderFilters() {
   const list = filters();
   if (!list.some(c => c.id === filter)) filter = 'all';
-  const n = c => `<span class="n">${c.n}</span>`, on = c => `data-filter="${esc(c.id)}" aria-pressed="${page === 'games' && !query && c.id === filter}"`;
   const bar = $('apps-chips'), x = bar.scrollLeft;
-  bar.innerHTML = list.map(c => `<button class="chip${c.cat ? ' cat' : ''}" ${on(c)}>${esc(c.label)}${n(c)}</button>`).join('');
+  bar.innerHTML = list.map(c => `<button class="chip" data-filter="${esc(c.id)}" aria-pressed="${c.id === filter}">${esc(c.label)}<span class="n">${c.n}</span></button>`).join('');
   bar.scrollLeft = x;
-  $('side-cats').innerHTML = list.filter(c => c.cat).map(c => `<button class="item" ${on(c)}>${esc(c.label)}${n(c)}</button>`).join('');
+  const b = bar.querySelector('[aria-pressed=true]'), at = b.offsetLeft - bar.offsetLeft;      // выбранная категория видна целиком
+  if (at < x || at + b.offsetWidth > x + bar.clientWidth - 24) bar.scrollLeft = at - 30;
 }
 
 const art = g => { const i = g.icon || '🎮'; return `<span class="art${/\p{Extended_Pictographic}/u.test(i) ? '' : ' txt'}">${esc(i)}</span>`; };
@@ -97,7 +97,7 @@ function tile(g) {
   return `<div class="tile${g.lock ? ' lock' : ''}" style="${cardVars(g)}" data-id="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(g.name)}" title="${esc(g.desc || '')}">
     ${art(g)}<div class="name">${esc(g.name)}</div><div class="desc">${esc(g.desc || '')}</div>${tags.length ? `<div class="tags">${tags.join(' · ')}</div>` : ''}
     ${tagsOf(g).includes('online') ? `<span class="net" title="Есть игра по сети">${icon('net')}</span>` : ''}
-    ${g.lock ? `<div class="why">После регистрации</div><span class="lk">${icon('lock')}</span>` : `<button class="fav" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Убрать из избранного' : 'В избранное'}: ${esc(g.name)}">${icon('star')}</button>`}</div>`;
+    ${g.lock ? `<div class="why">После регистрации</div><span class="lk">${icon('lock')}</span>` : `<button class="fav" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Убрать из избранного' : 'В избранное'}: ${esc(g.name)}">${icon('star')}</button><div class="more-w"><button class="more" data-more="${esc(g.id)}" aria-label="Ссылка и установка: ${esc(g.name)}" title="Ссылка и установка">${icon('more')}</button></div>`}</div>`;
 }
 const section = (title, body, n) => `<div class="sec"><h2 class="sec-h">${esc(title)}${n ? `<span class="n">${n}</span>` : ''}</h2>${body}</div>`;
 const grid = list => `<div class="grid">${list.map(tile).join('')}</div>`;
@@ -116,10 +116,11 @@ function renderCatalog() {
   $('btn-view').innerHTML = icon(listView ? 'grid' : 'list');
   $('btn-view').title = listView ? 'Показать плитками' : 'Показать списком с описаниями';
   if (!fullCatalog.length || !Access.ready()) { el.innerHTML = '<div class="spin"></div>'; return; }
+  if (Solo.installing) { $('chips-bar').hidden = true; el.innerHTML = Solo.installHtml(); return; }
   if (denied) {
     $('chips-bar').hidden = true;
-    el.innerHTML = `<div class="deny"><span class="big">${icon('lock')}</span><h2>Нет доступа</h2><p>${KuCloud.user ? 'Это вам пока не открыто. Попросите администратора.' : 'Это доступно не всем. Если у вас есть аккаунт, войдите.'}</p>
-      <div class="btns">${KuCloud.user ? '' : '<button class="btn primary" data-login="login">Войти</button>'}<button class="btn${KuCloud.user ? ' primary' : ''}" data-go="home">На главную</button></div></div>`;
+    el.innerHTML = `<div class="deny"><span class="big">${icon('lock')}</span>${!appMeta[denied] ? '<h2>Такого приложения нет</h2><p>Возможно, в ссылке ошибка.</p>' : KuCloud.user ? '<h2>Нет доступа</h2><p>Это вам пока не открыто. Попросите администратора.</p>' : `<h2>Войдите, чтобы открыть</h2><p>${Access.later(denied) ? `«${esc(appName(denied))}» откроется сразу после входа или регистрации.` : 'Это доступно не всем. Если у вас есть аккаунт, войдите: ссылка откроется сама.'}</p>`}
+      <div class="btns">${KuCloud.user || !appMeta[denied] ? '' : '<button class="btn primary" data-login="login">Войти</button><button class="btn" data-login="register">Создать аккаунт</button>'}<button class="btn${KuCloud.user ? ' primary' : ''}" data-go="home">${Solo.id ? 'Открыть KuApp' : 'На главную'}</button></div></div>`;
     return;
   }
 
@@ -151,7 +152,7 @@ function renderCatalog() {
 function resetCatalog() { filter = 'all'; query = ''; denied = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true; }
 /** «Назад» в каталоге: сначала снять поиск, потом фильтр. */
 function catalogBack() {
-  if (denied) { denied = ''; renderCatalog(); return true; }
+  if (denied) { Wanted.clear(); renderCatalog(); return true; }
   if (Access.peek && page === 'games' && !query && filter === 'all') { Access.look(null); return true; }
   if (!PAGES[page].catalog || (!query && filter === 'all')) return false;
   if (query) { $('apps-search').value = ''; $('apps-search').blur(); setQuery(''); } else setFilter('all');
@@ -173,20 +174,19 @@ function launchRandom() {
   if (!pick.length) { toast('Здесь нет игр для выбора'); return; }
   launchApp(pick[Math.floor(Math.random() * pick.length)]);
 }
-function setQuery(v) { query = v; denied = ''; $('apps-search-clear').hidden = !v; renderCatalog(); }
+function setQuery(v) { query = v; Wanted.clear(); $('apps-search-clear').hidden = !v; renderCatalog(); }
 
-document.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { if (page !== 'games') go('games'); setFilter(b.dataset.filter); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { if (page !== 'games') go('games'); setFilter(b.dataset.filter === filter ? 'all' : b.dataset.filter); } });
 $('apps-body').addEventListener('click', e => {
   const fav = e.target.closest('[data-fav]');
   if (fav) { toggleFav(fav.dataset.fav); return; }
+  if (e.target.closest('[data-more]')) return;                // окно приложения — shortcuts.js
   if (e.target.closest('[data-clear]')) { catalogBack(); return; }
   const lg = e.target.closest('[data-login]');
   if (lg) { openLogin(lg.dataset.login); return; }
   const t = e.target.closest('[data-id]');
   if (t) launchApp(t.dataset.id);
 });
-// долгое нажатие или правая кнопка на плитке — ярлык на рабочий стол
-$('apps-body').addEventListener('contextmenu', e => { const t = e.target.closest('[data-id]'); if (t) { e.preventDefault(); offerShortcut(t.dataset.id); } });
 $('apps-body').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tile')) { e.preventDefault(); launchApp(e.target.dataset.id); }
 });

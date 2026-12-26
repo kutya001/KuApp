@@ -41,7 +41,7 @@ export function missing() {
   return '';
 }
 
-const REWRITES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites.map((w) => ({ re: new RegExp('^' + w.source.replace(/\./g, '\\.').replace(':path*', '(.*)') + '$'), to: w.destination }));
+const REWRITES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites.map((w) => ({ re: new RegExp('^' + w.source.replace(/\./g, '\\.').replace(':path*', '(.*)').replace(':id', '') + '$'), to: w.destination }));
 
 /** Поддельный Telegram: помнит вебхук и сообщения, «люди» пишут ему через stack.tg.say и tap. */
 function fakeTelegram() {
@@ -153,7 +153,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       const body = Buffer.concat(chunks);
       if (testSql && url.pathname === '/__test/sql') { try { return send(200, sql(body.toString()), 'text/plain; charset=utf-8'); } catch (e) { return send(500, String(e.stderr || e), 'text/plain'); } }
       // адреса сайта, которые Vercel передаёт функции, — из самого vercel.json
-      for (const w of REWRITES) { const m = w.re.exec(url.pathname); if (m) { url.pathname = new URL(w.to.replace(':path*', m[1] || '')).pathname; break; } }
+      for (const w of REWRITES) { const m = w.re.exec(url.pathname); if (m) { url.pathname = new URL(w.to.replace(':path*', m[1] || ''), 'http://x').pathname; break; } }
       if (/^\/(rest|auth|functions)\/v1\//.test(url.pathname)) {
         state.requests.push(req.method + ' ' + url.pathname);
         if (state.down) return req.socket.destroy();

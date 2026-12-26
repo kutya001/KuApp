@@ -1,0 +1,27 @@
+{
+ "id": "/a/mathcross/",
+ "name": "Математический кроссворд",
+ "short_name": "Математический кроссворд",
+ "description": "Расставь числа так, чтобы сошлись все примеры. 4 сложности, аркада с тремя попытками, игра дня.",
+ "lang": "ru",
+ "start_url": "/a/mathcross/",
+ "scope": "/a/mathcross/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../mathcross-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../mathcross-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

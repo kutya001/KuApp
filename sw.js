@@ -69,8 +69,10 @@ self.addEventListener('activate', event => {
 async function respond(event) {
   const { request } = event;
   const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  const network = fetch(request).then(r => { if (cacheable(r)) cache.put(request, r.clone()).catch(() => {}); return r; }).catch(() => null);
+  // адрес одного приложения /a/<id>/ — та же index.html, что и главная
+  const key = request.mode === 'navigate' && request.destination !== 'iframe' && /\/a\/[\w-]+\/?$/.test(new URL(request.url).pathname) ? new URL('./', self.location.href).href : request;
+  const cached = await cache.match(key);
+  const network = fetch(key).then(r => { if (cacheable(r)) cache.put(key, r.clone()).catch(() => {}); return r; }).catch(() => null);
   if (cached) { event.waitUntil(network); return cached; }
   const fresh = await network;
   if (fresh) return fresh;

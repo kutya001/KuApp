@@ -11,20 +11,12 @@ function guestName() {
   }
   return 'Гость ' + id;
 }
-const guestXP = () => Object.values(store.json(LS.guestScores, {})).reduce((s, x) => s + (x.xp || 0), 0);
-function saveGuestScore(appId, raw, xp) {
-  const d = store.json(LS.guestScores, {}), prev = d[appId] || { score: 0, xp: 0 };
-  d[appId] = { score: Math.max(prev.score, raw), xp: (prev.xp || 0) + (xp || 0), ts: raw > prev.score ? Date.now() : prev.ts };
-  store.set(LS.guestScores, JSON.stringify(d));
-}
 const userLabel = u => u ? u.name || u.login : 'Гость';
 
 function renderUser() {
   const u = KuCloud.user, name = userLabel(u);
   const av = `<span class="avatar${u ? '' : ' guest'}">${esc(u ? initials(name) : 'Г')}</span>`;
-  $('side-user').innerHTML = `${av}<div><b>${esc(name)}</b><small>${u ? fmt(u.total_xp) + ' XP' + (isAdmin() ? ' · администратор' : '') : 'Войти или создать аккаунт'}</small></div>`;
-  $('top-user').className = 'avatar' + (u ? '' : ' guest');
-  $('top-user').textContent = u ? initials(name) : 'Г';
+  $('side-user').innerHTML = `${av}<div><b>Профиль</b><small>${u ? `${esc(name)} · ${fmt(u.total_xp)} опыта` : 'Войти или создать аккаунт'}</small></div>`;
   renderNav();
 }
 
@@ -112,4 +104,4 @@ async function removeAccount() {
   if (!v) return;
   try { await KuCloud.deleteAccount(v); toast('Аккаунт удалён', 'ok'); go('home'); } catch (e) { toast(e.message, 'err'); }
 }
-KuCloud.onUser(() => { renderUser(); if (PAGES[page].admin && !isAdmin()) go('home'); if (page === 'settings' && settTab === 'general') renderSettings(); });
+KuCloud.onUser(() => { renderUser(); if (PAGES[page].admin && !isAdmin()) go('home'); });

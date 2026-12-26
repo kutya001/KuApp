@@ -1,0 +1,27 @@
+{
+ "id": "/a/pong/",
+ "name": "Пинг-понг",
+ "short_name": "Пинг-понг",
+ "description": "Настольный теннис с вращением и подачей, турнир, тренировки, аркада, ретро и игра вдвоём.",
+ "lang": "ru",
+ "start_url": "/a/pong/",
+ "scope": "/a/pong/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../pong-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../pong-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
