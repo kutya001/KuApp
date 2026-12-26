@@ -1,15 +1,26 @@
 'use strict';
-/* Экран: список раздела слева, страница справа; на телефоне — по очереди. */
-const I = { back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', more: 'M5 12h.01M12 12h.01M19 12h.01', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', me: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4.5 3.4-6.5 7.5-6.5s7.5 2 7.5 6.5', home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', note: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', hist: 'M9 8H4V3M4 8a9 9 0 1 1-1 6M12 8v5l3 2', mic: 'M12 14.5a3 3 0 0 0 3-3V6.5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3', check: 'M5 13l5 5L19 7', box: 'M6 6h12v12H6z', save: 'M12 4v11M7 11l5 5 5-5M4 19h16', tree: 'M12 4v5M6 15v-3h12v3M12 9v3M9.5 3.5h5v4h-5zM3.5 15.5h5v5h-5zM15.5 15.5h5v5h-5z', graph: 'M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.4 6.6l7.2 1.9M6.5 8.5l2 7M10.8 16.2l5.4-5.2', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', pin: 'M12 21c-4.500-4.600-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2 6.400-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', book: 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9', sort: 'M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4', minus: 'M5 12h14', aim: 'M12 4v3M12 17v3M4 12h3M17 12h3M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', chat: 'M4 5h16v11H10l-5 4v-4H4z' };
+/* Экран: панель разделов, список, страница; на широком месте ещё календарь с задачами. На телефоне список и страница — по очереди. */
+const I = { back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', more: 'M5 12h.01M12 12h.01M19 12h.01', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', me: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4.5 3.4-6.5 7.5-6.5s7.5 2 7.5 6.5', home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', note: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', hist: 'M9 8H4V3M4 8a9 9 0 1 1-1 6M12 8v5l3 2', mic: 'M12 14.5a3 3 0 0 0 3-3V6.5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3', check: 'M5 13l5 5L19 7', box: 'M6 6h12v12H6z', save: 'M12 4v11M7 11l5 5 5-5M4 19h16', tree: 'M12 4v5M6 15v-3h12v3M12 9v3M9.5 3.5h5v4h-5zM3.5 15.5h5v5h-5zM15.5 15.5h5v5h-5z', graph: 'M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.4 6.6l7.2 1.9M6.5 8.5l2 7M10.8 16.2l5.4-5.2', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', pin: 'M12 21c-4.500-4.600-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2 6.400-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', book: 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9', sort: 'M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4', minus: 'M5 12h14', aim: 'M12 4v3M12 17v3M4 12h3M17 12h3M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', chat: 'M4 5h16v11H10l-5 4v-4H4z',
+  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', panel: 'M4 5h16v14H4zM9.500 5v14M16 9.500 13.500 12l2.500 2.500', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4', list: 'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8', late: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V13M12 16.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.500 5.500l1.300 1.300M17.200 17.200l1.300 1.300M5.500 18.500l1.300-1.300M17.200 6.800l1.300-1.300' };
 const $ = s => document.querySelector(s), ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const SEC = [['day', 'Дни', 'cal'], ['me', 'Я', 'me'], ['family', 'Семья', 'home'], ['people', 'Люди', 'people'], ['notes', 'Заметки', 'note']], secName = id => id === 'places' ? 'Места' : SEC.find(s => s[0] === id)[1];
+const SEC = [['day', 'Дни', 'cal'], ['work', 'Работа', 'work'], ['me', 'Я', 'me'], ['family', 'Семья', 'home'], ['people', 'Люди', 'people'], ['notes', 'Заметки', 'note']], TABS = ['day', 'work', 'people', 'notes'],      // остальное на телефоне — в «Ещё»
+  secName = id => id === 'places' ? 'Места' : SEC.find(s => s[0] === id)?.[1] || 'Другое';      // раздел из будущей версии не должен ронять приложение
 const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], MN = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'], W2 = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 const two = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, today = () => iso(new Date()), dt = d => new Date(d + 'T12:00:00');
 const yearOf = d => d.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + d.slice(0, 4), long = d => `${dt(d).getDate()} ${MG[dt(d).getMonth()]}${yearOf(d)}`, short = d => `${dt(d).getDate()} ${MG[dt(d).getMonth()].slice(0, 3)}${yearOf(d)}`;
 const when = v => { const d = new Date(v), day = iso(d); return `${day === today() ? '' : short(day) + ', '}${two(d.getHours())}:${two(d.getMinutes())}`; };
 const titleOf = p => p.title || (p.day ? 'Без названия' : ''), headOf = p => p.day ? long(p.day) : p.title;
+const near = d => d === today() ? 'сегодня' : d === shift(1) ? 'завтра' : d === shift(-1) ? 'вчера' : long(d), shift = (n, from = today()) => { const d = dt(from); d.setDate(d.getDate() + n); return iso(d); }, plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const wide = matchMedia('(min-width:1000px)');
+/* Что помещается: wide — компьютер, slim — панель значками, strip — телефон лёжа (разделы слева), duo — список и страница рядом, trio — ещё и календарь. */
+let slim = null, peek = false;                              // slim — выбор владельца, пока дневник открыт; peek — панель раскрыта только на время поиска
+const is = c => document.body.classList.contains(c), duo = () => is('duo');
+function fit() {
+  const w = innerWidth, W = wide.matches, strip = !W && innerHeight <= 480 && w >= 560, thin = W && !peek && (slim ?? w < 1200), room = w - (W ? thin ? 68 : 216 : strip ? 80 : 0), was = document.body.className;
+  for (const [c, on] of Object.entries({ wide: W, strip, slim: thin, duo: room >= 700, trio: W && room >= 1040, roomy: room >= 900 })) document.body.classList.toggle(c, on);
+  return was !== document.body.className;
+}
 
 /* ── Markdown → HTML. Всё сначала экранируется; ссылки наружу — только http(s). */
 const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
@@ -32,37 +43,44 @@ function md(text, live) {
 }
 
 /* ── Состояние ── */
-let sec = 'day', tab = { family: 'list', day: 'cal' }, cur = 0, q = null, month = today().slice(0, 7), shown = 0;
-const chosen = p => p.id === cur && wide.matches, lead = p => DiaryText.lead(p.body);
+let sec = 'day', tab = { family: 'list', day: 'cal' }, cur = 0, q = null, month = today().slice(0, 7), monthOpen = false, feed = 60, shown = '';
+const chosen = p => p.id === cur && duo(), lead = p => DiaryText.lead(p.body);
 const row = (p, sub) => `<button type="button" class="row isle ${chosen(p) ? 'sel' : ''}" data-go="${p.id}">${/family|people/.test(p.section) ? `<span class="ava" aria-hidden="true">${esc(p.title.split(' ').map(w => [...w][0]).join('').slice(0, 2).toUpperCase())}</span>` : ''}<span class="txt"><h3>${esc(titleOf(p))}</h3><p>${esc(sub || p.note || lead(p))}</p></span>${ic('next')}</button>`;
-function calendar() {
-  const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate(), t = today(), has = new Map(Store.days().map(p => [p.day, p]));
-  let cells = '<i></i>'.repeat((first.getDay() + 6) % 7);
-  for (let d = 1; d <= n; d++) { const day = `${month}-${two(d)}`, p = has.get(day), c = day === t ? ' today' : ''; cells += p ? `<button type="button" class="has${c}${chosen(p) ? ' on' : ''}" data-go="${p.id}" aria-label="${long(day)}, есть запись">${d}</button>` : day <= t ? `<button type="button" class="n${c}" data-act="add" data-day="${day}" aria-label="${long(day)}, записать">${d}</button>` : `<span class="n far">${d}</span>`; }
-  return `<div class="month"><h2>${MN[m - 1]} ${y}</h2><button type="button" class="ib" data-act="month" data-n="-1" aria-label="Прошлый месяц">${ic('back')}</button><button type="button" class="ib" data-act="month" data-n="1" aria-label="Следующий месяц" ${month >= t.slice(0, 7) ? 'disabled style="opacity:.35"' : ''}>${ic('next')}</button></div><div class="cal isle"><div class="g">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(x => `<small>${x}</small>`).join('')}${cells}</div></div>`;
+/** Календарь: week — одна неделя с кнопкой «Месяц». Полоска — есть запись, точка — есть задача. Пустой день можно записать, на будущий — поставить задачу. */
+function calendar(week) {
+  const [y, m] = month.split('-').map(Number), t = today(), has = new Map(Store.days().map(p => [p.day, p])), due = new Set(Store.tasks.filter(x => x.status !== 'done').map(x => x.day));
+  const cell = d => { const p = has.get(d), c = `${p ? 'has' : 'n'}${due.has(d) ? ' job' : ''}${d === t ? ' today' : ''}${p && chosen(p) ? ' on' : ''}`, say = `${long(d)}${p ? ', есть запись' : ''}${due.has(d) ? ', есть задачи' : ''}`; return `<button type="button" class="${c}" ${p ? `data-go="${p.id}"` : `data-act="${d > t ? 'newTask' : 'add'}" data-day="${d}"`} aria-label="${say}${p ? '' : d > t ? ', поставить задачу' : ', записать'}">${dt(d).getDate()}</button>`; };
+  let cells = ''; if (week) { const mo = shift(-((new Date().getDay() + 6) % 7)); for (let i = 0; i < 7; i++) cells += cell(shift(i, mo)); } else { cells = '<i></i>'.repeat((new Date(y, m - 1, 1).getDay() + 6) % 7); for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) cells += cell(`${month}-${two(d)}`); }
+  return `<section class="cal isle"><header><h2>${week ? 'Эта неделя' : `${MN[m - 1]} ${y}`}</h2>${week === undefined ? '' : `<button type="button" class="btn q" data-act="calOpen" aria-expanded="${!week}">${week ? 'Месяц' : 'Неделя'}</button>`}${week ? '' : `<button type="button" class="ib" data-act="month" data-n="-1" aria-label="Прошлый месяц">${ic('back')}</button><button type="button" class="ib" data-act="month" data-n="1" aria-label="Следующий месяц">${ic('next')}</button>`}</header><div class="g">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(x => `<small>${x}</small>`).join('')}${cells}</div>${week ? '' : '<div class="key"><span><i></i>запись</span><span><i class="t"></i>задача</span></div>'}</section>`;
 }
 const dayCard = p => { const who = [...new Set(DiaryText.links(p.body).map(Store.named).filter(Boolean).map(x => x.title))].slice(0, 6);
   return `<button type="button" class="day isle ${chosen(p) ? 'sel' : ''}" data-go="${p.id}"><span class="num"><b>${dt(p.day).getDate()}</b><small>${W2[dt(p.day).getDay()]}</small></span><span class="txt"><h3>${esc(titleOf(p))}</h3><p>${esc(lead(p))}</p>${who.length ? `<span class="who">${who.map(w => `<span class="tag">${esc(w)}</span>`).join('')}</span>` : ''}</span></button>`; };
-const LEAD = { me: 'Ваша история по темам. Рассказывайте в любом порядке: Claude сам допишет нужную страницу.', family: 'Родные и их истории.', people: 'Друзья, коллеги, знакомые.', places: 'Где вы работали, учились, бывали. Люди собираются по местам.', notes: 'Всё, что не про день. Заметку можно прикрепить к людям и местам.' }, NEW = { me: 'Новая тема', family: 'Добавить родного человека', people: 'Добавить человека', places: 'Добавить место', notes: 'Новая заметка' };
+const LEAD = { me: 'Ваша история по темам. Рассказывайте в любом порядке: Claude сам допишет нужную страницу.', family: 'Родные и их истории.', people: 'Друзья, коллеги, знакомые.', places: 'Где вы работали, учились, бывали. Люди собираются по местам.', notes: 'Всё, что не про день и не про работу. Заметку можно прикрепить к людям и местам.' }, NEW = { me: 'Новая тема', family: 'Добавить родного человека', people: 'Добавить человека', places: 'Добавить место', notes: 'Новая заметка' };
 const notice = () => Store.state === 'offline' ? `<div class="says">Нет связи: показано сохранённое на устройстве<button type="button" data-act="pull">Обновить</button></div>` : '';
 function results() {
-  if (!q.trim()) return '<p class="none">Ищет по всем разделам и по вашим словам</p>';
-  const f = Store.all().filter(p => DiaryText.found(p, q)).sort((a, b) => (b.day || '9') < (a.day || '9') ? -1 : 1), s = DiaryText.stems(q);
+  if (!q.trim()) return '<p class="none">Ищет по дням, людям, заметкам, работе, задачам и по вашим словам</p>';
+  const f = Store.all().filter(p => DiaryText.found(p, q) && !Work.isNote(p)).sort((a, b) => (b.day || '9') < (a.day || '9') ? -1 : 1), s = DiaryText.stems(q);
   const hit = p => [...p.body.split('\n'), ...p.words.map(w => w.text)].find(l => s.some(w => DiaryText.norm(l).includes(w)) && DiaryText.plain(l)), where = p => p.day ? long(p.day) : secName(p.section);
-  return f.length ? f.slice(0, 100).map(p => row(p, where(p) + (hit(p) ? ': ' + DiaryText.plain(hit(p)).slice(0, 160) : ''))).join('') : '<p class="none">Ничего не нашлось. Попробуйте другое слово.</p>';
+  const own = Work.found(q), pages = f.slice(0, 100).map(p => row(p, where(p) + (hit(p) ? ': ' + DiaryText.plain(hit(p)).slice(0, 160) : ''))).join('');
+  return own + (pages && own ? '<h2 class="mon">Записи</h2>' : '') + pages || '<p class="none">Ничего не нашлось. Попробуйте другое слово.</p>';
 }
+const ptop = (h, x = '') => `<div class="ptop"><h1>${h}</h1>${x}</div>`;      // заголовок колонки; на телефоне стоя его место занимает шапка
 function list() {
-  if (q !== null) return `<input class="inp" id="q" type="search" enterkeyhint="search" placeholder="Слово, имя или место" aria-label="Поиск по дневнику" value="${esc(q)}" style="margin-bottom:12px"><div id="hits">${results()}</div>`;
-  if (sec === 'day') { const pick = dayTabs(); if (tab.day === 'time') return notice() + pick + timeline(); const l = Store.days().filter(p => p.day.startsWith(month)); return notice() + pick + calendar() + (l.map(dayCard).join('') || `<p class="none">${Store.days().length ? 'В этом месяце записей нет' : 'Здесь появятся ваши дни. Нажмите «Запись» или расскажите о дне в чате с Claude.'}</p>`); }
-  return notice() + seg() + (Store.of(sec).length || sec === 'family' && tab.family !== 'list' ? '' : `<p class="lead">${LEAD[sec]}</p>`) + Lists[sec]();
+  if (q !== null) return ptop('Поиск') + `<div id="hits">${results()}</div>`;
+  if (sec === 'work') return notice() + Work.list();
+  if (sec !== 'day') return ptop(secName(sec === 'places' ? 'people' : sec)) + notice() + seg() + (Store.of(sec).length || sec === 'family' && tab.family !== 'list' ? '' : `<p class="lead">${LEAD[sec] || ''}</p>`) + (Lists[sec]?.() || '');
+  const top = ptop('Дни') + notice() + dayTabs(); if (tab.day === 'time') return top + timeline();
+  let m = ''; const l = Store.days(), days = l.slice(0, feed).map(p => { const k = p.day.slice(0, 7), h = k === m ? '' : `<h2 class="mon">${MN[+k.slice(5) - 1]} ${k.slice(0, 4)}</h2>`; m = k; return h + dayCard(p); }).join('');
+  return top + (is('trio') ? '' : Work.today() + calendar(!monthOpen)) + (days || '<p class="none">Здесь появятся ваши дни. Нажмите «Добавить» или расскажите о дне в чате с Claude.</p>') + (l.length > feed ? `<button type="button" class="add" data-act="older">${ic('down')}Показать раньше</button>` : '');
 }
 const wordsOf = p => p.words.length ? `<details><summary>${ic('mic')}Моими словами<span class="soft">${p.words.length}</span>${ic('down')}</summary>${p.words.map(w => `<div class="raw"><time>${esc(when(w.at))}</time><span>${esc(w.text).replace(/\n/g, '<br>')}</span></div>`).join('')}</details>` : '';
+const actsOf = p => `<div class="acts"><button type="button" class="btn p" data-act="add" data-page="${p.id}">${ic('plus')}Дополнить</button><button type="button" class="btn" data-act="edit" data-page="${p.id}">${ic('edit')}Править</button><button type="button" class="btn" data-act="hist">${ic('hist')}Версии</button></div>`;
 function read() {
+  if (sec === 'work' && q === null && Work.all) return Work.tasks();
   const p = Store.get(cur); if (!p) return `<p class="none">${Store.all().length ? 'Выберите запись слева' : 'Пока пусто'}</p>`;
-  if (!p.day) return pageView(p);
+  if (p.section === 'work') return Work.view(p); if (!p.day) return pageView(p);
   return `<article class="paper isle"><header><small>${dt(p.day).getDate()} ${MG[dt(p.day).getMonth()]} ${p.day.slice(0, 4)}, ${WD[dt(p.day).getDay()]}</small><h2>${esc(titleOf(p))}</h2></header><div class="md">${md(p.body, true) || '<p class="soft">Страница пустая</p>'}</div>
-  ${wordsOf(p)}
-  <div class="acts"><button type="button" class="btn p" data-act="add" data-page="${p.id}">${ic('plus')}Дополнить</button><button type="button" class="btn" data-act="edit" data-page="${p.id}">${ic('edit')}Править</button><button type="button" class="btn" data-act="hist">${ic('hist')}Прежние версии</button></div></article>`;
+  ${Work.ofDay(p.day)}${wordsOf(p)}${actsOf(p)}</article>`;
 }
 /** Экран вместо списка: не вошли, загрузка, ошибка. */
 function blank() {
@@ -72,18 +90,29 @@ function blank() {
   if (Store.state === 'error') return card('Дневник не загрузился', esc(Store.error), '<button type="button" class="btn p" data-act="pull">Повторить</button>');
   return '';
 }
+/** Где на экране нажатая кнопка: после перерисовки фокус возвращается на неё же. */
+const spot = e => e?.dataset && e.closest('#list,#read,#side,nav') ? e.id === 'menu' ? '#menu' : ['go', 'sec', 'act', 'id', 't', 'day', 'n', 's', 'line'].filter(k => e.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(e.dataset[k])}"]`).join('') : '';
+/** Ничего не изменилось — не перерисовываем: кнопка не исчезает из-под пальца, пока подтягивается свежее. */
+const paint = (e, html) => { if (e.html !== html) e.innerHTML = e.html = html; };
 function draw() {
-  const no = blank(), p = Store.get(cur); if (!p && document.body.dataset.view === 'read') document.body.dataset.view = 'list';
-  const phoneRead = document.body.dataset.view === 'read' && !wide.matches;
-  const board = !no && boardOn(); document.body.classList.toggle('board', board); $('#board').hidden = !board;
-  $('#title').textContent = no ? 'Мой дневник' : graphOn ? 'Граф' : phoneRead ? headOf(p) : q !== null ? 'Поиск' : secName(sec);
-  for (const s of ['#find', '#menu', '#fab', '#net', 'nav']) $(s).hidden = !!no;
-  const box = $('#list'), page = $('#read'), open = [...page.querySelectorAll('details')].map(d => d.open), same = shown === cur, at = [box.scrollTop, page.scrollTop], typed = document.activeElement?.id === 'q';
-  box.innerHTML = no || list(); page.innerHTML = no ? '' : read(); shown = cur;
-  box.scrollTop = at[0]; if (same) { page.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; }); page.scrollTop = at[1]; }
-  $('nav').innerHTML = SEC.map(s => `<button type="button" data-sec="${s[0]}" ${s[0] === (sec === 'places' ? 'people' : sec) && q === null && !graphOn ? 'aria-current="page"' : ''}>${ic(s[2])}<span>${s[1]}</span></button>`).join('');
+  fit(); const no = blank(), p = Store.get(cur), B = document.body; if (!p && !(sec === 'work' && Work.all) && B.dataset.view === 'read') B.dataset.view = 'list';
+  const phoneRead = B.dataset.view === 'read' && !duo(), seek = q !== null, board = !no && boardOn(); B.dataset.at = sec; for (const [c, on] of Object.entries({ board, seek, blanked: !!no, side: is('trio') && sec === 'day' && !seek && !no })) B.classList.toggle(c, on); $('#board').hidden = !board;
+  $('#title').textContent = no ? 'Мой дневник' : graphOn ? 'Граф связей' : phoneRead ? sec === 'work' && Work.all ? 'Задачи' : p.day ? long(p.day) : p.section === 'work' ? 'Работа' : headOf(p) : seek ? 'Поиск' : secName(sec);
+  for (const s of ['#find', '#fab', '#sbox', '#thin', 'nav']) $(s).hidden = !!no; if ($('#q').value !== (q ?? '')) $('#q').value = q ?? '';
+  const box = $('#list'), page = $('#read'), side = $('#side'), key = [sec, cur, Work.key()].join(), had = document.activeElement, was = spot(had), open = [...page.querySelectorAll('details')].map(d => d.open), same = shown === key, at = [box, page, side].map(e => e.scrollTop), runs = [...document.querySelectorAll('.flt')].map(e => e.scrollLeft);
+  paint(box, no || list()); paint(page, no ? '' : read()); paint(side, is('side') ? calendar() + Work.today() : ''); shown = key;
+  box.scrollTop = at[0]; side.scrollTop = at[2]; if (same) { page.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; }); page.scrollTop = at[1]; [...document.querySelectorAll('.flt')].forEach((e, i) => { e.scrollLeft = runs[i] || 0; }); }
+  const here = graphOn ? 'net' : sec === 'places' ? 'people' : sec, now = s => s === here && !seek ? 'aria-current="page"' : '', late = no ? 0 : Work.late(), W = wide.matches;
+  paint($('nav'), SEC.filter(s => W || TABS.includes(s[0])).map(s => `<button type="button" data-sec="${s[0]}" title="${s[1]}" ${now(s[0])}>${ic(s[2])}<span>${s[1]}</span>${s[0] === 'work' && late ? `<b class="cnt late" title="Просрочено">${late}</b>` : ''}</button>`).join('')
+    + (W ? `<button type="button" id="net" data-act="net" title="Граф связей" ${now('net')}>${ic('graph')}<span>Граф связей</span></button>` : '') + `<button type="button" id="menu" data-act="menu" aria-haspopup="dialog" title="Ещё" ${W || TABS.includes(here) || seek ? '' : 'aria-current="page"'}>${ic('more')}<span>Ещё</span></button>`);
+  const m = $('#thin'); m.title = is('slim') ? 'Развернуть панель' : 'Свернуть панель'; m.setAttribute('aria-label', m.title);
   if (board) drawBoard(); else boardKey = ''; miniGraph();
-  const i = $('#q'); if (i) { i.oninput = () => { q = i.value; $('#hits').innerHTML = results(); }; if (typed) { i.focus(); i.setSelectionRange(9e3, 9e3); } }
+  if (was && !had.isConnected) document.querySelector(was)?.focus({ preventScroll: true });
 }
+const showAt = v => view(v);      // в work.js своё имя view
 function view(v) { document.body.dataset.view = v; draw(); $(v === 'read' ? '#read' : '#list').scrollTop = 0; }
-let toastT = 0; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); };
+/** Короткое сообщение. undo — номер действия: рядом появится «Отменить». */
+let toastT = 0; const hush = () => $('#toast').classList.remove('on'); function toast(t, undo) {
+  const e = $('#toast'); e.textContent = t; if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Отменить'; b.onclick = () => busy(b, async () => { await Store.undo(undo); hush(); draw(); }); e.append(b); }
+  e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(hush, undo ? 6000 : 3200);
+}

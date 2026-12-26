@@ -4,7 +4,7 @@ const self = () => Store.all().find(p => p.self), isWho = DiaryKin.who, nameOf =
 const linksOf = p => Store.links().filter(l => l.a === p.id || l.b === p.id), other = (l, p) => Store.get(l.a === p.id ? l.b : l.a), wordOf = (l, who) => DiaryKin.role(l, who);
 let famMemo = null; const fam = () => famMemo?.v === Store.ver ? famMemo.f : (famMemo = { v: Store.ver, f: DiaryKin.family(Store.all(), Store.links()) }).f;
 const kinOf = id => { const m = DiaryKin.kin(fam(), id); m.self = self()?.id; return m; };
-const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', ava = p => p.section === 'places' ? `<span class="ava sq" aria-hidden="true">${ic('pin')}</span>` : p.section === 'notes' ? `<span class="ava sq" aria-hidden="true">${ic('note')}</span>` : `<span class="ava" aria-hidden="true">${esc(nameOf(p).split(' ').map(w => [...w][0]).join('').slice(0, 2).toUpperCase())}</span>`;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '', ava = p => p.section === 'places' ? `<span class="ava sq" aria-hidden="true">${ic('pin')}</span>` : p.section === 'notes' ? `<span class="ava sq" aria-hidden="true">${ic('note')}</span>` : p.section === 'work' ? Work.ava(p) : `<span class="ava" aria-hidden="true">${esc(nameOf(p).split(' ').map(w => [...w][0]).join('').slice(0, 2).toUpperCase())}</span>`;
 const line = (p, sub, end = ic('next'), a = `data-go="${p.id}"`) => `<button type="button" class="ln" ${a}>${ava(p)}<span class="txt"><b>${esc(nameOf(p))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${end}</button>`;
 const group = (h, body) => body ? `<section class="grp"><h2>${h}</h2><div class="isle">${body}</div></section>` : '';
 const chapters = p => Store.all().filter(x => x.own === p.id).sort((a, b) => DiaryKin.year(a) - DiaryKin.year(b)), notesOf = p => linksOf(p).filter(l => l.kind === 'about' && l.b === p.id).map(l => Store.get(l.a)).filter(Boolean);
@@ -54,7 +54,7 @@ function ties(p) {
 }
 function pageView(p) {
   const who = isWho(p), me = self(), k = who && me && p !== me ? kinOf(me.id).get(p.id) : '', up = p.own && Store.get(p.own), t = who || p.section === 'places' ? ties(p) : null, ch = who ? chapters(p) : [], notes = who || p.section === 'places' ? notesOf(p) : [], ab = p.section === 'notes' ? linksOf(p).filter(l => l.kind === 'about') : [];
-  const back = Store.all().filter(x => x.id !== p.id && x.own !== p.id && p.own !== x.id && !notes.includes(x) && DiaryText.links(x.body).some(n => Store.named(n)?.id === p.id)).sort((a, b) => (b.day || '') < (a.day || '') ? -1 : 1);
+  const job = p.section === 'places' && Store.of('work').find(j => DiaryText.norm(j.title) === DiaryText.norm(p.title)), back = Store.all().filter(x => x.id !== p.id && x.own !== p.id && p.own !== x.id && !notes.includes(x) && DiaryText.links(x.body).some(n => Store.named(n)?.id === p.id)).sort((a, b) => (b.day || '') < (a.day || '') ? -1 : 1);
   const sub = [(k && DiaryText.norm(k) === DiaryText.norm(p.title) ? '' : cap(k)) || (who ? '' : p.section === 'places' ? 'Место' : ''), p.years, p.note].filter((x, i, a) => x && a.findIndex(y => y && y.toLowerCase() === x.toLowerCase()) === i).join(' · ').replaceAll(' · ', ', '), part = (h, n, body, add) => `<section class="part"><header><h3>${h}</h3>${n ? `<span class="soft">${n}</span>` : ''}${add || ''}</header>${body}</section>`, plus = (a, l) => `<button type="button" class="mini" data-act="${a}" data-page="${p.id}" data-own="${p.id}">${ic('plus')}${l}</button>`;
   return `<article class="paper isle"><header class="${who || p.section === 'places' ? 'id' : ''}">${who || p.section === 'places' ? ava(p) : ''}<div>${up ? `<button type="button" class="crumb" data-go="${up.id}">Биография: ${esc(nameOf(up))}</button>` : ''}<h2>${esc(p.title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}</div></header>
   ${ab.length || p.section === 'notes' ? `<div class="chips abt">${ab.map(l => { const o = other(l, p); return o ? `<button type="button" data-go="${o.id}">${esc(nameOf(o))}</button>` : ''; }).join('')}<button type="button" data-act="about" data-page="${p.id}">${ic('plus')}О ком</button></div>` : ''}
@@ -62,10 +62,10 @@ function pageView(p) {
   ${t ? part(p.section === 'places' ? 'Кто здесь' : 'Связи', t.n, (t.n ? `<div class="two">${t.html}</div>` : '<p class="soft">Пока никого. Добавьте связь, и она появится с обеих сторон.</p>') + (t.n ? `<div class="net"><canvas id="mini" aria-hidden="true"></canvas><button type="button" class="btn" data-act="net" data-page="${p.id}">${ic('graph')}На графе</button>${p.section === 'family' || p.self ? `<button type="button" class="btn t" data-act="tree" data-page="${p.id}">${ic('tree')}На древе</button>` : ''}</div>` : ''), plus('link', 'Связь')) : ''}
   ${who ? part('Биография', ch.length, ch.length ? `<div class="time">${time(ch)}</div>` : '<p class="soft">Глав пока нет. Например: детство, учёба, работа.</p>', plus('chapter', 'Глава')) : ''}
   ${who || p.section === 'places' ? `<button type="button" class="btn chr" data-act="twho" data-id="${p.id}" data-from="${p.id}">${ic('cal')}Хронология${p.self ? '' : ': ' + esc(nameOf(p))}</button>` : ''}
+  ${job ? `<button type="button" class="btn chr" data-go="${job.id}">${ic('work')}Записи и задачи по работе</button>` : ''}
   ${who || notes.length ? part('Заметки', notes.length, notes.map(n => line(n, lead(n))).join('') || '<p class="soft">Заметок пока нет.</p>', plus('noteTo', 'Заметка')) : ''}
   ${back.length ? `<details open><summary>${ic('cal')}Где упоминается<span class="soft">${back.length}</span>${ic('down')}</summary>${back.slice(0, 100).map(d => `<button type="button" class="ment" data-go="${d.id}"><b>${d.day ? short(d.day) : secName(d.section)}</b><span>${esc(titleOf(d))}</span></button>`).join('')}</details>` : ''}
-  ${wordsOf(p)}
-  <div class="acts"><button type="button" class="btn p" data-act="add" data-page="${p.id}">${ic('plus')}Дополнить</button><button type="button" class="btn" data-act="edit" data-page="${p.id}">${ic('edit')}Править</button><button type="button" class="btn" data-act="hist">${ic('hist')}Прежние версии</button></div></article>`;
+  ${wordsOf(p)}${actsOf(p)}</article>`;
 }
 
 /* ── Окно связи ── */
@@ -106,5 +106,5 @@ Object.assign(Acts, {
     const show = () => { const s = DiaryText.norm(f.value), all = Store.all().filter(x => isWho(x) || x.section === 'places'), l = s ? all.filter(x => DiaryText.norm([nameOf(x), x.title, x.note, ...x.names].join(' ')).includes(s)) : [...all.filter(has), ...all.filter(x => !has(x))]; box.innerHTML = l.slice(0, 8).map(x => line(x, x.note, has(x) ? ic('check') : '', `data-to="${x.id}" aria-pressed="${!!has(x)}"`)).join('') || '<p class="none">Никого не нашлось</p>'; };
     f.oninput = show; box.onclick = e => { const b = e.target.closest('[data-to]'); if (!b) return; const x = Store.get(b.dataset.to), l = has(x); busy(b, async () => { const r = await Store.tie(l || null, l ? null : { kind: 'about', a: p.id, b: x.id }, 'О ком заметка, на сайте: ' + p.title); if (!r.ok) throw new Error('Попробуйте ещё раз.'); draw(); if (sheetEl === el) show(); }); }; show();
   },
-  net: d => { graphOn = true; pick = d?.page ? +d.page : 0; boardKey = ''; draw(); }, tree: d => { graphOn = false; sec = 'family'; tab.family = 'tree'; root = +d.page || 0; pick = 0; boardKey = ''; view('list'); }
+  net: d => { shut(); q = null; graphOn = true; pick = d?.page ? +d.page : 0; boardKey = ''; draw(); }, tree: d => { graphOn = false; sec = 'family'; tab.family = 'tree'; root = +d.page || 0; pick = 0; boardKey = ''; view('list'); }
 });
