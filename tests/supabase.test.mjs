@@ -295,3 +295,11 @@ t('КуКрафт: свои миры, чужие недоступны', async ()
   assert.deepEqual((await http(q.token, 'GET', '/rest/v1/kucraft_worlds')).data, []);
   assert.equal((await http(q.token, 'POST', '/rest/v1/kucraft_worlds', { player_id: p.playerId, world_id: 'w9', meta: {} })).status, 403);
 });
+
+/* На сервере включён safeupdate: update и delete без where в запросах сайта он отклоняет. На стенде этого модуля нет, поэтому смотрим сам текст функций. */
+test('функции базы не меняют таблицы без where', { skip }, () => {
+  const all = JSON.parse(S.sql("select json_agg(json_build_object('f', p.proname, 's', p.prosrc)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')"));
+  const bad = all.flatMap(({ f, s }) => (s.replace(/--[^\n]*/g, '').replace(/\/\*[^]*?\*\//g, '').match(/\b(?:update\s+(?!set\b)[\w.]+(?:\s+(?:as\s+)?\w+)?\s+set\b|delete\s+from\s+[\w.]+)[^;]*/gi) || [])
+    .filter((q) => !/\bwhere\b/i.test(q)).map((q) => f + ': ' + q.slice(0, 80)));
+  assert.ok(all.length > 200); assert.deepEqual(bad, []);
+});
