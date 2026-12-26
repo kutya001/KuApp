@@ -1,7 +1,8 @@
 -- KuApp · «Мой дневник» 7.1: задачи обо всём, а не только о работе, и задачи из планов.
 --
 -- Как устроено
---   1. diary_tasks.refs — страницы, о которых задача: люди, семья, места, «Я», заметки (до десяти). Работа по-прежнему одна, в page_id.
+--   1. diary_tasks.refs — страницы, о которых задача: люди, семья, места, «Я», заметки (до десяти). Работа по-прежнему одна, в page_id;
+--      сюда попадает только личная, чтобы и задача стала личной.
 --   2. План — строка «- [ ] дело» на странице дня. Задача помнит день (src) и строку (line). Какие задачи завести, поправить и убрать, решает
 --      общий код сайта и Claude (apps/diary/js/plans.js); он присылает их вместе со страницей в поле plans, и запись вместе с журналом общая:
 --      одна отмена возвращает и текст, и задачи. Отметка «готово» в задаче ставит галочку и в тексте дня.
@@ -85,7 +86,7 @@ begin
   end if;
   if p ? 'refs' then
     t.refs := array(select q.id from (select g.id, min(r.n) as n from jsonb_array_elements_text(case when jsonb_typeof(p -> 'refs') = 'array' then p -> 'refs' else '[]' end) with ordinality r(x, n)
-      join private.diary_pages g on g.id = r.x::bigint where g.player_id = t.player_id and g.gone_at is null and g.own is null and g.section in ('me', 'family', 'people', 'places', 'notes') group by g.id) q order by q.n limit 10);
+      join private.diary_pages g on g.id = r.x::bigint where g.player_id = t.player_id and g.gone_at is null and g.own is null and (g.section in ('me', 'family', 'people', 'places', 'notes') or g.section = 'work' and g.hidden) group by g.id) q order by q.n limit 10);
   end if;
   -- срок и напоминание считаем заново, если прислали хоть что-то из них
   v_local := t.due_at at time zone 'Asia/Bishkek'; v_day := to_char(v_local, 'YYYY-MM-DD'); v_time := case when t.timed then to_char(v_local, 'HH24:MI') end; v_bell := to_char(t.remind_at at time zone 'Asia/Bishkek', 'YYYY-MM-DD"T"HH24:MI');
