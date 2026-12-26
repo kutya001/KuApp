@@ -207,7 +207,7 @@ async def t_finish(b):
     cat = json.loads((T.ROOT / 'apps/index.json').read_text('utf-8'))['categories']
     games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games'] if g['id'] not in ('farm', 'kucraft', 'battleship')]
     T.check(set(games) <= set(FINISH), 'Итог партии: проверены все игры', set(games) - set(FINISH))
-    c = await T.context(b); pg = await T.home(c)
+    T.open_new(); c = await T.context(b); pg = await T.home(c)
     await pg.evaluate("window.__fin = []; PlatformAPI.gameplay.finish = async (app, o) => { __fin.push([app, o]); }; PlatformAPI.gameplay.submitScore = async app => { __fin.push([app, 'старый вызов']); }; 1")
     only = os.environ.get('APP')                                        # одна игра: APP=snake
     for app, cases in FINISH.items():

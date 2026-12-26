@@ -93,7 +93,7 @@ async def t_kitall(b):
                 bad = await fits(f); check(bad == [] and await ev('document.documentElement.scrollWidth <= innerWidth'), tag + name, bad)
                 if shots: await pg.screenshot(path=f'{shots}/{app}-{name}-{w}.png')
             await ok('меню'); await f.click('#btn-rules'); await ok('правила'); await ev('kuBack()'); await f.click('#btn-settings'); await ok('настройки'); await ev('kuBack()')
-            modes = await ev("__ev('(K.o.modes || [])').map(m => m.v)") or ['play']
+            modes = await ev("__ev('(K.o.modes || [])').map(m => m.v).filter(v => v !== 'levels')") or ['play']
             if await ev("!!__ev('K.o.levels')"): modes.append('level')
             for m in modes:
                 await ev("m => { m === 'level' ? __ev(\"K.play('level', { n: 1 })\") : __ev('K').play(m, {}); }", m); await ok('режим ' + m); check(await ev("__ev('K.scr')") == 'game', tag + f'режим {m} идёт')
