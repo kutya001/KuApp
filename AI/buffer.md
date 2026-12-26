@@ -49,8 +49,9 @@ _Обновлено: 26.12.2026_
 - 26.12.2026, версия 5.9 (на сайте): дневник — «Хронология». Миграция `20261226001200_diary_dates.sql`,
   `apps/diary/js/{dates,time}.js`, инструменты `diary_timeline` и `diary_date`. Проверки: группа `diarytime`, `tests/diary.test.mjs`.
   Функция `finance` закреплена за `641006b`.
-- 26.12.2026, версия 6.0: доступ к играм и приложениям. Миграция `20261226001300_access.sql` (`my_access`, `admin_access*`, `private.require_app`),
+- 26.12.2026, версия 6.0 (на сайте): доступ к играм и приложениям. Миграция `20261226001300_access.sql` (`my_access`, `admin_access*`, `private.require_app`),
   `platform/js/{access,admin-access}.js`, `platform/css/access.css`. Проверки: группа `access`, `tests/supabase.test.mjs`. Функцию `finance` менять не нужно.
+- 26.12.2026: план большого пакета принят (`AI/decisions.md`), идёт макет. Код — только после «запускай».
 
 ## Следующий шаг
 - Выдать логины старым игрокам: Управление → Игроки → «Без логина».
