@@ -156,6 +156,7 @@ function showWin() {
   if (first || noBest || better) { data.done[L.id] = moves; data.rev[L.id] = rev(L); }
   data.cur = LEVELS[last ? li : li + 1].id;
   saveJSON(KEY_DATA, data); clearSave();
+  KuArcade.finish(first ? 'win' : 'done', { score: moves, lower: true, mode: 'уровень ' + (li + 1) });      // уже пройденный уровень — просто партия
   const sk = first ? SKINS.find(s => s.need === li) : null;
   $('win-best').hidden = !better;
   $('win-note').textContent = sk ? '🎨 Открыт скин «' + sk.name + '» — выберите его в меню «Скины».'

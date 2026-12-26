@@ -60,6 +60,7 @@ function award(id) {
 function showOver(force) {
   if (G.state !== 'dying' && !force) return;
   G.state = 'over';
+  if (!G.recorded && G.mode !== 'train' && (G.mode !== 'daily' || G.counted)) KuArcade.finish('done', { score: G.run.score, mode: G.mode === 'daily' ? 'испытание' : G.mode });
   achSink = [];
   const res = recordRun() || { medal: '', newBest: false };
   const got = achSink; achSink = null;
@@ -116,17 +117,8 @@ function fillOver(res) {
 const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 
 /* ═══ Показатели ═══ */
-function stat(i) { const el = $('hs' + i); return { el, label: el.querySelector('span'), val: el.querySelector('b') }; }
 function setupHud() {
   const train = G.mode === 'train';
-  const s2 = stat(2), s3 = stat(3);
-  s2.label.textContent = train ? 'Чистые' : G.mode === 'daily' ? 'Рекорд дня' : 'Рекорд';
-  s2.el.className = 'ku-stat ' + (train ? 'good' : 'gold');
-  s3.label.textContent = train ? 'Серия' : 'Тема';
-  s3.el.className = 'ku-stat ' + (train ? 'gold' : 'c2');
-  s3.el.querySelector('.ku-pbar').hidden = train;
-  s3.val.classList.toggle('fp-theme', !train);
-  $('hs4').hidden = !train;
   $('best-top-l').textContent = train ? 'СЕРИЯ' : G.mode === 'daily' ? 'РЕКОРД ДНЯ' : 'РЕКОРД';
   $('screen-game').classList.toggle('fp-train', train);
   setTitle();
@@ -136,8 +128,8 @@ function setTitle() {
   if (G.mode === 'daily' && G.started) t = G.counted ? `ИСПЫТАНИЕ · ${G.attempt}/3` : 'ВНЕ ЗАЧЁТА';
   $('g-title').textContent = t;
 }
-function setVal(i, v, pop) {
-  const b = stat(i).val, s = String(v);
+function setVal(id, v, pop) {
+  const b = $(id), s = String(v);
   if (b.textContent !== s) { b.textContent = s; if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
 }
 function curBest() {
@@ -148,11 +140,6 @@ function curBest() {
 function hud(pop) {
   const r = G.run;
   if (!r) return;
-  $('score-top').textContent = r.score; $('best-top').textContent = G.mode === 'train' ? r.streak : curBest();
-  setVal(1, r.score, pop);
-  if (G.mode === 'train') { setVal(2, r.clean, pop); setVal(3, r.streak, pop); setVal(4, r.hits, pop); return; }
-  setVal(2, curBest());
-  const s3 = stat(3);
-  s3.val.textContent = themeName(G.theme); s3.val.style.setProperty('--fp', themeTint(G.theme));
-  s3.el.querySelector('.ku-pbar i').style.width = (r.score % 10) * 10 + '%';
+  $('best-top').textContent = G.mode === 'train' ? r.streak : curBest();
+  if (G.mode === 'train') { setVal('hs-clean', r.clean, pop); setVal('hs-streak', r.streak, pop); setVal('hs-hits', r.hits, pop); }
 }

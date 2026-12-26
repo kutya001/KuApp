@@ -1,6 +1,6 @@
 'use strict';
 /* ─── Сцена ─── */
-const View = { cv: null, ctx: null, dpr: 1, cssW: 0, cssH: 0, scale: 1, viewW: 360, birdSX: 90, stars: [], streaks: [], cache: new Map() };
+const View = { cv: null, ctx: null, dpr: 1, cssW: 0, cssH: 0, scale: 1, viewW: 360, viewH: 640, top: 0, birdSX: 90, stars: [], streaks: [], cache: new Map() };
 function viewSetup(cv) { View.cv = cv; View.ctx = cv.getContext('2d'); }
 function viewResize(cssW, cssH) {
   const cv = View.cv;
@@ -9,16 +9,19 @@ function viewResize(cssW, cssH) {
   cv.width = Math.max(1, Math.round(cssW * View.dpr)); cv.height = Math.max(1, Math.round(cssH * View.dpr));
   View.cache.clear();                       // готовые картинки — под текущий размер
   View.cssW = cssW; View.cssH = cssH;
-  View.scale = cssH / FE.WORLD_H;
-  View.viewW = cssW / View.scale;
-  View.birdSX = Math.max(View.viewW - MAX_AHEAD, View.viewW * 0.24);
+  const port = cssH > cssW, land = port ? Math.min(132, cssH * 0.17) : cssH * 0.12;      // высота земли на экране: место для пальца
+  View.scale = Math.min((cssH - land) / FE.GROUND_Y, cssW / MIN_VIEW);
+  View.viewW = cssW / View.scale; View.viewH = cssH / View.scale;
+  View.top = (port || cssH > 560 ? 54 : 0) / View.scale;    // кроме телефона лёжа, сверху строка с названием и паузой — счёт под ней
+  View.birdSX = Math.max(View.viewW * 0.24, Math.min(View.viewW - MAX_AHEAD, View.viewW * 0.3));
   // звёзды — в координатах экрана, с параллаксом
   let s = 12345;
   const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
   View.stars = [];
-  for (let i = 0; i < 55; i++) View.stars.push({ x: r() * View.viewW, y: r() * FE.GROUND_Y * 0.85, size: r() * 1.6 + 0.6, depth: 0.05 + r() * 0.12, tw: r() * TAU });
+  const wide = Math.max(1, View.viewW / 400);
+  for (let i = 0; i < 55 * wide; i++) View.stars.push({ x: r() * View.viewW, y: r() * FE.GROUND_Y * 0.85, size: r() * 1.6 + 0.6, depth: 0.05 + r() * 0.12, tw: r() * TAU });
   View.streaks = [];
-  for (let i = 0; i < 22; i++) View.streaks.push({ x: r() * View.viewW, y: r() * FE.GROUND_Y, len: 14 + r() * 26, sp: 0.7 + r() * 0.6 });
+  for (let i = 0; i < 22 * wide; i++) View.streaks.push({ x: r() * View.viewW, y: r() * FE.GROUND_Y, len: 14 + r() * 26, sp: 0.7 + r() * 0.6 });
 }
 
 /* ─── Готовые картинки: небо, дали, земля, трубы, крупные цифры ───
@@ -100,7 +103,7 @@ function farPic(i, near) {
 }
 function groundPic(i) {
   if (ORIG) return oGround(i);
-  const t = THEMES[i], H = FE.WORLD_H - FE.GROUND_Y, W = View.viewW + GROUND_T * 2 + 2;       // запас — на тряску
+  const t = THEMES[i], H = View.viewH - FE.GROUND_Y + 10, W = View.viewW + GROUND_T * 2 + 2;       // запас — на тряску
   return cached('ground' + i, W, H + 10, g => {
     g.translate(0, 10);
     const gr = g.createLinearGradient(0, 0, 0, H);
@@ -187,7 +190,7 @@ function farLayers(ctx, i, alpha, scroll, W) {
 function drawScene(S) {
   const ctx = View.ctx, run = S.run;
   if (!ctx || !run || !View.cssW) return;
-  const W = View.viewW, H = FE.WORLD_H, a = S.alpha;
+  const W = View.viewW, H = View.viewH, a = S.alpha;
   const sc = View.scale * View.dpr;
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';   // до save(): restore() вернёт именно это
@@ -223,10 +226,11 @@ function drawScene(S) {
   // трубы
   for (const p of run.pipes) {
     const x = p.x - camX + bx;
-    if (x + FE.CAP_W / 2 < -4 || x - FE.CAP_W / 2 > W + 4) continue;
+    const far = Math.max(0, (x - bx - MAX_AHEAD) / GROW);                 // дальние трубы ещё за краем: выезжают сверху и снизу
+    if (x + FE.CAP_W / 2 < -4 || x - FE.CAP_W / 2 > W + 4 || far >= 1) continue;
     const cy = p.pcy + (p.cy - p.pcy) * a;
-    if (fading) pipe(ctx, x, cy, p, S.prevTheme, 1);
-    pipe(ctx, x, cy, p, S.theme, fade);
+    if (fading) pipe(ctx, x, cy, p, S.prevTheme, 1, far);
+    pipe(ctx, x, cy, p, S.theme, fade, far);
     if (S.passFx && S.passFx.i === p.i) {             // пролёт: колпаки на миг вспыхивают
       ctx.globalAlpha = S.passFx.t * 0.55; ctx.fillStyle = '#fff';
       if (rrect(ctx, x - FE.CAP_W / 2, cy - p.g / 2 - FE.CAP_H, FE.CAP_W, FE.CAP_H, FE.CAP_R)) ctx.fill();
@@ -272,19 +276,20 @@ function drawScene(S) {
   // вспышка удара
   if (S.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${S.flash * 0.55})`; ctx.fillRect(0, 0, W, H); }
   // крупный счёт сверху по центру (не в левом верхнем углу)
+  const sy = Math.max(62, View.top + 32), wy = 62 / View.scale;     // ветер — под кнопкой паузы
   if (S.state !== 'ready') {
-    putPic(ctx, ORIG ? oDigits(String(run.score), 46, '#ffffff') : labelPic(String(run.score), 54, '#ffffff', th.pipe, 6), W / 2, 62, 1 + 0.28 * S.scorePop);
+    putPic(ctx, ORIG ? oDigits(String(run.score), 46, '#ffffff') : labelPic(String(run.score), 54, '#ffffff', th.pipe, 6), W / 2, sy, 1 + 0.28 * S.scorePop);
   }
   // ветер: стрелки справа сверху
   if (S.windShow > 0.1 && S.state !== 'ready') {
     const n = S.windShow > 0.66 ? 3 : S.windShow > 0.33 ? 2 : 1, up = S.wind < 0;
-    if (ORIG) oPlate(ctx, W - 72, 9, 66, 48);
-    else { ctx.fillStyle = 'rgba(4,6,22,.6)'; if (rrect(ctx, W - 72, 9, 66, 48, 10)) ctx.fill(); }   // подложка: видно и на трубе
+    if (ORIG) oPlate(ctx, W - 80, wy, 66, 48);
+    else { ctx.fillStyle = 'rgba(4,6,22,.6)'; if (rrect(ctx, W - 80, wy, 66, 48, 10)) ctx.fill(); }   // подложка: видно и на трубе
     ctx.font = "600 12px 'Rubik',sans-serif"; ctx.textAlign = 'right'; ctx.fillStyle = ORIG ? INK : K.muted;
-    ctx.fillText('ВЕТЕР', W - 12, 20);
+    ctx.fillText('ВЕТЕР', W - 20, wy + 11);
     ctx.font = "400 22px 'Russo One','Rubik',sans-serif"; ctx.fillStyle = ORIG ? (up ? '#1c6fa8' : '#b8481b') : up ? K.cyan : K.orange;
     if (!ORIG) { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; }
-    ctx.fillText((up ? '↑' : '↓').repeat(n), W - 12, 42); ctx.shadowBlur = 0; ctx.textAlign = 'center';
+    ctx.fillText((up ? '↑' : '↓').repeat(n), W - 20, wy + 33); ctx.shadowBlur = 0; ctx.textAlign = 'center';
   }
   // смена темы
   if (S.banner && S.banner.life > 0) {
@@ -292,12 +297,12 @@ function drawScene(S) {
     const dy = S.calm ? 0 : -14 * Math.pow(1 - Math.min(1, (1 - S.banner.life) * 7), 2);
     ctx.font = "400 17px 'Russo One','Rubik',sans-serif";
     const tw = ctx.measureText(S.banner.text).width + 28;
-    if (ORIG) oPlate(ctx, W / 2 - tw / 2, 102 + dy, tw, 32);
+    if (ORIG) oPlate(ctx, W / 2 - tw / 2, sy + 40 + dy, tw, 32);
     else {
-      ctx.fillStyle = 'rgba(4,6,22,.72)'; if (rrect(ctx, W / 2 - tw / 2, 102 + dy, tw, 32, 10)) ctx.fill();
+      ctx.fillStyle = 'rgba(4,6,22,.72)'; if (rrect(ctx, W / 2 - tw / 2, sy + 40 + dy, tw, 32, 10)) ctx.fill();
       ctx.strokeStyle = rgba(th.pipe, 0.5); ctx.lineWidth = 1; ctx.stroke();
     }
-    ctx.fillStyle = ORIG ? INK : th.pipe; ctx.fillText(S.banner.text, W / 2, 119 + dy);
+    ctx.fillStyle = ORIG ? INK : th.pipe; ctx.fillText(S.banner.text, W / 2, sy + 57 + dy);
     ctx.globalAlpha = 1;
   }
   // «Приготовьтесь» с подсказкой до первого тапа
@@ -339,8 +344,8 @@ function drawScene(S) {
     ctx.strokeStyle = ORIG ? '#ffffff' : K.cyan; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 300, 74, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k / S.cdTotal)); ctx.stroke();
   }
 }
-function pipe(ctx, x, cy, p, i, alpha) {
-  const top = cy - p.g / 2, bot = cy + p.g / 2, ch = FE.CAP_H, gy = FE.GROUND_Y, m = PIPE_M;
+function pipe(ctx, x, cy, p, i, alpha, far) {
+  const slide = far * far * FE.GROUND_Y, top = cy - p.g / 2 - slide, bot = cy + p.g / 2 + slide, ch = FE.CAP_H, gy = FE.GROUND_Y, m = PIPE_M;
   const y1 = top - ch, y2 = bot + ch, T = trunkPic(i), C = capPic(i);
   const lx = x - FE.PIPE_W / 2 - m, cx = x - FE.CAP_W / 2 - m;
   ctx.globalAlpha = alpha;
@@ -351,7 +356,7 @@ function pipe(ctx, x, cy, p, i, alpha) {
   if (y1 > 6) ctx.fillRect(x - FE.PIPE_W / 2, y1 - 6, FE.PIPE_W, 6);
   if (gy > y2) ctx.fillRect(x - FE.PIPE_W / 2, y2, FE.PIPE_W, Math.min(7, gy - y2));
   blit(ctx, C, cx, y1 - m);
-  blit(ctx, C, cx, bot - m);
+  if (bot < gy) blit(ctx, C, cx, bot - m);
   // подвижная труба: стрелки ⇕ на колпаках
   if (p.A) {
     ctx.fillStyle = 'rgba(4,16,24,.6)';

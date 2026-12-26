@@ -40,7 +40,8 @@ function applyTheme(key){
   r.setProperty('--text',THEME.text);r.setProperty('--muted',THEME.muted);
   saveSettings();
 }
-window.addEventListener('ku-theme',()=>applyTheme(settings.theme));
+/* тему выбрали прямо в игре — своя раскраска игры («Закат», «Океан»…) уступает ей, иначе выбор не был бы виден */
+window.addEventListener('ku-theme',()=>{applyTheme('neon');renderThemes();redrawLook();});
 /* сменили графику (набор следом пришлёт resize — он пересчитает размеры и перерисует HOLD/NEXT) */
 function redrawLook(){bgKey='';drawHold();drawNext();if(blast.board)drawTray();}
 window.addEventListener('ku-art',()=>{applyTheme(settings.theme);renderThemes();redrawLook();});

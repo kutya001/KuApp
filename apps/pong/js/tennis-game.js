@@ -91,6 +91,7 @@ function endDrill() {
   matchLog.unshift({ t: Date.now(), mode: S.mode, opp: '', res: 'W', games: [0, 0], scores: [], dur, goals: d.points });
   if (matchLog.length > 40) matchLog.length = 40;
   saveHistory(); saveStats();
+  KuArcade.finish('done', { score: d.points, mode: S.mode });
   const mode = S.mode, view = { title: wall ? 'ТРЕНИРОВКА ОКОНЧЕНА' : 'МЯЧИ КОНЧИЛИСЬ', cls: 'win', best: best && d.points > 0, big: String(d.points), games: '',
     sub: wall ? 'Каждый мяч в стенку — очко, в мишень — больше' : 'Чем меньше мишень и длиннее серия, тем больше очков',
     rows: [['Рекорд', stats[key]], wall ? ['Ударов', d.hits] : ['В мишень', `${d.hits} из ${d.total}`], ['Время', fmtDur(dur)]],

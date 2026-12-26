@@ -550,7 +550,7 @@ const R = {
     const k = 1 - (UI.ready % UI.readyStep) / UI.readyStep;
     const head = UI.G.snakes[0].body[0], hy = head === undefined ? H : (((head / UI.G.W) | 0) + .5) * C;
     ctx.save();
-    const v = this.look3, day = v !== 'neon', ink = v === 'lcd' ? INK : shade(this.theme.page, -.35);
+    const v = this.look3, day = v !== 'neon', ink = v === 'lcd' ? INK : day ? shade(this.theme.page, -.35) : '#fff';
     if (!day) { ctx.fillStyle = 'rgba(3,5,16,.35)'; ctx.fillRect(0, 0, W, H); }
     const fs = Math.round(Math.min(W, H) * .22 * (1.15 - .25 * k));
     let lines = [], fs2 = 0, lh = 0, bw = 0;

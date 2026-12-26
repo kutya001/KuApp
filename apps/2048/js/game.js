@@ -41,6 +41,8 @@ function finalizeCurrent(reason) {
   if (!G.active || G.finalized) return;
   G.finalized = true;
   recordGame(summaryOf(G, reason));
+  // цель собрана — победа, даже если дальше ушли; без неё считаем только доигранную партию
+  if (G.moves >= 10 && (G.won || reason !== 'quit')) KuArcade.finish(G.won && !G.practice ? 'win' : 'done', G.practice ? {} : { score: G.score, mode: G.slot });
   store.del(KEY.save(G.slot));
 }
 

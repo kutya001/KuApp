@@ -16,6 +16,7 @@
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <button class="ku-btn ku-theme-top" data-ku-theme></button>
     <h1 class="ku-logo">FLAPPY PRO</h1>
     <p class="ku-tagline"><span class="only-neon">Неоновая аркада</span><span class="only-orig">Лети между трубами</span> • 4 режима</p>
     <div class="ku-pills"><span>👆 Один тап</span><span>🎨 6 тем</span><span>🏅 Медали</span><span>📅 Испытание дня</span></div>
@@ -46,24 +47,19 @@
   </section>
 
   <!-- ═══ ИГРА ═══ -->
-  <section id="screen-game" class="ku-screen fit">
+  <section id="screen-game" class="ku-screen fit ku-night">
     <header class="ku-top">
       <div class="ku-top-left"></div>
-      <div class="ku-top-title"><div class="t" id="g-title">КЛАССИКА</div><div class="s"><span class="only-neon">СЧЁТ: <b id="score-top">0</b></span><span class="only-orig"><span id="best-top-l">РЕКОРД</span>: <b id="best-top">0</b></span></div></div>
+      <div class="ku-top-title"><div class="t" id="g-title">КЛАССИКА</div><div class="s"><span id="best-top-l">РЕКОРД</span>: <b id="best-top">0</b></div></div>
       <div class="ku-top-actions">
         <button class="ku-btn icon" id="btn-pause" aria-label="Пауза" title="Пауза (P)"><svg viewBox="0 0 24 24"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg></button>
       </div>
     </header>
-    <div id="play">
-      <div class="ku-hud" id="hud">
-        <div class="ku-stat" id="hs1"><span>Очки</span><b>0</b></div>
-        <div class="ku-stat gold" id="hs2"><span>Рекорд</span><b>0</b></div>
-        <div class="ku-stat c2" id="hs3"><span>Тема</span><b>Ночь</b><div class="ku-pbar"><i></i></div></div>
-        <div class="ku-stat bad" id="hs4" hidden><span>Касания</span><b>0</b></div>
-      </div>
-      <div id="stage">
-        <div class="ku-board" id="board"><canvas id="cv" aria-label="Игровое поле"></canvas></div>
-      </div>
+    <canvas id="cv" aria-label="Игровое поле"></canvas>
+    <div class="ku-hud" id="hud">
+      <div class="ku-stat good"><span>Чистые</span><b id="hs-clean">0</b></div>
+      <div class="ku-stat gold"><span>Серия</span><b id="hs-streak">0</b></div>
+      <div class="ku-stat bad"><span>Касания</span><b id="hs-hits">0</b></div>
     </div>
   </section>
 </main>
@@ -76,6 +72,7 @@
   <button class="ku-btn" id="btn-p-restart">🔄 Заново</button>
   <button class="ku-btn" id="btn-p-finish" hidden>🏁 Завершить тренировку</button>
   <button class="ku-btn" id="btn-p-rules">📖 Правила</button>
+  <button class="ku-btn" data-ku-theme></button>
   <button class="ku-btn" id="btn-p-settings">⚙️ Настройки</button>
   <button class="ku-btn ghost" id="btn-p-menu">В меню</button>
 </div></div>

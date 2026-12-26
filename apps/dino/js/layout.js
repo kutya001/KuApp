@@ -12,28 +12,26 @@ let layoutPending = 0;
 function layout() {
   if (screen !== 'game') return;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const portrait = vh > vw * 1.15, short = vh < 520;
+  const portrait = vh > vw * 1.15, short = vh < 520, full = portrait || short;   // full — телефон: поле во весь экран
   const pads = touchUI() && settings.ctl !== 'swipe', cl = document.body.classList;
-  cl.toggle('portrait', portrait); cl.toggle('short', short);
+  cl.toggle('portrait', portrait); cl.toggle('short', short); cl.toggle('full', full);
   cl.toggle('pads', pads); cl.toggle('low', settings.ctl === 'low'); cl.toggle('swap', settings.swap);
-  $('#zones').classList.toggle('ku-night', short && !R.orig);        // лёжа кнопки лежат на тёмном поле — светлый текст во всех темах
+  $('#screen-game').classList.toggle('ku-night', full && !R.orig);    // показатели и кнопки лежат на тёмном поле — светлый текст во всех темах
   $('#hud').classList.toggle('dn-hide', R.orig && !(G && G.mode === 'practice'));   // счёт — крупными цифрами на самом поле
-  // телефон стоя: кнопки под полем, высота — четверть экрана
-  const padH = portrait && pads ? Math.round(Math.max(120, Math.min(240, vh * (settings.ctl === 'low' ? 0.2 : 0.27)))) : 0;
-  document.body.style.setProperty('--pad-h', padH + 'px');
   // размеры — по раскладке (offset*), а не getBoundingClientRect: экран въезжает анимацией со сдвигом
   const stage = $('#stage');
   const pb = $('#pbar'), hint = $('#g-hint');
   const pbH = pb.offsetParent ? pb.offsetHeight + 8 : 0, hH = hint.offsetParent ? hint.offsetHeight + 8 : 0;
-  const frame = short || portrait ? 0 : R.orig ? 2 : 16;             // рамка .ku-board: padding + border
+  const frame = full ? 0 : R.orig ? 2 : 16;                          // рамка .ku-board: padding + border
   const availW = Math.max(200, stage.clientWidth - frame);
-  const availH = Math.max(120, stage.clientHeight - (padH ? padH + 10 : 0) - pbH - hH - frame);
+  const availH = Math.max(120, stage.clientHeight - pbH - hH - frame);
   // телефон стоя: крупный план (видно 380 из 600 единиц мира), камера отъезжает с ростом скорости;
-  // лёжа поле во весь экран, под землёй — запас для больших пальцев, чтобы они не закрывали динозавра
-  const f = R.fit(availW, availH, short ? 2.2 : 1.6, portrait ? (R.orig ? 470 : 400) : short ? 400 : 240, portrait ? 380 : 0);
-  const under = short && touchUI() ? Math.max(28, Math.min(72, f.h / f.s - 176)) : 28;
+  // под землёй — запас для больших пальцев, чтобы они не закрывали динозавра
+  const f = R.fit(availW, availH, full ? 2.4 : 1.6, portrait ? 4000 : short ? 400 : 240, portrait ? 380 : 0);
+  const under = !touchUI() ? 28 : portrait ? Math.max(pads ? 132 : 90, vh * 0.22) / f.s : short ? Math.max(28, Math.min(72, f.h / f.s - 176)) : 28;
   R.resize($('#cv'), f.w, f.h, window.devicePixelRatio || 1, f.visW, under);
-  R.safeR = short ? vw - $('#btn-pause').getBoundingClientRect().left : 0;       // цифры счёта — левее кнопки паузы
+  // цифры счёта в оригинальной графике: лёжа — левее кнопки паузы, стоя — под шапкой
+  R.safeR = short && !portrait ? vw - $('#btn-pause').getBoundingClientRect().left : 0; R.safeT = portrait ? 56 : 0;
   pb.style.width = (f.w + frame) + 'px';
   document.body.style.setProperty('--under', Math.round(under * f.s) + 'px');
   needDraw = true;

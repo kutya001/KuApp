@@ -40,6 +40,10 @@ function drop(i, x, y, from) {                   // from — где фигура
 }
 function finish(win) {
   const st = S, isBest = st.mode === 'classic' && st.score > data.best; setSave(st.mode, null); kb = null;
+  const again = st.mode === 'adv' ? data.done[st.key] : data.daily === st.key;                       // эту расстановку уже проходили
+  if (st.mode === 'classic') KuArcade.finish('done', { score: st.score, mode: 'классика' });
+  else if (win) KuArcade.finish(again ? 'done' : 'win', st.mode === 'adv' ? { score: st.moves, lower: true, mode: 'уровень ' + (st.key + 1) } : {});
+  else if (st.moves > 4) KuArcade.finish('loss');
   if (isBest) data.best = st.score;
   if (win && st.mode === 'adv') { data.done[st.key] = data.done[st.key] ? Math.min(data.done[st.key], st.moves) : st.moves; data.open = Math.max(data.open, Math.min(LEVELS_N, st.key + 1)); }
   if (win && st.mode === 'daily' && data.daily !== st.key) { data.streak = data.daily === yesterday() ? data.streak + 1 : 1; data.daily = st.key; }

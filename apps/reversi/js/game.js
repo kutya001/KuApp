@@ -231,6 +231,7 @@ function recordResult(abandoned) {
     opp: opp.slice(0, 32), dur });
   clearSave();
   if (abandoned) return;
+  if (G.mode === 'ai') KuArcade.finish(G.assisted ? 'done' : { w: 'win', l: 'loss', d: 'draw' }[res]);
   // достижения
   const clean = G.mode === 'ai' && !G.assisted;
   const mine = G.mode === 'net' || clean;

@@ -147,6 +147,43 @@ html.ku-embedded .ku-logo:not(.ku-top .ku-logo){margin-top:max(5vh,48px)}   /* �
 .ku-btn .best{font-size:11.5px;font-weight:500;opacity:.85}
 .ku-btn.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--a1-rgb),.45),var(--shadow-btn)}
 
+/* Кнопка и окно «Тема» (ku-arcade.js → data-ku-theme) */
+.ku-theme-btn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ku-screen.menu{position:relative}
+.ku-btn.ku-theme-top{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));min-height:44px;padding:0 16px;font-size:15px;z-index:4}
+.ku-overlay.ku-th{background:rgba(6,8,18,.22);backdrop-filter:none;-webkit-backdrop-filter:none;padding:12px}
+.ku-overlay.ku-th .ku-card{width:min(420px,100%);max-width:none;padding:16px 18px;gap:12px;text-align:left}
+.ku-th header{display:flex;align-items:center;justify-content:space-between}
+.ku-th .ku-card h2{margin:0;font-size:20px;text-align:left}
+.ku-th .ku-card p{margin:0;font-size:13px;color:var(--muted);text-align:left}
+.ku-th header .ku-btn.icon{width:44px;height:44px;min-height:44px;padding:0}
+.ku-th-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ku-th-list button{display:grid;justify-items:center;gap:8px;padding:12px 2px 10px;border-radius:14px;border:2px solid var(--panel-border);background:none;color:var(--text);font-size:14px;font-weight:500;cursor:pointer}
+.ku-th-list button[aria-checked=true]{border-color:var(--accent);background:rgba(var(--a1-rgb),.1)}
+.ku-th-list button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ku-th-list i{width:52px;height:38px;border-radius:9px;position:relative;overflow:hidden;background:var(--s1);border:1px solid rgba(128,128,150,.4)}
+.ku-th-list i::before{content:'';position:absolute;left:9px;top:9px;right:0;bottom:0;border-radius:6px 0 0 0;background:var(--s2)}
+.ku-th-list i::after{content:'';position:absolute;right:7px;bottom:7px;width:10px;height:10px;border-radius:50%;background:var(--s3)}
+.ku-th-list .light{--s1:#dfe7f5;--s2:#fff;--s3:#1a5fd0} .ku-th-list .dark{--s1:#131417;--s2:#2a2c33;--s3:#7aa7f5}
+.ku-th-list .warm{--s1:#f1dcbc;--s2:#fff8ec;--s3:#b0452a} .ku-th-list .neon{--s1:#070b24;--s2:#1a1c52;--s3:#00e5ff}
+@media (max-width:699px) and (min-height:501px){.ku-overlay.ku-th{align-items:flex-end}}
+@media (min-width:700px) and (min-height:501px){.ku-overlay.ku-th{align-items:flex-start;justify-content:flex-end;padding:64px 16px}}
+
+/* Кнопки управления поверх поля: под большими пальцами, поле видно насквозь. Место под ними игра оставляет пустым */
+.ku-fb{position:absolute;z-index:4;display:grid;place-items:center;width:var(--fb,76px);height:var(--fb,76px);padding:0;border-radius:22px;cursor:pointer;touch-action:none;
+  background:rgba(14,20,44,.34);border:2px solid rgba(255,255,255,.62);color:#fff;box-shadow:none;transition:background .08s,transform .08s;-webkit-tap-highlight-color:transparent}
+.ku-fb svg{width:42%;height:42%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));pointer-events:none}
+.ku-fb.on{background:rgba(255,255,255,.42);transform:scale(.95)}
+html[data-art=neon] .ku-fb{background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.65);color:#d9fbff}
+html[data-art=neon] .ku-fb.on{background:rgba(0,229,255,.4)}
+/* стрелки: ← → под левым пальцем, ↑ ↓ под правым. --fl/--fr/--fd — отступы от краёв с учётом вырезов экрана */
+.ku-keys{--fb:80px;--fd:max(24px,env(safe-area-inset-bottom,0px));--fl:max(14px,env(safe-area-inset-left,0px));--fr:max(14px,env(safe-area-inset-right,0px))}
+.ku-keys .left,.ku-keys .right{bottom:calc(var(--fd) + var(--fb)/2 + 5px)}
+.ku-keys .left{left:var(--fl)} .ku-keys .right{left:calc(var(--fl) + var(--fb) + 10px)}
+.ku-keys .up,.ku-keys .down{right:var(--fr)} .ku-keys .down{bottom:var(--fd)} .ku-keys .up{bottom:calc(var(--fd) + var(--fb) + 10px)}
+@media (orientation:landscape) and (max-height:560px){.ku-keys{--fb:74px;--fd:max(16px,env(safe-area-inset-bottom,0px))}}
+@media (max-width:374px){.ku-keys{--fb:72px}}
+
 /* Сегментированный переключатель (сложность, режим, размер поля) */
 .ku-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(var(--hi-rgb),.04);border:1px solid var(--panel-border);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);width:min(340px,88vw)}
@@ -213,11 +250,6 @@ html.ku-embedded .ku-standalone-only{display:none!important}
   transition:transform .12s,border-color .15s,background .15s;box-shadow:0 3px 10px rgba(var(--sh-rgb),.3),inset 0 1px 0 rgba(255,255,255,.08);touch-action:manipulation}
 .ku-key:active,.ku-key.pressed{transform:scale(.94);border-color:var(--accent);background:rgba(var(--a1-rgb),.14)}
 .ku-key.wide{padding:0 12px;font-size:13px}
-.ku-pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:6px;touch-action:none}
-.ku-pad button{width:58px;height:58px;border-radius:16px;font-size:22px;color:var(--text);background:var(--glass);border:1px solid var(--panel-border);
-  box-shadow:var(--shadow-btn);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
-.ku-pad button:active,.ku-pad button.pressed{transform:scale(.93);border-color:var(--accent);box-shadow:0 0 14px rgba(var(--a1-rgb),.4)}
-.ku-pad .up{grid-area:1/2} .ku-pad .left{grid-area:2/1} .ku-pad .right{grid-area:2/3} .ku-pad .down{grid-area:3/2} .ku-pad .mid{grid-area:2/2}
 
 /* ── Оверлеи (пауза, конец игры) ── */
 .ku-overlay{position:fixed;inset:0;z-index:60;background:rgba(var(--lo-rgb),.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -324,7 +356,6 @@ html.ku-embedded .ku-modal{max-height:calc(100dvh - 80px)}
   .ku-board{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 40px color-mix(in srgb,var(--accent) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
   .ku-board.c2{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 40px color-mix(in srgb,var(--accent2) 12%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
   .ku-key:active,.ku-key.pressed{background:color-mix(in srgb,var(--accent) 14%,transparent)}
-  .ku-pad button:active,.ku-pad button.pressed{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 40%,transparent)}
   .ku-card{box-shadow:0 20px 80px rgba(var(--sh-rgb),.65),0 0 50px color-mix(in srgb,var(--accent) 10%,transparent)}
   .ku-modal{background:linear-gradient(170deg,color-mix(in srgb,var(--bg2) 82%,white 6%),var(--bg1))}
   .ku-switch-row input:checked+.ku-switch{box-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent)}
@@ -363,7 +394,7 @@ body.ku{-webkit-touch-callout:none}
   .ku-btn.accent2{--ku-glow:color-mix(in srgb,var(--accent2) 30%,transparent)}
   .ku-btn.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent),var(--shadow-btn)}
 }
-.ku-seg button:focus-visible,.ku-key:focus-visible,.ku-pad button:focus-visible,.ku-stepper button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ku-seg button:focus-visible,.ku-key:focus-visible,.ku-stepper button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Игровое поле: неоновая кромка — от цвета акцента в левом верхнем углу к второму акценту в правом нижнем.
  * Статичная (без анимации и перерисовок), рисуется поверх рамки и не ловит нажатия. */

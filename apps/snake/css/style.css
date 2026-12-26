@@ -18,26 +18,44 @@ html,body{height:100%;overflow:hidden}
 #board{line-height:0}
 #board.fx-slow{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 42px rgba(var(--b-rgb),.55),inset 0 1px 0 rgba(255,255,255,.1)}
 #board.fx-ghost{box-shadow:0 14px 60px rgba(var(--sh-rgb),.6),0 0 42px rgba(var(--p-rgb),.55),inset 0 1px 0 rgba(255,255,255,.1)}
-/* экранная крестовина: в портрете — компактно «◀ ▲▼ ▶» под полем */
-#pad-wrap{flex:none;display:flex;justify-content:center;padding:10px 0 0}
-#pad{grid-template-columns:repeat(3,74px);grid-template-rows:repeat(2,50px);gap:6px}
-#pad button{width:100%;height:100%;font-size:20px;user-select:none;-webkit-user-select:none}
-#pad .left{grid-area:1/1/3/2} #pad .up{grid-area:1/2} #pad .down{grid-area:2/2} #pad .right{grid-area:1/3/3/4}
+/* кнопки поверх экрана (общий вид — .ku-keys в наборе): поле целиком выше них, лёжа — между ними */
+#screen-game{position:relative}
+#pad{position:absolute;inset:0;pointer-events:none;z-index:3}
+#pad button{pointer-events:auto}
+#screen-game.pads{padding-bottom:0}
+#screen-game.pads #stage{margin-bottom:calc(178px + max(24px,env(safe-area-inset-bottom,0px)))}
+#screen-game.pads #g-hint{display:none}
 #g-hint{margin-top:6px;flex:none}
-@media (max-height:700px){#g-hint{display:none}}
-/* альбомная ориентация телефона: показатели — колонкой слева, крестовина — справа, поле не перекрыто */
+@media (max-height:700px){
+  #g-hint{display:none}
+  #pad{--fb:72px;--fd:max(12px,env(safe-area-inset-bottom,0px))}
+  #screen-game.pads #stage{margin-bottom:calc(160px + max(12px,env(safe-area-inset-bottom,0px)))}
+}
+/* невысокий телефон стоя с кнопками: показатели — в шапке, чтобы полю досталось больше */
+@media (orientation:portrait) and (max-height:700px){
+  .pads .ku-top-title{visibility:hidden}
+  .pads .ku-top{margin-bottom:6px}
+  .pads #hud{position:absolute;top:max(6px,env(safe-area-inset-top,0px));left:66px;right:64px;margin:0;gap:4px}
+  .pads #hud .ku-stat{min-width:0;padding:4px 7px}
+  .pads #hud .ku-stat span{font-size:9.5px;letter-spacing:.3px}
+}
+@media (orientation:landscape) and (min-height:561px){#screen-game.pads #stage{margin:0 110px 12px 190px;width:calc(100% - 300px)}}
+/* телефон лёжа: поле на всю высоту; название и показатели — слева под «←», пауза — в правом углу */
 @media (orientation:landscape) and (max-height:560px){
-  #screen-game{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
-  #screen-game .ku-top{margin-bottom:4px}
-  #g-body{flex-direction:row;align-items:center;gap:10px}
-  #g-side{width:auto;max-width:118px;align-self:stretch;justify-content:center}
-  #hud{flex-direction:column;margin:0;gap:6px}
-  #hud .ku-stat{min-width:92px;padding:4px 8px}
+  #screen-game,#screen-game.pads{padding:4px max(6px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px))}
+  #screen-game .ku-top{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;display:block;z-index:4}
+  #screen-game .ku-top :is(.ku-top-left,.ku-top-title){display:none}
+  #g-body{flex-direction:row;align-items:stretch;gap:6px}
+  #g-side{width:166px;padding-top:62px}
+  #hud{display:grid;grid-template-columns:1fr 1fr;margin:0;gap:6px;width:100%}
+  #hud .ku-stat{min-width:0;padding:4px 6px}
   #pbar{width:100%;margin:8px 0 0}
-  #stage{align-self:stretch}
-  #pad-wrap{padding:0;align-self:center}
-  #pad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px)}
-  #pad .left{grid-area:2/1} #pad .up{grid-area:1/2} #pad .down{grid-area:3/2} #pad .right{grid-area:2/3}
+  #stage{margin-right:52px}
+  #pad{--fb:74px;--fd:max(16px,env(safe-area-inset-bottom,0px))}
+  #screen-game.pads #stage{margin:0 90px 0 0}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:760px){
+  #pad{--fb:66px} #g-side{width:150px} #screen-game.pads #stage{margin-right:82px}
 }
 
 /* ═══ ОКНА ═══ */
@@ -93,7 +111,6 @@ html,body{height:100%;overflow:hidden}
 .stars span.lit{color:var(--gold);text-shadow:0 0 16px rgba(var(--y-rgb),.6);animation:snStar .4s ease}
 @keyframes snStar{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
 .ku-over-stats{max-width:300px;width:100%;align-self:center}
-.ku-over-stats .aw b{color:var(--gold)}
 .vs-score{font-family:var(--font-display);font-size:34px;line-height:1.1}
 .vs-score .me{color:var(--green);text-shadow:0 0 16px rgba(var(--g-rgb),.45)} .vs-score .ai{color:var(--accent2);text-shadow:0 0 16px rgba(var(--a2-rgb),.45)}
 .vs-score .sep{color:var(--muted);margin:0 8px}

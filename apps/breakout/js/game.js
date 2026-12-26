@@ -122,15 +122,6 @@ function restart() {
   else { if (run && !run.done) endRun(false, true); mode === 'arcade' ? startArcade() : startEndless(); }
 }
 
-/* ── Очки на платформу: только прирост лучшего результата ── */
-function submitPlatform(points) {
-  if (!(points > 0)) return;
-  try {
-    const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-    if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('breakout', points, Math.max(1, Math.round(points / 200)))).catch(() => {});
-  } catch (e) {}
-}
-
 /* ── Конец уровня / забега ── */
 function levelStatsHtml(extra) {
   const s = W.st;
@@ -159,10 +150,10 @@ function onClear() {
     prog.lv[cur] = { s: Math.max(stars, prev ? prev.s : 0), sc: Math.max(prevSc, W.score), t: prev && prev.t ? Math.min(prev.t, W.time) : W.time };
     prog.open = Math.max(prog.open, Math.min(NLV - 1, cur + 1));
     saveProgress();
-    submitPlatform(award);
+    KuArcade.finish('win', { score: W.score, mode: 'уровень ' + (cur + 1) });
     if (cur === NLV - 1) title = 'КАМПАНИЯ ПРОЙДЕНА!';
     $('win-best').hidden = !(prev && W.score > prevSc);
-    if (prev) { $('win-note').hidden = false; $('win-note').textContent = award > 0 ? `Лучший результат уровня улучшен на ${fmt(award)} — они и засчитаны.` : `Лучший результат уровня: ${fmt(prevSc)}. На платформу засчитывается только его улучшение.`; }
+    if (prev) { $('win-note').hidden = false; $('win-note').textContent = award > 0 ? `Лучший результат уровня улучшен на ${fmt(award)}.` : `Лучший результат уровня: ${fmt(prevSc)}.`; }
     $('win-score').textContent = fmt(W.score);
     $('win-stats').innerHTML = bonusHtml + levelStatsHtml(`<div>Лучший результат<b>${fmt(prog.lv[cur].sc)}</b></div>`);
     $('win-next').hidden = cur >= NLV - 1;
@@ -186,6 +177,7 @@ function onClear() {
 function onOver() {
   sfx.over();
   if (mode !== 'campaign') { endRun(false); return; }
+  KuArcade.finish('loss', { score: W.score, mode: 'уровень ' + (cur + 1) });
   $('over-title').textContent = 'ЖИЗНИ КОНЧИЛИСЬ';
   $('over-best').hidden = true;
   $('over-score').textContent = fmt(W.score);
@@ -195,7 +187,7 @@ function onOver() {
   saveStats();
   openOv('ov-over');
 }
-// конец забега «Аркады» / «Бесконечного»: рекорд и прирост на платформу (silent — уход в меню посреди забега)
+// конец забега «Аркады» / «Бесконечного»: рекорд и опыт (silent — уход в меню посреди забега)
 function endRun(victory, silent) {
   if (!run || run.done) return;
   run.done = true;
@@ -209,9 +201,9 @@ function endRun(victory, silent) {
     if (score > best) { award = score - best; endlessBest = score; store.set(KEYS.endless, score); }
   }
   saveRecords(); saveStats();
-  submitPlatform(award);
   checkAch();
-  if (silent) return;
+  if (silent) return;                          // ушли посреди забега — партия брошена, опыта нет
+  KuArcade.finish(mode === 'endless' ? 'done' : victory ? 'win' : 'loss', { score, mode: mode === 'endless' ? 'бесконечный' : 'аркада' });
   $('over-title').textContent = victory ? 'ПОБЕДА!' : 'ИГРА ОКОНЧЕНА';
   $('over-title').className = victory ? 'win' : 'lose';
   $('over-best').hidden = !(award > 0);

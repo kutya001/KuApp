@@ -319,6 +319,7 @@ function onOver(ev) {
   clearTimeout(hideTimer); hideTimer = 0;
   clearSave();
   lastInfo = record(G);
+  if (G.mode !== 'duo' && G.moves > 2) KuArcade.finish(G.practice ? 'done' : G.result === 'win' ? 'win' : 'loss', !G.practice && G.result === 'win' ? { score: G.moves, lower: true, mode: G.mode + ' ' + G.pairs } : {});
   updateHud(); updateHeader();
   cardEls.forEach((el, i) => el.setAttribute('aria-disabled', 'true'));
   setWave(ev ? ev.b : -1);

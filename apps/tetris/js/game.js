@@ -607,6 +607,8 @@ function finishGame(kind,reason,show){
   if(mode!=='zen'||E.pieces>0)addHistory(h);   // пустую сессию «Дзена» не записываем
   if(won||(mode==='ultra'&&reason==='time')){sfx.win();vib([40,40,40,40,120]);}
   else if(mode!=='zen'){sfx.over();vib([80,60,80]);}
+  const timed=mode==='sprint'||mode==='dig';
+  if(E.pieces>9&&(mode!=='zen'||show))KuArcade.finish(won?'win':timed?'loss':'done',timed&&!won?{}:{score:timed?Math.round(E.endTime):score,lower:timed,mode:mode+(h.field?' '+h.field:'')});
   if(show)showOver(mode,kind,reason,rec);
   refreshMenuStats();
 }

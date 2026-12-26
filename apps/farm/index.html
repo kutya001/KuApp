@@ -16,6 +16,7 @@
 <canvas id="over" class="fm-cv" tabindex="0" aria-label="Ферма: нажмите на грядку или постройку"></canvas>
 <main class="ku-app">
   <section id="screen-menu" class="ku-screen menu active">
+    <button class="ku-btn ku-theme-top" data-ku-theme></button>
     <h1 class="ku-logo">ФЕРМА</h1>
     <p class="ku-tagline">Время Манаса: расти хлеб, паси скот, строй айыл</p>
     <div class="ku-menu-btns">
@@ -68,7 +69,7 @@
 <div class="fm-cine" id="cine" hidden><div class="veil" id="cine-v"></div><div class="cap" id="cine-t"><b id="cine-h"></b><span id="cine-s"></span></div><button class="ku-btn sm" id="cine-x">Пропустить</button></div>
 <div class="fm-talk" id="talk" role="dialog" aria-modal="true" aria-label="Разговор" hidden><div class="box"><span id="talk-p"></span><div><b id="talk-n"></b><p id="talk-s" aria-live="polite"></p><div id="talk-a"></div></div><button class="ku-btn sm green" id="talk-go">Дальше</button></div></div>
 <button class="ku-btn sm fm-quit" id="mini-x" hidden>Выйти</button>
-<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Меню"><h2>ФЕРМА</h2><p>Всё сохранено. Урожай растёт и без вас.</p><button class="ku-btn primary" id="ps-go">▶ Продолжить</button><button class="ku-btn" id="ps-rules">📖 Правила</button><button class="ku-btn" id="ps-set">⚙️ Настройки</button><button class="ku-btn ghost" id="ps-exit">В главное меню</button></div></div>
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Меню"><h2>ФЕРМА</h2><p>Всё сохранено. Урожай растёт и без вас.</p><button class="ku-btn primary" id="ps-go">▶ Продолжить</button><button class="ku-btn" data-ku-theme></button><button class="ku-btn" id="ps-rules">📖 Правила</button><button class="ku-btn" id="ps-set">⚙️ Настройки</button><button class="ku-btn ghost" id="ps-exit">В главное меню</button></div></div>
 <div class="ku-overlay" id="ov-level" data-keep="1"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="lvl-n"><h2 class="win" id="lvl-n"></h2><p id="lvl-c"></p><div id="lvl-l"></div><button class="ku-btn green" id="lvl-ok">Отлично!</button></div></div>
 <div class="ku-overlay" id="ov-tale" data-keep="1"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="tale-h"><h2 class="win" id="tale-h"></h2><p id="tale-c"></p><div id="tale-l" class="lvl-l"></div><p id="tale-x"></p><button class="ku-btn green" id="tale-ok">Дальше</button></div></div>
 <div class="ku-overlay" id="ov-name"><div class="ku-card" role="dialog" aria-modal="true" aria-label="Имя животного"><h2>ИМЯ</h2><input id="name-i" class="ku-input" maxlength="16" autocomplete="off" aria-label="Имя животного"><button class="ku-btn green" id="name-ok">Сохранить</button></div></div>

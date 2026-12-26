@@ -371,6 +371,8 @@ function onEnd() {
     else view.btns = [['↻ Реванш', 'primary', () => begin(S.cfg)], ['⚙ Настроить', '', () => { toMenu(); setupMode = 'duo'; renderSetup(); openOv('ov-setup'); }]];
     sfx.victory();
   }
+  if (mode === 'survival') KuArcade.finish('done', { score: sc.pts[0], mode });
+  else if (mode !== 'duo') KuArcade.finish(won ? 'win' : 'loss');           // вдвоём на одном экране — без опыта
   matchLog.unshift(entry);
   if (matchLog.length > 40) matchLog.length = 40;
   saveHistory();

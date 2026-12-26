@@ -62,7 +62,7 @@ const DinoRender = (() => {
     const vis = Math.max(MIN_VIS, Math.min(availH / s, maxVis || 260));
     return { w, h: Math.floor(vis * s), s, visW };
   }
-  let band = BAND, orig = false, safeR = 0;                // band — видимая толща под землёй (лёжа больше: место для пальцев)
+  let band = BAND, orig = false, safeR = 0, safeT = 0;                // band — видимая толща под землёй (на телефоне больше: место для пальцев)
   function resize(canvas, w, h, ratio, visW, under) {
     band = Math.max(BAND, under || BAND);
     cv = canvas; ctx = cv.getContext('2d');
@@ -568,6 +568,7 @@ const DinoRender = (() => {
       if (a < 0.03) continue;
       c.globalAlpha = a; const x = mod(s.x - so, E.W);
       c.fillRect(x, s.y, s.s, s.s);
+      for (let y = s.y - 230; y > top; y -= 230) c.fillRect(mod(x + (s.y - y) * 1.7, E.W), y, s.s, s.s);      // стоя небо высокое — звёзды и выше
       if (s.s > 1.35 && nightK > 0.5) { c.globalAlpha = a * 0.4; c.fillRect(x - 1.4, s.y + s.s * 0.35, s.s + 2.8, 0.4); c.fillRect(x + s.s * 0.35, s.y - 1.4, 0.4, s.s + 2.8); }
     }
     c.globalAlpha = 1;
@@ -684,7 +685,7 @@ const DinoRender = (() => {
     camera(g, v.t || 0, v.reduce || !g.running);      // до старта и при «уменьшить движение» — без плавного наезда
     const c = ctx, k = dpr * sc;
     if (orig) {
-      DinoPixel.frame(g, v, { c, cv, k, dpr, top, camW, parts, best: v.best || 0, safeR });
+      DinoPixel.frame(g, v, { c, cv, k, dpr, top, camW, parts, best: v.best || 0, safeR, safeT });
       if (v.boxes) { c.setTransform(k, 0, 0, k, 0, -top * k); drawBoxes(c, g, v.alpha == null ? 1 : v.alpha); }
       return;
     }
@@ -786,6 +787,6 @@ const DinoRender = (() => {
     c.restore();
   }
 
-  return { fit, resize, frame, preview, burst, dust, ring, stepParts, SKINS, skinById, worldToCss, MIN_VIS, get scale() { return sc; }, set safeR(x) { safeR = x; }, get orig() { return orig; }, set orig(x) { orig = !!x; },
+  return { fit, resize, frame, preview, burst, dust, ring, stepParts, SKINS, skinById, worldToCss, MIN_VIS, get scale() { return sc; }, set safeR(x) { safeR = x; }, set safeT(x) { safeT = x; }, get orig() { return orig; }, set orig(x) { orig = !!x; },
            clearParts() { parts = []; rings = []; }, _t: { bodyPath, wing } };
 })();

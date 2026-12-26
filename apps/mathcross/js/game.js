@@ -81,7 +81,7 @@ function after(i, placed) {
     if (P.eqs.every(e => eqState(e) === 1)) return win();
     if (S.mode === 'arcade' && placed) {
       P.eqs.forEach((e, k) => { if (eqState(e) === -1) marks.add(k); }); S.lives--; S.errs++; SFX.bad(); buzz([60, 50, 60]);
-      if (!S.lives) { phase = 'lost'; refresh(); setSave('arcade', null); setTimeout(() => { if (phase === 'lost') openOverlay('ov-lose'); }, 1100); return; }
+      if (!S.lives) { phase = 'lost'; KuArcade.finish('loss'); refresh(); setSave('arcade', null); setTimeout(() => { if (phase === 'lost') openOverlay('ov-lose'); }, 1100); return; }
       KuArcade.toast('Есть ошибки — красные примеры. Осталось попыток: ' + S.lives, 'bad top', 2600);
     } else if (S.mode !== 'arcade' && placed) KuArcade.toast('Все клетки заняты, но красные примеры не сходятся', 'bad top', 2400);
   }
@@ -106,6 +106,7 @@ function hint() {
 }
 function win() {
   phase = 'won'; sel = -1; const m = S.mode; setSave(m, null); let best = false;
+  KuArcade.finish(m === 'daily' && data.daily === S.key ? 'done' : 'win', S.hints === HINTS[m] ? { score: Math.max(1, S.t), lower: true, mode: m + ' ' + S.diff } : {});
   if (m === 'daily') { if (data.daily !== S.key) { data.streak = data.daily === yesterday() ? data.streak + 1 : 1; data.daily = S.key; data.days++; } }
   else { data.n[m][S.diff] = Math.max(data.n[m][S.diff], S.key + 1); if (S.hints === HINTS[m] && (!data.best[S.diff] || S.t < data.best[S.diff])) { best = !!data.best[S.diff]; data.best[S.diff] = Math.max(1, S.t); } }
   store(KEY, data); refresh(); SFX.win(); buzz([20, 40, 20, 40, 60]);

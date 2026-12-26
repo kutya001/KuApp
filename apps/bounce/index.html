@@ -15,6 +15,7 @@
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <button class="ku-btn ku-theme-top" data-ku-theme></button>
     <h1 class="ku-logo sm">BOUNCE CLASSIC</h1>
     <p class="ku-tagline">Как на Nokia • 11 уровней</p>
     <div class="ku-pills">
@@ -33,11 +34,11 @@
       <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
     </div>
     <div class="ku-menu-stats" id="menu-stats"></div>
-    <div class="ku-menu-hint">Клавиши: ← → — катиться · ↑ / пробел — прыжок (держите — прыгает снова) · P — пауза<br>На телефоне: кнопки внизу экрана</div>
+    <div class="ku-menu-hint">Клавиши: ← → — катиться · ↑ / пробел — прыжок (держите — прыгает снова) · P — пауза<br>На телефоне: кнопки прямо на поле — ← → слева, прыжок справа</div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
-  <section id="screen-game" class="ku-screen fit">
+  <section id="screen-game" class="ku-screen fit ku-night">
     <header class="ku-top">
       <div class="ku-top-left"></div>
       <div class="ku-top-title"><div class="t" id="g-title">ПЕРВЫЕ ШАГИ</div><div class="s" id="g-sub">УРОВЕНЬ 1 / 11</div></div>
@@ -57,11 +58,9 @@
         <div class="bn-timer" id="timers"></div>
       </div>
       <div id="ctl">
-        <div class="bn-dir">
-          <button class="bn-key" id="k-left" aria-label="Влево"><svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>
-          <button class="bn-key" id="k-right" aria-label="Вправо"><svg viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19"/></svg></button>
-        </div>
-        <button class="bn-key jump" id="k-jump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><polyline points="6 14 12 8 18 14"/><line x1="12" y1="8" x2="12" y2="20"/></svg></button>
+        <button class="ku-fb" id="k-left" aria-label="Влево"><svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>
+        <button class="ku-fb" id="k-right" aria-label="Вправо"><svg viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19"/></svg></button>
+        <button class="ku-fb jump" id="k-jump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><polyline points="6 14 12 8 18 14"/><line x1="12" y1="8" x2="12" y2="20"/></svg></button>
       </div>
     </div>
   </section>
@@ -90,7 +89,8 @@
       <button class="ku-btn bn-wide" id="btn-pop" title="Если мяч застрял: минус жизнь, возврат к последнему кристаллу">💥 К кристаллу (−1 ♥)</button>
       <button class="ku-btn" id="btn-pause-settings">⚙️ Настройки</button>
       <button class="ku-btn" id="btn-pause-rules">📖 Правила</button>
-      <button class="ku-btn ghost bn-wide" id="btn-quit">В меню</button>
+      <button class="ku-btn" data-ku-theme></button>
+      <button class="ku-btn ghost" id="btn-quit">В меню</button>
     </div>
   </div>
 </div>
@@ -145,7 +145,7 @@
       <h3>Управление</h3>
       <ul class="ku-rules">
         <li><b>← →</b> — катиться, <b>↑ / пробел</b> — прыжок. Держите прыжок — мяч прыгает снова при каждом касании; в воздухе им можно подруливать.</li>
-        <li>На телефоне — кнопки внизу экрана (в настройках: крупнее, прыжок слева). <b>P / Esc</b> — пауза.</li>
+        <li>На телефоне — кнопки поверх поля, мяч под ними не прячется (в настройках: крупнее, прыжок слева). <b>P / Esc</b> — пауза.</li>
         <li>Застряли? В паузе — «К кристаллу» (минус жизнь, мяч вернётся к последнему кристаллу).</li>
       </ul>
       <h3>Размер мяча</h3>

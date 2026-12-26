@@ -402,6 +402,9 @@ function onWin() {
   saveStats();
   delete saves[G.mode]; writeSaves();
   let title = 'РЕШЕНО!', note = '', newBest = false, nextLabel = '', prev = null;
+  // рекорд — ходы на уровне; повтор уже решённой головоломки — просто партия
+  const again = G.mode === 'level' ? progress.lv[G.id] : G.mode === 'daily' ? daily.done[G.id] : null;
+  KuArcade.finish(again ? 'done' : 'win', G.mode === 'level' && !G.extra ? { score: moves, lower: true, mode: 'уровень ' + G.id } : {});
   if (G.mode === 'level') {
     const n = G.id;
     prev = progress.lv[n] || null;

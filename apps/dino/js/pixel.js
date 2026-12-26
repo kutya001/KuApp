@@ -161,7 +161,7 @@ const DinoPixel = (() => {
     if (v.hitFlash > 0 && Math.floor(v.hitFlash * 6) % 2) { c.strokeStyle = P.fg; c.lineWidth = S(1.5); c.strokeRect(X(E.DINO_X - 6), Y(d.duck ? G0 - 30 : y - 5), S(d.duck ? 70 : 56), S(d.duck ? 32 : 54)); }
     for (const p of o.parts) { const z = p.s * (0.5 + 0.5 * Math.max(0, p.life)); box(c, P.mid, X(p.x), Y(p.y - z), S(z), S(z)); }
     // счёт: рекорд бледнее, каждая сотня мигает — как в старых аркадах
-    const px = Math.max(1, Math.round(o.dpr * (cv.width / o.dpr >= 700 ? 3 : 2.4))), xr = cv.width - Math.round((12 + o.safeR) * o.dpr), yt = Math.round(12 * o.dpr);
+    const px = Math.max(1, Math.round(o.dpr * (cv.width / o.dpr >= 700 ? 3 : 2.4))), xr = cv.width - Math.round((12 + o.safeR) * o.dpr), yt = Math.round((12 + (o.safeT || 0)) * o.dpr);
     const fl = g.running && !g.over && g.score >= 100 && g.score % 100 < 12 && !v.reduce;
     if (!fl || Math.floor(t / 130) % 2) digits(c, pad5(fl ? g.score - g.score % 100 : g.score), xr, yt, px, P.fg);
     if (o.best > 0) digits(c, 'HI ' + pad5(o.best), xr - 33 * px, yt, px, P.mid);

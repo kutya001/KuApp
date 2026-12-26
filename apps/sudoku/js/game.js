@@ -721,10 +721,9 @@ function win() {
   }
   stats.score += award;
   saveStats();
-  if (award > 0) try {
-    const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-    if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('sudoku', award, Math.max(1, Math.round(award / 10)))).catch(() => {});
-  } catch (e) {}
+  // рекорд платформы — время; с подсказками — без рекорда; повтор уже решённой — просто партия
+  if (!G.cfg.told) KuArcade.finish(rep ? 'done' : 'win', rep || G.hints ? {} : { score: sec, lower: true, mode: labelOf(G.P.vid, G.P.diff) });
+  G.cfg.told = 1;
   sfx.win();
   G.sel = -1;
   render(); updatePad(); updateTools(); updateHUD();
@@ -760,6 +759,7 @@ function showWin(o) {
 }
 function lose() {
   finishGame();
+  if (!G.cfg.told && secs() > 20) { G.cfg.told = 1; KuArcade.finish('loss'); }     // продолжит после лимита — второй раз не считаем
   sfx.lose(); buzz(200);
   const st = statOf(G.P.vid, G.P.diff); st.s = 0; saveStats();
   boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
@@ -795,7 +795,7 @@ function saveNow() {
   store.set(KEYS.save, {
     v: 2, mode: G.mode, date: G.cfg.date || null, ch: G.cfg.ch, lv: G.cfg.lv, p: G.packed,
     b: Array.from(G.board).join(''), n: Array.from(G.notes), h: Array.from(G.hinted).join(''),
-    m: G.mistakes, hc: G.hints, c: G.checks, x: G.extra || 0, r: G.cfg.replay ? 1 : 0, t: Math.round(clock.ms())
+    m: G.mistakes, hc: G.hints, c: G.checks, x: G.extra || 0, r: G.cfg.replay ? 1 : 0, tl: G.cfg.told ? 1 : 0, t: Math.round(clock.ms())
   });
 }
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
@@ -818,6 +818,6 @@ function loadSave() {
     if (s.mode === 'camp' && !(Number.isInteger(s.ch) && s.ch >= 0 && s.ch < 6 && Number.isInteger(s.lv) && s.lv >= 0 && s.lv < 8)) return null;
     const nm = (1 << (P.n + 1)) - 2;
     return { mode: s.mode, date: s.date, ch: s.ch, lv: s.lv, p: s.p, P, board, hinted, notes: Uint16Array.from(s.n, x => x & nm),
-             m: s.m, h: s.hc, c: s.c | 0, x: Math.max(0, Math.min(99, s.x | 0)), replay: s.r === 1, t: s.t };
+             m: s.m, h: s.hc, c: s.c | 0, x: Math.max(0, Math.min(99, s.x | 0)), replay: s.r === 1, told: s.tl === 1, t: s.t };
   } catch (e) { return null; }
 }
