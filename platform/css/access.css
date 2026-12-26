@@ -53,6 +53,6 @@
 @media(max-width:959px){.acc{--nm:124px}.acc .nm .avatar{display:none}.acc .nm button{padding:4px 8px 4px 10px}.acc .nm b{font-size:13px}.acc-tools .inp{flex:1}.acc-tools .chip{white-space:normal;font-size:12.5px;line-height:1.15;padding:4px 12px;max-width:128px}}
 @media(max-width:959px) and (min-height:481px){.acc .d1 :is(th,td){height:60px}.acc .d2 :is(th,td){top:232px}}
 @media(max-width:480px){.dlg.acc-d{padding:18px 16px 4px}.acc-leg{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 22px;font-size:12.5px}
-  .tri button{padding:4px 8px;min-height:40px}.tri:not(.two) .y .tx,.tri:not(.two) .n .tx{display:none}.tri:not(.two) .ic{display:grid;place-items:center;min-width:24px}}
+  .gr .ln{gap:8px}.gr .ln>em{width:22px}.tri button{padding:4px 6px;min-height:40px}.tri:not(.two) .y .tx,.tri:not(.two) .n .tx{display:none}.tri:not(.two) .ic{display:grid;place-items:center;min-width:24px}}
 @media(min-width:960px){.peek{margin:0 28px 14px}.acc .app th{height:176px}.acc .app button{height:175px}.acc .app button b{max-height:132px}.acc .d1 :is(th,td){top:206px}.acc .d2 :is(th,td){top:257px}}
 @media(max-height:480px){.acc{max-height:none;height:calc(100dvh - 70px)}.acc .app th{height:96px;top:26px}.acc .app button{height:95px}.acc .app button b{max-height:56px}.acc .cat th{height:26px}.acc .d1 :is(th,td){top:122px}.acc .d2 :is(th,td){position:static}.acc .d2 .nm{position:sticky}}
