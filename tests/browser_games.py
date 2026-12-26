@@ -176,7 +176,7 @@ FINISH = {
     'ballrun': [('забег', "K.play('play', { seed: 5 })", "S.z = 140.5; S.dead = 'hit'; S.ev.push({ k: 'dead' }); events(); events()", ('done', 140, False)), ('брошен', "K.play('play', { seed: 5 })", 'S.z = 140; K.menu()', None)],
     'helix': [('уровень', "K.play('level', { n: 1 })", "S.ev.push({ k: 'win', th: 0 }); S.won = true; events(); events()", ('win', None, False)), ('бесконечно', "K.play('endless', {})", "S.score = 30; S.dead = 'spike'; S.ev.push({ k: 'dead' }); events()", ('done', 30, False)),
               ('шипы', "K.play('level', { n: 2 })", "S.dead = 'spike'; S.ev.push({ k: 'dead' }); events()", ('loss', None, False)), ('брошена', "K.play('endless', {})", 'S.i = 4; K.menu()', None)],
-    'tower': [('партия', "K.play('play', {})", 'K.score(6); K.finish({ title: "Готово" }); K.finish({ title: "Готово" })', ('done', 6, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
+    'tower': [('партия', "K.play('play', {})", 'while (T.b.length < 7) T.b.push(T.b[T.b.length - 1]); end(); end()', ('done', 6, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
     'sand': [('партия', "K.play('play', {})", "S.score = 90; S.ev = [{ t: 'over' }]; events(); events()", ('done', 90, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
     'woodblock': [('партия', "K.play('play', {})", 'S.score = 70; over(); over()', ('done', 70, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
     'escape': [('уровень', "K.play('level', { n: 1 })", 'solved(); solved()', ('win', None, False)), ('брошен', "K.play('level', { n: 1 })", 'K.menu()', None)],
