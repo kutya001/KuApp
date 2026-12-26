@@ -42,6 +42,8 @@ globalThis.DiaryDates = (() => {
     const put = (p, key, found, o) => { const fix = p.dates?.[key]; if (fix === null) return; const f = fix || found, x = { p: p.id, key, e: '', ...o }; delete x.need; if (f) { if (!late(f.d)) on.push({ ...x, d: f.d, e: f.e || '' }); } else if (o.need) none.push(x); };
     for (const p of pages) {
       if (p.day) { on.push({ p: p.id, key: 'day', kind: 'day', d: p.day, e: '', t: p.title || 'Без названия', s: T.lead(p.body), who: '' }); continue; }
+      // запись по работе: её день известен, искать даты в тексте не нужно; сама работа на ленту не попадает
+      if (p.section === 'work') { const o = by.get(p.own); if (p.own && p.work?.on && !late(p.work.on)) on.push({ p: p.id, key: 'work', kind: 'work', d: p.work.on, e: '', t: p.title, s: T.lead(p.body), who: o ? o.title : 'Работа' }); continue; }
       const who = K.who(p), own = p.own ? by.get(p.own) : null, from = own ? `${nameOf(own)}, ${p.title}` : nameOf(p), lines = p.body.split('\n'); let had = false, h = '';
       if (who && p.years) {
         const f = find(p.years), w = p.sex === 'f' ? 'Родилась' : 'Родился'; if (f && !lines.some(l => /родил(?:ся|ась)/i.test(l) && find(T.plain(l)))) put(p, 'born', { d: f.d }, { kind: 'fact', t: p.self ? w : `${w} ${p.title}`, s: p.note, who: p.self ? 'Я' : '' });

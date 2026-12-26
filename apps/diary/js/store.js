@@ -1,9 +1,11 @@
 'use strict';
 /* Данные дневника. Главное место — база (функции diary_*); на устройстве лежит копия для чтения без сети и черновики:
- * IndexedDB «kuapp_diary». Копия принадлежит одному аккаунту: вошёл другой или вышли — стирается. Записывает только сервер. */
+ * IndexedDB «kuapp_diary». Копия принадлежит одному аккаунту: вошёл другой или вышли — стирается. Записывает только сервер.
+ * Задачи — отдельный список (diary_task_*), в копии лежат одной записью tasks. */
 const Store = (() => {
   const OLD = 25 * 864e5;                                     // дольше удалённое на сервере не помнят: копию берём заново
-  const pages = new Map(); let ver = 0, priv = false, seq = 0, opened = null, state = 'load', job = null, pid = '';
+  const V = 2;                                                // что понимает эта версия приложения: 2 — раздел «Работа». Старым версиям сервер его не показывает
+  const pages = new Map(), tasks = new Map(); let tseq = 0, ver = 0, priv = false, seq = 0, opened = null, state = 'load', job = null, pid = '';
   const user = () => KuCloud.configured ? KuCloud.user : null;
   const wait = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
   function base() {
@@ -19,10 +21,10 @@ const Store = (() => {
   const tell = () => window.dispatchEvent(new Event('diary'));
 
   async function open() {
-    const u = user(); pages.clear(); seq = 0; ver++; priv = false; pid = u ? u.playerId : ''; state = u ? 'load' : 'guest';
+    const u = user(); pages.clear(); tasks.clear(); seq = tseq = 0; ver++; priv = false; pid = u ? u.playerId : ''; state = u ? 'load' : 'guest';
     if (!u) { await forget(); tell(); return; }
-    const got = await local('readonly', async (p, m) => { const own = wait(m.get('own')), all = wait(p.getAll()); return { own: await own, all: await all }; });
-    if (got?.own && got.own.pid === pid && Date.now() - got.own.at < OLD) { for (const p of got.all) pages.set(p.id, full(p)); ver++; seq = got.own.seq; if (seq) state = 'ok'; tell(); } else if (got?.own) await forget();
+    const got = await local('readonly', async (p, m) => { const own = wait(m.get('own')), all = wait(p.getAll()), list = wait(m.get('tasks')); return { own: await own, all: await all, tasks: await list || [] }; });
+    if (got?.own && got.own.pid === pid && Date.now() - got.own.at < OLD) { for (const p of got.all) pages.set(p.id, full(p)); for (const t of got.tasks) tasks.set(t.id, t); ver++; if (got.own.v === V) { seq = got.own.seq; tseq = got.own.tseq || 0; } if (got.own.seq) state = 'ok'; tell(); }      // копия прежней версии: показываем и перечитываем с начала else if (got?.own) await forget();
     return pull();
   }
   /** Забрать изменившееся. Обращения не накладываются. */
@@ -30,14 +32,20 @@ const Store = (() => {
   async function take() {
     const mine = pid; if (!mine) return;
     try {
+      let last = 0; const own = () => ({ pid: mine, seq, tseq, at: Date.now(), v: V });
       for (let more = true; more;) {
-        const r = await KuCloud.rpc('diary_pull', { p_since: seq }); if (pid !== mine) return;
+        const r = await KuCloud.rpc('diary_pull', { p_since: seq, p_v: V }); if (pid !== mine) return;
         for (const p of r.pages) if (p.gone) pages.delete(p.id); else pages.set(p.id, full(p));
-        ver++; seq = r.seq; more = r.more;
-        await local('readwrite', (s, m) => { for (const p of r.pages) if (p.gone) s.delete(p.id); else s.put(p); return wait(m.put({ pid: mine, seq, at: Date.now() }, 'own')); });
+        ver++; seq = r.seq; more = r.more; last = r.tasks;
+        await local('readwrite', (s, m) => { for (const p of r.pages) if (p.gone) s.delete(p.id); else s.put(p); return wait(m.put(own(), 'own')); });
         if (r.pages.length || state !== 'ok') { state = 'ok'; tell(); }
       }
-    } catch (e) { if (pid !== mine) return; state = seq ? 'offline' : 'error'; Store.error = e.message; tell(); }
+      for (let more = last > tseq; more;) {
+        const r = await KuCloud.rpc('diary_task_list', { p_since: tseq }); if (pid !== mine) return;
+        for (const t of r.tasks) if (t.gone) tasks.delete(t.id); else tasks.set(t.id, t);
+        ver++; tseq = r.seq; more = r.more; await local('readwrite', (s, m) => { m.put([...tasks.values()], 'tasks'); return wait(m.put(own(), 'own')); }); tell();
+      }
+    } catch (e) { if (pid !== mine) return; state = seq || pages.size ? 'offline' : 'error'; Store.error = e.message; tell(); }
   }
   /** Записать страницы. make(all) собирает их из свежих данных. again — если страницу успели изменить, повторить со свежей (для дополнений). */
   async function save(make, note, again) {
@@ -48,9 +56,20 @@ const Store = (() => {
     }
     return { ok: false };
   }
+  /** Действие с задачей: fn — функция сервера, args(t) — её данные по свежей задаче id. again — задачу успели изменить: повторить со свежей. */
+  async function duty(fn, id, args, again) {
+    for (let n = 0; ; n++) {
+      const t = tasks.get(id); if (id && !t) throw new Error('Задачу удалили на другом устройстве.');
+      const r = await KuCloud.rpc(fn, args(t)); await job; await pull(); if (r.ok || !again || n > 2) return r; if (state !== 'ok') throw new Error(Store.error);
+    }
+  }
+  /** Отменить действие по номеру из журнала. */
+  const undo = async id => { await KuCloud.rpc('diary_undo', { p_id: id }); await job; await pull(); };
   /* Личные страницы и главы личного человека не видны нигде, пока владелец не включит показ; включённое действует до закрытия дневника. */
   const secret = p => p.hidden || !!pages.get(p.own)?.hidden; let memo = null;
-  const fresh = () => memo?.ver === ver ? memo : (memo = { ver, all: [...pages.values()].filter(p => priv || !secret(p)).map(p => p.own && !pages.has(p.own) ? { ...p, own: null } : p) });
+  const fresh = () => memo?.ver === ver ? memo : (memo = { ver, all: [...pages.values()].filter(p => (priv || !secret(p)) && !(p.section === 'work' && p.own && !pages.has(p.own))).map(p => p.own && !pages.has(p.own) ? { ...p, own: null } : p) });      // запись без своей работы не видна: её вернёт возвращённая работа
+  /** Задачи по сроку. Задача скрытой или удалённой работы не видна вместе с ней. */
+  const duties = () => fresh().tasks || (memo.tasks = [...tasks.values()].filter(t => !t.page || pages.has(t.page) && (priv || !secret(pages.get(t.page)))).sort((a, b) => (a.day || '9') + (a.time || '99') < (b.day || '9') + (b.time || '99') ? -1 : 1));
   const all = () => fresh().all, links = () => fresh().links || (memo.links = DiaryKin.links(all())), days = () => all().filter(p => p.day).sort((a, b) => a.day < b.day ? 1 : -1);
   const of = section => section === 'day' ? days() : all().filter(p => p.section === section && (!p.own || section === 'me')).sort((a, b) => a.title.localeCompare(b.title, 'ru'));
   /** Записать, изменить или убрать связь. was — прежняя, l — новая ({ a, b, kind, word, since, note }) или null; sex — уточнённый пол по id.
@@ -66,9 +85,9 @@ const Store = (() => {
     get: k => local('readonly', (p, m) => wait(m.get('draft:' + k))),
     set: (k, v) => local('readwrite', (p, m) => wait(v ? m.put(v, 'draft:' + k) : m.delete('draft:' + k)))
   };
-  return { open, pull, save, tie, all, days, of, links, draft, secret: id => { const p = pages.get(+id); return !!p && !priv && secret(p); }, hidden: () => [...pages.values()].filter(secret).length, get priv() { return priv; }, set priv(v) { priv = v; ver++; }, get ver() { return ver; }, get: id => all().find(p => p.id === +id), day: d => all().find(p => p.day === d), named: t => DiaryText.named(all(), t), get state() { return state; }, get pid() { return pid; }, error: '' };
+  return { open, pull, save, duty, undo, tie, all, get tasks() { return duties(); }, task: id => tasks.get(+id), days, of, links, draft, secret: id => { const p = pages.get(+id); return !!p && !priv && secret(p); }, hidden: () => [...pages.values()].filter(secret).length, get priv() { return priv; }, set priv(v) { priv = v; ver++; }, get ver() { return ver; }, get: id => all().find(p => p.id === +id), day: d => all().find(p => p.day === d), named: t => DiaryText.named(all(), t), get state() { return state; }, get pid() { return pid; }, error: '' };
 })();
 /** Страница целиком — так её принимает diary_commit. */
-const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, dates: p.dates, ...o });
+const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, dates: p.dates, work: p.work, ...o });
 /** Копия, сохранённая прежней версией приложения, новых полей не знает. */
-const full = p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], dates: {}, ...p });
+const full = p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], dates: {}, work: {}, words: [], ...p });

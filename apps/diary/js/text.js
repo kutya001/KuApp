@@ -32,8 +32,8 @@ globalThis.DiaryText = (() => {
   const plain = md => String(md ?? '').replace(/^#{1,6}\s.*$/gm, '').replace(LINK, (m, a, b) => b || a).replace(/^\s*(?:[-*]|\d+\.)\s+(?:\[[ xх]\]\s+)?/gim, '').replace(/^>\s?/gm, '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1').replace(/\*\*|__|`|^-{3,}$/gm, '').replace(/\s+/g, ' ').trim();
   /** Начало текста одной строкой, для списков. */
   const lead = md => String(md ?? '').slice(0, 4000).split('\n').map(plain).filter(Boolean).map(l => /[.!?…:;,]$/.test(l) ? l : l + '.').join(' ').slice(0, 220);
-  /** Страница по названию или другому имени. Дни по названию не ищем. Главы — после обычных страниц, свои раньше чужих. */
-  const named = (pages, name) => { const n = norm(name), me = pages.find(p => p.self)?.id, rank = p => !p.own ? 0 : p.own === me ? 1 : 2, l = pages.filter(p => p.section !== 'day' && (norm(p.title) === n || (p.names || []).some(x => norm(x) === n))).sort((a, b) => rank(a) - rank(b)); return l.find(p => norm(p.title) === n) || l.find(p => (p.names || []).some(x => norm(x) === n)) || null; };
+  /** Страница по названию или другому имени. Дни по названию не ищем. Главы — после обычных страниц, свои раньше чужих; записи по работе — последними. */
+  const named = (pages, name) => { const n = norm(name), me = pages.find(p => p.self)?.id, rank = p => p.section === 'work' ? p.own ? 4 : 3 : !p.own ? 0 : p.own === me ? 1 : 2, l = pages.filter(p => p.section !== 'day' && (norm(p.title) === n || (p.names || []).some(x => norm(x) === n))).sort((a, b) => rank(a) - rank(b)); return l.find(p => norm(p.title) === n) || l.find(p => (p.names || []).some(x => norm(x) === n)) || null; };
   /** Основы слов: «маму» и «мама» — одно и то же. */
   const stems = q => norm(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => /^\d+$/.test(w) || w.length < 4 ? w : w.slice(0, w.length > 5 ? -2 : -1));
   const found = (p, q) => { const s = stems(q), hay = norm([p.title, p.note, (p.names || []).join(' '), p.body, (p.words || []).map(w => w.text).join(' ')].join(' ')); return s.length > 0 && s.every(w => hay.includes(w)); };
