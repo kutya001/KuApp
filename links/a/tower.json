@@ -1,0 +1,27 @@
+{
+ "id": "/a/tower/",
+ "name": "Башня",
+ "short_name": "Башня",
+ "description": "Ставьте блоки ровно друг на друга: выступающее отрезается. Чем выше, тем быстрее.",
+ "lang": "ru",
+ "start_url": "/a/tower/",
+ "scope": "/a/tower/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../tower-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../tower-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

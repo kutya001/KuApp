@@ -1,0 +1,27 @@
+{
+ "id": "../?app=arrows",
+ "name": "Указатели",
+ "short_name": "Указатели",
+ "description": "Выпускайте стрелки с поля по одной: каждая уползает туда, куда смотрит, если путь свободен.",
+ "lang": "ru",
+ "start_url": "../?app=arrows",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "arrows-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "arrows-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "id": "/a/ballrun/",
+ "name": "Бег шара",
+ "short_name": "Бег шара",
+ "description": "Шар мчится по неоновой дороге: уходите от преград, прыгайте через провалы, собирайте кристаллы.",
+ "lang": "ru",
+ "start_url": "/a/ballrun/",
+ "scope": "/a/ballrun/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../ballrun-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../ballrun-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

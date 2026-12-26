@@ -164,6 +164,22 @@ FINISH = {
                 ('брошена', "startLocal('ai', {})", 'recordResult(true)', None)],
     'wallrush': [('с компьютером', "mode = '1p'; hide('menu-main'); newGame()", 'finish(0)', ('win', '*', False)), ('проигрыш', 'newGame()', 'finish(1)', ('loss', None, False)), ('вдвоём', "mode = '2p'; newGame()", 'finish(0)', None)],
     'wordle': [('слово', 'startFree(5, true)', 'G.guesses = [G.target]; recordResult(true, false)', ('win', 1, True)), ('сдались', 'startFree(5, true)', 'G.guesses = [G.target]; recordResult(false, true)', None)],
+    # на каркасе ku-game: K.finish одна на партию, гонки и игры вдвоём отдельно
+    'checkers': [('победа', "K.play('ai')", "job++; G.over = true; G.win = P.me; G.why = 'проба'", ('win', None, False)), ('вдвоём', "K.play('duo')", "G.over = true; G.win = 1; G.why = 'проба'", None), ('брошена', "K.play('ai')", 'K.menu()', None)],
+    'dots': [('победа', "K.play('ai')", 'job++; P.queue = []; G.over = true; G.win = P.me', ('win', None, False)), ('вдвоём', "K.play('duo')", 'G.over = true; G.win = 1', None), ('брошена', "K.play('ai')", 'K.menu()', None)],
+    'onefill': [('уровень', "K.play('level', { n: 1 })", 'G.B.path.slice(1).forEach(reach)', ('win', None, False)), ('брошена', "K.play('level', { n: 1 })", 'reach(G.B.path[1]); K.menu()', None)],
+    'colorfill': [('уровень', "K.play('level', { n: 1 })", 'for (const l of G.F.sol) { grab(l[0]); l.slice(1).forEach(reach); drop(); }', ('win', None, False)), ('брошена', "K.play('level', { n: 1 })", 'hint(); K.menu()', None)],
+    'arrows': [('уровень', "K.play('level', { n: 1 })", 'Arr.order(G.B).flat().forEach(fire)', ('win', None, False)),
+               ('проигрыш', "K.play('level', { n: 30 })", 'for (let q = 0; q < 3; q++) fire(G.B.list.findIndex((a, i) => !G.bump[i] && Arr.block(G.B, i) >= 0))', ('loss', None, False)), ('брошена', "K.play('level', { n: 1 })", 'fire(Arr.free(G.B)[0]); K.menu()', None)],
+    'paintmaze': [('уровень', "K.play('level', { n: 1 })", 'replay(G.M.sol.slice(0, -1)); go(G.M.sol.slice(-1))', ('win', None, False)), ('брошена', "K.play('level', { n: 1 })", 'go(G.M.sol[0]); K.menu()', None)],
+    'flapball': [('полёт', "K.play('play', { seed: 7 })", "S.score = 12; S.dead = 'ground'; S.ev.push({ k: 'dead' }); events(); events()", ('done', 12, False)), ('брошен', "K.play('play', { seed: 7 })", 'S.got = 3; K.menu()', None)],
+    'ballrun': [('забег', "K.play('play', { seed: 5 })", "S.z = 140.5; S.dead = 'hit'; S.ev.push({ k: 'dead' }); events(); events()", ('done', 140, False)), ('брошен', "K.play('play', { seed: 5 })", 'S.z = 140; K.menu()', None)],
+    'helix': [('уровень', "K.play('level', { n: 1 })", "S.ev.push({ k: 'win', th: 0 }); S.won = true; events(); events()", ('win', None, False)), ('бесконечно', "K.play('endless', {})", "S.score = 30; S.dead = 'spike'; S.ev.push({ k: 'dead' }); events()", ('done', 30, False)),
+              ('шипы', "K.play('level', { n: 2 })", "S.dead = 'spike'; S.ev.push({ k: 'dead' }); events()", ('loss', None, False)), ('брошена', "K.play('endless', {})", 'S.i = 4; K.menu()', None)],
+    'tower': [('партия', "K.play('play', {})", 'K.score(6); K.finish({ title: "Готово" }); K.finish({ title: "Готово" })', ('done', 6, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
+    'sand': [('партия', "K.play('play', {})", "S.score = 90; S.ev = [{ t: 'over' }]; events(); events()", ('done', 90, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
+    'woodblock': [('партия', "K.play('play', {})", 'S.score = 70; over(); over()', ('done', 70, False)), ('брошена', "K.play('play', {})", 'K.menu()', None)],
+    'escape': [('уровень', "K.play('level', { n: 1 })", 'solved(); solved()', ('win', None, False)), ('брошен', "K.play('level', { n: 1 })", 'K.menu()', None)],
     'trainer': [('тренировка', 'startTimer()', 'state.done = protocol.length; handleFinish()', ('done', None, False)), ('пролистали', 'resetUI(); startTimer()', 'state.stepIdx = protocol.length; handleFinish()', None)],
 }
 
@@ -220,7 +236,7 @@ async def t_finish(b):
 
 async def t_theme(b):
     """«Тема» в меню и в паузе каждой игры: четыре темы, видно сразу, на всей платформе."""
-    T.sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")
+    T.open_new()
     cat = json.loads((T.ROOT / 'apps/index.json').read_text('utf-8'))['categories']
     games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games']]
     for size in sizes():

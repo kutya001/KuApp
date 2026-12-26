@@ -43,7 +43,7 @@ async def tap(pg, f, x, y, board='fcv'):
 
 
 async def opened(b, size, net=False, name='Игрок'):
-    T.sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")
+    T.open_new()
     c = await T.context(b, size); pg = await T.home(c)
     if net: await T.register(pg, name)
     f = await T.launch(pg, 'battleship'); await pg.wait_for_timeout(500); return c, pg, f

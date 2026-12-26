@@ -107,7 +107,7 @@ t('права: служебное закрыто, таблицы нельзя м
 t('доступ: общие правила, личные отметки, новое приложение, проверки сервера и журнал', async () => {
   const a = await login({ admin: true }), p = await login({ name: 'Первый' }), q = await login({ name: 'Второй' });
   const mine = (u) => rpc(u?.token, 'my_access'), set = (...items) => rpc(a.token, 'admin_access_set', { p_items: items.map(([who, app, open]) => ({ who, app, open })) });
-  const FRESH = ['battleship'];      // вышли после 6.0: администратор ещё не открыл
+  const FRESH = ['battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers'];      // вышли после 6.0: администратор ещё не открыл
   const ids = JSON.parse(readFileSync(new URL('../apps/index.json', import.meta.url), 'utf8')).categories.flatMap((c) => c.games.map((g) => g.id)).filter((id) => !FRESH.includes(id)).sort();
   try {
     for (const u of [null, p]) { const m = await mine(u); assert.deepEqual([...m.open].sort(), ids); assert.deepEqual(m.later, []); assert.equal(m.all, false); }

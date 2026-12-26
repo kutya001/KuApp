@@ -88,6 +88,66 @@
           "file": "kucraft/index.html",
           "color": "#8bd450",
           "orient": "landscape"
+        },
+        {
+          "id": "flapball",
+          "name": "Флаппи мячик",
+          "icon": "🏀",
+          "desc": "Крылатый мяч: взмахами ведите его через кольца сверху вниз. Чистые попадания подряд дают больше.",
+          "file": "flapball/index.html",
+          "color": "#f29a3f",
+          "tags": [
+            "online"
+          ],
+          "orient": "portrait"
+        },
+        {
+          "id": "sand",
+          "name": "Сыпучий песок",
+          "icon": "⏳",
+          "desc": "Фигуры рассыпаются в песок. Соедините один цвет от стены до стены — полоса исчезнет.",
+          "file": "sand/index.html",
+          "color": "#e8456b",
+          "tags": [
+            "online"
+          ],
+          "orient": "portrait"
+        },
+        {
+          "id": "tower",
+          "name": "Башня",
+          "icon": "🏙️",
+          "desc": "Ставьте блоки ровно друг на друга: выступающее отрезается. Чем выше, тем быстрее.",
+          "file": "tower/index.html",
+          "color": "#6f7bf0",
+          "tags": [
+            "online"
+          ],
+          "orient": "portrait"
+        },
+        {
+          "id": "ballrun",
+          "name": "Бег шара",
+          "icon": "🔮",
+          "desc": "Шар мчится по неоновой дороге: уходите от преград, прыгайте через провалы, собирайте кристаллы.",
+          "file": "ballrun/index.html",
+          "color": "#c03fc4",
+          "tags": [
+            "online"
+          ],
+          "orient": "portrait"
+        },
+        {
+          "id": "helix",
+          "name": "Прыгучий мячик",
+          "icon": "🌀",
+          "desc": "Крутите башню, чтобы мячик падал в просветы и не задевал опасные куски.",
+          "file": "helix/index.html",
+          "color": "#35b6d9",
+          "tags": [
+            "online"
+          ],
+          "orient": "portrait"
         }
       ]
     },
@@ -236,6 +296,72 @@
           "file": "snakepuzzle/index.html",
           "color": "#ff6b81",
           "orient": "landscape"
+        },
+        {
+          "id": "onefill",
+          "name": "Заполнять блоки",
+          "icon": "🟨",
+          "desc": "Одной линией пройдите через все клетки. Уровни от лёгких до запутанных.",
+          "file": "onefill/index.html",
+          "color": "#f3bb45",
+          "tags": [
+            "online"
+          ]
+        },
+        {
+          "id": "colorfill",
+          "name": "Многоцветное заполнение",
+          "icon": "🟩",
+          "desc": "Соедините точки одного цвета так, чтобы линии не пересеклись и заняли всё поле.",
+          "file": "colorfill/index.html",
+          "color": "#3fc7a0",
+          "tags": [
+            "online"
+          ]
+        },
+        {
+          "id": "escape",
+          "name": "Побег",
+          "icon": "🚚",
+          "desc": "Двигайте машины вперёд и назад, чтобы красный грузовик выехал со стоянки.",
+          "file": "escape/index.html",
+          "color": "#e05c50",
+          "tags": [
+            "online"
+          ]
+        },
+        {
+          "id": "arrows",
+          "name": "Указатели",
+          "icon": "↗️",
+          "desc": "Выпускайте стрелки с поля по одной: каждая уползает туда, куда смотрит, если путь свободен.",
+          "file": "arrows/index.html",
+          "color": "#1f9fc4",
+          "tags": [
+            "online"
+          ]
+        },
+        {
+          "id": "paintmaze",
+          "name": "Закрась лабиринт",
+          "icon": "🖌️",
+          "desc": "Шарик катится до стены и красит дорожку. Закрасьте весь лабиринт.",
+          "file": "paintmaze/index.html",
+          "color": "#ee3a68",
+          "tags": [
+            "online"
+          ]
+        },
+        {
+          "id": "woodblock",
+          "name": "Деревянные блоки",
+          "icon": "🪵",
+          "desc": "Судоку из блоков: заполняйте строки, столбцы и квадраты 3×3 на доске 9×9.",
+          "file": "woodblock/index.html",
+          "color": "#c98a4b",
+          "tags": [
+            "online"
+          ]
         }
       ]
     },
@@ -305,6 +431,30 @@
             "daily"
           ],
           "orient": "portrait"
+        },
+        {
+          "id": "checkers",
+          "name": "Шашки",
+          "icon": "⛀",
+          "desc": "Русские шашки: против компьютера на четырёх уровнях, вдвоём и по сети.",
+          "file": "checkers/index.html",
+          "color": "#a9743f",
+          "tags": [
+            "online",
+            "duo"
+          ]
+        },
+        {
+          "id": "dots",
+          "name": "Точки и коробочки",
+          "icon": "⚫",
+          "desc": "Соединяйте точки и замыкайте квадраты. Замкнули — ходите ещё раз. Против компьютера, вдвоём и по сети.",
+          "file": "dots/index.html",
+          "color": "#e2685f",
+          "tags": [
+            "online",
+            "duo"
+          ]
         }
       ]
     },

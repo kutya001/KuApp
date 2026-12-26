@@ -1,0 +1,27 @@
+{
+ "id": "/a/flapball/",
+ "name": "Флаппи мячик",
+ "short_name": "Флаппи мячик",
+ "description": "Крылатый мяч: взмахами ведите его через кольца сверху вниз. Чистые попадания подряд дают больше.",
+ "lang": "ru",
+ "start_url": "/a/flapball/",
+ "scope": "/a/flapball/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../flapball-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../flapball-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "id": "/a/escape/",
+ "name": "Побег",
+ "short_name": "Побег",
+ "description": "Двигайте машины вперёд и назад, чтобы красный грузовик выехал со стоянки.",
+ "lang": "ru",
+ "start_url": "/a/escape/",
+ "scope": "/a/escape/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../escape-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../escape-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

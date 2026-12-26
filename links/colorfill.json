@@ -1,0 +1,27 @@
+{
+ "id": "../?app=colorfill",
+ "name": "Многоцветное заполнение",
+ "short_name": "Многоцветное заполнение",
+ "description": "Соедините точки одного цвета так, чтобы линии не пересеклись и заняли всё поле.",
+ "lang": "ru",
+ "start_url": "../?app=colorfill",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "colorfill-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "colorfill-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

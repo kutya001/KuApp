@@ -10,7 +10,7 @@ const CACHE_NAME = 'app-' + VERSION;
 const SHELL_PAGES = ['./'];
 const SHELL_FILES = [
   './index.html', './manifest.json', './icon-256.png', './icon-512.png', './apps/index.json',
-  './shared/css/ku-arcade.css', './shared/js/ku-arcade.js', './shared/js/kunet.js', './shared/js/lock.js',
+  './shared/css/ku-arcade.css', './shared/js/ku-arcade.js', './shared/js/kunet.js', './shared/js/lock.js', './shared/css/ku-game.css', './shared/js/ku-game.js',
   './shared/js/cloud.js', './shared/vendor/supabase-2.121.0.min.js',
   './shared/fonts/rubik-cyrillic.woff2', './shared/fonts/rubik-latin.woff2',
   './shared/fonts/russo-one-cyrillic.woff2', './shared/fonts/russo-one-latin.woff2',

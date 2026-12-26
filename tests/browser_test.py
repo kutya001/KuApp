@@ -8,6 +8,11 @@ import traceback, asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, 
 from playwright.async_api import async_playwright
 from browser_diary import t_diarywork
 from browser_plans import t_diaryplans
+import browser_kit
+from browser_kitblocks import t_kitblocks
+from browser_kitpuzzle import t_kitpuzzle
+from browser_kitarcade import t_kitarcade
+from browser_kitduo import t_kitduo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(os.environ.get('PORT', 8791))
@@ -16,6 +21,11 @@ SCREENS = {'360×640': (360, 640), '390×844': (390, 844), '844×390': (844, 390
 results = []
 sys.path.insert(0, str(ROOT / 'tests'))
 from browser_menu import t_xp, t_links
+
+
+# игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
+FRESH = ('battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
+def open_new(): sql(''.join(f"insert into private.access_rules values ('{a}', true, true) on conflict do nothing;" for a in FRESH))
 
 
 def check(ok, name, extra=''):
@@ -96,7 +106,7 @@ async def answer(pg, *values):
 
 async def t_launch(b):
     apps = [g for c in json.loads((ROOT / 'apps/index.json').read_text('utf-8'))['categories'] for g in c['games']]
-    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")      # новая игра закрыта, пока её не откроет администратор
+    open_new()      # новая игра закрыта, пока её не откроет администратор
     only = os.environ.get('SCREEN')                                  # один экран: SCREEN=844 — удобно запускать параллельно
     for label, size in SCREENS.items():
         if only and str(size[0]) != only: continue
@@ -376,7 +386,7 @@ async def t_market(b):
 
 async def t_online(b):
     """Крестики-нолики по сети: комната, ходы двух игроков, выход соперника. Realtime на стенде нет — работает опрос."""
-    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing")
+    open_new()
     c1 = await context(b); p1 = await home(c1); await register(p1, 'Первый'); f1 = await launch(p1, 'tictac')
     c2 = await context(b, (1280, 800)); p2 = await home(c2); await register(p2, 'Второй'); f2 = await launch(p2, 'tictac')
     await f1.evaluate("settings.v = 'c3'; openNetLobby()"); await f1.locator('text=/создать комнату/i').first.click()
@@ -681,7 +691,7 @@ async def swipe(pg, x0, y0, x1, y1, steps=8):
 
 async def t_art(b):
     """Графика каждой игры переключается на ходу туда и обратно, без ошибок, и помнится."""
-    sql("insert into private.access_rules values ('battleship', true, true) on conflict do nothing"); c = await context(b); pg = await home(c)
+    open_new(); c = await context(b); pg = await home(c)
     cat = json.loads((ROOT / 'apps/index.json').read_text(encoding='utf-8'))
     for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden')]:
         id_ = g['id']; pg.errs.clear(); f = await launch(pg, id_); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
@@ -2066,13 +2076,13 @@ async def t_diarytime(b):
 
 async def t_access(b):
     """Доступ: таблица администратора, меню гостя и игрока, ссылка на закрытое, отказ сервера."""
-    sql("delete from private.access_rules where app_id = 'battleship'")      # другие группы её открывают
+    sql(f"delete from private.access_rules where app_id in {FRESH}")      # другие группы её открывают
     only = os.environ.get('SIZE')
     for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(size[0]) != only: continue
         tag = f'Доступ {size[0]}×{size[1]}: '; sql("delete from private.access_own; update private.access_rules set guest = true, member = true; delete from private.access_rules where app_id = 'wordle'")
         cu = await context(b, size); pu = await home(cu); await pu.wait_for_selector('#shell'); name = f'Азат {size[0]}'
-        check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - 2 && !allGames().some(g => g.lock) && !canPlay('wordle') && !canPlay('battleship')"), tag + 'гостю открыто всё, кроме нового')
+        check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - " + str(1 + len(FRESH)) + " && !allGames().some(g => g.lock) && !canPlay('wordle') && !canPlay('battleship')"), tag + 'гостю открыто всё, кроме нового')
         who = await register(pu, name); pid = await pu.evaluate('KuCloud.user.playerId')
         ca = await context(b, size); pg = await home(ca); await login_admin(pg); ev = pg.evaluate
         await ev("go('admin')"); await pg.click('[data-adm=access]'); await pg.wait_for_selector('.acc .cell')
@@ -2143,7 +2153,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
