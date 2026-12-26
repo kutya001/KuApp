@@ -142,12 +142,26 @@ t('доступ: общие правила, личные отметки, нов�
     await rpc(a.token, 'admin_delete_player', { p_id: p.playerId }); assert.equal(S.sql(`select count(*) from private.access_own where player_id = '${p.playerId}'`), '0');
   } finally { S.sql("delete from private.access_own; delete from private.access_rules where app_id = 'newgame'; update private.access_rules set guest = true, member = true"); }
 });
-t('очки: сумма XP и границы', async () => {
-  const p = await login();
-  await Promise.all([1, 2, 3, 4].map(() => rpc(p.token, 'submit_score', { p_app_id: 'snake', p_raw_score: 10.5, p_xp: 5.4 })));
-  assert.equal((await rpc(p.token, 'current_profile')).total_xp, 20);
+t('очки: опыт считает сервер, рекорд, предел в день, повтор запроса', async () => {
+  const p = await login(), total = async () => (await rpc(p.token, 'current_profile')).total_xp;
+  const fin = (o = {}) => rpc(p.token, 'game_finish', { p_app: 'snake', p_key: crypto.randomUUID(), ...o });
+  // прежняя копия сайта: сколько бы ни прислала, это одна партия
+  await Promise.all([1, 2, 3, 4].map(() => rpc(p.token, 'submit_score', { p_app_id: 'snake', p_raw_score: 10.5, p_xp: 900 }))); assert.equal(await total(), 20);
   for (const xp of [-1, 1e6 + 1, null]) await assert.rejects(rpc(p.token, 'submit_score', { p_app_id: 'snake', p_raw_score: 0, p_xp: xp }));
-  await assert.rejects(rpc(null, 'submit_score', { p_app_id: 'snake', p_raw_score: 0, p_xp: 1 }));
+  await assert.rejects(rpc(null, 'submit_score', { p_app_id: 'snake', p_raw_score: 0, p_xp: 1 })); await assert.rejects(rpc(null, 'game_finish', { p_app: 'snake', p_key: crypto.randomUUID() }));
+  const g = (r) => [r.reason, r.xp];
+  assert.deepEqual(g(await fin({ p_score: 10 })), ['play', 5]); assert.deepEqual(g(await fin({ p_score: 11 })), ['record', 30]); assert.deepEqual(g(await fin({ p_score: 11 })), ['play', 5]);
+  assert.deepEqual(g(await fin({ p_result: 'win', p_score: 3 })), ['win', 20]); assert.deepEqual(g(await fin({ p_score: 5, p_mode: 'быстро' })), ['play', 5]);
+  assert.deepEqual(g(await fin({ p_result: 'win' })), ['win', 15]); assert.deepEqual(g(await fin({ p_result: 'win' })), ['win', 0]); assert.equal(await total(), 100);          // предел в день
+  // меньше — лучше; другая игра — свой предел; повтор той же партии не начисляет
+  const k = crypto.randomUUID(), m = { p_app: 'minesweeper', p_lower: true, p_mode: 'easy' }; await fin({ ...m, p_score: 90, p_result: 'win' });
+  assert.deepEqual(g(await fin({ ...m, p_score: 60, p_result: 'win', p_key: k })), ['record', 30]); assert.deepEqual(g(await fin({ ...m, p_score: 1, p_key: k })), ['repeat', 30]); assert.equal(await total(), 150);
+  for (const bad of [{ p_result: 'много' }, { p_result: null }, { p_key: null }]) await assert.rejects(fin(bad));
+  assert.equal((await rpc(p.token, 'current_profile')).rated_xp, 0);
+});
+t('напоминания: поставить, передвинуть, убрать', async () => {
+  const p = await login(), set = (due, text = 'Дело') => S.sql(`select private.remind('${p.playerId}', 'diary', 't1', ${due}, '${text}')`), row = () => S.sql(`select text || '/' || (sent_at is null) from private.reminders where player_id = '${p.playerId}'`);
+  await set("'2030-01-01'"); S.sql('update private.reminders set sent_at = now()'); await set("'2030-01-01'", 'Новое имя'); assert.equal(row(), 'Новое имя/false'); await set("'2030-01-02'"); assert.equal(row(), 'Дело/true'); await set('null'); assert.equal(row(), '');
 });
 t('журнал: гость не подделает игрока и вход; статистика обезличена', async () => {
   const p = await login(), a = await login({ admin: true });
@@ -210,8 +224,12 @@ t('итоги партии: оба подтвердили или проигра�
   assert.equal(await res(c, 0, 1), false, 'одной победы на словах мало'); assert.equal(await res(j, 1, 1), false, 'спорный итог'); assert.equal(stat(p.playerId), '');
   assert.equal(await res(j, 0, 1), true); assert.equal(await res(j, 0, 1), true); assert.equal(stat(p.playerId), '1/0/0'); assert.equal(stat(q.playerId), '0/1/0');
   const r2 = await again(1); await end(c.token, r2.ver); assert.equal(await res(c, -1, 2), false); assert.equal(await res(j, -1, 2), true); assert.equal(stat(p.playerId), '1/0/1');
+  // рейтинговый опыт: только победителю и не больше трёх раз в день с одним соперником
+  const xp = async (u) => { const v = await rpc(u.token, 'current_profile'); return [v.total_xp, v.rated_xp]; }; assert.deepEqual(await xp(p), [30, 20]); assert.deepEqual(await xp(q), [10, 0]);
   const h = await rpc(q.token, 'online_home'); assert.deepEqual(h.recent.map((m) => m.result), ['d', 'l']); assert.equal(h.recent[0].name, 'Первый');
   assert.equal((await rpc(q.token, 'ratings')).wins.find((x) => x.name === 'Первый').wins, 1); assert.ok(!JSON.stringify(await rpc(null, 'ratings')).includes('Первый'));
+  for (let i = 3; i <= 6; i++) { const v = await again(i - 1); await end(c.token, v.ver); assert.equal(await res(j, 0, i), true); }
+  assert.equal((await xp(p))[1], 60); assert.equal((await xp(p))[0], 100);
 });
 t('быстрая игра и приглашения', async () => {
   const [p, q, x] = [await login({ name: 'Зов' }), await login({ name: 'Гость1' }), await login()]; const quick = (u, state) => rpc(u.token, 'room_quick', { p_game: 'wallrush', p_state: state });

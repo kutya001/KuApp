@@ -10,6 +10,16 @@ window.PlatformAPI = {
     getRole: () => KuCloud.user?.role || 'guest'
   },
   gameplay: {
+    /** Партия закончилась: result — win | loss | draw | done; score — счёт; lower — меньше лучше; mode — уровень.
+     *  Опыт считает сервер. Партии по сети сюда не сообщают: их засчитывает sess.result(). */
+    finish: async (appId, { result = 'done', score = null, lower = false, mode = '', key = crypto.randomUUID() } = {}) => {
+      if (!KuCloud.user) return null;
+      try {
+        const r = await KuCloud.rpc('game_finish', { p_app: appId, p_key: key, p_result: result, p_score: score, p_lower: lower, p_mode: String(mode) });
+        KuCloud.patchUser({ total_xp: r.total_xp, rated_xp: r.rated_xp });
+        return r;
+      } catch { return null; }
+    },
     submitScore: async (appId, rawScore, xp) => {
       if (!KuCloud.user) {
         saveGuestScore(appId, rawScore, xp);

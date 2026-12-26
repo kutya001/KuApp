@@ -300,6 +300,13 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.KuArcade = { embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog, back: back,
+  /* Партия против компьютера или на счёт закончилась — один вызов на партию. Опыт считает сервер, вне платформы ничего не делает.
+   * KuArcade.finish('win' | 'loss' | 'draw' | 'done', { score, lower: меньше лучше, mode: 'уровень' }) */
+  function finish(result, o) {
+    var app = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1];
+    try { if (app && embedded) window.parent.PlatformAPI.gameplay.finish(app, Object.assign({ result: result }, o)); } catch (e) {}
+  }
+
+  window.KuArcade = { finish: finish, embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog, back: back,
     confetti: confetti, celebrate: celebrate };
 })();
