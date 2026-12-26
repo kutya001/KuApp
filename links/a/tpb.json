@@ -1,0 +1,27 @@
+{
+ "id": "/a/tpb/",
+ "name": "Конструктор тренировок",
+ "short_name": "Конструктор тренировок",
+ "description": "Редактор программ тренировок для «Тренера»: упражнения перетаскиванием, экспорт в JSON.",
+ "lang": "ru",
+ "start_url": "/a/tpb/",
+ "scope": "/a/tpb/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../tpb-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../tpb-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

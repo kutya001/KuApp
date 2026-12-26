@@ -2,7 +2,7 @@
 /* «Управление» — раздел администратора: сводка, игроки, комнаты, журнал, таблицы базы (data.js).
  * Права проверяет база: каждая функция admin_* начинается с проверки роли. */
 let adminTab = 'home';
-const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', access: 'Доступ', rooms: 'Комнаты', log: 'Журнал', tables: 'Таблицы' };
+const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', access: 'Доступ', rooms: 'Комнаты', time: 'Время и запуски', log: 'Журнал', tables: 'Таблицы' };
 const PLAYER_FILTERS = { all: 'Все', online: 'На сайте', admin: 'Администраторы', blocked: 'Заблокированные', nologin: 'Без логина' };
 let adm = { find: '', filter: 'all', from: 0, total: 0, rows: [], log: '' };
 const PLAYERS_PAGE = 50;
@@ -12,7 +12,7 @@ function renderAdmin() {
   $('tab-data').hidden = adminTab !== 'tables'; $('admin-body').hidden = adminTab === 'tables';
   if (adminTab === 'tables') { renderData(); return; }
   $('admin-body').innerHTML = '<div class="spin"></div>';
-  ({ home: adminHome, players: adminPlayers, access: () => AdminAccess.render(), rooms: adminRooms, log: adminLog })[adminTab]();
+  ({ home: adminHome, players: adminPlayers, access: () => AdminAccess.render(), rooms: adminRooms, time: adminTime, log: adminLog })[adminTab]();
 }
 /** Выполнить запрос и показать результат, если вкладка ещё открыта. */
 async function adminShow(tab, load, html) {
@@ -43,7 +43,7 @@ async function loadPlayers() {
     return adm;
   }, () => (adm.rows.length ? `<div class="panel tight">${adm.rows.map((p, i) => `<button class="user-row" data-player="${i}"><span class="avatar${p.online ? ' dot' : ''}">${esc(initials(p.name || p.id))}</span>
       <div><b>${esc(p.name || p.id)}</b>${p.role === 'admin' ? ' <span class="badge">администратор</span>' : ''}${p.status === 'blocked' ? ' <span class="badge bad">заблокирован</span>' : ''}
-      <small>${p.login ? esc(p.login) : 'нет логина'} · ${fmt(p.xp)} XP · ${p.online ? (p.app ? 'в игре: ' + esc(appName(p.app)) : 'на сайте') : p.seen ? 'заходил(а) ' + formatRelative(new Date(p.seen)) : 'ещё не входил(а)'}</small></div></button>`).join('')}</div>` : '<div class="empty"><b>Никого не нашлось</b></div>')
+      <small>${p.login ? esc(p.login) : 'нет логина'} · ${fmt(p.xp)} опыта · ${p.online ? (p.app ? 'в игре: ' + esc(appName(p.app)) : 'на сайте') : p.seen ? 'заходил(а) ' + formatRelative(new Date(p.seen)) : 'ещё не входил(а)'}</small></div></button>`).join('')}</div>` : '<div class="empty"><b>Никого не нашлось</b></div>')
     + `<div class="btns">${adm.from ? '<button class="btn sm" data-more="-1">Назад</button>' : ''}${adm.from + adm.rows.length < adm.total ? '<button class="btn sm" data-more="1">Дальше</button>' : ''}<span class="muted small">Найдено: ${fmt(adm.total)}</span></div>`);
 }
 
@@ -53,7 +53,7 @@ function openPlayer(p) {
   const act = (id, label, cls = '') => `<button class="btn sm ${cls}" type="button" data-act="${id}">${label}</button>`;
   d.className = 'dlg wide';
   d.innerHTML = `<form method="dialog"><button class="icon-btn sm dlg-x" aria-label="Закрыть">${icon('close')}</button><h2>${esc(p.name || p.id)}</h2>
-    <div class="panel tight">${[['Логин', p.login || 'не выдан'], ['ID', p.id], ['Роль', p.role === 'admin' ? 'администратор' : 'игрок'], ['Доступ', p.status === 'blocked' ? 'заблокирован' : 'открыт'], ['Опыт', fmt(p.xp) + ' XP'],
+    <div class="panel tight">${[['Логин', p.login || 'не выдан'], ['ID', p.id], ['Роль', p.role === 'admin' ? 'администратор' : 'игрок'], ['Доступ', p.status === 'blocked' ? 'заблокирован' : 'открыт'], ['Опыт', fmt(p.xp)],
       ['Партии по сети', `${p.games}, побед ${p.wins}`], ['Регистрация', formatTs(p.created)], ['Был(а)', p.seen ? formatTs(p.seen) : 'ещё не входил(а)']].map(([k, v]) => `<div class="line"><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div>
     <div class="btns">${act('name', 'Изменить имя')}${me ? '' : (p.account ? act('password', 'Новый пароль') + act('sessions', 'Выйти на всех устройствах') : act('account', 'Выдать логин и пароль', 'primary'))
       + act('role', p.role === 'admin' ? 'Сделать игроком' : 'Сделать администратором') + act('block', p.status === 'blocked' ? 'Разблокировать' : 'Заблокировать', p.status === 'blocked' ? '' : 'danger') + act('delete', 'Удалить', 'danger')}</div>
@@ -129,7 +129,8 @@ $('tab-admin').addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.adm) { adminTab = d.adm; renderAdmin(); }
+  if (d.time) drawTime(d.time);
+  else if (d.adm) { adminTab = d.adm; renderAdmin(); }
   else if (d.open) { if (d.open === 'rooms') adminTab = 'rooms'; else { adminTab = 'players'; Object.assign(adm, { filter: d.open, find: '', from: 0 }); } renderAdmin(); }
   else if (d.player) openPlayer(adm.rows[d.player]);
   else if (d.more) { adm.from = Math.max(0, adm.from + d.more * PLAYERS_PAGE); loadPlayers(); }

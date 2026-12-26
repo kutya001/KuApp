@@ -1,0 +1,27 @@
+{
+ "id": "/a/kucraft/",
+ "name": "КуКрафт",
+ "short_name": "КуКрафт",
+ "description": "Творческий режим в 3D: строй из 95 блоков, миры до 1024×1024 с настройкой рельефа, животные.",
+ "lang": "ru",
+ "start_url": "/a/kucraft/",
+ "scope": "/a/kucraft/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../kucraft-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../kucraft-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

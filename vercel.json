@@ -9,6 +9,8 @@
     { "source": "/apps/:app([a-z0-9]+).html", "destination": "/apps/:app/index.html", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/a/:id([\\w-]+)", "destination": "/index.html" },
+    { "source": "/a/:id([\\w-]+)/", "destination": "/index.html" },
     { "source": "/api/mcp", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/mcp" },
     { "source": "/api/oauth/:path*", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/oauth/:path*" },
     { "source": "/.well-known/oauth-protected-resource", "destination": "https://umxrwyolrzkephnvdjoe.supabase.co/functions/v1/finance/meta/resource" },

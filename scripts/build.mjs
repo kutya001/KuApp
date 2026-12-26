@@ -24,6 +24,11 @@ fs.rmSync(OUT, { recursive: true, force: true });
 for (const f of SITE) fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true });
 if (url) fs.writeFileSync(path.join(OUT, 'shared/js/config.js'), `/* записано сборкой */\nwindow.KUAPP_CONFIG = ${JSON.stringify({ supabaseUrl: url, supabaseKey: key })};\n`);
 
+// На рабочем сайте корень всегда «/». Прямая запись избавляет браузер от лишних запросов по адресу /a/<id>/
+const page = path.join(OUT, 'index.html'), html = fs.readFileSync(page, 'utf8').replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<base href="/">');
+if (!html.includes('<base href="/">')) fail('в index.html не найдено место для <base>');
+fs.writeFileSync(page, html);
+
 // Версия кэша — отпечаток всех файлов: новая выкладка предложит игрокам обновление, пустая — нет
 const hash = crypto.createHash('sha256');
 const files = fs.readdirSync(OUT, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath || e.path, e.name)).sort();

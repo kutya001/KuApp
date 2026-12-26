@@ -1,0 +1,27 @@
+{
+ "id": "/a/diary/",
+ "name": "Мой дневник",
+ "short_name": "Мой дневник",
+ "description": "Дни, ваша история, семья и люди. Рассказывайте Claude, он всё запишет.",
+ "lang": "ru",
+ "start_url": "/a/diary/",
+ "scope": "/a/diary/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../diary-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../diary-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

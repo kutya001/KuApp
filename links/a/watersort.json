@@ -1,0 +1,27 @@
+{
+ "id": "/a/watersort/",
+ "name": "Сортировка цветов",
+ "short_name": "Сортировка цветов",
+ "description": "200 уровней, звёзды за минимум ходов, головоломка дня, скрытые слои.",
+ "lang": "ru",
+ "start_url": "/a/watersort/",
+ "scope": "/a/watersort/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../watersort-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../watersort-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

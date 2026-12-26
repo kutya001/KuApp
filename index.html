@@ -2,6 +2,15 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script>
+/* Адрес одного приложения …/a/<id>/: та же страница, но пути считаются от корня сайта. До всех ссылок ниже */
+(function () {
+  var m = /^(.*\/)a\/([\w-]+)\/?$/.exec(location.pathname);
+  if (!m) return;
+  window.KuSolo = m[2]; document.documentElement.classList.add('solo');
+  if (!document.querySelector('base')) { var b = document.createElement('base'); b.href = m[1]; document.head.appendChild(b); }
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KuApp</title>
 <meta name="description" content="KuApp — игры и приложения: аркады, головоломки, игры по сети, тренер и словарь.">
@@ -13,6 +22,10 @@
 <meta name="apple-mobile-web-app-title" content="KuApp">
 <link rel="icon" type="image/png" href="icon-256.png">
 <link rel="apple-touch-icon" href="icon-256.png">
+<script>
+/* У отдельно установленного приложения — своё описание, имя и значок */
+if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links/' + KuSolo + '-192.png'], ['apple-touch-icon', 'links/' + KuSolo + '-192.png']].forEach(function (l) { document.querySelector('link[rel="' + l[0] + '"]').href = l[1]; });
+</script>
 <link rel="preload" href="shared/fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="shared/fonts/russo-one-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="shared/js/theme.js"></script>
@@ -31,14 +44,16 @@
   <aside class="side">
     <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
     <nav class="side-nav" id="side-nav" aria-label="Разделы"></nav>
-    <div class="side-cats" id="side-cats" role="group" aria-label="Категории"></div>
-    <button class="user-card" id="side-user" data-go="settings"></button>
+    <div class="side-foot"><button class="user-card" id="side-user" data-go="profile"></button><div id="side-sett"></div></div>
   </aside>
 
   <main class="main">
     <header class="top">
-      <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
-      <h1 class="top-title" id="page-title" hidden></h1>
+      <div class="top-l">
+        <button class="icon-btn" id="btn-up" hidden aria-label="Назад" data-icon="back"></button>
+        <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
+        <h1 class="top-title" id="page-title" hidden></h1>
+      </div>
       <div class="search" id="search-box">
         <span data-icon="search"></span>
         <input type="search" id="apps-search" placeholder="Найти игру или приложение" autocomplete="off" enterkeyhint="search" aria-label="Поиск игры или приложения">
@@ -49,7 +64,7 @@
         <button class="icon-btn" id="btn-random" title="Случайная игра" aria-label="Случайная игра" data-icon="dice"></button>
         <button class="icon-btn" id="btn-news" title="Что нового" aria-label="Что нового" aria-haspopup="dialog" data-icon="help"></button>
         <button class="icon-btn" id="btn-theme" title="Тема оформления" aria-label="Тема оформления" aria-haspopup="true" aria-expanded="false" data-icon="theme"></button>
-        <button class="avatar" id="top-user" data-go="settings" aria-label="Профиль"></button>
+        <button class="icon-btn gear" data-go="settings" title="Настройки" aria-label="Настройки" data-icon="gear"></button>
       </div>
     </header>
 
@@ -63,7 +78,8 @@
     <section class="page narrow" id="tab-online" hidden></section>
     <section class="page narrow" id="tab-stats" hidden></section>
     <section class="page" id="tab-admin" hidden><div class="seg" id="admin-tabs"></div><div id="admin-body"></div><div id="tab-data" hidden></div></section>
-    <section class="page narrow" id="tab-settings" hidden></section>
+    <section class="page" id="tab-profile" hidden></section>
+    <section class="page" id="tab-settings" hidden></section>
   </main>
 
   <!-- Нижнее меню — телефон -->
@@ -120,6 +136,7 @@
 <script src="platform/js/core.js"></script>
 <script src="platform/js/icons.js"></script>
 <script src="platform/js/dialogs.js"></script>
+<script src="platform/js/xp.js"></script>
 <script src="platform/js/account.js"></script>
 <script src="platform/js/save-mark.js"></script>
 <script src="platform/js/saves.js"></script>
@@ -130,6 +147,7 @@
 <script src="platform/js/catalog.js"></script>
 <script src="platform/js/shortcuts.js"></script>
 <script src="platform/js/online.js"></script>
+<script src="platform/js/profile.js"></script>
 <script src="platform/js/stats.js"></script>
 <script src="platform/js/data.js"></script>
 <script src="platform/js/admin.js"></script>

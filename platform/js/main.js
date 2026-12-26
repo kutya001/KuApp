@@ -49,33 +49,38 @@ async function reinstall() {
 function precacheApps() {
   if (!navigator.serviceWorker || navigator.connection?.saveData || !catalog.length) return;
   const pages = allGames().filter(g => !g.lock).map(g => g.file).filter(f => !/^https?:/.test(f)).map(f => './apps/' + f);
-  fetch('./workouts/index.json').then(r => r.json()).catch(() => [])
+  if (Solo.id) pages.splice(0, 99, ...pages.filter(p => p.includes(`/${Solo.id}/`)));      // отдельно открытому приложению остальные ни к чему
+  (Solo.id && Solo.id !== 'trainer' ? Promise.resolve([]) : fetch('./workouts/index.json').then(r => r.json())).catch(() => [])
     .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
     .then(files => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'PRECACHE', pages, files }))).catch(() => {});
 }
 
 /* ── Установка как приложения (Android, компьютер) ── */
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; });
-$('btn-install').addEventListener('click', async () => {
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; if (Solo.installing) renderCatalog(); });
+async function installNow() {
   if (!installEvt) return;
   installEvt.prompt();
   try { await installEvt.userChoice; } catch {}
   installEvt = null; $('btn-install').hidden = true;
-});
-window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; });
+  if (Solo.installing) renderCatalog();
+}
+$('btn-install').addEventListener('click', installNow);
+window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; Solo.installed(); });
 
 /* ── Старт ── */
 (async function start() {
   ['mcg_config', 'mcg_user'].forEach(store.del);              // адрес и сессия старого сервера
-  const q = new URLSearchParams(location.search), deep = q.get('app') || decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake, ярлык: …/?app=snake
-  history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', location.pathname);
+  const q = new URLSearchParams(location.search), deep = Solo.id || q.get('app') || decodeURIComponent(location.hash.slice(1));     // прямая ссылка: …/a/snake/, прежние: …/#snake и ярлык …/?app=snake
+  history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', Solo.id ? `${ROOT}a/${Solo.id}/` : location.pathname);
   renderUser();
   go(q.get('go') === 'online' ? 'online' : 'home');
   const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
+  Solo.named();
   await access;                                               // по ссылке открываем, только когда известно, что доступно
-  if (deep) launchApp(deep);
+  if (Solo.installing) renderCatalog(); else if (deep) launchApp(deep);
+  Xp.flush();
   await profile;
   Online.start();
   Saves.sync();

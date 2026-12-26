@@ -1,0 +1,27 @@
+{
+ "id": "/a/basketball/",
+ "name": "Баскетбол",
+ "short_name": "Баскетбол",
+ "description": "Честная физика броска: 30 уровней, на время, конкурс трёхочковых.",
+ "lang": "ru",
+ "start_url": "/a/basketball/",
+ "scope": "/a/basketball/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../basketball-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../basketball-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

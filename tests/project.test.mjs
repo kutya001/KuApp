@@ -75,6 +75,9 @@ test('ярлыки: у каждого приложения есть описан
     const m = JSON.parse(read(`links/${g.id}.json`));
     assert.equal(m.name, g.name); assert.equal(m.start_url, '../?app=' + g.id);
     for (const i of m.icons) assert.ok(has('links/' + i.src), i.src);
+    const own = JSON.parse(read(`links/a/${g.id}.json`));                 // своя установка: у каждого приложения отдельная область адресов
+    assert.equal(own.name, g.name); assert.deepEqual([own.id, own.start_url, own.scope], Array(3).fill(`/a/${g.id}/`));
+    for (const i of own.icons) assert.ok(has('links/a/' + i.src), i.src);
     assert.ok([undefined, 'landscape', 'portrait'].includes(g.orient), g.id);
   }
   for (const s of JSON.parse(read('manifest.json')).shortcuts) assert.ok(has(s.icons[0].src), s.name);
@@ -102,6 +105,7 @@ test('сборка для Vercel: адрес сервера подставляе
   build({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123' });
   assert.match(read('dist/shared/js/config.js'), /https:\/\/x\.supabase\.co.*sb_publishable_123/);
   assert.match(read('dist/sw.js'), /const VERSION = '[0-9a-f]{12}'/);
+  assert.ok(read('dist/index.html').indexOf('<base href="/">') < read('dist/index.html').search(/<(script|link)\b/), 'пути от корня — до первой ссылки');
   for (const g of catalog) assert.ok(has('dist/apps/' + g.file));
   fs.rmSync(path.join(ROOT, 'dist'), { recursive: true });
 });

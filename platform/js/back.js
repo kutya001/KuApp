@@ -12,7 +12,7 @@ const Back = (() => {
   const SPARE = 8;
   let own = false, leaving = false, popAt = 0;                              // переход истории или выход из полного экрана затеяли мы сами
   const depth = () => history.state?.kuBack || 0;
-  const url = () => location.pathname + (session ? '#' + encodeURIComponent(session.appId) : '');
+  const url = () => location.pathname + (session && !Solo.id ? '#' + encodeURIComponent(session.appId) : '');
 
   /** Пополнить запас. Вызывать из обработчика касания или клавиши. */
   function arm() {
@@ -38,8 +38,9 @@ const Back = (() => {
   function step() {
     if (closeDialog()) return true;
     if (!$('theme-pop').hidden) { closeThemePop(); return true; }
-    if (appOpen()) { if (!appStep()) closeApp(); return true; }
-    if (catalogBack()) return true;
+    if (appOpen()) { if (appStep()) return true; if (Solo.id) return false; closeApp(); return true; }
+    if (Solo.id) return false;
+    if (catalogBack() || PAGES[page].back?.()) return true;
     if (page !== 'home') { go(PAGES[page].up || 'home'); return true; }
     return false;
   }
@@ -66,4 +67,4 @@ const Back = (() => {
   return { step, arm, mark, ownExit: () => { leaving = true; },
     watch(fr) { try { for (const t of ['pointerup', 'keydown']) fr.contentDocument.addEventListener(t, arm, true); } catch {} } };
 })();
-$('btn-float-back').addEventListener('click', () => Back.step());
+$('btn-float-back').addEventListener('click', () => { if (!Back.step()) Solo.out(); });      // false — первый экран отдельно установленного приложения

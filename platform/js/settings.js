@@ -1,6 +1,7 @@
 'use strict';
-/* «Профиль»: аккаунт, тема, сохранения, память устройства, обновление; администратору — памятка разработчика */
-let settTab = 'general';
+/* «Настройки»: вид, экран, ярлыки, уведомления, память, обновление; администратору — памятка разработчика.
+ * На телефоне сначала список разделов, на компьютере список слева, раздел справа. */
+let settTab = 'view', settOpen = false;
 
 function themeButtons() {
   return KuTheme.list.map(t => `<button class="theme-opt" data-theme-id="${t.id}" aria-pressed="${KuTheme.get() === t.id}"><span class="swatch ${t.id}"></span><span>${t.name}</span>${icon('check')}</button>`).join('');
@@ -10,34 +11,47 @@ document.addEventListener('click', e => {
   if (b) { KuTheme.set(b.dataset.themeId); document.querySelectorAll('[data-theme-id]').forEach(x => x.setAttribute('aria-pressed', x.dataset.themeId === KuTheme.get())); }
 });
 
+/* id → значок, название, пояснение, раздел. Разработчику — только администратору, Telegram — когда подключён его модуль. */
+const SETT = {
+  view: ['theme', 'Внешний вид', 'Тема и графика игр', settView],
+  screen: ['screen', 'Экран', 'Игры на весь экран', settScreen],
+  links: ['install', 'Ярлыки', 'Игра отдельным значком', settLinks],
+  tg: ['send', 'Уведомления Telegram', 'Что присылать', settTelegram],
+  memory: ['db', 'Память', 'Сохранения и облако', settMemory],
+  update: ['redo', 'Обновление', 'Версия и проверка', settUpdate],
+  guide: ['code', 'Разработчику', 'Памятка', settGuide]
+};
+const settShown = id => id === 'guide' ? isAdmin() : id === 'tg' ? !!KuCloud.user && !!window.KuTelegram?.notifyBlock : id === 'screen' ? FullScreen.touch.matches : true;
 function renderSettings() {
-  const tabs = [['general', 'Профиль'], ['memory', 'Память'], ['update', 'Обновление']];
-  if (isAdmin()) tabs.push(['guide', 'Разработчику']);
-  if (!tabs.some(t => t[0] === settTab)) settTab = 'general';
-  $('tab-settings').innerHTML = `<div class="seg">${tabs.map(([id, l]) => `<button data-sett="${id}" class="${id === settTab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sett-body"></div>`;
-  ({ general: settGeneral, memory: settMemory, update: settUpdate, guide: settGuide })[settTab]($('sett-body'));
-  const bar = $('tab-settings').firstElementChild, on = bar.querySelector('.on');      // выбранная вкладка видна и на узком экране
-  bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 40;
+  if (!settShown(settTab)) settTab = 'view';
+  const list = Object.entries(SETT).filter(([id]) => settShown(id));
+  $('tab-settings').innerHTML = `<div class="sett" data-open="${+settOpen}"><div class="sett-list"><div class="panel rows">${list.map(([id, [ic, t, sub]]) => rowB(ic, t, sub, `data-sett="${id}"${wide.matches && id === settTab ? ' aria-current="true"' : ''}`)).join('')}</div></div><div class="sett-body" id="sett-body"></div></div>`;
+  SETT[settTab][3]($('sett-body'));
+  renderTitle();
+}
+/** Открыть «Настройки» сразу на нужном разделе. */
+function openSett(id) { go('settings'); settTab = id; settOpen = true; editKey = null; renderSettings(); $('tab-settings').scrollTop = 0; }
+/** «Назад» на телефоне: из записи памяти — к списку записей, из раздела — к списку разделов. */
+function settBack() {
+  if (editKey !== null) { editKey = null; renderSettings(); return true; }
+  if (!settOpen || wide.matches) return false;
+  settOpen = false; renderSettings(); return true;
 }
 
-function settGeneral(c) {
-  const u = KuCloud.user;
-  c.innerHTML = `<div class="panel">${u ? `
-      <div class="me"><span class="avatar">${esc(initials(userLabel(u)))}</span><div><b>${esc(userLabel(u))}</b><span class="muted">${fmt(u.total_xp)} XP · ${u.role === 'admin' ? 'администратор' : 'игрок'}</span></div></div>
-      <div class="line"><span>Логин</span><span>${esc(u.login)}</span></div>
-      <div class="btns"><button class="btn sm" data-act="name">Изменить имя</button><button class="btn sm" data-act="password">Сменить пароль</button>${isAdmin() ? '<button class="btn sm" data-go="admin">Управление сайтом</button>' : ''}<button class="btn sm danger" data-act="logout">Выйти</button></div>`
-    : `<div class="me"><span class="avatar guest">Г</span><div><b>Гость</b><span class="muted">${fmt(guestXP())} XP на этом устройстве</span></div></div>
-      <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
-      <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
-    <div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на платформу и на все приложения.</p></div>
+function settView(c) {
+  c.innerHTML = `<div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на меню, игры и приложения.</p></div>
     <div class="panel"><h3>Графика игр</h3><div class="seg" id="art-seg"><button data-act="art-original" class="${KuTheme.art() === 'original' ? 'on' : ''}">Оригинальная</button><button data-act="art-neon" class="${KuTheme.art() === 'neon' ? 'on' : ''}">Неон</button></div>
-      <p class="muted small">Оригинальная — у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>
-    <div class="panel"><h3>Ярлыки на рабочий стол</h3><p class="muted">Любая игра или приложение отдельным значком: одно нажатие — и она открыта.</p><div class="btns"><button class="btn sm" data-act="shortcuts">Выбрать</button></div></div>
-    ${FullScreen.touch.matches ? `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
-    : '<p class="muted">В этом браузере сайт не может занять весь экран. Установите KuApp: «Поделиться» → «На экран Домой» — адресной строки не будет.</p>'}</div>` : ''}
-    ${u ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>
-    ${isAdmin() ? '' : '<div class="panel"><h3>Удаление аккаунта</h3><div class="btns"><button class="btn sm danger" data-act="remove">Удалить аккаунт</button></div></div>'}` : ''}`;
+      <p class="muted small">Оригинальная: у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>`;
 }
+function settScreen(c) {
+  c.innerHTML = `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
+    : '<p class="muted">В этом браузере сайт не может занять весь экран. Установите KuApp: «Поделиться», затем «На экран Домой», и адресной строки не будет.</p>'}</div>`;
+}
+function settLinks(c) {
+  c.innerHTML = `<div class="panel"><h3>Ярлыки и отдельная установка</h3><p class="muted">Выберите игру или приложение: можно скопировать прямую ссылку или поставить отдельным значком.</p></div>`
+    + catalog.map(k => [k, k.games.filter(g => !g.lock)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="panel"><h3>${esc(catLabel(k))}</h3><div class="sc-row">${l.map(g => `<button class="mini" style="${cardVars(g)}" data-more="${esc(g.id)}">${art(g)}<span>${esc(g.name)}</span></button>`).join('')}</div></div>`).join('');
+}
+function settTelegram(c) { c.innerHTML = '<div id="tg-notify"></div>'; try { KuTelegram.notifyBlock(c.firstChild); } catch (e) { console.error(e); } }
 
 /* ── Память ── */
 let editKey = null;
@@ -51,7 +65,8 @@ function settMemory(c) {
   }
   const keys = store.keys().filter(k => k !== 'kuapp_auth' && k !== 'kuapp_device_ai');       // ключи входа и Claude не показываем
   const size = keys.reduce((s, k) => s + (store.get(k) || '').length * 2, 0);
-  c.innerHTML = `<div class="panel"><h3>Память этого устройства</h3><div class="line"><span>Сохранения и настройки</span><span>${sizeLabel(size)}</span></div>
+  c.innerHTML = `${KuCloud.user ? `<div class="panel"><h3>Сохранения в облаке</h3><p class="muted" id="sync-status">${esc(Saves.status)}</p><div class="btns"><button class="btn sm" data-act="sync">Синхронизировать сейчас</button></div></div>` : ''}
+    <div class="panel"><h3>Память этого устройства</h3><div class="line"><span>Сохранения и настройки</span><span>${sizeLabel(size)}</span></div>
       <div class="btns"><button class="btn sm" data-act="clear-games">Удалить сохранения игр</button><button class="btn sm danger" data-act="reset">Сбросить всё</button></div></div>
     <div class="panel"><h3>Записи</h3><div class="keys">${keys.map(k => `<button data-key="${esc(k)}"><span>${esc(k)}</span><span>${sizeLabel((store.get(k) || '').length * 2)}</span></button>`).join('') || '<p class="muted">Пусто</p>'}</div></div>`;
 }
@@ -108,11 +123,11 @@ $('tab-settings').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.sett) { settTab = d.sett; editKey = null; renderSettings(); }
+  if (d.sett) { settTab = d.sett; settOpen = true; editKey = null; renderSettings(); $('tab-settings').scrollTop = 0; }
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
   else ({
-    login: () => openLogin('login'), register: () => openLogin('register'), logout: doLogout, name: editName, password: openPassword, remove: removeAccount, sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
-    'art-original': () => { KuTheme.setArt('original'); renderSettings(); }, 'art-neon': () => { KuTheme.setArt('neon'); renderSettings(); }, shortcuts: openShortcuts,
+    sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
+    'art-original': () => { KuTheme.setArt('original'); renderSettings(); }, 'art-neon': () => { KuTheme.setArt('neon'); renderSettings(); },
     'full-on': () => { store.set(LS.full, '1'); renderSettings(); }, 'full-off': () => { store.set(LS.full, '0'); renderSettings(); },
     'key-close': () => { editKey = null; renderSettings(); },
     'key-save': () => { toast(store.set(editKey, $('key-val').value) ? 'Сохранено' : 'Не хватило места', 'ok'); editKey = null; renderSettings(); },
