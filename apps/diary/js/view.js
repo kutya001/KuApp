@@ -1,9 +1,9 @@
 'use strict';
 /* Экран: панель разделов, список, страница; на широком месте ещё календарь с задачами. На телефоне список и страница — по очереди. */
 const I = { back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', more: 'M5 12h.01M12 12h.01M19 12h.01', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', me: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4.5 3.4-6.5 7.5-6.5s7.5 2 7.5 6.5', home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', note: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', hist: 'M9 8H4V3M4 8a9 9 0 1 1-1 6M12 8v5l3 2', mic: 'M12 14.5a3 3 0 0 0 3-3V6.5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3', check: 'M5 13l5 5L19 7', box: 'M6 6h12v12H6z', save: 'M12 4v11M7 11l5 5 5-5M4 19h16', tree: 'M12 4v5M6 15v-3h12v3M12 9v3M9.5 3.5h5v4h-5zM3.5 15.5h5v5h-5zM15.5 15.5h5v5h-5z', graph: 'M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.4 6.6l7.2 1.9M6.5 8.5l2 7M10.8 16.2l5.4-5.2', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', pin: 'M12 21c-4.500-4.600-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2 6.400-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', book: 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9', sort: 'M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4', minus: 'M5 12h14', aim: 'M12 4v3M12 17v3M4 12h3M17 12h3M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', chat: 'M4 5h16v11H10l-5 4v-4H4z',
-  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', panel: 'M4 5h16v14H4zM9.500 5v14M16 9.500 13.500 12l2.500 2.500', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4', list: 'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8', late: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V13M12 16.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.500 5.500l1.300 1.300M17.200 17.200l1.300 1.300M5.500 18.500l1.300-1.300M17.200 6.800l1.300-1.300' };
+  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', panel: 'M4 5h16v14H4zM9.500 5v14M16 9.500 13.500 12l2.500 2.500', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4', list: 'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8', tick: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.300l2.800 2.800L16.200 9.500', late: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V13M12 16.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.500 5.500l1.300 1.300M17.200 17.200l1.300 1.300M5.500 18.500l1.300-1.300M17.200 6.800l1.300-1.300' };
 const $ = s => document.querySelector(s), ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const SEC = [['day', 'Дни', 'cal'], ['work', 'Работа', 'work'], ['me', 'Я', 'me'], ['family', 'Семья', 'home'], ['people', 'Люди', 'people'], ['notes', 'Заметки', 'note']], TABS = ['day', 'work', 'people', 'notes'],      // остальное на телефоне — в «Ещё»
+const SEC = [['day', 'Дни', 'cal'], ['task', 'Задачи', 'tick'], ['work', 'Работа', 'work'], ['notes', 'Заметки', 'note'], ['people', 'Люди', 'people'], ['family', 'Семья', 'home'], ['me', 'Я', 'me']], TABS = ['day', 'task', 'work', 'notes'],      // остальное на телефоне — в «Заметках» и в «Ещё»
   secName = id => id === 'places' ? 'Места' : SEC.find(s => s[0] === id)?.[1] || 'Другое';      // раздел из будущей версии не должен ронять приложение
 const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], MN = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'], W2 = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -26,14 +26,15 @@ function fit() {
 const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
   .replace(DiaryText.LINK, (m, a, b) => { const p = Store.named(a.replace(/&#(\d+);/g, (x, n) => String.fromCharCode(n))); return p ? `<a role="link" tabindex="0" data-go="${p.id}">${b || a}</a>` : b || a; });
-function md(text, live) {
+/** live — квадратики нажимаются; after(line, n) — что показать за делом (срок задачи). */
+function md(text, live, after) {
   let h = '', tag = ''; const end = () => { if (tag) h += `</${tag}>`; tag = ''; }, start = t => { if (tag !== t) { end(); h += `<${t}>`; tag = t; } };
   let para = []; const flush = () => { if (para.length) h += `<p>${para.map(inline).join('<br>')}</p>`; para = []; };
   text.split('\n').forEach((r, n) => {
     let m;
     if (m = /^(\s*)[-*]\s+(?:\[([ xXхХ])\]\s+)?(.*)/.exec(r)) {
       flush(); start('ul'); const deep = m[1].length > 1 ? ' in' : '', on = m[2] && m[2] !== ' ', name = m[3];
-      h += m[2] ? `<li class="t${on ? '' : ' off'}${deep}">${live ? `<button type="button" role="checkbox" aria-checked="${!!on}" aria-label="${esc(DiaryText.plain(name))}" data-act="tick" data-line="${n}">${ic(on ? 'check' : 'box')}</button>` : ic(on ? 'check' : 'box')}<span>${inline(name)}</span></li>` : `<li class="${deep.trim()}">${inline(name)}</li>`; return;
+      h += m[2] ? `<li class="t${on ? '' : ' off'}${deep}">${live ? `<button type="button" role="checkbox" aria-checked="${!!on}" aria-label="${esc(DiaryText.plain(name))}" data-act="tick" data-line="${n}">${ic(on ? 'check' : 'box')}</button>` : ic(on ? 'check' : 'box')}<span>${inline(name)}${after && !on ? after(name.trim(), n) : ''}</span></li>` : `<li class="${deep.trim()}">${inline(name)}</li>`; return;
     }
     if (m = /^\s*(\d+)\.\s+(.*)/.exec(r)) { flush(); start('ol'); h += `<li value="${+m[1]}">${inline(m[2])}</li>`; return; }
     end(); if (!r.trim()) return flush();
@@ -43,7 +44,7 @@ function md(text, live) {
 }
 
 /* ── Состояние ── */
-let sec = 'day', tab = { family: 'list', day: 'cal' }, cur = 0, q = null, month = today().slice(0, 7), monthOpen = false, feed = 60, shown = '';
+let sec = 'day', tab = { family: 'list', day: 'cal', notes: 'all' }, cur = 0, q = null, month = today().slice(0, 7), monthOpen = false, feed = 60, shown = '';
 const chosen = p => p.id === cur && duo(), lead = p => DiaryText.lead(p.body);
 const row = (p, sub) => `<button type="button" class="row isle ${chosen(p) ? 'sel' : ''}" data-go="${p.id}">${/family|people/.test(p.section) ? `<span class="ava" aria-hidden="true">${esc(p.title.split(' ').map(w => [...w][0]).join('').slice(0, 2).toUpperCase())}</span>` : ''}<span class="txt"><h3>${esc(titleOf(p))}</h3><p>${esc(sub || p.note || lead(p))}</p></span>${ic('next')}</button>`;
 /** Календарь: week — одна неделя с кнопкой «Месяц». Полоска — есть запись, точка — есть задача. Пустой день можно записать, на будущий — поставить задачу. */
@@ -67,20 +68,38 @@ function results() {
 const ptop = (h, x = '') => `<div class="ptop"><h1>${h}</h1>${x}</div>`;      // заголовок колонки; на телефоне стоя его место занимает шапка
 function list() {
   if (q !== null) return ptop('Поиск') + `<div id="hits">${results()}</div>`;
-  if (sec === 'work') return notice() + Work.list();
+  if (sec === 'work') return notice() + Work.list(); if (sec === 'task') return duo() ? Work.side() : notice() + Work.tasks();
+  if (sec === 'notes' && tab.notes === 'all') return ptop('Заметки') + notice() + seg() + hub();
   if (sec !== 'day') return ptop(secName(sec === 'places' ? 'people' : sec)) + notice() + seg() + (Store.of(sec).length || sec === 'family' && tab.family !== 'list' ? '' : `<p class="lead">${LEAD[sec] || ''}</p>`) + (Lists[sec]?.() || '');
   const top = ptop('Дни') + notice() + dayTabs(); if (tab.day === 'time') return top + timeline();
   let m = ''; const l = Store.days(), days = l.slice(0, feed).map(p => { const k = p.day.slice(0, 7), h = k === m ? '' : `<h2 class="mon">${MN[+k.slice(5) - 1]} ${k.slice(0, 4)}</h2>`; m = k; return h + dayCard(p); }).join('');
   return top + (is('trio') ? '' : Work.today() + calendar(!monthOpen)) + (days || '<p class="none">Здесь появятся ваши дни. Нажмите «Добавить» или расскажите о дне в чате с Claude.</p>') + (l.length > feed ? `<button type="button" class="add" data-act="older">${ic('down')}Показать раньше</button>` : '');
 }
+/** «Заметки → Все»: весь дневник по видам и то, что менялось последним. Личное сюда не попадает, как и в остальные списки. */
+function hub() {
+  const n = s => s === 'work' ? Store.all().filter(Work.isNote).length : Store.of(s).length, W = { day: ['день', 'дня', 'дней'], work: ['запись', 'записи', 'записей'], me: ['тема', 'темы', 'тем'], places: ['место', 'места', 'мест'], x: ['человек', 'человека', 'человек'] };
+  const tile = s => { const k = n(s), w = W[s] || W.x; return `<button type="button" class="tile isle" data-act="part" data-t="${s}"><i class="s-${s}">${ic(s === 'places' ? 'pin' : SEC.find(x => x[0] === s)[2])}</i><b>${secName(s)}</b><small>${k ? `${k} ${plural(k, ...w)}` : 'пока пусто'}</small></button>`; };
+  const l = Store.all().filter(p => p.at).sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 30);
+  return `<div class="tiles">${['people', 'family', 'me', 'places', 'work', 'day'].map(tile).join('')}</div>${l.length ? `<h2 class="mon">Недавнее</h2><div class="isle lns">${l.map(p => `<button type="button" class="lnb" data-go="${p.id}" ${chosen(p) ? 'aria-current="true"' : ''}><i class="mark s-${p.section}"></i><span class="txt"><b>${esc(p.day ? titleOf(p) : nameOf(p))}</b><small>${esc([p.day ? long(p.day) : p.section === 'work' ? Work.isNote(p) ? Store.get(p.own)?.title : 'Работа' : p.own ? nameOf(Store.get(p.own)) : p.section === 'notes' ? 'Заметка' : secName(p.section), p.day ? '' : p.note].filter(Boolean).join(', '))}</small></span></button>`).join('')}</div>` : '<p class="none">Здесь соберётся всё, что вы запишете: дни, люди, семья, места, работа и обычные заметки.</p>'}`;
+}
 const wordsOf = p => p.words.length ? `<details><summary>${ic('mic')}Моими словами<span class="soft">${p.words.length}</span>${ic('down')}</summary>${p.words.map(w => `<div class="raw"><time>${esc(when(w.at))}</time><span>${esc(w.text).replace(/\n/g, '<br>')}</span></div>`).join('')}</details>` : '';
-const actsOf = p => `<div class="acts"><button type="button" class="btn p" data-act="add" data-page="${p.id}">${ic('plus')}Дополнить</button><button type="button" class="btn" data-act="edit" data-page="${p.id}">${ic('edit')}Править</button><button type="button" class="btn" data-act="hist">${ic('hist')}Версии</button></div>`;
+/** Кнопки страницы. На телефоне их нет в конце текста: они внизу, под пальцем (dock). */
+const actsOf = p => !duo() ? '' : `<div class="acts"><button type="button" class="btn p" data-act="add" data-page="${p.id}">${ic('plus')}Дополнить</button><button type="button" class="btn" data-act="edit" data-page="${p.id}">${ic('edit')}Править</button><button type="button" class="btn" data-act="hist">${ic('hist')}Версии</button></div>`;
+/** Планы на странице дня: рядом срок задачи, у плана без задачи — «В задачи». */
+const planMark = p => { const by = new Map(Store.tasks.filter(t => t.src === p.id).map(t => [t.line, t])); return (l, n) => { const t = by.get(l); return t ? ` <button type="button" class="due${Work.isLate(t) ? ' late' : ''}" data-act="task" data-id="${t.id}" aria-label="Задача, ${Work.dueText(t)}">${ic('tick')}${t.day ? Work.dueText(t) : 'задача'}</button>` : ` <button type="button" class="due no" data-act="toPlan" data-line="${n}">В задачи</button>`; }; };
+/** Соседние дни: раньше и позже. */
+const around = p => { const l = Store.days(), i = l.findIndex(x => x.id === p.id); return [l[i + 1], l[i - 1]]; };
+function dock(p) {
+  if (!p || p.section === 'work' && !p.own) return ''; const b = (a, i, t, big = '') => `<button type="button" class="btn ${big ? big : 'i'}" data-act="${a}" data-page="${p.id}" ${big ? '' : `aria-label="${t}" title="${t}"`}>${ic(i)}${big ? t : ''}</button>`;
+  return b('add', 'plus', 'Дополнить', 'p') + b('edit', 'edit', 'Править', 's') + (p.day ? '' : p.section === 'work' ? b('toTask', 'tick', 'Сделать задачей') : b('taskFor', 'tick', 'Поставить задачу')) + b('hist', 'hist', 'Версии');
+}
 function read() {
-  if (sec === 'work' && q === null && Work.all) return Work.tasks();
+  if (sec === 'task' && q === null) return duo() ? Work.tasks() : '';
   const p = Store.get(cur); if (!p) return `<p class="none">${Store.all().length ? 'Выберите запись слева' : 'Пока пусто'}</p>`;
   if (p.section === 'work') return Work.view(p); if (!p.day) return pageView(p);
-  return `<article class="paper isle"><header><small>${dt(p.day).getDate()} ${MG[dt(p.day).getMonth()]} ${p.day.slice(0, 4)}, ${WD[dt(p.day).getDay()]}</small><h2>${esc(titleOf(p))}</h2></header><div class="md">${md(p.body, true) || '<p class="soft">Страница пустая</p>'}</div>
-  ${Work.ofDay(p.day)}${wordsOf(p)}${actsOf(p)}</article>`;
+  const [a, z] = around(p), step = (x, i, t) => `<button type="button" class="ib" ${x ? `data-go="${x.id}"` : 'disabled'} aria-label="${t}${x ? ': ' + long(x.day) : ''}">${ic(i)}</button>`;
+  return `<article class="paper isle"><header class="dayh"><div><small>${dt(p.day).getDate()} ${MG[dt(p.day).getMonth()]} ${p.day.slice(0, 4)}, ${WD[dt(p.day).getDay()]}</small><h2>${esc(titleOf(p))}</h2></div>${step(a, 'back', 'Раньше')}${step(z, 'next', 'Позже')}</header><div class="md">${md(p.body, true, planMark(p)) || '<p class="soft">Страница пустая</p>'}</div>
+  ${Work.ofDay(p)}${wordsOf(p)}${actsOf(p)}</article>`;
 }
 /** Экран вместо списка: не вошли, загрузка, ошибка. */
 function blank() {
@@ -91,19 +110,20 @@ function blank() {
   return '';
 }
 /** Где на экране нажатая кнопка: после перерисовки фокус возвращается на неё же. */
-const spot = e => e?.dataset && e.closest('#list,#read,#side,nav') ? e.id === 'menu' ? '#menu' : ['go', 'sec', 'act', 'id', 't', 'day', 'n', 's', 'line'].filter(k => e.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(e.dataset[k])}"]`).join('') : '';
+const spot = e => e?.dataset && e.closest('#list,#read,#side,#dock,nav') ? e.id === 'menu' ? '#menu' : ['go', 'sec', 'act', 'id', 't', 'day', 'n', 's', 'line'].filter(k => e.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(e.dataset[k])}"]`).join('') : '';
 /** Ничего не изменилось — не перерисовываем: кнопка не исчезает из-под пальца, пока подтягивается свежее. */
 const paint = (e, html) => { if (e.html !== html) e.innerHTML = e.html = html; };
 function draw() {
-  fit(); const no = blank(), p = Store.get(cur), B = document.body; if (!p && !(sec === 'work' && Work.all) && B.dataset.view === 'read') B.dataset.view = 'list';
+  fit(); const no = blank(), p = Store.get(cur), B = document.body; if (!p && B.dataset.view === 'read') B.dataset.view = 'list';
   const phoneRead = B.dataset.view === 'read' && !duo(), seek = q !== null, board = !no && boardOn(); B.dataset.at = sec; for (const [c, on] of Object.entries({ board, seek, blanked: !!no, side: is('trio') && sec === 'day' && !seek && !no })) B.classList.toggle(c, on); $('#board').hidden = !board;
-  $('#title').textContent = no ? 'Мой дневник' : graphOn ? 'Граф связей' : phoneRead ? sec === 'work' && Work.all ? 'Задачи' : p.day ? long(p.day) : p.section === 'work' ? 'Работа' : headOf(p) : seek ? 'Поиск' : secName(sec);
+  $('#title').textContent = no ? 'Мой дневник' : graphOn ? 'Граф связей' : phoneRead ? p.day ? long(p.day) : p.section === 'work' ? 'Работа' : headOf(p) : seek ? 'Поиск' : secName(sec);
+  const dk = $('#dock'), dh = phoneRead && !no && !board ? dock(p) : ''; paint(dk, dh); dk.hidden = !dh; B.classList.toggle('docked', !!dh);
   for (const s of ['#find', '#fab', '#sbox', '#thin', 'nav']) $(s).hidden = !!no; if ($('#q').value !== (q ?? '')) $('#q').value = q ?? '';
   const box = $('#list'), page = $('#read'), side = $('#side'), key = [sec, cur, Work.key()].join(), had = document.activeElement, was = spot(had), open = [...page.querySelectorAll('details')].map(d => d.open), same = shown === key, at = [box, page, side].map(e => e.scrollTop), runs = [...document.querySelectorAll('.flt')].map(e => e.scrollLeft);
   paint(box, no || list()); paint(page, no ? '' : read()); paint(side, is('side') ? calendar() + Work.today() : ''); shown = key;
   box.scrollTop = at[0]; side.scrollTop = at[2]; if (same) { page.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; }); page.scrollTop = at[1]; [...document.querySelectorAll('.flt')].forEach((e, i) => { e.scrollLeft = runs[i] || 0; }); }
-  const here = graphOn ? 'net' : sec === 'places' ? 'people' : sec, now = s => s === here && !seek ? 'aria-current="page"' : '', late = no ? 0 : Work.late(), W = wide.matches;
-  paint($('nav'), SEC.filter(s => W || TABS.includes(s[0])).map(s => `<button type="button" data-sec="${s[0]}" title="${s[1]}" ${now(s[0])}>${ic(s[2])}<span>${s[1]}</span>${s[0] === 'work' && late ? `<b class="cnt late" title="Просрочено">${late}</b>` : ''}</button>`).join('')
+  const here = graphOn ? 'net' : !wide.matches && !TABS.includes(sec) ? 'notes' : sec === 'places' ? 'people' : sec, now = s => s === here && !seek ? 'aria-current="page"' : '', late = no ? 0 : Work.late(), W = wide.matches;
+  paint($('nav'), SEC.filter(s => W || TABS.includes(s[0])).map(s => `<button type="button" data-sec="${s[0]}" title="${s[1]}" ${now(s[0])}>${ic(s[2])}<span>${s[1]}</span>${s[0] === 'task' && late ? `<b class="cnt late" title="Просрочено">${late}</b>` : ''}</button>`).join('')
     + (W ? `<button type="button" id="net" data-act="net" title="Граф связей" ${now('net')}>${ic('graph')}<span>Граф связей</span></button>` : '') + `<button type="button" id="menu" data-act="menu" aria-haspopup="dialog" title="Ещё" ${W || TABS.includes(here) || seek ? '' : 'aria-current="page"'}>${ic('more')}<span>Ещё</span></button>`);
   const m = $('#thin'); m.title = is('slim') ? 'Развернуть панель' : 'Свернуть панель'; m.setAttribute('aria-label', m.title);
   if (board) drawBoard(); else boardKey = ''; miniGraph();

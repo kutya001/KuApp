@@ -2,18 +2,20 @@
 /* Запуск, нажатия, «Назад» и обновление: Claude мог дополнить дневник, пока приложение открыто. */
 Object.assign(Acts, {
   shut, find: () => { graphOn = false; tab.family = 'list'; if (is('slim')) peek = true; q ??= ''; view('list'); $('#q').focus(); }, unfind: () => { q = null; peek = false; view('list'); },
+  part: d => { hub0 = true; tab.family = 'list'; tab.day = 'cal'; sec = d.t; if (sec === 'work') Work.enter(); else if (duo()) cur = Store.of(sec)[0]?.id || 0; view('list'); },
   mini: () => { peek = false; slim = !is('slim'); boardKey = ''; draw(); }, calOpen: () => { monthOpen = !monthOpen; month = today().slice(0, 7); draw(); }, older: () => { feed += 120; draw(); },
   month: d => { const [y, m] = month.split('-').map(Number); month = iso(new Date(y, m - 1 + +d.n, 1)).slice(0, 7); monthOpen = true; draw(); },
   pull: async () => { await Store.pull(); draw(); if (Store.state === 'ok') toast('Обновлено'); },
   login: () => { try { window.parent.PlatformAPI.ui.openLogin(); } catch { location.href = '../../'; } }
 });
+let hub0 = false;                                          // раздел открыт плиткой «Заметок»: «Назад» вернёт туда
 function go(id) {
-  const p = Store.get(id); if (!p) return; shut(); hush(); graphOn = false; tab.family = 'list'; cur = p.id; Work.all = false; if (p.section === 'work') Work.job = p.own || p.id; const feed = sec === 'day' && tab.day === 'time' && q === null; if (!feed && (q === null || !duo())) { sec = p.section; q = null; peek = false; if (p.day) month = p.day.slice(0, 7); }
+  const p = Store.get(id); if (!p) return; shut(); hush(); graphOn = false; tab.family = 'list'; cur = p.id; if (p.section === 'work') Work.job = p.own || p.id; const feed = q === null && (sec === 'day' && tab.day === 'time' || sec === 'notes' && tab.notes === 'all' && !p.day); if (!feed && (q === null || !duo())) { sec = p.section; q = null; peek = false; if (p.day) month = p.day.slice(0, 7); }
   const at = $('#list').scrollTop; if (!feed) Line.at = 0; else if (document.body.dataset.view !== 'read' || duo()) Line.at = at; document.body.dataset.view = 'read'; draw();   // спрятанный список прокрутку не помнит $('#list').scrollTop = at; $('#read').scrollTop = 0;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-sec],[data-act]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.go) go(d.go); else if (d.sec) { shut(); hush(); graphOn = peek = false; sec = d.sec; q = null; if (sec === 'work') Work.enter(); else if (duo()) cur = Store.of(sec)[0]?.id || 0; view('list'); } else Acts[d.act]?.(d, b);
+  if (d.go) go(d.go); else if (d.sec) { shut(); hush(); graphOn = peek = false; hub0 = false; sec = d.sec; q = null; if (sec === 'work') Work.enter(); else if (duo() && sec !== 'task') cur = Store.of(sec)[0]?.id || 0; view('list'); } else Acts[d.act]?.(d, b);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('.ku-overlay.open')) { if (!shut() && q !== null) Acts.unfind(); }
@@ -31,6 +33,7 @@ window.kuBack = () => {
   if (document.body.dataset.view === 'read' && !duo()) { document.body.dataset.view = 'list'; draw(); if (Line.at) { $('#list').scrollTop = Line.at; Line.at = 0; } return true; }
   if (sec === 'day' && tab.day === 'time' && q === null) return lineBack();
   if (q !== null) { Acts.unfind(); return true; }
+  if (hub0) { hub0 = false; sec = 'notes'; tab.notes = 'all'; tab.family = 'list'; view('list'); return true; }
   if (sec !== 'day') { sec = 'day'; view('list'); return true; }
   return false;
 };

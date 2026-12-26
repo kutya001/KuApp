@@ -12,8 +12,8 @@ const time = list => list.map(c => `<button type="button" class="chap" data-go="
 
 /* ── Списки ── */
 function seg() {
-  const T = sec === 'family' ? [['list', 'Список'], ['tree', 'Древо'], ['ata', 'Жети ата']] : sec === 'people' || sec === 'places' ? [['people', 'Люди'], ['places', 'Места']] : null; if (!T) return '';
-  const on = sec === 'family' ? tab.family : sec; return `<div class="seg" role="group" aria-label="Вид">${T.map(t => `<button type="button" data-act="tab" data-t="${t[0]}" aria-pressed="${t[0] === on}">${t[1]}</button>`).join('')}</div>`;
+  const T = sec === 'family' ? [['list', 'Список'], ['tree', 'Древо'], ['ata', 'Жети ата']] : sec === 'people' || sec === 'places' ? [['people', 'Люди'], ['places', 'Места']] : sec === 'notes' ? [['all', 'Все'], ['plain', 'Обычные']] : null; if (!T) return '';
+  const on = tab[sec] || sec; return `<div class="seg" role="group" aria-label="Вид">${T.map(t => `<button type="button" data-act="tab" data-t="${t[0]}" aria-pressed="${t[0] === on}">${t[1]}</button>`).join('')}</div>`;
 }
 const addBtn = (s, t) => `<button type="button" class="add" data-act="edit" data-sec-new="${s}">${ic('plus')}${t}</button>`;
 const Lists = {
@@ -63,6 +63,7 @@ function pageView(p) {
   ${who ? part('Биография', ch.length, ch.length ? `<div class="time">${time(ch)}</div>` : '<p class="soft">Глав пока нет. Например: детство, учёба, работа.</p>', plus('chapter', 'Глава')) : ''}
   ${who || p.section === 'places' ? `<button type="button" class="btn chr" data-act="twho" data-id="${p.id}" data-from="${p.id}">${ic('cal')}Хронология${p.self ? '' : ': ' + esc(nameOf(p))}</button>` : ''}
   ${job ? `<button type="button" class="btn chr" data-go="${job.id}">${ic('work')}Записи и задачи по работе</button>` : ''}
+  ${part('Задачи', '', Work.about(p) || '<p class="soft">Задач пока нет.</p>', plus('taskFor', 'Задача'))}
   ${who || notes.length ? part('Заметки', notes.length, notes.map(n => line(n, lead(n))).join('') || '<p class="soft">Заметок пока нет.</p>', plus('noteTo', 'Заметка')) : ''}
   ${back.length ? `<details open><summary>${ic('cal')}Где упоминается<span class="soft">${back.length}</span>${ic('down')}</summary>${back.slice(0, 100).map(d => `<button type="button" class="ment" data-go="${d.id}"><b>${d.day ? short(d.day) : secName(d.section)}</b><span>${esc(titleOf(d))}</span></button>`).join('')}</details>` : ''}
   ${wordsOf(p)}${actsOf(p)}</article>`;
@@ -101,7 +102,7 @@ Acts.link = d => {
   show();
 };
 Object.assign(Acts, {
-  tab: d => { if (sec === 'family') tab.family = d.t; else sec = d.t; q = null; view('list'); }, chapter: d => Acts.edit({ secNew: Store.get(d.own).section, own: +d.own }), noteTo: d => Acts.edit({ secNew: 'notes', about: +d.page }), about: d => {
+  tab: d => { if (tab[sec]) tab[sec] = d.t; else sec = d.t; q = null; view('list'); }, chapter: d => Acts.edit({ secNew: Store.get(d.own).section, own: +d.own }), noteTo: d => Acts.edit({ secNew: 'notes', about: +d.page }), about: d => {
     const p = Store.get(d.page), el = sheet('О ком заметка', '<label class="fld">Найти<input class="inp" id="a-find" type="search" placeholder="Имя или место" autocomplete="off"></label><div class="isle hits" id="a-list"></div>'), f = el.querySelector('#a-find'), box = el.querySelector('#a-list'), has = x => linksOf(p).find(l => l.kind === 'about' && l.b === x.id);
     const show = () => { const s = DiaryText.norm(f.value), all = Store.all().filter(x => isWho(x) || x.section === 'places'), l = s ? all.filter(x => DiaryText.norm([nameOf(x), x.title, x.note, ...x.names].join(' ')).includes(s)) : [...all.filter(has), ...all.filter(x => !has(x))]; box.innerHTML = l.slice(0, 8).map(x => line(x, x.note, has(x) ? ic('check') : '', `data-to="${x.id}" aria-pressed="${!!has(x)}"`)).join('') || '<p class="none">Никого не нашлось</p>'; };
     f.oninput = show; box.onclick = e => { const b = e.target.closest('[data-to]'); if (!b) return; const x = Store.get(b.dataset.to), l = has(x); busy(b, async () => { const r = await Store.tie(l || null, l ? null : { kind: 'about', a: p.id, b: x.id }, 'О ком заметка, на сайте: ' + p.title); if (!r.ok) throw new Error('Попробуйте ещё раз.'); draw(); if (sheetEl === el) show(); }); }; show();

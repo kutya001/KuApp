@@ -4,9 +4,10 @@
    python tests/browser_test.py launch farm     — отдельные группы, список — в GROUPS внизу файла
    PORT=8801 python tests/browser_test.py farm  — другой порт, чтобы запускать группы одновременно
    Настоящий проект Supabase не затрагивается: сайт и временная база поднимаются из tests/supabase-stack.mjs."""
-import asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import traceback, asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 from browser_diary import t_diarywork
+from browser_plans import t_diaryplans
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = int(os.environ.get('PORT', 8791))
@@ -2142,7 +2143,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
@@ -2159,7 +2160,7 @@ async def main():
                 if only and name not in only: continue
                 print('—', name, flush=True)
                 try: await fn(b)
-                except Exception as e: check(False, name + ': тест прерван', repr(e)[:500])
+                except Exception as e: check(False, name + ': тест прерван', [t.lineno for t in traceback.extract_tb(e.__traceback__)[1:3]] + [repr(e)[:500]])
             if not only or 'offline' in only:
                 print('— offline'); await t_offline(b, stop)          # последним: останавливает сервер
             await b.close()
