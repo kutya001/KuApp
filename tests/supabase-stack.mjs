@@ -14,6 +14,7 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { handle } from '../supabase/functions/account/handler.js';
 import { handle as finance } from '../supabase/functions/finance/handler.js';
+import { handle as telegram } from '../supabase/functions/telegram/handler.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SECRET = 'local-test-secret-local-test-secret-1234';
@@ -41,6 +42,34 @@ export function missing() {
 }
 
 const REWRITES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites.map((w) => ({ re: new RegExp('^' + w.source.replace(/\./g, '\\.').replace(':path*', '(.*)') + '$'), to: w.destination }));
+
+/** Поддельный Telegram: помнит вебхук и сообщения, «люди» пишут ему через stack.tg.say и tap. */
+function fakeTelegram() {
+  const bots = new Map([['12345678:' + 'A'.repeat(35), { id: 12345678, username: 'kuapp_test_bot' }], ['87654321:' + 'B'.repeat(35), { id: 87654321, username: 'kuapp_second_bot' }]]);
+  const T = { token: [...bots.keys()][0], token2: [...bots.keys()][1], sent: [], calls: [], hooks: new Map(), fail: null, next: 1, updates: 1000 };
+  /** fail(method, body) может вернуть { code, retry } или 'drop' — тогда Telegram «ломается». */
+  T.answer = (path, body) => {
+    const [, token, method] = /^\/bot([^/]+)\/(\w+)$/.exec(path) || [], bot = bots.get(token); T.calls.push(method);
+    const bad = T.fail?.(method, body); if (bad === 'drop') return null;
+    if (bad) return [bad.code, { ok: false, error_code: bad.code, description: 'fail', parameters: bad.retry ? { retry_after: bad.retry } : undefined }];
+    if (!bot) return [401, { ok: false, error_code: 401, description: 'Unauthorized' }];
+    const ok = (result) => [200, { ok: true, result }];
+    if (method === 'getMe') return ok({ id: bot.id, is_bot: true, first_name: 'KuApp', username: bot.username });
+    if (method === 'setWebhook') { T.hooks.set(bot.id, { url: body.url, secret: body.secret_token }); T.live = bot.id; return ok(true); }
+    if (method === 'deleteWebhook') { T.hooks.delete(bot.id); return ok(true); }
+    if (method === 'getWebhookInfo') return ok({ url: T.hooks.get(bot.id)?.url || '' });
+    if (method === 'sendMessage') { const m = { id: T.next++, chat: body.chat_id, text: body.text, keys: (body.reply_markup?.inline_keyboard || []).flat(), body }; T.sent.push(m); return ok({ message_id: m.id }); }
+    if (method === 'editMessageText') { const m = T.sent.find((x) => x.id === body.message_id && x.chat === body.chat_id); if (m) Object.assign(m, { text: body.text, keys: (body.reply_markup?.inline_keyboard || []).flat() }); return ok(true); }
+    return ok(true);
+  };
+  T.update = async (u, secret) => { const h = T.hooks.get(T.live); if (!h) return 0; return (await fetch(h.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': secret ?? h.secret }, body: JSON.stringify({ update_id: T.updates++, ...u }) })).status; };
+  const from = (id) => ({ id, is_bot: false, first_name: 'Чат', last_name: String(id) });
+  T.say = (id, text) => T.update({ message: { message_id: T.next++, from: from(id), chat: { id, type: 'private' }, text } });
+  T.of = (id) => T.sent.filter((m) => m.chat === id);
+  T.last = (id) => T.of(id).at(-1);
+  T.tap = (id, label) => { const m = T.of(id).findLast((x) => x.keys.some((k) => k.text === label && k.callback_data)); if (!m) throw new Error('нет кнопки ' + label); return T.update({ callback_query: { id: 'q' + T.updates, from: from(id), message: { message_id: m.id, chat: { id, type: 'private' } }, data: m.keys.find((k) => k.text === label).callback_data } }); };
+  return T;
+}
 
 export async function startStack({ port = 0, testSql = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuapp-db-'));
@@ -113,6 +142,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       if (p === '/logout') return [204, ''];
       return no(404, 'not_found', p);
     };
+    const T = fakeTelegram(), ENV = () => ({ SUPABASE_URL: stack.url, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SITE_URL: stack.url, TELEGRAM_API: stack.url + '/__tg' });
     const state = { down: false, requests: [] };              // down: сервер «не отвечает» — для проверок без сети
     server = http.createServer(async (req, res) => {
       const url = new URL(req.url, 'http://x');
@@ -147,7 +177,20 @@ export async function startStack({ port = 0, testSql = false } = {}) {
         // адрес посетителя у каждого запроса свой, иначе проверки упрутся в ограничение регистраций
         const h = new Headers({ 'content-type': 'application/json', 'x-forwarded-for': req.headers['x-forwarded-for'] || crypto.randomUUID() });
         for (const k of ['apikey', 'authorization']) if (req.headers[k]) h.set(k, req.headers[k]);
-        const r = await handle(new Request(stack.url + url.pathname, { method: 'POST', headers: h, body }), { SUPABASE_URL: stack.url, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY });
+        const r = await handle(new Request(stack.url + url.pathname, { method: 'POST', headers: h, body }), ENV());
+        return send(r.status, await r.text());
+      }
+      if (url.pathname.startsWith('/__tg/')) {
+        const out = T.answer(url.pathname.slice(5), JSON.parse(body.length ? body : '{}')); return out ? send(...out) : req.socket.destroy();
+      }
+      // браузерным проверкам: написать боту, нажать кнопку, прочитать сообщения, разослать очередь
+      if (testSql && url.pathname === '/__test/tg') {
+        const b = JSON.parse(body); if ('fail' in b) T.fail = b.fail ? () => ({ code: b.fail }) : null; if (b.do === 'say') await T.say(b.chat, b.text); if (b.do === 'tap') await T.tap(b.chat, b.label); if (b.do === 'flush') await stack.flush();
+        return send(200, { sent: b.chat ? T.of(b.chat) : T.sent, token: T.token });
+      }
+      if (url.pathname.startsWith('/functions/v1/telegram')) {
+        const h = new Headers(); for (const k of ['authorization', 'apikey', 'content-type', 'x-telegram-bot-api-secret-token', 'x-flush-secret']) if (req.headers[k]) h.set(k, req.headers[k]);
+        const r = await telegram(new Request(stack.url + url.pathname, { method: req.method, headers: h, body: req.method === 'POST' ? body : undefined }), ENV());
         return send(r.status, await r.text());
       }
       if (url.pathname === '/shared/js/config.js') return send(200, `window.KUAPP_CONFIG=${JSON.stringify({ supabaseUrl: stack.url, supabaseKey: ANON_KEY })};`, MIME.js);
@@ -157,7 +200,9 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       send(200, fs.readFileSync(file), MIME[path.extname(file).slice(1)] || 'application/octet-stream');
     });
     await new Promise((r) => server.listen(port, '127.0.0.1', r));
-    const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, key: ANON_KEY };
+    const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, key: ANON_KEY, tg: T, async flush(secret = sql("select decrypted_secret from vault.decrypted_secrets where name = 'telegram_flush'")) {
+      return (await fetch(stack.url + '/functions/v1/telegram/flush', { method: 'POST', headers: { 'x-flush-secret': secret }, body: '{}' })).status;
+    } };
     const boss = await (await fetch(stack.url + '/functions/v1/account', { method: 'POST', body: JSON.stringify({ action: 'register', ...ADMIN }) })).json();
     if (!boss.ok) throw new Error('Администратор не создан: ' + boss.error);
     sql(`update public.players set role = 'admin' where login = '${ADMIN.login}'; truncate public.app_events`);

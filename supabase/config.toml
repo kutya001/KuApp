@@ -31,3 +31,8 @@ enable_confirmations = true
 # Права проверяет сама функция: регистрация доступна до входа
 verify_jwt = false
 entrypoint = "./functions/account/index.js"
+
+[functions.telegram]
+# Права проверяет сама функция: Telegram и расписание приходят без входа, со своими секретами
+verify_jwt = false
+entrypoint = "./functions/telegram/index.js"

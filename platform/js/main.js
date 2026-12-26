@@ -71,11 +71,12 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   const q = new URLSearchParams(location.search), deep = q.get('app') || decodeURIComponent(location.hash.slice(1));     // ссылка на игру: …/#snake, ярлык: …/?app=snake
   history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', location.pathname);
   renderUser();
-  go(q.get('go') === 'online' ? 'online' : 'home');
+  if (q.get('go') === 'admin') adminTab = 'telegram';          // кнопка «Открыть в Управлении» из Telegram
+  go(['online', 'admin'].includes(q.get('go')) ? q.get('go') : 'home');
   const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
   await access;                                               // по ссылке открываем, только когда известно, что доступно
-  if (deep) launchApp(deep);
+  if (deep) launchApp(deep); else Online.arrive(q);
   await profile;
   Online.start();
   Saves.sync();

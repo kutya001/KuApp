@@ -7,6 +7,7 @@
  *   await KuCloud.register(login, password, name) / login(login, password) / logout() / refresh()
  *   await KuCloud.changePassword(старый, новый) / rename(имя) / deleteAccount(логин)
  *   await KuCloud.account({action, …}) — серверная функция account (создание аккаунтов, пароли)
+ *   await KuCloud.telegram({action, …}) — серверная функция telegram (подключение бота, администратор)
  *   KuCloud.onUser(fn)            — вход, выход, новые XP
  *   await KuCloud.channel(тема, событие, fn, onStatus) → функция отписки (закрытый канал Realtime)
  *
@@ -68,6 +69,7 @@
     }).then(function (r) { if (r.error) throw r.error; return r.data; }).catch(function (e) {
       e = translate(e);
       if (e.code === 'AUTH_REQUIRED' && api.user) refresh();        // сервер не узнал игрока — уточнить профиль
+      if (e.code === 'TELEGRAM_REQUIRED' && api.user && !api.user.gate) api.patchUser({ gate: true });      // нужна привязка — экран покажет telegram.js
       throw e;
     });
   }
@@ -106,12 +108,13 @@
   }
   function rename(nick) { return rpc('update_profile', { p_name: nick }).then(function (u) { setUser(u); return u; }); }
   function deleteAccount(name) { return rpc('delete_my_account', { p_login: name }).then(function () { setUser(null); return dropSession(); }); }
-  /** Функция account на сервере: ответ {ok:false,code,error} превращается в обычную ошибку. */
-  function account(body) {
+  /** Функции account и telegram на сервере: ответ {ok:false,code,error} превращается в обычную ошибку. */
+  function account(body) { return edge('account', body); }
+  function edge(path, body) {
     return client().then(function (c) { return c.auth.getSession(); }).then(function (r) {
       var h = { apikey: cfg.supabaseKey, 'content-type': 'application/json' }, s = r.data && r.data.session;
       if (s) h.authorization = 'Bearer ' + s.access_token;
-      return fetch(cfg.supabaseUrl + '/functions/v1/account', { method: 'POST', headers: h, body: JSON.stringify(body), signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
+      return fetch(cfg.supabaseUrl + '/functions/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body), signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
     }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (d) {
       if (!d || !d.ok) throw err((d && d.error) || 'Сервер не ответил, попробуйте ещё раз', (d && d.code) || 'ERROR');
       return d;
@@ -159,7 +162,7 @@
 
   var api = window.KuCloud = {
     configured: !!(cfg.supabaseUrl && cfg.supabaseKey), user: null,
-    client: client, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, logout: logout, refresh: refresh, channel: channel, beacon: beacon, lastRpc: lastRpc,
+    client: client, query: query, rpc: rpc, login: login, register: register, changePassword: changePassword, rename: rename, deleteAccount: deleteAccount, account: account, telegram: function (body) { return edge('telegram/setup', body); }, logout: logout, refresh: refresh, channel: channel, beacon: beacon, lastRpc: lastRpc,
     get playerId() { return lsGet(LS_PID) || ''; },
     isAdmin: function () { return !!api.user && api.user.role === 'admin'; },
     onUser: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },

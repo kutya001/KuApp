@@ -93,14 +93,14 @@ t('права: служебное закрыто, таблицы нельзя м
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/players?id=eq.' + q.playerId)).data, []);
   assert.equal((await http(null, 'GET', '/rest/v1/players')).status, 401);
   const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_end_sessions: { p_id: q.playerId }, admin_delete_player: { p_id: q.playerId }, admin_account: { p_id: q.playerId, p_action: 'password' }, admin_overview: {}, admin_players: {},
-    admin_rooms: {}, admin_access: {}, admin_access_app: { p_app: 'snake' }, admin_access_set: { p_items: [{ who: 'guest', app: 'snake', open: false }] }, admin_close_room: { p_id: 'AAAA' }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
+    admin_rooms: {}, admin_access: {}, admin_access_app: { p_app: 'snake' }, admin_access_set: { p_items: [{ who: 'guest', app: 'snake', open: false }] }, admin_close_room: { p_id: 'AAAA' }, admin_telegram: {}, admin_telegram_people: {}, admin_telegram_exempt: { p_id: q.playerId, p_on: true }, admin_telegram_decide: { p_id: q.playerId, p_yes: true }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
   const all = S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%'").split(',');
   assert.deepEqual(all, Object.keys(args).filter((k) => k.startsWith('admin')).sort(), 'новую функцию admin_* добавьте в проверку');
   for (const fn in args) await assert.rejects(rpc(p.token, fn, args[fn]), { hint: 'FORBIDDEN' }, fn);
   for (const fn of ['signup_begin', 'end_sessions', 'delete_account', 'write_event', 'random_code', 'send']) await assert.rejects(rpc(p.token, fn, {}));
   // каждая функция public без входа либо закрыта, либо явно разрешена гостю
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')"),
-    'connect_scope,connect_token,current_profile,diary_commit,diary_find,diary_index,diary_log,diary_read,diary_undo,dict_rating,finance_commit,finance_log,finance_pull,log_event,my_access,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
+    'connect_scope,connect_token,current_profile,diary_commit,diary_find,diary_index,diary_log,diary_read,diary_undo,dict_rating,finance_commit,finance_log,finance_pull,log_event,my_access,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats,telegram_on');
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')"), 'can_listen,current_player,is_admin');
   assert.equal(S.sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and not c.relrowsecurity"), '0');
 });

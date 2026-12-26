@@ -22,6 +22,7 @@ function renderSettings() {
 
 function settGeneral(c) {
   const u = KuCloud.user;
+  setTimeout(() => { if ($('tg-profile')) KuTelegram.profileBlock($('tg-profile')); if ($('tg-notify')) KuTelegram.notifyBlock($('tg-notify')); });      // временно: свои страницы делает поток menu
   c.innerHTML = `<div class="panel">${u ? `
       <div class="me"><span class="avatar">${esc(initials(userLabel(u)))}</span><div><b>${esc(userLabel(u))}</b><span class="muted">${fmt(u.total_xp)} XP · ${u.role === 'admin' ? 'администратор' : 'игрок'}</span></div></div>
       <div class="line"><span>Логин</span><span>${esc(u.login)}</span></div>
@@ -29,6 +30,7 @@ function settGeneral(c) {
     : `<div class="me"><span class="avatar guest">Г</span><div><b>Гость</b><span class="muted">${fmt(guestXP())} XP на этом устройстве</span></div></div>
       <p class="muted">Все игры доступны без входа. С аккаунтом открываются игры по сети, общий рейтинг и сохранения в облаке.</p>
       <div class="btns"><button class="btn primary" data-act="register">Создать аккаунт</button><button class="btn" data-act="login">Войти</button></div>`}</div>
+    ${u ? '<div id="tg-profile"></div><div id="tg-notify"></div>' : ''}
     <div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на платформу и на все приложения.</p></div>
     <div class="panel"><h3>Графика игр</h3><div class="seg" id="art-seg"><button data-act="art-original" class="${KuTheme.art() === 'original' ? 'on' : ''}">Оригинальная</button><button data-act="art-neon" class="${KuTheme.art() === 'neon' ? 'on' : ''}">Неон</button></div>
       <p class="muted small">Оригинальная — у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>

@@ -1,0 +1,33 @@
+/* Telegram: вкладка управления, экран привязки, забытый пароль, настройки сообщений. Всё — внутри .tg */
+.tg .btn.sm{min-height:44px}.tg .btn.full{width:100%}.tg p{max-width:68ch}
+.dlg.tg{display:none;gap:14px;outline:0}.dlg.tg[open]{display:grid}.dlg.tg>*{min-width:0}.dlg.tg .dlg-x{top:12px;right:12px;width:44px;height:44px}.dlg.tg p{white-space:normal}.dlg.tg .btn.ghost{margin:0}.dlg.tg h2:not(.x){padding:0}
+.dlg.tg.gate{width:min(560px,calc(100vw - 24px))}.dlg.tg.gate::backdrop{background:linear-gradient(165deg,var(--bg1),var(--bg2) 60%,var(--bg3))}
+.tg .head{display:flex;align-items:center;gap:13px;flex-wrap:wrap}.tg .head>div{flex:1;min-width:178px}.tg .head b{display:block;font-size:17px;font-weight:600;overflow-wrap:anywhere}.tg .head small{color:var(--muted);font-size:13.5px;display:block}
+.tg .pl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(var(--a1-rgb),.14);color:var(--accent)}
+.tg .pl.ok{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}.tg .pl.no{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.tg .pl.big{width:60px;height:60px}.tg .pl.big svg{width:28px;height:28px}
+.tg .st{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600}.tg .st::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}.tg .st.off{color:var(--text-3)}
+.tg .note{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;background:rgba(var(--hi-rgb),.06);font-size:14px;color:var(--text-2)}
+.tg .note>div{min-width:0;overflow-wrap:anywhere}.tg .note svg{margin-top:1px;flex:none;color:var(--accent)}.tg .note .btn{margin-top:8px}
+.tg .note.bad{background:color-mix(in srgb,var(--bad) 11%,transparent);color:var(--text)}.tg .note.bad svg{color:var(--bad)}
+.tg .note.good{background:color-mix(in srgb,var(--good) 11%,transparent);color:var(--text)}.tg .note.good svg{color:var(--good)}
+.tg .panel>h3 .muted{font-weight:400}.tg .user-row small{overflow-wrap:anywhere}
+.tg .steps{list-style:none;display:grid;gap:8px;font-size:14px;color:var(--text-2);counter-reset:s;padding:0}
+.tg .steps li{display:flex;gap:10px}.tg .steps li::before{counter-increment:s;content:counter(s);width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;background:rgba(var(--hi-rgb),.1);color:var(--text)}
+.tg .linkbox{display:grid;gap:12px}.tg .linkbox p{font-size:14px;color:var(--text-2)}
+.tg .hand{border-top:1px solid var(--border);padding-top:4px}
+.tg .hand summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;color:var(--text-2);list-style:none}.tg .hand summary::-webkit-details-marker{display:none}
+.tg .hand summary::after{content:'';width:8px;height:8px;margin:-4px 5px 0 auto;border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(45deg)}.tg .hand[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.tg .hand .code{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px;padding:6px 6px 6px 16px;border-radius:12px;background:rgba(var(--hi-rgb),.06);font:400 20px/1.2 var(--display);letter-spacing:.05em;user-select:all}.tg .hand .code .btn{margin-left:auto;font-family:var(--font);letter-spacing:0}
+.tg .wait{display:flex;align-items:center;gap:14px}.tg .wait .spin{margin:0;flex:none}.tg .wait b{display:block;font-weight:600}.tg .wait small{color:var(--muted);font-size:13.5px}
+.tg .done{display:grid;justify-items:center;text-align:center;gap:10px}.tg .done p{color:var(--text-2)}
+.tg .links{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;border-top:1px solid var(--border);padding-top:8px}.tg .links .btn{padding:8px 10px;font-weight:500}
+.tg .fcode input{font:400 24px/1.2 var(--display);letter-spacing:.16em;text-align:center}
+.lnk{justify-self:start;min-height:44px;padding:0 2px;margin:-8px 0;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.tg .sw{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 0;text-align:left;border-top:1px solid var(--border)}.tg .sw:first-child{border-top:0}
+.tg .sw em{font-style:normal;font-size:22px;width:30px;flex:none;display:grid;place-items:center}.tg .sw em svg{color:var(--text-2)}.tg .sw>span{flex:1;min-width:0}.tg .sw b{display:block;font-weight:600}.tg .sw small{color:var(--muted);font-size:13px;display:block}
+.tg .sw i{width:46px;height:28px;border-radius:14px;background:var(--text-3);position:relative;flex:none;transition:background .15s}.tg .sw i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.tg .sw[aria-checked=true] i{background:var(--accent)}.tg .sw[aria-checked=true] i::after{transform:translateX(18px)}.tg .sw:disabled{cursor:default}.tg .sw:disabled :is(em,span,i){opacity:.55}
+.tg .times{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:340px}.tg details.panel summary{cursor:pointer;font-weight:600;min-height:44px;line-height:44px;list-style-position:inside}
+#on-found .btn{min-height:44px}
+@media(max-width:599px){.dlg.tg{padding:20px 18px}.tg .user-row>div:not(.btns){min-width:118px}.tg .user-row>.btns:has(.btn+.btn){width:100%}.tg .user-row>.btns .btn+.btn,.tg .user-row>.btns .btn:has(+.btn){flex:1}}

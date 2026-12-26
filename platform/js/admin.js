@@ -2,7 +2,7 @@
 /* «Управление» — раздел администратора: сводка, игроки, комнаты, журнал, таблицы базы (data.js).
  * Права проверяет база: каждая функция admin_* начинается с проверки роли. */
 let adminTab = 'home';
-const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', access: 'Доступ', rooms: 'Комнаты', log: 'Журнал', tables: 'Таблицы' };
+const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', access: 'Доступ', rooms: 'Комнаты', log: 'Журнал', telegram: 'Telegram', tables: 'Таблицы' };
 const PLAYER_FILTERS = { all: 'Все', online: 'На сайте', admin: 'Администраторы', blocked: 'Заблокированные', nologin: 'Без логина' };
 let adm = { find: '', filter: 'all', from: 0, total: 0, rows: [], log: '' };
 const PLAYERS_PAGE = 50;
@@ -12,7 +12,7 @@ function renderAdmin() {
   $('tab-data').hidden = adminTab !== 'tables'; $('admin-body').hidden = adminTab === 'tables';
   if (adminTab === 'tables') { renderData(); return; }
   $('admin-body').innerHTML = '<div class="spin"></div>';
-  ({ home: adminHome, players: adminPlayers, access: () => AdminAccess.render(), rooms: adminRooms, log: adminLog })[adminTab]();
+  ({ home: adminHome, players: adminPlayers, access: () => AdminAccess.render(), rooms: adminRooms, log: adminLog, telegram: () => KuTelegram.admin() })[adminTab]();
 }
 /** Выполнить запрос и показать результат, если вкладка ещё открыта. */
 async function adminShow(tab, load, html) {

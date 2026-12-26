@@ -44,8 +44,9 @@ function openLogin(mode) {
   setLoginMode(mode === 'register' ? 'register' : 'login');
   if (!KuCloud.configured) $('login-err').textContent = 'Сервер ещё не подключён: играть можно, вход появится позже.';
   if (!$('login').open) $('login').showModal();
-  $('login-name').focus();
+  $('login-name').focus(); KuTelegram.hint();
 }
+$('login-forgot').addEventListener('click', () => KuTelegram.forgot($('login-name').value.trim()));
 $('login-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLoginMode(b.dataset.mode); });
 $('login').addEventListener('click', e => { if (e.target === $('login') || e.target.closest('[data-close]')) $('login').close(); });
 $('login-eye').addEventListener('click', () => {
@@ -70,6 +71,7 @@ $('login-form').addEventListener('submit', async e => {
   if (err.textContent) return;
   btn.disabled = true; btn.textContent = reg ? 'Создаём…' : 'Входим…';
   try {
+    if (reg) KuTelegram.newcomer = true;                        // шаг привязки скажет «Логин ваш», а не «теперь вход вместе с Telegram»
     const u = reg ? await KuCloud.register(login, pass, nick) : await KuCloud.login(login, pass);
     $('login-pass').value = ''; $('login-pass').type = 'password'; $('login-eye').setAttribute('aria-pressed', 'false');
     $('login').close();

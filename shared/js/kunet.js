@@ -58,6 +58,7 @@
     roomQuick:  ['room_quick',  function (p) { return { p_game: p.game, p_state: p.state || null, p_meta: p.meta || null }; }],
     roomResult: ['room_result', function (p) { return { p_id: p.id, p_token: p.token, p_round: p.round, p_winner: p.winner }; }],
     roomJoin:   ['room_join',   function (p) { return { p_id: p.id, p_player: p.player }; }],
+    roomBack:   ['room_back',   function (p) { return { p_id: p.id }; }],
     roomGet:    ['room_get',    function (p) { return { p_id: p.id, p_ver: p.ver, p_token: p.token }; }],
     roomMove:   ['room_move',   function (p) { return { p_id: p.id, p_token: p.token, p_ver: p.ver, p_state: p.state, p_turn: p.turn, p_move: p.move, p_finished: p.finished }; }],
     roomReset:  ['room_reset',  function (p) { return { p_id: p.id, p_token: p.token, p_state: p.state, p_round: p.round, p_turn: p.turn }; }],
@@ -424,7 +425,8 @@
       refreshList();
 
       var want = intent; intent = null;                       // пришли с платформы: сразу делаем то, что там выбрали
-      if (want && want.invite) { target = want.invite; make(btnCreate, function (state) { return sess.create(state, opts.meta, false); }); }
+      if (want && want.back) { sess._apply(want.back); renderWaiting(want.back); }
+      else if (want && want.invite) { target = want.invite; make(btnCreate, function (state) { return sess.create(state, opts.meta, false); }); }
       else if (want && want.quick) btnQuick.click();
     }
     var target = null;                                        // кого позвать, как только комната готова
@@ -434,9 +436,9 @@
       if (listTimer) clearTimeout(listTimer);
       box.innerHTML = '';
       box.appendChild(el('div', 'kn-h', 'КОМНАТА СОЗДАНА'));
-      box.appendChild(el('div', 'kn-sub', 'Сообщите код сопернику или позовите того, кто сейчас на сайте'));
+      var head = el('div', 'kn-sub', 'Сообщите код сопернику или позовите того, кто сейчас на сайте'), note = el('div', 'kn-sub'); box.appendChild(head);
       box.appendChild(el('div', 'kn-code', room.id));
-      box.appendChild(el('div', 'kn-wait', 'Ждём соперника'));
+      box.appendChild(el('div', 'kn-wait', 'Ждём соперника')); box.appendChild(note);
       var err = el('div', 'kn-err'); box.appendChild(err);
       box.appendChild(el('div', 'kn-lbl', 'Сейчас на сайте'));
       var list = el('div', 'kn-list'); list.appendChild(el('div', 'kn-empty', 'Загрузка…')); box.appendChild(list);
@@ -446,10 +448,16 @@
 
       function invite(p, btn) {
         if (btn) btn.disabled = true;
-        return cloud().rpc('invite_send', { p_to: p.id, p_room: room.id }).then(function () {
+        return cloud().rpc('invite_send', { p_to: p.id, p_room: room.id }).then(function (r) {
+          if (r && r.via === 'telegram' && here()) far(p, r.reply);
           sent[p.id] = Date.now(); if (btn) btn.textContent = 'Позвали';
           if (here()) err.textContent = '';
         }).catch(function (e) { if (btn) btn.disabled = false; if (here()) err.textContent = p.name + ': ' + (e.message || e); });
+      }
+      /** Человек не на сайте: приглашение ушло в Telegram, комната ждёт 10 минут и без открытой вкладки. */
+      function far(p, reply) {
+        head.textContent = p.name + ': не в сети. Приглашение отправили в Telegram.';
+        note.textContent = 'Комната ждёт 10 минут.' + (reply ? ' Сайт можно закрыть: ответ придёт вам в Telegram.' : '');
       }
       function players() {
         if (!here()) return;
@@ -496,6 +504,14 @@
     sess.join(want.join).then(function (room) {
       if (off) { sess.leave(); return; }
       sess.game = room.game; w.close(); o.start(sess);
+    }, function (e) {
+      // своя комната: вернулись по кнопке из Telegram
+      return call('roomBack', { id: want.join }).catch(function () { return null; }).then(function (room) {
+        if (!room) throw e;
+        if (off) return;
+        w.close(); sess.game = room.game;
+        if (room.status === 'playing') { sess._apply(room); o.start(sess); } else { intent = { back: room }; o.open(); intent = null; }
+      });
     }).catch(function (e) { w.msg.className = 'kn-err'; w.msg.textContent = e.message || String(e); w.btn.textContent = 'Закрыть'; });
   }
 

@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="platform/css/panels.css">
 <link rel="stylesheet" href="platform/css/app-frame.css">
 <link rel="stylesheet" href="platform/css/access.css">
+<link rel="stylesheet" href="platform/css/telegram.css">
 </head>
 <body>
 
@@ -81,8 +82,8 @@
     <label class="field"><span>Логин</span><input id="login-name" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Например, aibek_07"></label>
     <label class="field" data-for="register" hidden><span>Имя в играх</span><input id="login-nick" type="text" maxlength="24" autocomplete="nickname" placeholder="Его увидят другие игроки"></label>
     <label class="field"><span>Пароль</span><span class="pass"><input id="login-pass" name="password" type="password" autocomplete="current-password" maxlength="72"><button type="button" class="icon-btn sm" id="login-eye" aria-label="Показать пароль" aria-pressed="false" data-icon="eye"></button></span></label>
-    <p class="muted small" data-for="register" hidden>Не короче 8 знаков. Почта не нужна, поэтому запишите пароль: забытый сможет заменить только администратор.</p>
-    <p class="muted small" data-for="login">Забыли пароль? Попросите администратора выдать новый.</p>
+    <p class="muted small" data-for="register" id="login-hint" hidden>Не короче 8 знаков. Почта не нужна, поэтому запишите пароль: забытый сможет заменить только администратор.</p>
+    <button type="button" class="lnk" data-for="login" id="login-forgot">Забыли пароль?</button>
     <p class="err" id="login-err" role="alert"></p>
     <button class="btn primary" id="btn-login" type="submit">Войти</button>
     <button type="button" class="btn ghost" data-close>Играть без входа</button>
@@ -129,6 +130,7 @@
 <script src="platform/js/back.js"></script>
 <script src="platform/js/catalog.js"></script>
 <script src="platform/js/shortcuts.js"></script>
+<script src="platform/js/telegram.js"></script>
 <script src="platform/js/online.js"></script>
 <script src="platform/js/stats.js"></script>
 <script src="platform/js/data.js"></script>

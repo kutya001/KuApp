@@ -2,6 +2,10 @@
  *   { action: 'register', login, password, name }             — любой посетитель, с ограничением по адресу
  *   { action: 'create', login, password, name, playerId? }    — администратор; playerId — выдать аккаунт прежнему игроку
  *   { action: 'password', playerId, password }                — администратор; игрок выходит на всех устройствах
+ *   { action: 'forgot', login }                              — код для нового пароля в Telegram; ответ одинаков для любого логина
+ *   { action: 'reset', login, code, password }               — новый пароль по коду; игрок выходит на всех устройствах
+ *   { action: 'tg-code' }                                    — игрок меняет Telegram: код в прежний чат
+ *   { action: 'tg-request', password, why }                  — прежнего чата нет: просьба администратору
  * Ответ всегда { ok: true, … } или { ok: false, code, error }. Без библиотек: холодный старт быстрее.
  * Работает и в Deno (Supabase), и в Node (стенд tests/supabase-stack.mjs). */
 
@@ -33,6 +37,50 @@ function badPassword(p, login) {
   return '';
 }
 
+/** Отправить код сразу, мимо очереди: в базе его нет. Ответа посетитель не ждёт — по времени не понять, есть ли такой логин. */
+function sendCode(env, service, body) {
+  const work = (async () => {
+    const { data } = await service('/rest/v1/rpc/tg_token', 'POST', {}); if (!data?.token) return;
+    const r = await fetch(`${env.TELEGRAM_API || 'https://api.telegram.org'}/bot${data.token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+    if (!r.ok) console.error('код не отправлен', r.status);
+  })().catch(() => console.error('код не отправлен: нет связи'));                  // причину не пишем: в ней бывает адрес с токеном
+  globalThis.EdgeRuntime?.waitUntil?.(work);
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function telegram(b, { env, base, key, jwt, service, asCaller, ip }) {
+  const db = async (fn, args) => { const r = await service('/rest/v1/rpc/' + fn, 'POST', args); if (!r.ok) { console.error(fn, r.status, r.data?.message); throw new Error(fn); } return r.data; };
+  const login = String(b.login || '').trim().toLowerCase();
+  if (b.action === 'forgot') {
+    const r = await db('tg_reset_ask', { p_login: login, p_ip: ip });
+    if (r.ok && r.send) sendCode(env, service, r.send);
+    return r.ok ? { ok: true } : r;
+  }
+  if (b.action === 'reset') {
+    const bad = badPassword(b.password, login); if (bad) return fail('BAD_PASSWORD', bad);
+    const c = await db('tg_reset_check', { p_login: login, p_code: String(b.code || '').slice(0, 20), p_ip: ip });
+    if (!c.ok) return c;
+    const r = await service('/auth/v1/admin/users/' + c.uid, 'PUT', { password: b.password });
+    await db('tg_reset_done', { p_id: c.id, p_ok: r.ok });
+    if (!r.ok) return r.data?.error_code === 'weak_password' ? fail('BAD_PASSWORD', 'Этот пароль слишком простой') : fail('ERROR', 'Не удалось сменить пароль, попробуйте ещё раз');
+    await wait(1100);                                                             // прежние пропуска гаснут с точностью до секунды: новый вход не должен попасть под них
+    return { ok: true };
+  }
+  const me = await asCaller('telegram_state', {});
+  if (!me.ok) return fail(me.data?.hint || 'AUTH_REQUIRED', me.data?.hint ? me.data.message : 'Войдите в аккаунт');
+  const { playerId, login: mine } = me.data;
+  if (b.action === 'tg-code') {
+    const r = await db('tg_change_ask', { p_player: playerId });
+    if (r.ok) sendCode(env, service, r.send);
+    return r.ok ? { ok: true } : r;
+  }
+  if (!await db('tg_allow', { p_key: 'password:' + playerId, p_max: 10, p_minutes: 60 })) return fail('TOO_MANY', 'Слишком много попыток. Подождите час');
+  const s = await call(base + '/auth/v1/token?grant_type=password', key, jwt, 'POST', { email: `${mine}@${DOMAIN}`, password: String(b.password || '') });
+  if (!s.ok) return s.status === 400 ? fail('BAD_PASSWORD', 'Пароль не подошёл') : fail('ERROR', 'Сервер не ответил, попробуйте ещё раз');
+  await call(base + '/auth/v1/logout?scope=local', key, s.data.access_token, 'POST', {});       // вход был только для проверки
+  return db('tg_change_request', { p_player: playerId, p_why: String(b.why || '') });
+}
+
 async function run(req, env) {
   let b; try { b = await req.json(); } catch { return fail('INVALID', 'Пустой запрос'); }
   const base = env.SUPABASE_URL, key = secretKey(env), jwt = key.startsWith('eyJ') ? key : '';
@@ -41,6 +89,9 @@ async function run(req, env) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer /i, '');
   /** От имени вызывающего: права проверяет сама база. */
   const asCaller = (fn, args) => call(`${base}/rest/v1/rpc/${fn}`, req.headers.get('apikey') || key, token, 'POST', args);
+
+  const visitor = () => hashIp(req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '?').split(',')[0].trim(), key);
+  if (['forgot', 'reset', 'tg-code', 'tg-request'].includes(b.action)) return telegram(b, { env, base, key, jwt, service, asCaller, ip: await visitor() });
 
   const login = String(b.login || '').trim().toLowerCase(), admin = b.action === 'create' || b.action === 'password';
   if (!admin && b.action !== 'register') return fail('INVALID', 'Неизвестное действие');
@@ -62,7 +113,7 @@ async function run(req, env) {
     return out.ok ? { ok: true } : fail('PARTIAL', 'Пароль изменён, но прежние устройства не отключились: ' + (out.data?.message || ''));
   }
 
-  const ip = admin ? '' : await hashIp(req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '?').split(',')[0].trim(), key);
+  const ip = admin ? '' : await visitor();
   const t = await service('/rest/v1/rpc/signup_begin', 'POST', { p_login: login, p_name: String(b.name || ''), p_ip: ip, p_player: b.playerId || null });
   if (!t.ok) { console.error('signup_begin', t.status, t.data?.message); return fail('ERROR', 'Сервер не ответил, попробуйте ещё раз'); }
   if (!t.data.ok) return t.data;
