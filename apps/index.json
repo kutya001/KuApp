@@ -48,8 +48,7 @@
           "icon": "🔴",
           "desc": "Ремейк Bounce с Nokia: 11 уровней, кольца, вода и насос, джеки, супер-прыжок.",
           "file": "bounce/index.html",
-          "color": "#ff5d7d",
-          "orient": "landscape"
+          "color": "#ff5d7d"
         },
         {
           "id": "pacman",
@@ -57,8 +56,7 @@
           "icon": "🟡",
           "desc": "Правила аркады 1980: характеры привидений, фрукты, уровни; 3 своих лабиринта.",
           "file": "pacman/index.html",
-          "color": "#ffd60a",
-          "orient": "portrait"
+          "color": "#ffd60a"
         },
         {
           "id": "flappy",
@@ -69,8 +67,7 @@
           "color": "#5bd1ff",
           "tags": [
             "daily"
-          ],
-          "orient": "portrait"
+          ]
         },
         {
           "id": "dino",
@@ -81,8 +78,7 @@
           "color": "#b6f25c",
           "tags": [
             "daily"
-          ],
-          "orient": "landscape"
+          ]
         },
         {
           "id": "kucraft",

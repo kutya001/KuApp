@@ -16,6 +16,7 @@
 
   <!-- ═══ МЕНЮ ═══ -->
   <section id="screen-menu" class="ku-screen menu active">
+    <button class="ku-btn ku-theme-top" data-ku-theme></button>
     <h1 class="ku-logo art-neon">NEON SNAKE</h1>
     <h1 class="ku-logo art-orig">ЗМЕЙКА</h1>
     <p class="ku-tagline"><span class="art-neon">Змейка • </span>5 режимов • 24 лабиринта</p>
@@ -50,7 +51,7 @@
       <button class="ku-btn ghost" id="btn-settings">⚙️ Настройки</button>
     </div>
     <div class="ku-menu-stats" id="menu-stats">Сыграно игр: 0</div>
-    <div class="ku-menu-hint">Клавиши: стрелки / WASD / 8-4-6-2 — поворот · P / Esc — пауза<br>На телефоне: свайп в любом месте экрана или крестовина (в настройках)</div>
+    <div class="ku-menu-hint">Клавиши: стрелки / WASD / 8-4-6-2 — поворот · P / Esc — пауза<br>На телефоне: свайп в любом месте экрана или кнопки (в настройках)</div>
   </section>
 
   <!-- ═══ ИГРА ═══ -->
@@ -73,14 +74,12 @@
         <div class="ku-pbar" id="pbar"><i id="pfill"></i></div>
       </div>
       <div id="stage"><div class="ku-board" id="board"><canvas id="c" aria-label="Игровое поле"></canvas></div></div>
-      <div id="pad-wrap" hidden>
-        <div class="ku-pad" id="pad">
-          <button class="up" data-d="0" aria-label="Вверх">▲</button>
-          <button class="left" data-d="3" aria-label="Влево">◀</button>
-          <button class="right" data-d="1" aria-label="Вправо">▶</button>
-          <button class="down" data-d="2" aria-label="Вниз">▼</button>
-        </div>
-      </div>
+    </div>
+    <div id="pad" class="ku-keys" hidden>
+      <button class="ku-fb left" data-d="3" aria-label="Влево"><svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>
+      <button class="ku-fb right" data-d="1" aria-label="Вправо"><svg viewBox="0 0 24 24"><polyline points="9 5 16 12 9 19"/></svg></button>
+      <button class="ku-fb up" data-d="0" aria-label="Вверх"><svg viewBox="0 0 24 24"><polyline points="5 15 12 8 19 15"/></svg></button>
+      <button class="ku-fb down" data-d="2" aria-label="Вниз"><svg viewBox="0 0 24 24"><polyline points="5 9 12 16 19 9"/></svg></button>
     </div>
     <p class="ku-hint" id="g-hint">Свайп / стрелки / WASD — поворот · P — пауза</p>
   </section>
@@ -138,6 +137,7 @@
     <button class="ku-btn primary" id="p-resume">Продолжить</button>
     <button class="ku-btn" id="p-restart">🔄 Заново</button>
     <button class="ku-btn" id="p-rules">📖 Правила</button>
+    <button class="ku-btn" data-ku-theme></button>
     <button class="ku-btn" id="p-settings">⚙️ Настройки</button>
     <button class="ku-btn ghost" id="p-menu">В меню</button>
   </div>
@@ -203,7 +203,7 @@
     </ul>
     <h3>Управление</h3>
     <ul class="ku-rules">
-      <li><b>Свайп</b> в любом месте экрана; можно вести палец дальше и поворачивать снова. <b>Крестовина</b> на экране включается в настройках.</li>
+      <li><b>Свайп</b> в любом месте экрана; можно вести палец дальше и поворачивать снова. Удобнее <b>кнопки</b> — включите их в настройках: ← → слева, ↑ ↓ справа.</li>
       <li><b>Стрелки / WASD / 8-4-6-2</b> — поворот, <b>P / Esc</b> — пауза.</li>
       <li>Повороты можно нажимать заранее — до трёх «в запас»; развернуться назад на 180° за один ход нельзя.</li>
       <li>Игра встаёт на паузу, если свернуть вкладку или приложение.</li>
@@ -211,7 +211,7 @@
     <h3>Очки и рекорды</h3>
     <ul class="ku-rules">
       <li>Рекорды ведутся отдельно для классики, бесконечного режима и режима «На время», для кампании — лучший счёт и звёзды каждого уровня.</li>
-      <li>В общий рейтинг платформы идут только улучшения: за уровень — прирост к лучшему результату (счёт + 10 за звезду), в классике, бесконечном и «На время» — прирост к рекорду, против ИИ — за победу (очки × сложность: 1/2/3), тоже только прирост к лучшей победе. Повтором пройденного или сбросом прогресса очки не набрать.</li>
+      <li>Опыт даёт каждая законченная партия: за победу — больше, за новый рекорд — ещё больше. Брошенная партия опыта не даёт.</li>
     </ul>
   </div>
   <footer><button class="ku-btn primary" data-close>Понятно</button></footer>
@@ -232,8 +232,8 @@
     <label class="ku-switch-row">Сетка на поле<input type="checkbox" data-opt="grid"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Плавное движение змейки<input type="checkbox" data-opt="smooth"><span class="ku-switch"></span></label>
     <h3>Управление</h3>
-    <label class="ku-switch-row">Экранная крестовина<input type="checkbox" data-opt="pad"><span class="ku-switch"></span></label>
-    <p class="set-note">Свайпы и клавиатура работают всегда.</p>
+    <div class="ku-seg" id="set-ctl" aria-label="Управление"><button type="button" data-v="0">Свайпы</button><button type="button" data-v="1">Кнопки</button></div>
+    <p class="set-note">«Кнопки» — ← → под левым большим пальцем, ↑ ↓ под правым. Свайпы и клавиатура работают всегда.</p>
     <h3>Звук и вибрация</h3>
     <label class="ku-switch-row">Звуки<input type="checkbox" data-opt="sound"><span class="ku-switch"></span></label>
     <label class="ku-switch-row">Вибрация<input type="checkbox" data-opt="vib"><span class="ku-switch"></span></label>

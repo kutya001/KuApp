@@ -102,6 +102,7 @@ function win() {
   const tok = ++G.token;
   Solver.cancel(); setBusy(false); syncTools(); updateHint();
   const res = recordWin();
+  if (!G.shown) KuArcade.finish(G.practice ? 'done' : 'win', res.clean ? { score: res.t, lower: true, mode: G.slot } : {});      // решение показали — не партия
   G.finalized = true;
   store.del(KEY.save(G.slot));
   fillWin(res);                                        // окно итогов заполнено сразу, откроется после салюта

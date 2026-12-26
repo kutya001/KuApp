@@ -222,6 +222,7 @@ function lose(i) {
     countLoss(false);
     stats.total.defused += defused; saveStats();
     addHistory(false, G.elapsed + G.sprintAcc);
+    if (G.elapsed + G.sprintAcc > 5000) KuArcade.finish('loss');                 // мина на первых секундах — не партия
     if (stats.total.defused >= 100) award('mines100');
     checkGamesAch();
   }
@@ -283,11 +284,9 @@ function win() {
     }
     if (score > 0) {
       stats.total.score += score;
-      try {
-        const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-        if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('minesweeper', score, Math.max(1, Math.round(score / 10)))).catch(() => {});
-      } catch (e) {}
     }
+    // рекорд платформы — время; с подсказками — победа без рекорда
+    KuArcade.finish('win', G.hints ? {} : { score: Math.round(total), lower: true, mode: G.key });
     saveStats();
     addHistory(true, total);
     // достижения (кроме первой победы — без подсказок)

@@ -66,7 +66,7 @@ const Render = (function () {
   }
   // кладка: два ряда кирпичей на клетку, каждый своего оттенка; в глубине стены — темнее и спокойнее
   function clsCell(g, L, t, c, r, x, y) {
-    const full = (cc, rr) => cc >= 0 && rr >= 0 && cc < L.w && rr < L.h && L.tiles[rr * L.w + cc] === T.BRICK ? 1.5 : 0;
+    const full = (cc, rr) => cc < 0 || rr < 0 || cc >= L.w || rr >= L.h || L.tiles[rr * L.w + cc] === T.BRICK ? 1.5 : 0;
     g.save();
     if (t === T.BRICK) {                            // к соседним кирпичам — с нахлёстом, чтобы не было швов по клеткам
       const l = full(c - 1, r), u = full(c, r - 1);
@@ -263,10 +263,9 @@ const Render = (function () {
     g.scale(dpr, dpr);
     const c0 = kx * CHUNK, r0 = ky * CHUNK;
     const at = (c, r) => (c - c0) * ts, atY = r => (r - r0) * ts;
-    // заливка стен
+    // заливка стен; за краем уровня — сплошная кладка: поле занимает весь экран, и вокруг уровня не пусто
     for (let r = r0 - 1; r < r0 + CHUNK + 1; r++) for (let c = c0 - 1; c < c0 + CHUNK + 1; c++) {
-      if (c < 0 || r < 0 || c >= L.w || r >= L.h) continue;
-      const t = L.tiles[r * L.w + c];
+      const t = c < 0 || r < 0 || c >= L.w || r >= L.h ? T.BRICK : L.tiles[r * L.w + c];
       if (!BCore.isSolidT(t)) continue;
       const x = at(c), y = atY(r);
       if (TH.flat) { clsCell(g, L, t, c, r, x, y); continue; }
@@ -288,7 +287,7 @@ const Render = (function () {
       if (t === T.BRICK) {                          // кладка: тонкие швы
         g.strokeStyle = TH.seam; g.lineWidth = TH.seamW;
         g.beginPath(); g.moveTo(x, y + ts / 2); g.lineTo(x + ts, y + ts / 2);
-        const o = (r % 2) * ts / 2; g.moveTo(x + o + ts / 4, y); g.lineTo(x + o + ts / 4, y + ts / 2); g.moveTo(x + (o + ts * 3 / 4) % ts, y + ts / 2); g.lineTo(x + (o + ts * 3 / 4) % ts, y + ts);
+        const o = Math.abs(r % 2) * ts / 2; g.moveTo(x + o + ts / 4, y); g.lineTo(x + o + ts / 4, y + ts / 2); g.moveTo(x + (o + ts * 3 / 4) % ts, y + ts / 2); g.lineTo(x + (o + ts * 3 / 4) % ts, y + ts);
         g.stroke();
       } else if (t === T.RUBBER) {                  // резина: мягкие «подушки»
         g.fillStyle = 'rgba(255,255,255,.16)';
@@ -387,7 +386,6 @@ const Render = (function () {
     drawWater(g, W, c0, c1, r0, r1, now, false);
     // рельеф
     for (let ky = Math.floor(r0 / CHUNK); ky <= Math.floor((r1 - 1) / CHUNK); ky++) for (let kx = Math.floor(c0 / CHUNK); kx <= Math.floor((c1 - 1) / CHUNK); kx++) {
-      if (kx < 0 || ky < 0 || kx * CHUNK >= L.w || ky * CHUNK >= L.h) continue;
       const key = kx + ',' + ky;
       let cv = chunks.get(key);
       if (!cv) { cv = drawChunk(W, kx, ky); chunks.set(key, cv); }

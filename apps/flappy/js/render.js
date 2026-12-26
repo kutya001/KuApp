@@ -16,8 +16,8 @@ const THEMES = [
   { name: 'Неон', far: 'city', moon: '#ff4dd2', bg1: '#050a28', bg2: '#0f1238', pipe: K.blue, cap: K.pink }
 ];
 THEMES.forEach(t => { t.star = t.star || t.pipe; });
-const MAX_AHEAD = 320;              // сколько мира видно перед птицей (не больше — меньше разницы между экранами)
-const MIN_ASPECT = 0.44, MAX_ASPECT = 0.8;
+const MAX_AHEAD = 320, GROW = 80;    // трубы видны не дальше этого перед птицей (одинаково на любом экране); GROW — выезд из-за края
+const MIN_VIEW = 281;                // меньше этой ширины мира не показываем
 
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function rgba(h, a) { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; }

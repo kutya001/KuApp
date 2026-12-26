@@ -1,22 +1,15 @@
 'use strict';
-/* ═══ Раскладка: поле подгоняется под экран с ограничением пропорций ═══ */
+/* ═══ Раскладка: поле на весь экран ═══
+ * Физика живёт в мире 640 единиц по высоте и от экрана не зависит. Лишняя высота уходит в землю под пальцем,
+ * лишняя ширина — в пейзаж: трубы видны не дальше MAX_AHEAD (см. scene.js), поэтому широкий экран форы не даёт. */
 let boardSize = '';
 function layout() {
   if (screen !== 'game') return false;
-  const play = $('play'), hudEl = $('hud');
-  const land = window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
-  const pw = play.clientWidth, ph = play.clientHeight;
-  if (!pw || !ph) return false;
-  const aw = land ? pw - hudEl.offsetWidth - 12 : pw;
-  const ah = land ? ph : ph - hudEl.offsetHeight - 8;
-  let ch = Math.floor(ah - 16), cw = Math.floor(Math.min(aw - 16, ch * MAX_ASPECT, 600));
-  if (cw / ch < MIN_ASPECT) ch = Math.floor(cw / MIN_ASPECT);
-  ch = Math.max(ch, 120); cw = Math.max(cw, 80);
+  const cw = $('screen-game').clientWidth, ch = $('screen-game').clientHeight;
+  if (!cw || !ch) return false;
   const key = cw + 'x' + ch, changed = boardSize && boardSize !== key;
   const big = changed && (() => { const [w0, h0] = boardSize.split('x').map(Number); return Math.abs(w0 - cw) > 40 || Math.abs(h0 - ch) > 40; })();
   boardSize = key;
-  $('board').style.width = (cw + 16) + 'px';
-  $('board').style.height = (ch + 16) + 'px';
   viewResize(cw, ch);
   draw();
   return big;

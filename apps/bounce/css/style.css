@@ -38,58 +38,56 @@ html,body{height:100%;overflow:hidden}
 .bn-lv:not(:disabled):active{transform:scale(.95)}
 @media (hover:hover){.bn-lv:not(:disabled):hover{border-color:var(--accent)}}
 
-/* ═══ ИГРА ═══ */
-#screen-game .ku-hud{margin:0 0 8px;flex-wrap:nowrap}
-#screen-game .ku-stat{min-width:0;padding:5px 10px}
+/* ═══ ИГРА ═══
+ * Поле — на весь экран, показатели и кнопки поверх него. Сколько места занято сверху и снизу, считает layout() в ui.js:
+ * камера держит мяч между ними (--rb — место под кнопками). */
+#screen-game{padding:0;position:relative;max-width:none}
+#play,#stage,#board{position:absolute;inset:0;max-width:none}
+#play{z-index:0}
+#board{padding:0;border:0;border-radius:0;box-shadow:none;line-height:0}
+#board::after{display:none}
+#board canvas{display:block;width:100%;height:100%;border-radius:0}
+#screen-game>.ku-top{position:absolute;left:0;right:0;top:0;width:auto;max-width:none;margin:0;z-index:3;pointer-events:none;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px))}
+#screen-game>.ku-top button{pointer-events:auto}
+#screen-game .ku-top-title{padding:4px 14px;border-radius:12px;background:rgba(10,14,34,.5)}
+#screen-game .ku-hud{position:absolute;left:8px;right:8px;top:calc(max(8px,env(safe-area-inset-top,0px)) + 52px);margin:0;flex-wrap:nowrap;z-index:2;pointer-events:none}
+#screen-game .ku-stat{min-width:0;padding:5px 10px;background:rgba(10,14,34,.5);border-color:rgba(255,255,255,.14);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 #screen-game .ku-stat b{font-size:16px}
+#screen-game .ku-stat span{color:#c3cbe6}
 #hud-lives{letter-spacing:1px;color:var(--bad)}
-#stage{flex:1;min-height:0;width:100%;position:relative;display:flex;align-items:center;justify-content:center}
-#board{position:relative;line-height:0;padding:6px}
-#board canvas{display:block;border-radius:10px}
-.bn-timer{position:absolute;left:50%;top:14px;transform:translateX(-50%);pointer-events:none;display:flex;gap:6px;z-index:2}
+/* лёжа показатели собраны строкой в шапке */
+#play.land .ku-hud{display:none}
+.bn-timer{position:absolute;left:50%;top:calc(var(--rt,60px) + 6px);transform:translateX(-50%);pointer-events:none;display:flex;gap:6px;z-index:2}
 .bn-timer span{font:400 11px/1 var(--font-display);letter-spacing:1px;padding:5px 9px;border-radius:999px;background:rgba(var(--lo-rgb),.7);border:1px solid var(--panel-border)}
 .bn-timer .sp{color:var(--gold);border-color:rgba(var(--y-rgb),.5)} .bn-timer .gv{color:var(--purple);border-color:rgba(var(--p-rgb),.5)}
 .bn-timer .sj{color:var(--gold);border-color:rgba(var(--p-rgb),.65);box-shadow:0 0 12px rgba(var(--p-rgb),.35);font-size:13px;padding:6px 11px}
 .bn-timer .sj.low{animation:bnBlink .5s steps(2,start) infinite}
 @keyframes bnBlink{to{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.bn-timer .sj.low{animation:none;color:var(--bad)}}
-/* с антигравитацией мяч у потолка — таймеры внизу поля, стрелка прыжка — вниз */
-.bn-timer.low{top:auto;bottom:14px}
-/* подсказка уровня — плашка внизу поля */
-.bn-hint{position:absolute;left:50%;bottom:14px;transform:translate(-50%,8px);max-width:min(90%,440px);width:max-content;pointer-events:none;z-index:3;
+/* с антигравитацией мяч у потолка — таймеры внизу, стрелка прыжка — вниз */
+.bn-timer.low{top:auto;bottom:calc(var(--rb,14px) + 6px)}
+/* подсказка уровня — плашка над кнопками */
+.bn-hint{position:absolute;left:50%;bottom:calc(var(--rb,14px) + 4px);transform:translate(-50%,8px);max-width:min(90%,440px);width:max-content;pointer-events:none;z-index:3;
   padding:9px 16px;border-radius:12px;background:rgba(var(--lo-rgb),.86);border:1px solid rgba(var(--a1-rgb),.35);color:var(--text);
   font:500 13.5px/1.35 var(--font-body);text-align:center;opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 6px 22px rgba(var(--sh-rgb),.45)}
 .bn-hint.show{opacity:1;transform:translate(-50%,0)}
 .bn-hint.gold{border-color:rgba(var(--y-rgb),.6);color:var(--gold-soft)} .bn-hint.good{border-color:rgba(var(--g-rgb),.6);color:var(--good-soft)}
 .bn-hint.bad{border-color:rgba(var(--r-rgb),.6);color:var(--bad-soft)}
-.bn-key.jump svg{transition:transform .25s}
-.bn-key.jump.inv svg{transform:rotate(180deg)}
 
-/* управление: в портрете — полоса под полем, в альбоме — поверх поля по углам */
-#ctl{flex:none;width:100%;max-width:640px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px calc(4px + env(safe-area-inset-bottom,0px))}
-.bn-dir{display:flex;gap:10px}
-.bn-key{width:var(--kb,74px);height:var(--kb,74px);border-radius:22px;display:flex;align-items:center;justify-content:center;
-  background:var(--glass);border:1px solid var(--panel-border);box-shadow:var(--shadow-btn);color:var(--text);cursor:pointer;touch-action:none}
-.bn-key svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.bn-key.on{transform:scale(.94);border-color:var(--accent);background:rgba(var(--a1-rgb),.16);box-shadow:0 0 18px rgba(var(--a1-rgb),.4)}
-.bn-key.jump{width:calc(var(--kb,74px) * 1.25);border-radius:50%;color:var(--on-accent);border:none;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 18px rgba(var(--a1-rgb),.35)}
-.bn-key.jump.on{box-shadow:0 0 26px rgba(var(--a2-rgb),.6);filter:brightness(1.15)}
-#ctl.big{--kb:88px}
+/* кнопки поверх поля: ← → под левым пальцем, прыжок под правым; «Прыжок слева» меняет их местами */
+#ctl{--fb:82px;--kb:max(28px,env(safe-area-inset-bottom,0px));--ka:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+#play.land #ctl{--fb:76px;--kb:max(14px,env(safe-area-inset-bottom,0px))}
+#ctl.big{--fb:98px} #play.land #ctl.big{--fb:88px}
 #ctl.hide{display:none}
-#ctl.lefty{flex-direction:row-reverse}
-/* альбом: кнопки по бокам от поля (не закрывают мяч), поле — посередине */
-#play.land{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:end}
-#play.land #ctl{display:contents}
-#play.land #ctl.hide{display:none}
-#play.land #stage{grid-column:2;grid-row:1;height:100%}
-#play.land .bn-dir{grid-column:1;grid-row:1;margin:0 10px max(12px,env(safe-area-inset-bottom,0px)) 0}
-#play.land #k-jump{grid-column:3;grid-row:1;margin:0 0 max(12px,env(safe-area-inset-bottom,0px)) 10px}
-#play.land #ctl.lefty .bn-dir{grid-column:3;margin:0 0 max(12px,env(safe-area-inset-bottom,0px)) 10px}
-#play.land #ctl.lefty #k-jump{grid-column:1;margin:0 10px max(12px,env(safe-area-inset-bottom,0px)) 0}
-#play{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;position:relative}
-/* альбом: HUD прячется, главное — в подзаголовке шапки (поле занимает всю высоту) */
-#play.land .ku-hud{display:none}
+#ctl .ku-fb{bottom:var(--kb)}
+#k-left{left:var(--ka)} #k-right{left:calc(var(--ka) + var(--fb) + 10px)} #k-jump{right:var(--ka)}
+#ctl.lefty #k-left{left:auto;right:calc(var(--ka) + var(--fb) + 10px)} #ctl.lefty #k-right{left:auto;right:var(--ka)} #ctl.lefty #k-jump{right:auto;left:var(--ka)}
+#ctl .jump{width:calc(var(--fb) + 6px);height:calc(var(--fb) + 6px);border-radius:50%}
+#ctl .jump svg{transition:transform .25s}
+#ctl .jump.inv svg{transform:rotate(180deg)}
+html[data-art=original] #ctl .jump{background:rgba(226,30,40,.5)}
+html[data-art=original] #ctl .jump.on{background:rgba(255,90,90,.75)}
 
 .stars{display:flex;justify-content:center;gap:12px;font-size:36px;line-height:1;margin:2px 0}
 .stars span{color:rgba(var(--hi-rgb),.13);transition:color .3s,text-shadow .3s,transform .4s cubic-bezier(.34,1.56,.64,1)}
@@ -150,28 +148,15 @@ html,body{height:100%;overflow:hidden}
 }
 
 /* ═══ Оригинальная графика: игра из кнопочного телефона ═══
- * Экран игры — синий корпус телефона (класс ku-night ставит ui.js) с серебристой рамкой и клавишами;
- * поле рисует render.js. Меню и окна — на темах платформы, вывеска и значки — свои. */
-html[data-art=original]{--case-1:#2c4a86;--case-2:#14264f;--sil-1:#f7f9fc;--sil-2:#c3ccda;--sil-3:#8593aa;--ink:#16213c;--lcd:#0e2b57}
-html[data-art=original] #screen-game{background:radial-gradient(130% 80% at 50% 0,var(--case-1),var(--case-2) 80%)}
-html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+ * Поле рисует render.js, тёмный набор цветов на нём — класс ku-night (index.html). Меню и окна — на темах платформы, вывеска и значки — свои. */
+html[data-art=original]{--ink:#16213c}
+html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:#fff}
 html[data-art=original] #screen-game .ku-top-title .s{color:#ffd84a}
-html[data-art=original] #screen-game .ku-hud{gap:0;padding:2px 6px;border-radius:9px;background:var(--lcd);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.22)}
-html[data-art=original] #screen-game .ku-stat{background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:4px 10px}
-html[data-art=original] #screen-game .ku-stat+.ku-stat{border-left:1px solid rgba(255,255,255,.16)}
-html[data-art=original] #screen-game .ku-stat span{color:#a9c6ee}
 html[data-art=original] #screen-game .ku-stat b{color:#fff}
 html[data-art=original] #screen-game .ku-stat.gold b{color:#ffd21f}
 html[data-art=original] #hud-lives{display:flex;gap:3px;min-height:20px;align-items:center}
 .bl{display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 10%,#ff6b58 14%,#e0201c 55%,#8a0b0b);box-shadow:0 0 0 1px #3a0303}
-html[data-art=original] #board{padding:7px;border:0;border-radius:14px;background:linear-gradient(160deg,var(--sil-1),var(--sil-2) 45%,var(--sil-3));
-  box-shadow:0 0 0 1px #0b1734,0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 #fff}
-html[data-art=original] #board::after{display:none}
-html[data-art=original] #board canvas{border-radius:7px}
-html[data-art=original] #screen-game .ku-btn.icon,html[data-art=original] .bn-key{color:var(--ink);border:1px solid #0b1734;
-  background:linear-gradient(180deg,var(--sil-1),var(--sil-2) 55%,var(--sil-3));box-shadow:inset 0 2px 0 rgba(255,255,255,.9),0 4px 0 #0b1734}
-html[data-art=original] .bn-key.jump{color:#fff;background:linear-gradient(180deg,#ff8372,#e0201c 50%,#9c0d0d);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 #0b1734}
-html[data-art=original] .bn-key.on{transform:translateY(3px);filter:brightness(1.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 1px 0 #0b1734}
+html[data-art=original] #screen-game .ku-btn.icon{color:#fff;background:rgba(10,14,34,.5);border:2px solid rgba(255,255,255,.6);box-shadow:none}
 html[data-art=original] .bn-timer span{background:rgba(14,43,87,.92);color:#ffe14a;border-color:#ffe14a;box-shadow:none}
 html[data-art=original] .bn-hint{background:rgba(14,43,87,.94);border:2px solid #fff;border-radius:9px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 /* вывеска: небо, облака, кирпичный пол и красные буквы */

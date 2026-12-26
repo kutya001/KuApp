@@ -16,6 +16,10 @@
  *    Отключить для окна: атрибут data-ku-nofx. При «уменьшить движение» эффектов нет.
  *  • <div data-ku-art></div> в настройках игры — переключатель «Графика: Оригинальная / Неон». Сейчас включена
  *    KuTheme.art(), в стилях — html[data-art=original|neon], смена — событие window 'ku-art'.
+ *  • <button class="ku-btn" data-ku-theme></button> — кнопка «Тема»: значок, подпись и окно с четырьмя темами добавляются сами.
+ *    В меню — с классом ku-theme-top (правый верхний угол), в паузе — среди остальных кнопок. Открыть из кода: KuArcade.theme().
+ *    Тема общая на весь KuApp; холсты перечитывают цвета по событию window 'ku-theme'.
+ *  • KuArcade.finish(итог, {score, lower, mode}) — партия закончилась (один раз за партию), см. ниже.
  *  • Экран не гаснет, пока идёт игра (Screen Wake Lock): блокировка берётся при касании/нажатии
  *    и отпускается через 3 минуты без действий или при сворачивании.
  * ═════════════════════════════════════════════════════════════════════════ */
@@ -289,10 +293,53 @@
       });
     });
   }
+  /* Кнопка «Тема»: пустая кнопка с атрибутом data-ku-theme получает значок с подписью, нажатие открывает окно с четырьмя темами. */
+  var THEME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.6" cy="11.5" r=".6"/><circle cx="10.5" cy="7.5" r=".6"/><circle cx="15" cy="7.8" r=".6"/></svg>';
+  var THEMES = [['light', 'Светлая'], ['dark', 'Тёмная'], ['warm', 'Тёплая'], ['neon', 'Неон']];
+  function themeButtons() {
+    document.querySelectorAll('[data-ku-theme]').forEach(function (b) {
+      if (b.firstChild) return;
+      b.type = 'button'; b.classList.add('ku-theme-btn'); b.innerHTML = THEME_ICON + '<span>Тема</span>';
+      b.addEventListener('click', function (e) { e.stopPropagation(); themeDialog(); });
+    });
+  }
+  function themeDialog() {
+    if (!window.KuTheme || document.querySelector('.ku-th')) return;
+    var ov = document.createElement('div'), prev = document.activeElement;
+    ov.className = 'ku-overlay open ku-dialog ku-th';
+    ov.innerHTML = '<div class="ku-card" role="dialog" aria-modal="true" aria-label="Тема"><header><h2>Тема</h2><button type="button" class="ku-btn icon" aria-label="Закрыть">✕</button></header>' +
+      '<div class="ku-th-list" role="radiogroup" aria-label="Тема">' + THEMES.map(function (t) {
+        return '<button type="button" role="radio" data-t="' + t[0] + '"><i class="' + t[0] + '"></i>' + t[1] + '</button>'; }).join('') +
+      '</div><p>Одна на весь KuApp: сменится и в других играх</p></div>';
+    function mark() { ov.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.t === KuTheme.get()); }); }
+    function done() {
+      document.removeEventListener('keydown', onKey, true); window.removeEventListener('ku-theme', mark);
+      openDialogs = openDialogs.filter(function (d) { return d !== done; });
+      ov.remove();
+      try { if (prev && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function onKey(e) {                                       // клавиши до игры не доходят; стрелки листают темы
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); done(); return; }
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], list = ov.querySelectorAll('[data-t]');
+      var i = Array.prototype.indexOf.call(list, document.activeElement);
+      if (step && i >= 0) { e.preventDefault(); list[(i + step + 4) % 4].focus(); }
+    }
+    ov.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var t = e.target.closest('[data-t]');
+      if (t) { KuTheme.set(t.dataset.t); mark(); } else if (e.target.closest('header button')) done();
+    });
+    ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === ov) done(); });
+    document.addEventListener('keydown', onKey, true); window.addEventListener('ku-theme', mark);
+    openDialogs.push(done); mark(); document.body.appendChild(ov);
+    var cur = ov.querySelector('[aria-checked=true]'); if (cur) try { cur.focus({ preventScroll: true }); } catch (e) {}
+  }
+
   window.addEventListener('ku-art', artRows);
 
   function boot() {
-    logos(); artRows();
+    logos(); artRows(); themeButtons();
     // после загрузки шрифта ширина букв меняется — пересчитываем размер заголовков
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
       document.querySelectorAll('.ku-logo[data-text]').forEach(fit);
@@ -301,12 +348,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   /* Партия против компьютера или на счёт закончилась — один вызов на партию. Опыт считает сервер, вне платформы ничего не делает.
-   * KuArcade.finish('win' | 'loss' | 'draw' | 'done', { score, lower: меньше лучше, mode: 'уровень' }) */
+   * KuArcade.finish('win' | 'loss' | 'draw' | 'done', { score, lower: меньше лучше, mode: 'уровень' })
+   * Не сообщать: партии по сети (их засчитывает sess.result()), вдвоём на одном экране и брошенные.
+   * Проигрыш с нулевым счётом партией не считается: иначе опыт копился бы мгновенными проигрышами. */
   function finish(result, o) {
+    if (o && result !== 'win' && o.score != null && !o.lower && !(o.score > 0)) return;
     var app = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1];
     try { if (app && embedded) window.parent.PlatformAPI.gameplay.finish(app, Object.assign({ result: result }, o)); } catch (e) {}
   }
 
-  window.KuArcade = { finish: finish, embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog, back: back,
+  window.KuArcade = { finish: finish, theme: themeDialog, embedded: embedded, logo: logo, toast: toast, color: color, confirm: confirmDialog, alert: alertDialog, back: back,
     confetti: confetti, celebrate: celebrate };
 })();

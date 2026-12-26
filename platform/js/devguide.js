@@ -37,7 +37,7 @@ apps/<id>/
 ## Платформа
 \`\`\`
 const api = window.parent !== window && window.parent.PlatformAPI;
-api.gameplay.submitScore('<id>', очки, xp);   // один раз за партию
+KuArcade.finish('win', { score, mode: 'уровень' });   // один раз за партию: win | loss | draw | done
 api.user.isGuest(); api.user.getProfile();
 \`\`\`
 

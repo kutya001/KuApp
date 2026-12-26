@@ -119,6 +119,7 @@ function onDeath() {
     R.burst(E.DINO_X + 24, G.dino.y + 20, '#ffd60a', 14, 2, 600);
   }
   const res = finishRun(G.cause);
+  if (res && G.mode !== 'practice') KuArcade.finish('done', { score: G.score, mode: G.mode });    // тренировка — не на счёт
   updateHud(true);
   overTimer = setTimeout(() => showOver(res), OVER_DELAY);
 }

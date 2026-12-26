@@ -12,6 +12,7 @@ function recordResult(win, gaveUp, silent) {
   }
   saveStats();
   persist();
+  if (!gaveUp) KuArcade.finish(win ? 'win' : 'loss', win ? { score: n, lower: true, mode: G.mode + ' ' + G.L } : {});
   hist.unshift({ t: Date.now(), m: G.mode, L: G.L, w: G.target, n: win ? n : 0, h: G.hard, d: G.num, r: G.results.map(WE.packRes).join('.'),
     s: Math.round(G.t / 1000), gu: !!gaveUp });
   saveHist();

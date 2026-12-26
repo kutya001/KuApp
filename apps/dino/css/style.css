@@ -15,14 +15,6 @@ html,body{height:100%;overflow:hidden}
 #screen-game>.ku-top,#screen-game>.ku-hud,#stage{position:relative;z-index:2}
 #stage{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none}
 #stage>*{pointer-events:auto}
-/* телефон стоя: поле во всю ширину, под ним — кнопки */
-#stage{padding-bottom:0}
-body.portrait.pads #stage{padding-bottom:calc(var(--pad-h,0px) + 10px)}
-body.portrait #screen-game{padding-left:0;padding-right:0}
-body.portrait #screen-game .ku-top{padding-left:12px;padding-right:12px}
-body.portrait #board{padding:0;border-width:0;border-radius:0}
-body.portrait #board>canvas{border-radius:0}
-body.portrait #center{inset:0}
 #pbar{flex:none;width:240px;height:5px}
 #board{flex:none;line-height:0}
 #cv{display:block}
@@ -46,51 +38,45 @@ body.portrait #center{inset:0}
 #hud .ku-stat{min-width:86px}
 #hud-speed.max{color:var(--gold)}
 
-/* Кнопки касания. «Присед» работает внутри своей рамки, прыжок — весь остальной экран */
+/* Кнопки касания: поверх «подземной» части поля, под большими пальцами. «Присед» ловит касания и выше неё, прыжок — весь остальной экран */
 #zones{display:none;position:absolute;inset:0;pointer-events:none;z-index:3;background:none}
 body.pads #zones{display:block}
-#zones .zu,#zones .zd{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;color:var(--text);
-  bottom:max(10px,env(safe-area-inset-bottom,0px));height:var(--pad-h,0);border:2px solid var(--panel-border);border-radius:22px;background:rgba(var(--hi-rgb),.05);transition:background .1s,border-color .1s,transform .1s}
-#zones .zd{left:10px;width:calc(42% - 14px)}
-#zones .zu{right:10px;width:calc(58% - 14px)}
-body.swap #zones .zd{left:auto;right:10px}
-body.swap #zones .zu{right:auto;left:10px}
-body.low #zones .zd{left:10px;right:10px;width:auto}
+#zones .zd,#zones .zu{position:absolute;bottom:0;height:62%;width:45%;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body.portrait #zones .zd,body.portrait #zones .zu{height:calc(var(--under,130px) + 40px);padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
+#zones .zd{left:0;align-items:flex-start} #zones .zu{right:0;align-items:flex-end}
+body.swap #zones .zd{left:auto;right:0;align-items:flex-end} body.swap #zones .zu{right:auto;left:0;align-items:flex-start}
+body.low #zones .zd{left:0;right:0;width:auto;height:max(26%,var(--under,0px));align-items:stretch}
 body.low #zones .zu{display:none}
-#zones b{font-family:var(--font-display);font-weight:400;font-size:15px;letter-spacing:1.5px}
-#zones small{font-size:11px;color:var(--muted);max-width:92%;line-height:1.35}
-#zones .ico{font-size:30px;line-height:1;opacity:.85}
-#zones .press{background:rgba(var(--a1-rgb),.2);border-color:rgba(var(--a1-rgb),.7);transform:scale(.985)}
-#zones .zd.press{background:rgba(var(--a2-rgb),.2);border-color:rgba(var(--a2-rgb),.7)}
-/* лёжа: кнопки под большими пальцами на «подземной» части поля; «Присед» ловит касания и выше неё */
-body.short #zones .zd,body.short #zones .zu{bottom:0;height:62%;border:0;background:none;border-radius:0;justify-content:flex-end;padding:0 0 max(8px,env(safe-area-inset-bottom,0px))}
-body.short #zones .zd{left:0;width:38%;align-items:flex-start;padding-left:max(16px,env(safe-area-inset-left,0px))}
-body.short #zones .zu{right:0;width:38%;align-items:flex-end;padding-right:max(16px,env(safe-area-inset-right,0px))}
-body.short.swap #zones .zd{left:auto;right:0;align-items:flex-end;padding-right:max(16px,env(safe-area-inset-right,0px))}
-body.short.swap #zones .zu{right:auto;left:0;align-items:flex-start;padding-left:max(16px,env(safe-area-inset-left,0px))}
-body.short.low #zones .zd{right:0;width:auto;height:max(26%,var(--under,0px));align-items:center;padding-left:0;padding-right:0}
-body.short #zones small,body.short #zones .ico{display:none}
-body.short #zones b{font-size:13px;min-width:150px;padding:calc(max(28px,var(--under,60px) - 46px) / 2) 14px;border-radius:14px;border:2px solid var(--panel-border);background:rgba(var(--hi-rgb),.07);text-align:center;transition:background .1s}
-body.short #zones .zd b::before{content:'⬇ '} body.short #zones .zu b::before{content:'⬆ '}
-body.short #zones .press{transform:none;background:none}
-body.short #zones .press b{background:rgba(var(--a1-rgb),.28)}
-body.running.short #zones{opacity:.75}
+#zones b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:170px;height:clamp(44px,calc(var(--under,100px) - 20px),72px);
+  font:400 16px var(--font-display);letter-spacing:1px;border-radius:22px;color:#fff;background:rgba(14,20,44,.34);border:2px solid rgba(255,255,255,.62);transition:background .08s,transform .08s}
+body.low #zones b{max-width:none}
+#zones svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#zones .press b{background:rgba(255,255,255,.42);transform:scale(.95)}
+html[data-art=neon] #zones b{background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.65);color:#d9fbff}
+html[data-art=neon] #zones .press b{background:rgba(0,229,255,.4)}
 
-/* Низкое окно (телефон лёжа): компактная шапка и показатели */
-body.short #pbar{display:none}
-body.short #g-hint{display:none}
-/* поле — во весь экран, показатели и пауза — поверх него */
-body.short #screen-game{padding:0}
-body.short #screen-game>.ku-top{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:5;display:block}
-body.short #screen-game .ku-top-left,body.short #screen-game .ku-top-title{display:none}
-body.short #screen-game>.ku-hud{position:absolute;top:10px;left:0;right:0;margin:0;justify-content:center;z-index:4;pointer-events:none}
-body.short #board{padding:0;border:0;border-radius:0;box-shadow:none}
-body.short #board::after{display:none}
-body.short #board>canvas{border-radius:0}
-body.short #center{inset:0;bottom:22%}
-body.short #banner{top:62px}
-body.short #hud .ku-stat{flex-direction:row;gap:6px;padding:4px 10px;min-width:0}
-body.short #hud .ku-stat b{font-size:15px}
+/* Телефон (стоя и лёжа) — класс full: поле во весь экран, показатели, пауза и кнопки — поверх него */
+body.full #pbar,body.full #g-hint{display:none}
+body.full #screen-game{padding:0}
+body.full #stage{position:absolute;inset:0;z-index:0}
+body.full #board{padding:0;border:0;border-radius:0;box-shadow:none}
+body.full #board::after{display:none}
+body.full #board>canvas{border-radius:0}
+body.full #center{inset:0;bottom:var(--under,22%)}
+body.full #screen-game>.ku-hud{position:absolute;left:0;right:0;margin:0;justify-content:center;z-index:4;pointer-events:none}
+body.full #screen-game>.ku-top{position:absolute;z-index:5;margin:0;pointer-events:none}
+body.full #screen-game>.ku-top button{pointer-events:auto}
+body.portrait #screen-game>.ku-top{left:0;right:0;top:0;width:auto;padding:max(8px,env(safe-area-inset-top,0px)) 12px 0}
+body.portrait #screen-game>.ku-hud{top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px)}
+body.portrait #hud .ku-stat{min-width:80px}
+body.portrait #banner{top:128px}
+body.short:not(.portrait) #screen-game>.ku-top{right:max(10px,env(safe-area-inset-right,0px));top:8px;width:auto;padding:0;display:block}
+body.short:not(.portrait) #screen-game :is(.ku-top-left,.ku-top-title){display:none}
+body.short:not(.portrait) #screen-game>.ku-hud{top:10px}
+body.short:not(.portrait) #banner{top:62px}
+body.short:not(.portrait) #hud .ku-stat{flex-direction:row;gap:6px;padding:4px 10px;min-width:0}
+body.short:not(.portrait) #hud .ku-stat b{font-size:15px}
 #hud.dn-hide{display:none}
 
 /* ═══ ОКНА ═══ */
@@ -210,17 +196,17 @@ html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-te
 html[data-art=original] #screen-game .ku-btn.icon{background:var(--panel);color:var(--text);border:2px solid var(--text);border-radius:6px;box-shadow:none}
 html[data-art=original] #screen-game .ku-stat{background:var(--panel);border-radius:6px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-art=original] #board{background:none;border:0;border-radius:0;box-shadow:none;padding:1px}
-html[data-art=original] body:is(.portrait,.short) #board{padding:0}
+html[data-art=original] body.full #board{padding:0}
 html[data-art=original] #board::after{display:none}
 html[data-art=original] #board>canvas{border-radius:0}
 html[data-art=original] #pbar{display:none}
-html[data-art=original] #zones .zu,html[data-art=original] #zones .zd{border-radius:8px}
-html[data-art=original] body:not(.short) #zones :is(.zu,.zd):not(.press){background:var(--panel)}
-html[data-art=original] body.short #zones b{border-radius:6px}
-html[data-art=original] body.short #zones :is(.zu,.zd):not(.press) b{background:var(--panel)}
+html[data-art=original] #zones b{background:rgba(255,255,255,.6);border-color:#b5b5b5;color:#4a4a4a}
+html[data-art=original] body.dn-night #zones b{background:rgba(60,62,68,.6);border-color:#7a7d84;color:#e2e4e8}
+html[data-art=original] #zones .press b{background:var(--panel-border)}
 html[data-art=original] :is(#banner,.float,#center .big,#center .msg){text-shadow:none}
 html[data-art=original] #banner{top:52px}
-html[data-art=original] body.short #banner{top:48px}
+html[data-art=original] body.short:not(.portrait) #banner{top:48px}
+html[data-art=original] body.portrait #banner{top:104px}
 html[data-art=original] #center .tip{border-radius:6px;background:var(--panel)}
 /* итоги и пауза — та же светлая карточка без свечения */
 html[data-art=original] #over-h.lose{background:none;-webkit-text-fill-color:currentColor;color:var(--text);text-shadow:none;letter-spacing:.14em}

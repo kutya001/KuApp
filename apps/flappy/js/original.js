@@ -16,7 +16,6 @@ const DAYS = [
   { name: 'Зима', sky: ['#7fb9e2', '#9ccbea', '#bfe0f2'], cloud: '#ffffff', cloud2: '#e4f1fa', city: '#9fbfda', win: '#fff3b8', bush: '#f4fbff', bush2: '#cfe3f0', pipe: '#4a96d2', soil: '#dfe9ef', soil2: '#c3d3de', grass: '#eef7fc', grass2: '#ffffff' }
 ];
 const themeName = i => (ORIG ? DAYS : THEMES)[i].name;
-const themeTint = i => ORIG ? '#c7631c' : THEMES[i].pipe;
 
 // картинка «крупной точкой»: рисуем в маленький холст и увеличиваем без сглаживания (размеры — в точках рисунка)
 function lowCanvas(w, h, paint) {
@@ -82,7 +81,7 @@ function paintGround(g, d, W, H, T) {
   box(g, d.soil, 0, 8, W, H - 8); box(g, mixHex(d.soil, '#ffffff', 0.4), 0, 8, W, 1);
   for (let x = 0; x < W; x += T) for (const [a, b, w] of [[2, 13, 3], [11, 18, 2], [17, 12, 2], [7, 23, 3], [20, 22, 2]]) box(g, d.soil2, x + a, b, w, 1);
 }
-const oGround = i => pixPic('ground' + i, View.viewW + GROUND_T * 2 + 4, FE.WORLD_H - FE.GROUND_Y + 10, (g, W, H) => { g.translate(0, 5); paintGround(g, DAYS[i], W, H, GROUND_T / PX); });
+const oGround = i => pixPic('ground' + i, View.viewW + GROUND_T * 2 + 4, View.viewH - FE.GROUND_Y + 20, (g, W, H) => { g.translate(0, 5); paintGround(g, DAYS[i], W, H, GROUND_T / PX); });
 // полосы трубы слева направо: [ширина, оттенок −1…1]
 const BANDS = [[2, 0.1], [2, 0.62], [3, 0.38], [2, 0.7], [6, 0.14], [6, 0], [4, -0.22], [99, -0.42]];
 function tube(g, c, x, y, w, h) {

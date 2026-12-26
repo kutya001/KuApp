@@ -23,28 +23,23 @@ html,body{height:100%;overflow:hidden}
 #menu-medals{margin-top:20px}
 #menu-medal-txt{margin-top:10px}
 
-/* ═══ ИГРА ═══ */
-#play{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
-#hud{margin:0 0 8px;flex-wrap:nowrap;max-width:100%}
-#hud .ku-stat{min-width:0;padding:5px 10px}
+/* ═══ ИГРА: поле на весь экран, строка с названием и показатели — поверх него ═══ */
+#screen-game{position:relative;padding:0;cursor:pointer}
+#cv{position:absolute;inset:0;display:block}
+#screen-game .ku-top{position:absolute;inset:0 0 auto;z-index:3;margin:0;width:100%;max-width:none;pointer-events:none;
+  padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+#screen-game .ku-top button{pointer-events:auto}
+html[data-art=neon] #screen-game .ku-top-title .t{background:none;-webkit-text-fill-color:currentColor;color:#fff;text-shadow:0 1px 6px #000}
+html[data-art=neon] #screen-game .ku-top-title .s{text-shadow:0 1px 6px #000}
+/* показатели тренировки — на земле, под птицей: трубы и щели не закрывают */
+#hud{display:none;position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;margin:0;flex-wrap:nowrap;pointer-events:none}
+.fp-train #hud{display:flex}
+#hud .ku-stat{min-width:84px;padding:5px 10px}
 #hud .ku-stat b{font-size:16px}
-/* название темы — её цветом; на светлом оформлении цвет темнее, чтобы читалось */
-#hud .fp-theme{color:var(--fp)}
-html[data-theme=light] #hud .fp-theme,html[data-theme=warm] #hud .fp-theme{color:color-mix(in srgb,var(--fp) 45%,#0b1020)}
-#hud .ku-pbar{height:4px;margin-top:3px;min-width:56px}
-#stage{flex:1;min-height:0;width:100%;display:flex;align-items:flex-start;justify-content:center}
-#board{flex:none;line-height:0}
-#board>canvas{display:block;cursor:pointer}
-/* телефон боком: показатели столбиком слева от поля, поле — во всю высоту */
 @media (orientation:landscape) and (max-height:560px){
-  #play{flex-direction:row;justify-content:center;align-items:stretch;gap:12px}
-  #hud{flex-direction:column;justify-content:center;margin:0}
-  #hud .ku-stat{min-width:96px}
-  /* шапка не занимает высоту: название прячем, пауза — в правом верхнем углу, поле выше */
-  #screen-game{position:relative}
-  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3;display:block}
-  #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
-  #stage{flex:0 0 auto;width:auto;align-items:center}
+  #screen-game .ku-top{grid-template-columns:64px minmax(0,1fr) max-content}      /* название — слева, по центру — счёт */
+  #screen-game .ku-top-title{justify-self:start}
+  #hud .ku-stat{display:flex;align-items:center;gap:8px;padding:3px 10px}
 }
 
 /* ═══ ОКНА ═══ */
@@ -141,13 +136,7 @@ html[data-art=original] #screen-game{--text:#2d1e27;--muted:#4a3843;--accent:#7a
 html[data-art=original] #screen-game .ku-top-title .t{background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
 html[data-art=original] #screen-game .ku-btn.icon{background:var(--fp-paper);color:var(--fp-ink);border:3px solid var(--fp-ink);border-radius:10px;box-shadow:0 3px 0 var(--fp-ink)}
 html[data-art=original] #screen-game .ku-stat{background:var(--fp-paper);border:2px solid var(--fp-ink);border-radius:8px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-html[data-art=original] #hud .fp-theme{color:var(--accent)!important}
-html[data-art=original] #board{background:var(--fp-ink);border:0;border-radius:8px;padding:8px;box-shadow:0 4px 0 rgba(75,51,64,.35)}
-html[data-art=original] #board::after{display:none}
-html[data-art=original] #board>canvas{border-radius:3px}
-/* счёт и так крупно на поле — ряд показателей нужен только в Тренировке; место отдано полю */
-@media not all and (orientation:landscape) and (max-height:560px){html[data-art=original] #screen-game:not(.fp-train) #hud{display:none}}
-html[data-art=original] #screen-game #hs1,html[data-art=original] #screen-game #hs3 .ku-pbar{display:none}
+html[data-art=original] #screen-game .ku-top-title{background:var(--fp-paper);border:2px solid var(--fp-ink);border-radius:8px;padding:3px 12px}
 /* итоги и пауза — песочная табличка; цвета свои, поэтому одинаково читаются во всех темах */
 html[data-art=original] :is(#ov-over,#ov-pause) .ku-card{--text:#2d1e27;--text-soft:#3d2b35;--muted:#5b4650;--gold:#7a5200;--accent:#8c3a12;--accent2:#8c3a12;--good:#1e5c22;--bad:#a02a1c;--hi-rgb:75,51,64;
   --panel:#f6efc4;--panel-border:rgba(75,51,64,.35);--glass:#f6efc4;--glass-panel:#f6efc4;--m:#b9a96a;color:var(--text);background:var(--fp-sand);border:4px solid var(--fp-ink);border-radius:12px;box-shadow:0 6px 0 var(--fp-ink)}

@@ -37,7 +37,7 @@ const UI = {
     const t = this.toastQ.shift();
     if (!t) { this.toastTimer = 0; return; }
     const inGame = $('screen-game').classList.contains('active');
-    const roomBelow = innerHeight > innerWidth && $('pad-wrap').hidden;
+    const roomBelow = innerHeight > innerWidth && !P.settings.pad;
     KuArcade.toast(t[0], (t[1] || '') + (inGame && !roomBelow ? ' top' : ''), t[2]);
     this.toastTimer = setTimeout(() => this.nextToast(), t[2] + 150);
   },
@@ -172,7 +172,7 @@ const UI = {
     this.closeAll();
     this.showScreen('game');
     this.setupHud(cfg.mode);
-    $('pad-wrap').hidden = !P.settings.pad;
+    this.setPads();
     // ориентация поля — по форме свободного места (на широком экране поле «лёжа»)
     const st = $('stage'), land = st.clientWidth > st.clientHeight * 1.12;
     this.G = SE.newGame({ mode: cfg.mode, level: cfg.level, speed: cfg.speed, maze: cfg.maze, diff: cfg.diff, target: cfg.target, size: P.settings.size, land });
@@ -193,12 +193,14 @@ const UI = {
     this.tip = tip;
   },
   recordOf(G) { return G.mode === 'classic' || G.mode === 'endless' || G.mode === 'timed' ? (P.best[G.mode] || 0) : 0; },
+  // управление: свайпы или кнопки поверх экрана (settings.pad — прежняя настройка «Экранная крестовина»)
+  setPads() { $('pad').hidden = !P.settings.pad; $('screen-game').classList.toggle('pads', P.settings.pad); },
   setTitles() {
     const G = this.G;
     const t = { campaign: `КАМПАНИЯ · УР. ${G.lvl && G.lvl.id}`, classic: `КЛАССИКА · СКОРОСТЬ ${G.speed}`, endless: 'БЕСКОНЕЧНЫЙ', timed: 'НА ВРЕМЯ', vs: `ПРОТИВ ИИ · ${(DIFF_NAMES[G.diff] || '').toUpperCase()}` }[G.mode];
     const s = { campaign: G.lvl && G.lvl.name.toUpperCase(), classic: mazeName(G.maze).toUpperCase(), endless: 'ВЫЖИВАНИЕ', timed: '2 МИНУТЫ', vs: `ДО ${G.target} ОЧКОВ` }[G.mode];
     $('g-title').textContent = t; $('g-sub').textContent = s;
-    $('g-hint').textContent = (P.settings.pad ? 'Крестовина / свайп' : 'Свайп') + ' / стрелки / WASD — поворот · P — пауза';
+    $('g-hint').textContent = 'Свайп / стрелки / WASD — поворот · P — пауза';
   },
   setupHud(mode) {
     const H = (id, label, cls, hide) => { const el = $(id); el.className = 'ku-stat' + (cls ? ' ' + cls : ''); el.hidden = !!hide; el.firstElementChild.textContent = label; };
@@ -331,38 +333,32 @@ const UI = {
     }, died ? 950 : 450);
   },
 
-  /* ── Итоги партии: рекорды, звёзды, статистика, история, очки в рейтинг ── */
+  /* ── Итоги партии: рекорды, звёзды, статистика, история, опыт ── */
   saveResult(kind) {
     const G = this.G, s = G.snakes[0], mode = G.mode;
     if (this.saved) return null;
     this.saved = true;
     const quit = kind === 'quit';
     const result = quit ? 'quit' : G.over.r;
-    const out = { mode, result, score: s.score, award: 0, newBest: false, stars: 0, prevStars: 0 };
+    const out = { mode, result, score: s.score, newBest: false, stars: 0, prevStars: 0 };
     if (mode === 'campaign') {
       const id = G.lvl.id, prevStars = P.completed[id] || 0, prevBest = P.best[id] || 0;
       out.prevStars = prevStars;
       if (result === 'win') {
-        const st = SE.stars(G), paid = P.paid.lv[id] || 0;
+        const st = SE.stars(G);
         out.stars = st;
-        out.award = SD.awardCampaign(prevBest, prevStars, s.score, st, paid);
-        P.paid.lv[id] = Math.max(paid, SD.lvlPts(Math.max(prevBest, s.score), Math.max(prevStars, st)));
         P.completed[id] = Math.max(prevStars, st);
         if (s.score > prevBest) P.best[id] = s.score;
         P.saveProgress();
       }
     } else if (mode === 'vs') {
       const key = 'vs_' + G.diff, prev = P.best[key] || 0;
-      out.award = quit ? 0 : SD.awardVs(prev, s.score, G.diff, result, P.paid[key]);
       if (!quit && result === 'win') {
         const v = SD.vsValue(s.score, G.diff);
-        P.paid[key] = Math.max(P.paid[key] || 0, v);
         if (v > prev) { P.best[key] = v; P.saveProgress(); }
       }
     } else {
       const prev = P.best[mode] || 0;
-      out.award = SD.awardRecord(prev, s.score, P.paid[mode]);
-      P.paid[mode] = Math.max(P.paid[mode] || 0, s.score);
       if (s.score > prev) { P.best[mode] = s.score; out.newBest = prev > 0 || s.score > 0; P.saveProgress(); }
     }
     if (G.stepN > 0) {
@@ -373,8 +369,8 @@ const UI = {
     }
     this.checkAch(true);
     P.saveStats();
-    store.set('snake_awarded', P.paid);
-    submitScore(out.award);
+    if (!quit) KuArcade.finish(mode === 'campaign' || mode === 'vs' ? { win: 'win', lose: 'loss' }[result] || 'draw' : 'done', { score: s.score,
+      mode: mode === 'campaign' ? 'уровень ' + G.lvl.id : mode === 'classic' ? `классика ${G.speed} ${G.maze}` : mode === 'vs' ? `ИИ ${G.diff} до ${G.target}` : MODE_NAMES[mode] });
     return out;
   },
   achCtx() {
@@ -409,8 +405,7 @@ const UI = {
     $('lu-text').textContent = `Счёт: ${s.score}. ${word}` + (res.stars < 3 ? ' Короче путь к еде — больше звёзд.' : '');
     const rows = [['Уровень', `${G.lvl.id} · ${G.lvl.name}`], ['Время', fmtTime(G.time)],
       ['Шагов на еду', (G.stepN / Math.max(1, s.eaten)).toFixed(1)], ['Лучшие звёзды', '★'.repeat(Math.max(res.stars, res.prevStars))]];
-    rows.push(res.award > 0 ? ['В рейтинг', '+' + res.award] : ['В рейтинг', res.prevStars ? 'повтор — без прироста' : '—']);
-    $('lu-stats').innerHTML = rows.map(([k, v], i) => `<div${i === rows.length - 1 ? ' class="aw"' : ''}>${k}<b>${v}</b></div>`).join('');
+    $('lu-stats').innerHTML = rows.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
     $('lu-next').hidden = last;
     this.open('ov-levelup');
   },
@@ -445,11 +440,10 @@ const UI = {
       if (mode === 'timed') rows.push(['Съедено', s.eaten], ['Макс. комбо', '×' + G.maxCombo]);
       rows.push(['Рекорд', best], ['Длина', s.maxLen], ['Время', fmtTime(G.time)]);
     }
-    if (mode !== 'campaign') rows.push(['В рейтинг', res.award > 0 ? '+' + res.award : (mode === 'vs' && r !== 'win' ? 'только за победу' : 'без прироста')]);
     title.textContent = t; title.className = cls;
     $('go-best').hidden = !res.newBest;
     $('go-desc').textContent = desc;
-    $('go-stats').innerHTML = rows.map(([k, v], i) => `<div${k === 'В рейтинг' ? ' class="aw"' : ''}>${k}<b>${v}</b></div>`).join('');
+    $('go-stats').innerHTML = rows.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('');
     $('go-again').textContent = mode === 'vs' ? '🔄 Реванш' : mode === 'campaign' ? '🔄 Повторить' : '🔄 Ещё раз';
     const setup = $('go-setup');
     setup.hidden = mode === 'endless' || mode === 'timed';
@@ -510,6 +504,7 @@ const UI = {
     const s = P.settings;
     document.querySelectorAll('#ov-settings [data-opt]').forEach(i => { i.checked = !!s[i.dataset.opt]; });
     [...$('set-size').children].forEach(b => b.classList.toggle('active', b.dataset.v === s.size));
+    [...$('set-ctl').children].forEach(b => b.classList.toggle('active', (b.dataset.v === '1') === s.pad));
     $('size-note').textContent = this.G && this.state !== 'MENU' && this.G.size !== s.size ? 'Новый размер — со следующей партии.' : 'Размер поля меняется со следующей партии.';
   },
   renderStats() {
@@ -555,7 +550,7 @@ const UI = {
       <div class="h-score"><b>${h.s}</b><span class="r-${tag(h)[0]}">${tag(h)[1]}</span></div></div>`).join('');
   },
   async resetAll() {
-    const ok = await KuArcade.confirm('Сбросить прогресс кампании, рекорды, статистику, историю и достижения? Настройки останутся. Очки, уже начисленные в рейтинг, повторно не начисляются.', { title: 'СБРОС', ok: 'Сбросить', danger: true });
+    const ok = await KuArcade.confirm('Сбросить прогресс кампании, рекорды, статистику, историю и достижения? Настройки останутся.', { title: 'СБРОС', ok: 'Сбросить', danger: true });
     if (!ok) return;
     P.completed = {}; P.best = {}; P.stats = SD.emptyStats(); P.ach = {}; P.hist = [];
     P.saveProgress(); P.saveStats();
@@ -600,6 +595,7 @@ const UI = {
     on('btn-reset', () => this.resetAll());
     $('st-tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.statTab = b.dataset.k; this.renderStats(); };
     $('set-size').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.settings.size = b.dataset.v; P.saveSettings(); this.fillSettings(); };
+    $('set-ctl').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.settings.pad = b.dataset.v === '1'; P.saveSettings(); this.fillSettings(); this.setPads(); if (this.G && this.state !== 'MENU') { R.resize(); R.draw(); } };
     $('set-look').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.settings.look = b.dataset.v; P.saveSettings(); this.relook(); };
     window.addEventListener('ku-art', () => this.relook());
     document.querySelectorAll('#ov-settings [data-opt]').forEach(i => i.addEventListener('change', () => {
@@ -607,7 +603,6 @@ const UI = {
       P.settings[k] = i.checked; P.saveSettings();
       if (k === 'sound' && i.checked) Sound.init();
       if (k === 'grid') { R.bgDirty = true; if (this.G) R.draw(); }
-      if (k === 'pad' && this.G && this.state !== 'MENU') { $('pad-wrap').hidden = !i.checked; this.setTitles(); R.resize(); R.draw(); }
     }));
 
     // Клавиатура: e.code — физическая клавиша, WASD работает и в русской раскладке
@@ -645,15 +640,15 @@ const UI = {
     scr.addEventListener('pointerup', swEnd);
     scr.addEventListener('pointercancel', swEnd);
 
-    // Экранная крестовина: поворот — сразу при нажатии
+    // Кнопки на экране: поворот — сразу при нажатии
     $('pad').querySelectorAll('button').forEach(b => {
       b.addEventListener('pointerdown', e => {
         e.preventDefault();
-        b.classList.add('pressed');
+        b.classList.add('on');
         this.turn(+b.dataset.d);
         buzz(6);
       });
-      const up = () => b.classList.remove('pressed');
+      const up = () => b.classList.remove('on');
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
       b.addEventListener('click', e => e.preventDefault());
     });

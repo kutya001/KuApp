@@ -141,7 +141,7 @@ function unlock(id) {
   store.set(KEYS.ach, achDone);
   if (session) session.newAch.push(a);
   sfx.ach();
-  KuArcade.toast('🏅 ' + a.name, 'gold top', 2400)   /* сверху: внизу крестовина */;
+  KuArcade.toast('🏅 ' + a.name, 'gold top', 2400)   /* сверху: внизу кнопки */;
 }
 
 /* ── Экраны и окна ── */
@@ -247,6 +247,7 @@ function showGameOver() {
   const na = session.newAch;
   $('over-ach').hidden = !na.length;
   $('over-ach').textContent = na.length ? '🏅 ' + na.map(a => a.name).join(' · ') : '';
+  KuArcade.finish('done', { score: g.score, mode: g.mode });
   show('over');
 }
 
@@ -369,12 +370,9 @@ function frame(t) {
 function layout() {
   const stage = $('stage');
   if (!stage.clientHeight) return;
-  const cs = window.getComputedStyle(stage);
-  const gap = parseFloat(cs.gap) || 12, FRAME = 14;
-  const pad = $('pad'), padOn = window.getComputedStyle(pad).display !== 'none';
-  const row = cs.flexDirection === 'row';
-  let w = stage.clientWidth - (parseFloat(cs.paddingLeft) || 0) - FRAME, h = stage.clientHeight - FRAME;
-  if (padOn) { if (row) w -= pad.offsetWidth + gap; else h -= pad.offsetHeight + gap; }
+  // место под кнопками (стоя — внизу, лёжа — по бокам) оставляет css: класс pads
+  document.body.classList.toggle('pads', window.getComputedStyle($('pad')).display !== 'none');
+  const FRAME = 14, w = stage.clientWidth - FRAME, h = stage.clientHeight - FRAME;
   R.resize(w, h);
   dirty = true;
   if (game) R.draw(game, performance.now());
@@ -541,7 +539,6 @@ $('btn-mazes').onclick = () => startGame('mazes');
 $('btn-again').onclick = () => startGame(game ? game.mode : 'classic');
 $('btn-restart').onclick = () => startGame(game ? game.mode : 'classic');
 $('btn-pause').onclick = pauseGame;
-$('pad-pause').addEventListener('pointerdown', e => { e.preventDefault(); pauseGame(); });
 $('btn-resume').onclick = resumeGame;
 $('btn-quit').onclick = toMenu;
 $('btn-over-menu').onclick = toMenu;
@@ -592,11 +589,11 @@ document.addEventListener('keydown', e => {
   if (d) { e.preventDefault(); steer(PM.DIR[d]); }
 });
 
-// экранная крестовина: реагирует сразу на касание
+// кнопки на экране: реагируют сразу на касание
 document.querySelectorAll('#pad button[data-d]').forEach(b => {
   const d = PM.DIR[b.dataset.d];
-  b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); b.classList.add('pressed'); steer(d); });
-  const up = () => b.classList.remove('pressed');
+  b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); b.classList.add('on'); steer(d); });
+  const up = () => b.classList.remove('on');
   b.addEventListener('pointerup', up);
   b.addEventListener('pointercancel', up);
   b.addEventListener('pointerleave', up);

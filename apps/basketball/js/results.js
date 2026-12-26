@@ -73,6 +73,8 @@ function showResult() {
     $('rs-again').hidden = true;
     snd(isBest ? 'win' : 'lose');
   }
+  if (mode !== 'campaign') KuArcade.finish('done', { score: G.score, mode });
+  else if (G.shots) KuArcade.finish(G.endWin ? 'win' : 'loss');
   entry.bs = G.bestStreak;
   history.unshift(entry);
   if (history.length > 60) history.length = 60;

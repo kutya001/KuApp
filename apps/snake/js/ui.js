@@ -1,7 +1,7 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════════
  * ЗМЕЙКА — интерфейс: экраны и окна, отрисовка поля, ввод,
- * звук, сохранение, статистика, достижения, отправка очков.
+ * звук, сохранение, статистика, достижения.
  * Логика игры — в SE (движок), данные игрока — в SD.
  * ═════════════════════════════════════════════════════════════ */
 const $ = id => document.getElementById(id);
@@ -27,7 +27,6 @@ const P = {
   stats: SD.normStats(store.get('snake_stats')),
   ach: SD.normAch(store.get('snake_ach')),
   hist: SD.normHistory(store.get('snake_history')),
-  paid: SD.normAwarded(store.get('snake_awarded')),     // уже начислено в рейтинг (сброс прогресса его не трогает)
   saveProgress() { store.set('snake_completed', this.completed); store.set('snake_best', this.best); },
   saveSettings() { store.set('snake_settings', this.settings); },
   saveStats() { store.set('snake_stats', this.stats); store.set('snake_history', this.hist); store.set('snake_ach', this.ach); }
@@ -88,11 +87,3 @@ const Sound = {
 };
 const buzz = p => { if (!P.settings.vib) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
-/* ── Очки на платформу: только прирост (см. SD.award*), одно место — конец партии/уровня ── */
-function submitScore(award) {
-  if (!(award > 0)) return;
-  try {
-    const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-    if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('snake', award, SD.xpFor(award))).catch(() => {});
-  } catch (e) {}
-}

@@ -15,7 +15,7 @@ function _rafLoop() {
     if (newLeft !== state.timeLeft) {
         state.timeLeft = newLeft;
         if (state.timeLeft <= 0) {
-            rafId = null; state.stepIdx++; loadStep(); return;
+            rafId = null; state.done++; state.stepIdx++; loadStep(); return;
         }
         updateUI();
         if (state.timeLeft <= 3 && step.time > 5) playTone('tick');
@@ -69,7 +69,7 @@ function startTimer() {
     initAudio(); requestWakeLock();
     if (state.stepIdx === 0 && state.timeLeft === 0) {
         speak('Инициализация протокола.');
-        state.isRunning = true;
+        state.isRunning = true; state.done = 0;
         btnMain.textContent = 'Пауза'; btnMain.style.background = 'var(--c-rest)'; btnNext.disabled = false; btnPrev.disabled = true;
         loadStep(); return;
     }
@@ -106,14 +106,7 @@ function handleFinish() {
     ringFg.style.strokeDashoffset = '0'; ringFg.style.stroke = 'var(--c-finish)';
     infoCard.innerHTML = buildInfoCard('Финиш', 'Комплекс успешно завершён!');
     renderTimeline(); btnMain.textContent = 'Старт'; btnMain.style.background = ''; btnNext.disabled = true; btnPrev.disabled = true;
-    // Notify platform
-    try {
-        const api = window.parent?.PlatformAPI;
-        if (api) {
-            const xp = Math.round(totalTime / 60); // 1 XP per minute
-            api.gameplay.submitScore('trainer', totalTime, xp).catch(()=>{});
-        }
-    } catch {}
+    if (state.done * 2 >= protocol.length) KuArcade.finish('done');      // пролистали шаги — тренировки не было
 }
 
 function updateUI() {

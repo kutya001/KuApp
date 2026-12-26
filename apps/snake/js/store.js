@@ -1,13 +1,10 @@
 'use strict';
 /* ═══════════════════════════════════════════════════════════════
- * ЗМЕЙКА — данные игрока: проверка/перенос хранилища, очки в рейтинг
- * (только прирост — без «фарма»), статистика по режимам, достижения, история.
+ * ЗМЕЙКА — данные игрока: проверка/перенос хранилища, статистика по режимам, достижения, история.
  * Только чистые функции — localStorage читает и пишет ui.js.
  * Ключи: snake_completed (уровень → звёзды; старые сохранения — true),
  *        snake_best (уровень → лучший счёт; endless/classic/timed — рекорды; vs_<сложность> — лучшая победа),
- *        snake_settings, snake_stats, snake_ach, snake_history,
- *        snake_awarded — сколько уже начислено в рейтинг (его не трогает «Сбросить прогресс»,
- *        поэтому сбросом нельзя набрать те же очки повторно).
+ *        snake_settings, snake_stats, snake_ach, snake_history.
  * ═════════════════════════════════════════════════════════════ */
 const SD = (function () {
   'use strict';
@@ -89,27 +86,9 @@ const SD = (function () {
   const totalGames = stats => MODES.reduce((a, k) => a + stats.m[k].g, 0);
   const longest = stats => Math.max(...MODES.map(k => stats.m[k].len));
 
-  /* ── Очки в общий рейтинг платформы — только прирост, «нафармить» повтором нельзя ──
-   * paid — сколько уже начислено раньше (журнал snake_awarded): база = max(рекорд, начисленное). */
-  const lvlPts = (score, stars) => score + 10 * stars;          // уровень: счёт + 10 за звезду
-  function awardCampaign(prevScore, prevStars, score, stars, paid) {
-    const before = Math.max(num(paid), prevStars > 0 ? lvlPts(num(prevScore), prevStars) : 0);
-    const after = lvlPts(Math.max(num(prevScore), num(score)), Math.max(prevStars | 0, stars | 0));
-    return Math.max(0, after - before);
-  }
-  const awardRecord = (prevBest, score, paid) => Math.max(0, num(score) - Math.max(num(prevBest), num(paid)));   // прирост к рекорду режима
+  // лучшая победа над ИИ считается с учётом сложности: очки × 1/2/3
   const VS_MULT = { easy: 1, normal: 2, hard: 3 };
-  // против ИИ: только за победу — очки × сложность, и только прирост к лучшей победе на этой сложности
   function vsValue(score, diff) { return num(score) * (VS_MULT[diff] || 1); }
-  function awardVs(prevBest, score, diff, result, paid) { return result === 'win' ? Math.max(0, vsValue(score, diff) - Math.max(num(prevBest), num(paid))) : 0; }
-  // журнал начисленного: { lv: { id: очки уровня }, classic, endless, timed, vs_easy, vs_normal, vs_hard }
-  function normAwarded(raw) {
-    const o = obj(raw), out = { lv: {} }, lv = obj(o.lv);
-    for (const k of Object.keys(lv)) { const id = Number(k), v = num(lv[k]); if (Number.isInteger(id) && id >= 1 && id <= 99 && v) out.lv[id] = v; }
-    for (const k of ['classic', 'endless', 'timed', 'vs_easy', 'vs_normal', 'vs_hard']) { const v = num(o[k]); if (v) out[k] = v; }
-    return out;
-  }
-  const xpFor = award => Math.max(1, Math.round(award / 10));
 
   /* ── Достижения: test(c) — c собирает текущую партию и общий прогресс ── */
   const ACH = [
@@ -151,5 +130,5 @@ const SD = (function () {
 
   return { MODES, DIFFS, DEF_SETTINGS, VS_MULT, ACH, HIST_MAX, num,
     normCompleted, normBest, normSettings, emptyStats, normStats, addGame, totalGames, longest,
-    lvlPts, awardCampaign, awardRecord, vsValue, awardVs, normAwarded, xpFor, normAch, newAch, normHistory, addHistory };
+    vsValue, normAch, newAch, normHistory, addHistory };
 })();

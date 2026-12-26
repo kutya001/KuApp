@@ -232,7 +232,7 @@ function continueGame() {
   startToken++; genBusy = false;
   leaveDuel();
   closeAll();
-  setupGame({ mode: sv.mode, date: sv.date, ch: sv.ch, lv: sv.lv, vid: sv.P.vid, diff: sv.P.diff, replay: sv.replay }, sv.p, sv);
+  setupGame({ mode: sv.mode, date: sv.date, ch: sv.ch, lv: sv.lv, vid: sv.P.vid, diff: sv.P.diff, replay: sv.replay, told: sv.told }, sv.p, sv);
   showScreen('game');
 }
 function newSame() {

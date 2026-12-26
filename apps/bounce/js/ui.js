@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id);
 const LEVELS = BLevels;
 const P = BCore.P;
-// во время игры сообщения показываются плашкой внизу поля (не закрывают показатели), в меню — тостом набора
+// во время игры сообщения показываются плашкой над кнопками (не закрывают показатели), в меню — тостом набора
 const toast = (m, kind, ms) => {
   if (screen === 'game' && document.getElementById('hint')) { showHint(m, kind, ms); return; }
   if (window.KuArcade) KuArcade.toast(m, kind || '', ms);
@@ -176,29 +176,32 @@ function startLevel(i) {
   updateHud(true);
 }
 
-/* ── Раскладка: поле на всю свободную площадь; клетка — чтобы по ширине было видно ≥ 10,5 клетки ── */
+/* ── Раскладка: поле на весь экран; сверху показатели, снизу кнопки. view и cam — свободная часть между ними:
+ *    в ней камера ведёт мяч, а под кнопками и за шапкой видно продолжение уровня. ── */
+let padTop = 0;                         // высота занятого сверху, в клетках
 function layout() {
   if (screen !== 'game' || !W) return;
-  const play = $('play'), stage = $('stage');
-  const land = play.clientWidth > play.clientHeight * 1.15;
+  const play = $('play'), ctl = $('ctl');
+  const w = play.clientWidth, h = play.clientHeight, land = w > h * 1.15;
+  if (!w || !h) return;
   play.classList.toggle('land', land);
-  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-  $('ctl').classList.toggle('hide', !coarse && !settings.keysAlways);
-  $('ctl').classList.toggle('big', settings.bigKeys);
-  $('ctl').classList.toggle('lefty', settings.lefty);
-  const sw = stage.clientWidth, sh = stage.clientHeight;
-  if (!sw || !sh) return;
-  const aw = sw - 14, ah = sh - 14, L = W.L;
-  // клетка: по ширине видно не меньше 10,5 клетки и по высоте — 7,2; невысокий уровень на высоком экране —
-  // чуть крупнее, но по ширине остаётся не меньше 9,5 клетки (видно, что впереди)
-  ts = Math.max(18, Math.min(60, aw / 10.5, ah / 7.2));
-  if (L.h * ts < ah) ts = Math.max(ts, Math.min(60, ah / L.h, aw / 9.5));
-  cssW = Math.floor(Math.min(aw, L.w * ts));
-  cssH = Math.floor(Math.min(ah, L.h * ts));
+  const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches, keysOn = coarse || settings.keysAlways;
+  ctl.classList.toggle('hide', !keysOn);
+  ctl.classList.toggle('big', settings.bigKeys);
+  ctl.classList.toggle('lefty', settings.lefty);
+  const bottom = el => el.getBoundingClientRect().bottom - play.getBoundingClientRect().top;
+  const rt = Math.round(land ? bottom(document.querySelector('#screen-game .ku-top')) : bottom($('hud')) + 6);
+  const rb = keysOn ? Math.round(h - $('k-left').offsetTop + (land ? 14 : 30)) : 10;
+  play.style.setProperty('--rt', rt + 'px'); play.style.setProperty('--rb', rb + 'px');
+  const ah = h - rt - rb, L = W.L;
+  // клетка: по ширине видно не меньше 10,5 клетки и по высоте — 7,2 (лёжа — вместе с местом за шапкой); невысокий уровень
+  // на высоком экране — чуть крупнее, но по ширине остаётся не меньше 9,5 клетки (видно, что впереди)
+  ts = Math.max(18, Math.min(60, w / 10.5, (land ? ah + rt - 10 : ah) / 7.2));
+  if (L.h * ts < ah) ts = Math.max(ts, Math.min(60, ah / L.h, w / 9.5));
+  cssW = w; cssH = h; padTop = rt / ts;
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
-  view = { w: cssW / ts, h: cssH / ts };
+  view = { w: cssW / ts, h: ah / ts };
   Render.setScale(ts, dpr);
   if (!land) $('g-sub').textContent = `УРОВЕНЬ ${cur + 1} / ${LEVELS.length}`;
   hudCache = '';
@@ -254,11 +257,11 @@ function draw(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
   const sx = shake > 0.01 ? (Math.random() - 0.5) * shake : 0, sy = shake > 0.01 ? (Math.random() - 0.5) * shake : 0;
-  Render.frame(ctx, W, { x: cam.x + sx, y: cam.y + sy }, view.w, view.h, now, fx);
+  Render.frame(ctx, W, { x: cam.x + sx, y: cam.y + sy - padTop }, view.w, cssH / ts, now, fx);
 }
 
 /* ── Подсказки на ещё не пройденных уровнях: мяч рядом с местом подсказки — короткий тост ── */
-// подсказка — плашка внизу поля (не закрывает показатели и кнопки)
+// подсказка — плашка над кнопками (не закрывает ни их, ни показатели)
 let hintTimer = 0;
 function showHint(txt, kind, ms) {
   const el = $('hint'); el.textContent = txt; el.className = 'bn-hint show' + (kind ? ' ' + kind : '');
@@ -368,10 +371,7 @@ function levelWon() {
   prog.total += award;
   saveProg();
   if (award > 0) { sent[cur] = Math.max(sent[cur] || 0, score); store.set(KEYS.sent, sent); }
-  if (award > 0) try {
-    const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-    if (api && api.gameplay) Promise.resolve(api.gameplay.submitScore('bounce', award, Math.max(1, Math.round(award / 20)))).catch(() => {});
-  } catch (e) {}
+  KuArcade.finish('win', { score, mode: 'уровень ' + (cur + 1) });
   setTimeout(() => { if (screen === 'game' && ended) showWin({ t, par, stars, score, award, newBest, best: prog.levels[cur].t, replay: !!r, secretNew }); }, 900);
 }
 function showWin(o) {
@@ -398,6 +398,7 @@ const lvTitle = i => `${i + 1} · ${LEVELS[i].name}`;
 const statTiles = rows => rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 function gameOver() {
   ended = true; releaseKeys();
+  KuArcade.finish('loss', { score: W.score, mode: 'уровень ' + (cur + 1) });
   const total = W.L.rings.length;
   $('over-level').textContent = lvTitle(cur);
   $('over-sub').textContent = 'жизни кончились';
@@ -520,7 +521,6 @@ function renderSettings() {
 const classicArt = () => !window.KuTheme || KuTheme.art() !== 'neon';
 function applyArt() {
   Render.setTheme(classicArt() ? 'classic' : 'neon');
-  $('screen-game').classList.toggle('ku-night', classicArt());      // «корпус телефона» тёмный во всех темах
   hudCache = ''; queueLayout();
 }
 window.addEventListener('ku-art', applyArt);

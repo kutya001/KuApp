@@ -23,7 +23,8 @@ function applyTheme(key) {
   r.setProperty('--accent', THEME.accent); r.setProperty('--accent2', THEME.accent2);
   r.setProperty('--text', THEME.text); r.setProperty('--muted', THEME.muted);
 }
-window.addEventListener('ku-theme', () => applyTheme(settings.theme));
+/* тему выбрали прямо в игре — своя раскраска («Закат», «Океан»…) уступает ей, иначе выбор не был бы виден */
+window.addEventListener('ku-theme', () => { applyTheme('neon'); saveSettings(); renderThemeGrid(); });
 
 /* ═══ Звук и вибрация ═══ */
 let audioCtx = null;

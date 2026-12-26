@@ -251,5 +251,6 @@ function endBlast(){
   const rec=blast.score>best.blast;
   if(rec){best.blast=blast.score;saveBest();}
   addHistory({mode:'blast',score:blast.score,lines:blast.lines,combo:blast.maxCombo,dur});
+  KuArcade.finish('done',{score:blast.score,mode:'blast'});
   showOver('blast','over','',rec);
 }

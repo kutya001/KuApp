@@ -241,22 +241,20 @@ function finish(w) {
     sub = 'Осталось стен: ' + S.walls[w];
   } else {
     const key = GM === 'edge' ? level : GM + '_' + level;
+    let score = 0;
     const st = loadStats(), rec = st[key] || { w: 0, l: 0 };
     if (w === 0) {
       title = 'ПОБЕДА!'; cls = 'win';
       const base = { easy: 100, medium: 250, hard: 500 }[level];
-      const score = base + S.walls[0] * 15 + Math.max(0, 60 - humanMoves) * 3;
+      score = base + S.walls[0] * 15 + Math.max(0, 60 - humanMoves) * 3;
       scoreTxt = '+' + score;
       sub = 'Ходов: ' + humanMoves + ' · стен осталось: ' + S.walls[0];
       rec.w++;
-      try {
-        const api = window.parent && window.parent !== window && window.parent.PlatformAPI;
-        if (api && api.gameplay) api.gameplay.submitScore('wallrush', score, Math.round(score / 10));
-      } catch (e) {}
     } else {
       title = 'ПОРАЖЕНИЕ'; cls = 'lose'; sub = GM === 'race' ? 'ИИ финишировал первым' : 'ИИ дошёл первым'; rec.l++;
     }
     st[key] = rec; saveStats(st);
+    KuArcade.finish(w === 0 ? 'win' : 'loss', w === 0 ? { score, mode: key } : {});
     const lvName = LEVEL_NAME[level];
     statsTxt = MODE_NAME[GM] + ' · ' + lvName + ': побед ' + rec.w + ' · поражений ' + rec.l;
   }

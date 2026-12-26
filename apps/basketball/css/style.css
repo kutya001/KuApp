@@ -142,6 +142,7 @@ html.ku-embedded #clock{top:12px}
 .new-ach span{font-size:12px;padding:4px 10px;border-radius:10px;color:var(--gold-soft);border:1px solid #ffd60a66;background:rgba(var(--y-rgb),.08);white-space:nowrap}
 .rs-btns,.pz-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ku-card .rs-btns .ku-btn,.ku-card .pz-btns .ku-btn{width:100%;min-width:0;white-space:nowrap;padding-left:8px;padding-right:8px}
+.pz-btns .ku-btn:last-child:nth-child(odd){grid-column:1/-1}
 .rs-btns .primary,.rs-btns .ghost,.rs-btns .solo{grid-column:1/-1}      /* портрет: главная и «В меню» — во всю ширину */
 /* невысокий портрет (360×640): компактнее */
 @media (max-height:700px) and (orientation:portrait){

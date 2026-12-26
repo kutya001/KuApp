@@ -17,7 +17,7 @@
 | Итог партии | `sess.result`, `room_result`; `matches`, `game_stats` | Засчитан, если подтвердили оба или признал проигравший |
 | Облачные сохранения | `platform/js/saves.js`, `SAVE_KEYS`, `player_saves` | Ключи игр из `localStorage`; расхождение решает игрок |
 | Документы | `content_docs`, пути `workouts/…`, `apps/index.json` | Правки администратора поверх файлов сайта |
-| Очки и XP | `submitScore` → `submit_score`; `scores`, `players.total_xp` | Отправляют 7 приложений: bounce, breakout, minesweeper, snake, sudoku, trainer, wallrush |
+| Опыт общий и рейтинговый | `KuArcade.finish` → `game_finish`; `scores`, `players.total_xp`, `rated_xp` | Все игры и Тренер; рейтинговый — только победы по сети |
 | Журнал | `app_events`: `login`, `register`, `admin_player`, `session`, `guest_score` … | Полный — администратору, остальным сводка `session_stats()` |
 | Тема | `KuTheme`, `kuapp_theme`: `neon`, `light`, `dark`, `warm` | `data-theme` на `<html>`, событие `ku-theme` |
 | KuNet, игра по сети | `shared/js/kunet.js`, функции `room_*` | Пошаговые игры вдвоём, комнаты до 6 ч |

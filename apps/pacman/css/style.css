@@ -12,40 +12,46 @@ html,body{height:100%;overflow:hidden}
 #stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 #board{line-height:0;flex:none;padding:6px}
 #board canvas{border-radius:10px}
-#pad{flex:none}
-#pad svg{width:22px;height:22px;fill:currentColor}
-#pad .mid svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 #screen-game .ku-hud{flex-wrap:nowrap}
 #screen-game .ku-stat{min-width:76px}
 .ku-top-title .s{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 
-/* крестовина: на компьютере с мышью не нужна; в настройках — всегда / скрыть */
+/* кнопки поверх экрана (общий вид — .ku-keys в наборе): лабиринт целиком выше них, лёжа — между ними.
+ * На компьютере с мышью не нужны; в настройках — всегда / скрыть. Класс pads ставит layout(), когда они видны */
+#screen-game{position:relative}
+#pad{position:absolute;inset:0;pointer-events:none;z-index:3}
+#pad button{pointer-events:auto}
 @media (min-width:821px) and (hover:hover) and (pointer:fine){#pad{display:none}}
-body.pad-on #pad{display:grid!important}
+body.pad-on #pad{display:block!important}
 body.pad-off #pad{display:none!important}
-@media (orientation:landscape) and (max-height:560px){
-  #stage{flex-direction:row;gap:22px}
-  /* телефон боком: показатели колонкой слева, вся высота — полю */
-  #screen-game{position:relative;padding-top:6px}
-  /* шапка не занимает высоту: название прячем, кнопка паузы — в правом верхнем углу */
-  #screen-game .ku-top{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:3}
-  #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
-  #screen-game .ku-hud{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:70px;flex-direction:column;margin:0;z-index:2}
-  #screen-game .ku-stat{padding:4px 10px;min-width:70px}
-  #screen-game .ku-stat b{font-size:15px}
-}
-/* низкие экраны (360×640): компактнее шапка, показатели и крестовина */
+.pads #screen-game{padding-bottom:0}
+.pads #stage{margin-bottom:calc(178px + max(24px,env(safe-area-inset-bottom,0px)))}
+/* низкие экраны (360×640): компактнее шапка, показатели и кнопки */
 @media (max-height:720px){
   #screen-game .ku-top{margin-bottom:4px}
   #screen-game .ku-hud{margin:0 0 6px}
   #screen-game .ku-stat{padding:4px 10px}
   #screen-game .ku-stat b{font-size:15px}
-  #stage{gap:8px}
-  #pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px);gap:5px}
-  #pad button{width:50px;height:50px}
+  #pad{--fb:72px;--fd:max(12px,env(safe-area-inset-bottom,0px))}
+  .pads #stage{margin-bottom:calc(158px + max(12px,env(safe-area-inset-bottom,0px)))}
+}
+@media (orientation:landscape) and (min-height:561px){.pads #stage{margin:0 190px;width:calc(100% - 380px)}}
+/* телефон лёжа: вся высота — полю; показатели — слева под «←», пауза — в правом углу */
+@media (orientation:landscape) and (max-height:560px){
+  #screen-game,.pads #screen-game{padding:4px max(6px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px))}
+  #screen-game .ku-top{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:8px;width:auto;margin:0;padding:0;z-index:4;display:block}
+  #screen-game .ku-top-left,#screen-game .ku-top-title{display:none}
+  #screen-game .ku-hud{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:66px;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:166px;margin:0;z-index:2}
+  #screen-game .ku-stat{padding:4px 6px;min-width:0}
+  #screen-game .ku-stat b{font-size:15px}
+  #stage,.pads #stage{margin:0 98px 0 176px;width:auto;align-self:stretch}
+  #pad{--fb:74px;--fd:max(16px,env(safe-area-inset-bottom,0px))}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:760px){
+  #pad{--fb:66px} #screen-game .ku-hud{width:150px} #stage,.pads #stage{margin:0 86px 0 160px}
 }
 
-/* тосты в игре — на месте названия: не закрывают ни крестовину, ни счёт */
+/* тосты в игре — на месте названия: не закрывают ни кнопки, ни счёт */
 body.ku-calm .ku-toast.top{top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,calc(100vw - 148px))}
 
 /* ═══ ОКНА ═══ */
@@ -91,11 +97,6 @@ body.ku-calm .ku-toast.top{top:calc(14px + env(safe-area-inset-top,0px));max-wid
   #over .ku-card{max-width:540px}
 }
 
-/* узкий телефон боком: место слева под показатели, чтобы поле их не касалось */
-@media (orientation:landscape) and (max-height:560px) and (max-width:760px){
-  #stage{padding-left:84px}
-}
-
 /* ═══ ОРИГИНАЛЬНАЯ ГРАФИКА: аркадный автомат 80-х ═══ */
 html[data-art=original]{--px:KuPixel,'Russo One',monospace}
 /* меню: чёрное табло с пиксельным названием и погоней, ниже — обычные кнопки темы */
@@ -118,9 +119,9 @@ html[data-art=original] #screen-game .ku-stat b{font:16px/1.3 var(--px)}
 html[data-art=original] #screen-game .ku-stat b.pop{animation:none}
 html[data-art=original] .ku-top-title .t{font-family:var(--px);letter-spacing:0;background:none;color:#ffe000}
 html[data-art=original] .ku-top-title .s{font:10px/1.5 var(--px)}
-html[data-art=original] #screen-game :is(#pad button,.ku-btn.icon){background:#000;color:#ffe000;border:2px solid #2a2af0;border-radius:8px;box-shadow:none}
-html[data-art=original] #screen-game #pad button:is(:active,.pressed){background:#2a2af0;border-color:#8080ff}
-html[data-art=original] #screen-game #pad .mid{color:#e8e8f8}
+html[data-art=original] #screen-game .ku-btn.icon{background:#000;color:#ffe000;border:2px solid #2a2af0;border-radius:8px;box-shadow:none}
+html[data-art=original] #pad button{background:rgba(33,33,255,.2);border-color:rgba(110,120,255,.8);color:#ffe100}
+html[data-art=original] #pad button.on{background:rgba(90,100,255,.55)}
 html[data-art=original] :is(.ku-card h2,.ku-card h2.win,.ku-card h2.lose){font-family:var(--px);font-size:20px;letter-spacing:0;background:none;color:var(--text)}
 html[data-art=original] .ku-card h2.lose{color:var(--bad)}
 html[data-art=original] .ku-big-score{font-family:var(--px);text-shadow:none}

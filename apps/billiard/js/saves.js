@@ -43,7 +43,7 @@ function aiStats() {
   for (const l of [1, 2, 3]) out[l] = { w: n(d[l] && d[l].w), l: n(d[l] && d[l].l) };
   return out;
 }
-function countAi() { const d = aiStats(), won = winnerNow() === 1; d[solo.level][won ? 'w' : 'l']++; store.set(STATS_KEY, JSON.stringify(d)); return d; }
+function countAi() { const d = aiStats(), won = winnerNow() === 1; d[solo.level][won ? 'w' : 'l']++; store.set(STATS_KEY, JSON.stringify(d)); KuArcade.finish(won ? 'win' : 'loss'); return d; }
 function showAiResult() {
   const won = winnerNow() === 1, d = countAi()[solo.level], g = gameState;
   setStatus(won ? 'Победа!' : 'Поражение');
