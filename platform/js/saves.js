@@ -8,7 +8,7 @@
  * Новая игра: добавьте её префиксы в SAVE_KEYS, иначе её сохранения останутся только на устройстве. */
 const SAVE_KEYS = {
   '2048': ['g2048_', 'theme2048', 'targetValue2048', 'bestScore2048', 'gameState2048', 'tileIdCounter2048'],
-  basketball: ['bball_'], billiard: ['billiard_'], blockblast: ['blockblast'], bounce: ['bounce_', 'bounce2_'], breakout: ['breakout_'],
+  basketball: ['bball_'], battleship: ['battleship_'], billiard: ['billiard_'], blockblast: ['blockblast'], bounce: ['bounce_', 'bounce2_'], breakout: ['breakout_'],
  dictionary: ['wl_progress', 'wl_config'], dino: ['dino_'], farm: ['farm_'], finance: ['finance_'], fifteen: ['fifteen_', '15best', '15stats'],
   flappy: ['flappy_'], kucraft: ['kucraft_settings'], mathcross: ['mathcross'], memory: ['memory_'], minesweeper: ['m_'], pacman: ['pacman_'],
   pong: ['pong_'], reversi: ['reversi_', 'reversi2_'], snake: ['snake_'], snakepuzzle: ['snakepuzzle'],

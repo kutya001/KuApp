@@ -274,6 +274,18 @@
           "orient": "portrait"
         },
         {
+          "id": "battleship",
+          "name": "Морской бой",
+          "icon": "🚢",
+          "desc": "Расставь флот и потопи корабли соперника первым. Против компьютера на трёх уровнях, вдвоём на одном телефоне или по сети.",
+          "file": "battleship/index.html",
+          "color": "#4db3d6",
+          "tags": [
+            "online",
+            "duo"
+          ]
+        },
+        {
           "id": "wallrush",
           "name": "Wall Rush",
           "icon": "🚧",

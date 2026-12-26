@@ -1,0 +1,27 @@
+{
+ "id": "../?app=battleship",
+ "name": "Морской бой",
+ "short_name": "Морской бой",
+ "description": "Расставь флот и потопи корабли соперника первым. Против компьютера на трёх уровнях, вдвоём на одном телефоне или по сети.",
+ "lang": "ru",
+ "start_url": "../?app=battleship",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "battleship-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "battleship-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
