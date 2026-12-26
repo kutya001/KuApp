@@ -7,8 +7,8 @@ Object.assign(Acts, {
   login: () => { try { window.parent.PlatformAPI.ui.openLogin(); } catch { location.href = '../../'; } }
 });
 function go(id) {
-  const p = Store.get(id); if (!p) return; shut(); graphOn = false; tab.family = 'list'; cur = p.id; if (q === null || !wide.matches) { sec = p.section; q = null; if (p.day) month = p.day.slice(0, 7); }
-  document.body.dataset.view = 'read'; const at = $('#list').scrollTop; draw(); $('#list').scrollTop = at; $('#read').scrollTop = 0;
+  const p = Store.get(id); if (!p) return; shut(); graphOn = false; tab.family = 'list'; cur = p.id; const feed = sec === 'day' && tab.day === 'time' && q === null; if (!feed && (q === null || !wide.matches)) { sec = p.section; q = null; if (p.day) month = p.day.slice(0, 7); }
+  const at = $('#list').scrollTop; if (!feed) Line.at = 0; else if (document.body.dataset.view !== 'read' || wide.matches) Line.at = at; document.body.dataset.view = 'read'; draw();   // спрятанный список прокрутку не помнит $('#list').scrollTop = at; $('#read').scrollTop = 0;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-sec],[data-act]'); if (!b || b.disabled) return; const d = b.dataset;
@@ -25,7 +25,8 @@ $('#find').innerHTML = ic('search'); $('#menu').innerHTML = ic('more'); $('#net'
 window.kuBack = () => {
   if (KuLock.on) return false; if (KuLock.back() || shut()) return true;
   if (boardBack()) return true;
-  if (document.body.dataset.view === 'read' && !wide.matches) { document.body.dataset.view = 'list'; draw(); return true; }
+  if (document.body.dataset.view === 'read' && !wide.matches) { document.body.dataset.view = 'list'; draw(); if (Line.at) { $('#list').scrollTop = Line.at; Line.at = 0; } return true; }
+  if (sec === 'day' && tab.day === 'time' && q === null) return lineBack();
   if (q !== null || sec !== 'day') { q = null; sec = 'day'; view('list'); return true; }
   return false;
 };
@@ -36,5 +37,5 @@ addEventListener('diary', () => {
 });
 let looked = Date.now(); const look = () => { if (document.hidden || KuLock.on || Date.now() - looked < 4000) return; looked = Date.now(); Store.pull(); };
 addEventListener('focus', look); addEventListener('online', look); addEventListener('ku-unlock', look); document.addEventListener('visibilitychange', look); setInterval(look, 60000);
-const off = KuCloud.onUser(u => { if ((u?.playerId || '') !== Store.pid) { shut(); cur = 0; first = true; document.body.dataset.view = 'list'; Store.open(); } }); addEventListener('pagehide', off);
+const off = KuCloud.onUser(u => { if ((u?.playerId || '') !== Store.pid) { shut(); cur = 0; first = true; lineReset(); document.body.dataset.view = 'list'; Store.open(); } }); addEventListener('pagehide', off);
 draw(); Store.open();

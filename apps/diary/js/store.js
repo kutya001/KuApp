@@ -69,6 +69,6 @@ const Store = (() => {
   return { open, pull, save, tie, all, days, of, links, draft, secret: id => { const p = pages.get(+id); return !!p && !priv && secret(p); }, hidden: () => [...pages.values()].filter(secret).length, get priv() { return priv; }, set priv(v) { priv = v; ver++; }, get ver() { return ver; }, get: id => all().find(p => p.id === +id), day: d => all().find(p => p.day === d), named: t => DiaryText.named(all(), t), get state() { return state; }, get pid() { return pid; }, error: '' };
 })();
 /** Страница целиком — так её принимает diary_commit. */
-const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, ...o });
+const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, dates: p.dates, ...o });
 /** Копия, сохранённая прежней версией приложения, новых полей не знает. */
-const full = p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], ...p });
+const full = p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], dates: {}, ...p });

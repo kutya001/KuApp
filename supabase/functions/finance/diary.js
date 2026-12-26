@@ -2,11 +2,13 @@
  *
  * Правило: новое записываем сразу и только дописываем — прежний текст diary_write не меняет. Правка и удаление существующего —
  * только при confirmed: true, после «да» владельца. Рядом с обработанным текстом всегда лежат его слова.
+ * Хронологию собирает apps/diary/js/dates.js: даты берутся из текста, поправки владельца лежат в поле dates.
  * Связи хранятся на страницах (поле links), родство выводит apps/diary/js/kin.js. Личные страницы (hidden) Claude видит только с personal: true.
  * После полуночи день называет владелец: пока не назван, запись не принимаем. Любое действие отменяется целиком. */
 import '../../../apps/diary/js/text.js';
 import '../../../apps/diary/js/kin.js';
-const T = globalThis.DiaryText, K = globalThis.DiaryKin;
+import '../../../apps/diary/js/dates.js';
+const T = globalThis.DiaryText, K = globalThis.DiaryKin, W = globalThis.DiaryDates;
 
 const stop = m => { throw Object.assign(new Error(m), { own: true }); };
 const clean = (v, n = 120) => String(v ?? '').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, n);
@@ -25,7 +27,7 @@ const brief = p => ({ id: p.id, section: p.section, ...(p.self ? { self: true } 
 const near = (list, name) => { const w = T.norm(name).split(' ').filter(x => x.length > 2).map(x => x.slice(0, 5)); return list.filter(p => p.section !== 'day' && w.some(x => [p.title, ...p.names].some(t => T.norm(t).split(' ').some(y => y.startsWith(x))))).slice(0, 6); };
 /** Оглавление. Личные страницы и их главы — только по прямой просьбе. */
 async function pages(db, a = {}) {
-  const l = (await db('diary_index')).map(p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], ...p })), secret = new Set(l.filter(p => p.hidden).map(p => p.id)), all = a.personal === true ? l : l.filter(p => !secret.has(p.id) && !secret.has(p.own));
+  const l = (await db('diary_index')).map(p => ({ years: '', sex: '', own: null, self: false, hidden: false, links: [], dates: {}, ...p })), secret = new Set(l.filter(p => p.hidden).map(p => p.id)), all = a.personal === true ? l : l.filter(p => !secret.has(p.id) && !secret.has(p.own));
   return Object.assign(all, { hidden: l.length - all.length });
 }
 const isMe = n => ['я', 'мне', 'меня', 'обо мне', 'пользователь'].includes(T.norm(n)), byName = (list, n) => isMe(n) && list.find(p => p.self) || T.named(list, n);
@@ -53,7 +55,7 @@ async function save(db, req, make) {
   }
   stop('Не записано: страницу прямо сейчас меняют на другом устройстве, либо такой день или название уже есть. Проверь через diary_overview и повтори.');
 }
-const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, ...o });
+const whole = (p, o = {}) => ({ id: p.id, base: p.rev, section: p.section, day: p.day, title: p.title, note: p.note, names: p.names, body: p.body, years: p.years, sex: p.sex, own: p.own, self: p.self, hidden: p.hidden, links: p.links, dates: p.dates, ...o });
 
 const sexOf = v => ({ m: 'm', м: 'm', мужской: 'm', f: 'f', ж: 'f', женский: 'f', '': '' })[T.norm(v)] ?? stop('Пол: m или f.');
 const chapters = async (db, id) => { const ids = (await db('diary_index')).filter(x => x.own === id).map(x => x.id).slice(0, 50); return ids.length ? db('diary_read', { p_ids: ids }) : []; };
@@ -68,7 +70,42 @@ function around(list, id) {
   return { ...(me ? { relation: me } : {}), ...(mine.length ? { links: mine.map(l => saw(list, l)) } : {}), ...(kin.size ? { relatives: [...kin].slice(0, 60).map(([k, is]) => ({ title: list.find(x => x.id === k).title, is })) } : {}), ...(ch.length ? { chapters: ch.map(c => ({ id: c.id, title: c.title, ...(c.years ? { years: c.years } : {}) })) } : {}) };
 }
 
+/* ── Хронология ── */
+/** Все события дневника с текстами страниц: list — страницы, on — с датой, none — без даты. */
+async function history(db, a) {
+  const index = await pages(db, a), ids = index.map(p => p.id), parts = []; for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
+  const known = new Set(ids), list = (await Promise.all(parts.map(p => db('diary_read', { p_ids: p })))).flat().filter(p => known.has(p.id)), links = K.links(list); return { list, links, hidden: index.hidden, ...W.events(list, links, today()) };
+}
+const event = (list, x) => { const p = list.find(y => y.id === x.p); return { ...(x.d ? { date: x.d } : {}), ...(x.e ? { until: x.e === 'now' ? 'сейчас' : x.e } : {}), what: x.t, ...(x.s ? { details: x.s } : {}), ...(x.who ? { from: x.who } : {}), page: x.p, ...(p.day ? { day_page: true } : {}), ...(x.key && x.kind !== 'day' ? { key: x.key } : {}) }; };
+/** «2019», «2019-05», «2019-05-14» или «май 2019» → дата не позже сегодняшней. */
+const dateOf = (v, name) => { const raw = clean(v, 40), d = /^\d{4}(-\d\d(-\d\d)?)?$/.test(raw) ? W.one(raw) : W.find(raw)?.d; if (!d || d.length === 4 && +d < 1600) stop(`${name} нужна в виде ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД.`); if (d > today().slice(0, d.length)) stop(`${name} ещё не наступила: ${raw}.`); return d; };
+
 const TOOL = {
+  async diary_timeline(a, db) {
+    if (given(a.section) && !SECTION[a.section]) stop('Такого раздела нет.'); const span = ['from', 'to'].map(k => given(a[k]) ? dateOf(a[k], 'Дата') : '');
+    const { list, links, on, none, hidden } = await history(db, a), who = given(a.about) ? locate(Object.assign(list, { hidden }), { title: a.about }) : null, ok = x => (!who || W.about(x, who.id, list, links)) && (!given(a.section) || list.find(p => p.id === x.p).section === a.section);
+    // период попадает в ответ, если хотя бы краем задевает названный промежуток
+    const cut = (x, y) => x.slice(0, Math.min(x.length, y.length)), last = x => x.e === 'now' ? today() : x.e || x.d, inside = x => (!span[0] || cut(last(x), span[0]) >= cut(span[0], last(x))) && (!span[1] || cut(x.d, span[1]) <= cut(span[1], x.d));
+    const got = on.filter(x => ok(x) && inside(x)), loose = none.filter(ok), from = Math.max(0, Math.trunc(a.offset) || 0), rows = a.undated === true ? loose : got, shown = rows.slice(from, from + 150);
+    return { found: rows.length, [a.undated === true ? 'undated' : 'events']: shown.map(x => event(list, x)), ...(from + shown.length < rows.length ? { next: { offset: from + shown.length } } : {}), ...(a.undated === true ? {} : { undated_total: loose.length }) };
+  },
+  async diary_date(a, db) {
+    const want = Array.isArray(a.dates) ? a.dates : []; if (!want.length || want.length > 30) stop('Нужно от одной до тридцати дат.');
+    return save(db, await hash(['date', a]), async () => {
+      const { list, on, none } = await history(db, a), out = new Map(), changes = [], done = [];
+      for (const w of want) {
+        const p = list.find(x => x.id === Number(w.page)), key = String(w.key ?? ''); if (!p) stop('Страницы с таким номером нет: возьми page и key из diary_timeline.');
+        const old = [...on, ...none].find(x => x.p === p.id && x.key === key && x.kind !== 'day'), off = w.not_needed === true; if (!key || !old && p.dates?.[key] !== null) stop(`На странице «${p.title}» такого события нет: возьми page и key из diary_timeline.`);
+        const d = off ? '' : dateOf(w.date, 'Дата'), e = off || !given(w.until) ? '' : T.norm(w.until) === 'сейчас' ? 'now' : dateOf(w.until, 'Дата конца'); if (e && e !== 'now' && !W.inOrder(d, e)) stop('Конец раньше начала.');
+        const x = off ? null : { d, e }, now = out.get(p.id) || whole(p), what = old?.t || p.title; if (old?.d ? !off && old.d === d && old.e === e : !old && off) { done.push({ what, already: true }); continue; }
+        if (old?.d) changes.push({ what, was: { date: old.d, until: old.e }, now: off ? 'убрать с ленты' : { date: d, until: e } });
+        out.set(p.id, { ...now, ...W.set(now, key, x) }); done.push({ what, ...(off ? { not_needed: true } : { date: d, ...(e ? { until: e } : {}) }) });
+      }
+      if (changes.length && a.confirmed !== true) return { reply: ask('Изменение дат, которые уже есть', { changes }) };
+      if (!out.size) return { reply: { status: 'nothing_new', dates: done, message: 'Эти даты уже записаны.' } };
+      return { items: [...out.values()], words: a.words, note: 'Даты: ' + done.filter(x => !x.already).map(x => x.what).slice(0, 5).join('; '), out: () => ({ dates: done }) };
+    });
+  },
   async diary_links(a, db) {
     const list = await pages(db, a), all = K.links(list), p = given(a.id) || given(a.title) ? locate(list, a) : null, used = new Set(all.flatMap(l => [l.a, l.b]));
     return p ? { page: brief(p), ...around(list, p.id) } : { total: all.length, links: all.map(l => saw(list, l)), without_links: list.filter(x => (K.who(x) || x.section === 'places') && !used.has(x.id)).map(x => ({ id: x.id, title: x.title, section: x.section, ...(x.note ? { about: x.note } : {}) })) };
@@ -178,7 +215,7 @@ const TOOL = {
       if (a.about !== undefined) { it.note = clean(a.about, 300); diff.about = { was: p.note, now: it.note }; }
       if (a.also_called !== undefined) { it.names = (Array.isArray(a.also_called) ? a.also_called : []).map(x => clean(x, 60)).filter(Boolean); diff.also_called = { was: p.names, now: it.names }; }
       if (a.new_section !== undefined) { if (p.day || !SECTION[a.new_section] || a.new_section === 'day') stop('Перенести можно только страницу и только в me, family, people, places или notes.'); if (p.self) stop('Страница самого пользователя всегда в разделе «Я».'); it.section = a.new_section; diff.section = { was: SECTION[p.section], now: SECTION[it.section] }; }
-      if (a.years !== undefined) { it.years = clean(a.years, 20); diff.years = { was: p.years, now: it.years }; }
+      if (a.years !== undefined) { it.years = clean(a.years, 20); it.dates = W.reset(p); diff.years = { was: p.years, now: it.years }; }
       if (a.sex !== undefined) { it.sex = sexOf(a.sex); diff.sex = { was: p.sex, now: it.sex }; }
       if (a.chapter_of !== undefined) {
         const list = await pages(db, a), of = given(a.chapter_of) ? byName(list, a.chapter_of) || stop(`Страницы «${clean(a.chapter_of)}» нет.`) : null, title = id => list.find(x => x.id === id)?.title || '';
@@ -230,12 +267,15 @@ export const TOOLS = [
     entries: list('Записи по страницам', { type: 'object', additionalProperties: false, required: ['section', 'text'], properties: {
       section: s('day — день, me — история пользователя по темам, family — родные, people — другие люди, places — места и компании, notes — заметки', { enum: Object.keys(SECTION) }), day: s('Для section=day: какой это день, ' + DATE),
       title: s('Для дня — короткое название, 2–6 слов о главном за весь день. Для остальных — название страницы: «Мама», «Детство»'), text: s('Только новое, в Markdown: части начинаются с «## Заголовок». Для дня заголовки — События, Мысли, Планы'),
-      about: s('Одной строкой, кто это или о чём: «Сестра. День рождения 20 декабря»'), also_called: list('Другие имена: «мать», «Нина Петровна»', { type: 'string' }), years: s('Годы жизни или годы главы: «1958», «2003–2014»'), sex: s('Пол человека', { enum: ['m', 'f'] }), chapter_of: s('Чья это глава биографии: «Мама». В разделе me не нужно — новая тема сама станет главой пользователя'), new_page: yes('true — это точно новая страница, хотя есть похожие названия') } }) }, ['words', 'entries'], 'write'),
+      about: s('Одной строкой, кто это или о чём: «Сестра. День рождения 20 декабря»'), also_called: list('Другие имена: «мать», «Нина Петровна»', { type: 'string' }), years: s('Годы жизни, годы главы или когда было то, о чём заметка: «1958», «2003–2014», «май 2019»'), sex: s('Пол человека', { enum: ['m', 'f'] }), chapter_of: s('Чья это глава биографии: «Мама». В разделе me не нужно — новая тема сама станет главой пользователя'), new_page: yes('true — это точно новая страница, хотя есть похожие названия') } }) }, ['words', 'entries'], 'write'),
   tool('diary_links', 'Связи', 'Кто с кем связан: все связи дневника и страницы без связей, а с id или title — связи, родня и главы одной страницы.', { id: PAGE.id, title: PAGE.title, ...PERSONAL }),
   tool('diary_link', 'Связать', 'Записать связи между людьми, местами и заметками. Читается как фраза «who — is — of»: «Азат — друг — Тимур», «Тимур — место — Политех». Новые связи пишутся сразу; изменить или убрать имеющуюся — после «да», с confirmed.', {
     links: list('Связи', { type: 'object', additionalProperties: false, required: ['who', 'is', 'of'], properties: {
       who: s('Кто: название страницы или «я»'), is: s('Кем приходится: папа, мама, сын, дочь, муж, жена, брат, сестра, друг, коллега, начальник, подчинённый, наставник, ученик, партнёр, знакомый или своё слово. «место» — человек who связан с местом of; «заметка» — заметка who прикреплена к человеку или месту of'), of: s('Кому: название страницы или «я»'),
       word: s('Для места: кем там — «инженер», «учился»'), since: s('С какого года'), note: s('Откуда знакомы, одной строкой'), create: s('Если страницы ещё нет, создать её в этом разделе', { enum: ['family', 'people', 'places'] }), remove: yes('true — убрать эту связь') } }), words: s('Что сказал пользователь, дословно'), ...PERSONAL, confirmed: OK }, ['links'], 'change'),
+  tool('diary_timeline', 'Хронология', 'Что и когда было: дни, главы, события с датой из текста страниц, начало связей — по порядку от ранних к поздним. Для вопросов «что было в 2023 году», «когда мы познакомились». С undated: true — истории, главы и заметки без даты, чтобы разобрать их с пользователем.', { from: s('С какого времени: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД'), to: s('По какое время, так же; один год — from и to с одним и тем же годом'), about: s('Только о человеке или месте: название страницы, «я» — о пользователе'), section: s('Только этот раздел', { enum: Object.keys(SECTION) }), undated: yes('true — показать записи без даты'), offset: int('Продолжить список с этого места'), ...PERSONAL }),
+  tool('diary_date', 'Указать дату', 'Поставить дату записи без даты или поправить неверно понятую. Текст страницы не меняется. Дату называет пользователь: сам не предполагай. Новая дата пишется сразу; изменить или убрать имеющуюся — после «да», с confirmed.', {
+    dates: list('Даты', { type: 'object', additionalProperties: false, required: ['page', 'key'], properties: { page: int('page из diary_timeline'), key: s('key оттуда же, слово в слово'), date: s('Когда: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД — с той точностью, которую назвал пользователь'), until: s('Конец периода так же или «сейчас»'), not_needed: yes('true — дата не нужна (рецепт, список) или событие надо убрать с ленты') } }), words: s('Что сказал пользователь, дословно'), ...PERSONAL, confirmed: OK }, ['dates'], 'change'),
   tool('diary_edit', 'Исправить', 'Исправить записанное: заменить фрагмент, весь текст, название, день, подпись, другие имена или раздел. Отметить дело сделанным — тоже правка: «- [ ]» на «- [x]». Без confirmed показывает, что изменится.', { ...PAGE, replace: s('Фрагмент точно как на странице; должен встречаться один раз'), with: s('Чем заменить; пусто — убрать'), text: s('Новый текст страницы целиком, если правок много'), new_title: s('Новое название'), new_day: s('Перенести запись на другой день, ' + DATE), about: s('Новая подпись'), also_called: list('Все другие имена', { type: 'string' }), new_section: s('Перенести страницу в раздел', { enum: PART }), years: s('Годы жизни или главы'), sex: s('Пол: m или f', { enum: ['m', 'f', ''] }), chapter_of: s('Сделать главой биографии этого человека; пусто — обычная страница'), mark_personal: yes('Поставить или снять отметку «Личное»'), words: s('Что сказал пользователь, если это новый рассказ, дословно'), ...PERSONAL, confirmed: OK }, [], 'change'),
   tool('diary_delete', 'Удалить страницу', 'Удалить день или страницу целиком. Без confirmed показывает, что удалится.', { ...PAGE, ...PERSONAL, confirmed: OK }, [], 'change'),
   tool('diary_history', 'Что менялось', 'Журнал действий с номерами для отмены. С id, day или title — история одной страницы и прежние тексты.', { ...PAGE, limit: int('Сколько показать, до 100'), ...PERSONAL }),
@@ -248,6 +288,7 @@ export const INSTRUCTIONS = `«Мой дневник» — личный днев
 День: «## События» списком, «## Мысли» обычным текстом, «## Планы» как «- [ ] дело». Страница человека: сначала факты «- **Родилась:** 12 апреля», потом «## Истории», где каждая начинается с «**Название.**».
 Имена людей, у которых есть страница, пиши ссылкой: [[Мама]] или [[Тимур|Тимуром]].
 Связи людей пиши через diary_link: «Азат — друг Тимура». Семью записывай только шагами «папа, мама, муж, жена, сын, дочь» (брат и сестра — когда родители не записаны): бабушек, дядей и племянников KuApp выводит сам. Коллег связывай с местом работы, а не друг с другом. Просят предложить связи — посмотри diary_links и страницы, покажи список и запиши после «да»; сам связей не придумывай.
+Дату события пиши прямо в тексте, как сказал пользователь: «в мае 2019 переехали», «14 мая 1996». Заметке о прошлом ставь years. По датам KuApp строит хронологию: «что было в таком-то году» смотри в diary_timeline. Просят разобрать записи без даты — возьми их с undated: true, спрашивай по одной-две и записывай через diary_date.
 Страницы «Личное» не открывай, не называй и не меняй, пока пользователь прямо об этом не попросит (personal: true).
 Новое записывай сразу и коротко скажи, что куда записано. Исправить или удалить уже записанное можно только после явного «да»: покажи, что изменится. Сам за пользователя не подтверждай.
 После полуночи день называет пользователь. Не назвал — спроси, за сегодня или за вчера.
