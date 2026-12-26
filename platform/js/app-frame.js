@@ -115,6 +115,8 @@ function hideSplash(now) {
 function launchApp(appId, intent) {
   const g = appMeta[appId];
   if (!g) return;
+  if (Access.peek) { toast(Access.open(appId) ? `Откроется «${g.name}»` : 'Откроется окно регистрации'); return; }
+  if (!Access.open(appId)) { if (Access.later(appId)) openLogin('register'); else showDenied(appId); return; }
   if (appOpen()) closeApp('switch');
   window.KuIntent = intent || null;
   const mine = session = { appId, startTime: Date.now() };

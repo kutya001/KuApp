@@ -48,7 +48,7 @@ async function reinstall() {
 /** Догрузить все приложения в кэш — после первого визита они открываются без сети. */
 function precacheApps() {
   if (!navigator.serviceWorker || navigator.connection?.saveData || !catalog.length) return;
-  const pages = allGames().map(g => g.file).filter(f => !/^https?:/.test(f)).map(f => './apps/' + f);
+  const pages = allGames().filter(g => !g.lock).map(g => g.file).filter(f => !/^https?:/.test(f)).map(f => './apps/' + f);
   fetch('./workouts/index.json').then(r => r.json()).catch(() => [])
     .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
     .then(files => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'PRECACHE', pages, files }))).catch(() => {});
@@ -72,9 +72,10 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', location.pathname);
   renderUser();
   go(q.get('go') === 'online' ? 'online' : 'home');
-  const profile = KuCloud.refresh();
+  const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
-  if (deep && appMeta[deep]) launchApp(deep);
+  await access;                                               // по ссылке открываем, только когда известно, что доступно
+  if (deep) launchApp(deep);
   await profile;
   Online.start();
   Saves.sync();

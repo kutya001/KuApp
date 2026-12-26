@@ -34,7 +34,7 @@ const Online = (() => {
 
   /* ── Приглашение поверх любой игры ── */
   function receive(i) {
-    if (!i || seen.has(i.id) || !appMeta[i.app]) return;
+    if (!i || seen.has(i.id) || !canPlay(i.app)) return;
     seen.add(i.id); queue.push(i); drawInvite();
     setTimeout(() => drop(i.id), 90000);
   }
@@ -59,7 +59,7 @@ const Online = (() => {
   function play(appId, intent) { launchApp(appId, intent); }
 
   /* ── Страница ── */
-  const games = () => allGames().filter(g => tagsOf(g).includes('online'));
+  const games = () => allGames().filter(g => tagsOf(g).includes('online') && !g.lock);
   const RESULT = { w: ['Победа', 'good'], l: ['Поражение', 'bad'], d: ['Ничья', ''] };
   async function load() {
     clearTimeout(listTimer);
@@ -82,7 +82,7 @@ const Online = (() => {
     if (!home) { c.innerHTML = quick + (homeErr ? errorState(homeErr, 'Online.load') : '<div class="spin"></div>'); return; }
     const { players: ps, rooms, stats, recent } = home;
     c.innerHTML = quick
-      + `<div class="panel"><h3>Сейчас на сайте <span class="muted">${ps.length ? ps.length : ''}</span></h3>${ps.length ? ps.map((p, i) => `<div class="user-row"><span class="avatar dot">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>${p.app ? 'в игре: ' + esc(appName(p.app)) : 'выбирает игру'} · ${fmt(p.xp)} XP</small></div><button class="btn sm primary" data-call="${i}">Позвать</button></div>`).join('')
+      + `<div class="panel"><h3>Сейчас на сайте <span class="muted">${ps.length ? ps.length : ''}</span></h3>${ps.length ? ps.map((p, i) => `<div class="user-row"><span class="avatar dot">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>${p.app ? (canPlay(p.app) ? 'в игре: ' + esc(appName(p.app)) : 'в игре') : 'выбирает игру'} · ${fmt(p.xp)} XP</small></div><button class="btn sm primary" data-call="${i}">Позвать</button></div>`).join('')
         : '<p class="muted">Других игроков пока нет. Создайте комнату и отправьте код другу.</p>'}</div>`
       + (rooms.length ? `<div class="panel"><h3>Ждут соперника</h3>${rooms.map((r, i) => { const id = gameApp(r.game); return `<div class="user-row"><div><b>${esc(appName(id))}</b><small>${esc(r.host)}${r.meta?.label ? ' · ' + esc(r.meta.label) : ''}</small></div><button class="btn sm primary" data-join="${i}">Играть</button></div>`; }).join('')}</div>` : '')
       + `<div class="panel"><h3>Ваши партии по сети</h3>${stats.length ? `<div class="tbl-wrap"><table><tr><th>Игра</th><th>Победы</th><th>Поражения</th><th>Ничьи</th></tr>${stats.map(s => `<tr><td>${esc(appName(s.app))}</td><td class="num">${s.wins}</td><td class="num">${s.losses}</td><td class="num">${s.draws}</td></tr>`).join('')}</table></div>

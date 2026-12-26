@@ -2,7 +2,7 @@
 /* «Управление» — раздел администратора: сводка, игроки, комнаты, журнал, таблицы базы (data.js).
  * Права проверяет база: каждая функция admin_* начинается с проверки роли. */
 let adminTab = 'home';
-const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', rooms: 'Комнаты', log: 'Журнал', tables: 'Таблицы' };
+const ADMIN_TABS = { home: 'Сводка', players: 'Игроки', access: 'Доступ', rooms: 'Комнаты', log: 'Журнал', tables: 'Таблицы' };
 const PLAYER_FILTERS = { all: 'Все', online: 'На сайте', admin: 'Администраторы', blocked: 'Заблокированные', nologin: 'Без логина' };
 let adm = { find: '', filter: 'all', from: 0, total: 0, rows: [], log: '' };
 const PLAYERS_PAGE = 50;
@@ -12,7 +12,7 @@ function renderAdmin() {
   $('tab-data').hidden = adminTab !== 'tables'; $('admin-body').hidden = adminTab === 'tables';
   if (adminTab === 'tables') { renderData(); return; }
   $('admin-body').innerHTML = '<div class="spin"></div>';
-  ({ home: adminHome, players: adminPlayers, rooms: adminRooms, log: adminLog })[adminTab]();
+  ({ home: adminHome, players: adminPlayers, access: () => AdminAccess.render(), rooms: adminRooms, log: adminLog })[adminTab]();
 }
 /** Выполнить запрос и показать результат, если вкладка ещё открыта. */
 async function adminShow(tab, load, html) {
@@ -118,10 +118,12 @@ const adminRooms = () => adminShow('rooms', () => KuCloud.rpc('admin_rooms'), ro
   ? `<div class="panel tight">${rooms.map(r => `<div class="user-row"><div><b>${esc(appName(r.app))}</b> <span class="muted">${esc(r.id)}</span><small>${esc(r.names.join(' — '))}${r.label ? ' · ' + esc(r.label) : ''} · ${ROOM_STATUS[r.status]} · ${formatRelative(new Date(r.updated))}</small></div><button class="btn sm danger" data-room="${esc(r.id)}">Закрыть</button></div>`).join('')}</div>`
   : '<div class="empty"><b>Комнат сейчас нет</b></div>');
 
-const LOG_TYPES = { '': 'Все события', register: 'Регистрации', login: 'Входы', admin_player: 'Действия администраторов', session: 'Время в играх' };
+/** «user1: открыто — tetris, snake» → названия вместо кодов. */
+const accessNote = s => { const i = s.indexOf(' — '); return i < 0 ? s : s.slice(0, i + 3) + s.slice(i + 3).split(', ').map(appName).join(', '); };
+const LOG_TYPES = { '': 'Все события', register: 'Регистрации', login: 'Входы', admin_player: 'Действия администраторов', admin_access: 'Изменения доступа', session: 'Время в играх' };
 const adminLog = () => adminShow('log', () => KuCloud.query(db => { let q = db.from('app_events').select('*'); if (adm.log) q = q.eq('type', adm.log); return q.order('id', { ascending: false }).limit(200); }), rows =>
   `<div class="tbl-tools"><select class="inp" id="adm-log" aria-label="Тип события">${Object.entries(LOG_TYPES).map(([k, v]) => `<option value="${k}"${k === adm.log ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`
-  + (rows.length ? `<div class="tbl-wrap"><table><tr><th>Время</th><th>Кто</th><th>Где</th><th>Событие</th><th>Подробности</th></tr>${rows.map(r => `<tr><td class="nw">${formatTs(r.created_at)}</td><td>${esc(r.who)}</td><td>${esc(appName(r.app_id))}</td><td>${esc(r.type)}</td><td>${esc(r.details)}</td></tr>`).join('')}</table></div>` : '<div class="empty"><b>Событий пока нет</b></div>'));
+  + (rows.length ? `<div class="tbl-wrap"><table><tr><th>Время</th><th>Кто</th><th>Где</th><th>Событие</th><th>Подробности</th></tr>${rows.map(r => `<tr><td class="nw">${formatTs(r.created_at)}</td><td>${esc(r.who)}</td><td>${esc(appName(r.app_id))}</td><td>${esc(r.type)}</td><td>${esc(r.type === 'admin_access' ? accessNote(r.details) : r.details)}</td></tr>`).join('')}</table></div>` : '<div class="empty"><b>Событий пока нет</b></div>'));
 
 $('tab-admin').addEventListener('click', async e => {
   const b = e.target.closest('button');

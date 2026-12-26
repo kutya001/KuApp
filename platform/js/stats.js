@@ -8,7 +8,7 @@ async function renderStats() {
   c.innerHTML = `<div class="seg">${Object.entries(STATS_TABS).map(([id, l]) => `<button data-stats="${id}" class="${mode === id ? 'on' : ''}">${l}</button>`).join('')}</div><div id="stats-body"><div class="spin"></div></div>`;
   if (!KuCloud.configured) { $('stats-body').innerHTML = '<div class="empty"><b>Рейтинг пока недоступен</b>Он появится, когда администратор подключит сервер.</div>'; return; }
   try {
-    if (top) leaders = await KuCloud.rpc('ratings'); else statsRows = await KuCloud.rpc('session_stats');
+    if (top) leaders = await KuCloud.rpc('ratings'); else statsRows = (await KuCloud.rpc('session_stats')).filter(r => r.is_me || !appMeta[r.app_id] || canPlay(r.app_id) || Access.later(r.app_id));      // закрытое не называем
     if (page === 'stats' && statsMode === mode) (top ? drawLeaders : drawStats)();
   } catch (e) { if ($('stats-body') && statsMode === mode) $('stats-body').innerHTML = errorState(e, 'renderStats'); }
 }

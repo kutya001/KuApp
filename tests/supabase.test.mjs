@@ -1,6 +1,7 @@
 /* Проверка базы через настоящий Data API: аккаунты, права, очки, журнал, сохранения, комнаты, приглашения, управление, словарь, маркет, миры. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { startStack, missing, ADMIN } from './supabase-stack.mjs';
 
 const skip = missing() || false;
@@ -92,16 +93,54 @@ t('права: служебное закрыто, таблицы нельзя м
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/players?id=eq.' + q.playerId)).data, []);
   assert.equal((await http(null, 'GET', '/rest/v1/players')).status, 401);
   const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_end_sessions: { p_id: q.playerId }, admin_delete_player: { p_id: q.playerId }, admin_account: { p_id: q.playerId, p_action: 'password' }, admin_overview: {}, admin_players: {},
-    admin_rooms: {}, admin_close_room: { p_id: 'AAAA' }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
+    admin_rooms: {}, admin_access: {}, admin_access_app: { p_app: 'snake' }, admin_access_set: { p_items: [{ who: 'guest', app: 'snake', open: false }] }, admin_close_room: { p_id: 'AAAA' }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
   const all = S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%'").split(',');
   assert.deepEqual(all, Object.keys(args).filter((k) => k.startsWith('admin')).sort(), 'новую функцию admin_* добавьте в проверку');
   for (const fn in args) await assert.rejects(rpc(p.token, fn, args[fn]), { hint: 'FORBIDDEN' }, fn);
   for (const fn of ['signup_begin', 'end_sessions', 'delete_account', 'write_event', 'random_code', 'send']) await assert.rejects(rpc(p.token, fn, {}));
   // каждая функция public без входа либо закрыта, либо явно разрешена гостю
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('anon', p.oid, 'execute')"),
-    'connect_scope,connect_token,current_profile,diary_commit,diary_find,diary_index,diary_log,diary_read,diary_undo,dict_rating,finance_commit,finance_log,finance_pull,log_event,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
+    'connect_scope,connect_token,current_profile,diary_commit,diary_find,diary_index,diary_log,diary_read,diary_undo,dict_rating,finance_commit,finance_log,finance_pull,log_event,my_access,ratings,room_get,room_leave,room_list,room_move,room_reset,session_stats');
   assert.equal(S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and has_function_privilege('authenticated', p.oid, 'execute')"), 'can_listen,current_player,is_admin');
   assert.equal(S.sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and not c.relrowsecurity"), '0');
+});
+t('доступ: общие правила, личные отметки, новое приложение, проверки сервера и журнал', async () => {
+  const a = await login({ admin: true }), p = await login({ name: 'Первый' }), q = await login({ name: 'Второй' });
+  const mine = (u) => rpc(u?.token, 'my_access'), set = (...items) => rpc(a.token, 'admin_access_set', { p_items: items.map(([who, app, open]) => ({ who, app, open })) });
+  const ids = JSON.parse(readFileSync(new URL('../apps/index.json', import.meta.url), 'utf8')).categories.flatMap((c) => c.games.map((g) => g.id)).sort();
+  try {
+    for (const u of [null, p]) { const m = await mine(u); assert.deepEqual([...m.open].sort(), ids); assert.deepEqual(m.later, []); assert.equal(m.all, false); }
+    assert.equal((await mine(a)).all, true);
+    await set(['guest', 'farm', false], ['guest', 'diary', false], ['user', 'diary', false], [p.playerId, 'diary', true], [p.playerId, 'tictac', false], [p.playerId, 'snake', false]);
+    const g = await mine(null); assert.deepEqual(g.later, ['farm']); assert.ok(!g.open.includes('farm') && !g.open.includes('diary')); assert.ok(!JSON.stringify(g).includes('diary'), 'закрытое гостю не называется');
+    const m = await mine(p); assert.ok(m.open.includes('diary') && m.open.includes('farm') && !m.open.includes('snake')); assert.deepEqual(m.later, []); assert.ok(!(await mine(q)).open.includes('diary'));
+    // сервер не верит меню
+    const no = (u, fn, args) => assert.rejects(rpc(u.token, fn, args), { hint: 'NO_ACCESS' }, fn), sc = { p_app_id: 'snake', p_raw_score: 1, p_xp: 1 };
+    await no(p, 'submit_score', sc); await rpc(q.token, 'submit_score', sc); await no(q, 'submit_score', { ...sc, p_app_id: 'неизвестное' });
+    await rpc(p.token, 'online_ping'); await rpc(q.token, 'online_ping'); await no(p, 'room_create', { p_game: 'tictac_u', p_state: {} }); await no(p, 'room_quick', { p_game: 'tictac' });
+    const r = await rpc(q.token, 'room_create', { p_game: 'tictac_u', p_state: {} }); await no(p, 'room_join', { p_id: r.id, p_player: '' });
+    const sees = async (u) => (await rpc(u?.token, 'room_list', { p_game: null })).rooms.some((o) => o.id === r.id); assert.equal(await sees(p), false); assert.equal(await sees(null), true);
+    await assert.rejects(rpc(q.token, 'invite_send', { p_to: p.playerId, p_room: r.id }), /не открыта/);
+    await set(['user', 'marketplace', false], ['user', 'dictionary', false]); await no(q, 'market_open', {}); await no(q, 'dict_submit_quiz', { p_words_learned: 1, p_quiz_score: 1 });
+    const ask = { p_client: 'c', p_name: 'Claude', p_redirect: 'https://claude.ai/api/mcp/auth_callback', p_challenge: 'x'.repeat(43) };
+    await no(q, 'connect_approve', { ...ask, p_scope: 'finance diary' }); await rpc(q.token, 'connect_approve', { ...ask, p_scope: 'finance' }); await rpc(p.token, 'connect_approve', { ...ask, p_scope: 'finance diary' });
+    // выданное раньше подключение перестаёт открывать закрытое, а остальное работает
+    const gid = S.sql(`select max(id) from private.connect_grants where player_id = '${p.playerId}'`), key = S.sql(`select private.connect_issue(${gid}, 'a', interval '1 hour')`);
+    await rpc(null, 'diary_index', { p_token: key }); await set([p.playerId, 'diary', false]); await assert.rejects(rpc(null, 'diary_index', { p_token: key }), { hint: 'NO_ACCESS' }); await rpc(null, 'finance_pull', { p_token: key });
+    // новое видит только администратор; «как у всех» убирает личную отметку
+    await set([p.playerId, 'newgame', true]); assert.ok((await mine(p)).open.includes('newgame')); assert.ok(!JSON.stringify([await mine(q), await mine(null)]).includes('newgame'));
+    await set([p.playerId, 'newgame', null], ['user', 'newgame', true]); assert.ok((await mine(q)).open.includes('newgame')); assert.deepEqual((await mine(null)).later.includes('newgame'), true);
+    // таблица
+    const d = await rpc(a.token, 'admin_access', { p_find: p.login }); assert.equal(d.total, 1); assert.deepEqual(d.rows[0].own, { diary: false, snake: false, tictac: false }); assert.deepEqual(d.rules.farm, { guest: false, user: true });
+    const own = await rpc(a.token, 'admin_access', { p_own: true }); assert.deepEqual(own.rows.map((x) => x.id), [p.playerId]); assert.equal((await rpc(a.token, 'admin_access')).rows[0].admin, true);
+    assert.deepEqual((await rpc(a.token, 'admin_access_app', { p_app: 'snake' })).rows, [{ id: p.playerId, name: 'Первый', open: false }]);
+    // всё или ничего, администратору закрыть нельзя
+    for (const bad of [[['user', 'tetris', false], ['P-НЕТ', 'tetris', false]], [['user', 'tetris', null]], [[a.playerId, 'tetris', false]], [['user', '', true]], []]) await assert.rejects(set(...bad));
+    assert.ok((await mine(q)).open.includes('tetris'));
+    assert.match(S.sql("select string_agg(details || '/' || app_id, '; ') from public.app_events where type = 'admin_access'"), /Без регистрации: закрыто — diary, farm\/platform/);
+    // заблокированный — как гость; удаление игрока убирает отметки
+    await rpc(a.token, 'admin_delete_player', { p_id: p.playerId }); assert.equal(S.sql(`select count(*) from private.access_own where player_id = '${p.playerId}'`), '0');
+  } finally { S.sql("delete from private.access_own; delete from private.access_rules where app_id = 'newgame'; update private.access_rules set guest = true, member = true"); }
 });
 t('очки: сумма XP и границы', async () => {
   const p = await login();

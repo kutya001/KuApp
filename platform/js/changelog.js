@@ -6,6 +6,12 @@
  *   items — [вид, текст, приложение]: вид new | better | fix; приложение — id из apps/index.json, если есть что открыть.
  * Писать для игроков: что изменилось для них, а не как это сделано. Старые записи не менять. */
 const CHANGELOG = [
+  { v: '6.0', date: '2026-12-26', title: 'Доступ к играм и приложениям', items: [
+    ['new', 'Администратор решает, какие игры и приложения открыты без регистрации, какие после неё, а какие — отдельным людям'],
+    ['new', 'Игры с замком в меню открываются после регистрации. Нажмите на такую игру, чтобы создать аккаунт'],
+    ['new', 'Управление → Доступ: таблица пользователей и всех игр, кнопка «Посмотреть меню» показывает сайт глазами гостя или любого игрока'],
+    ['better', 'Если доступ закрыли, прогресс не пропадает: откроют снова — он вернётся']
+  ] },
   { v: '5.9', date: '2026-12-26', title: 'Дневник: хронология', items: [
     ['new', 'Мой дневник: в «Днях» рядом с календарём — «Хронология». Вся жизнь по годам, месяцам и дням: записи дней, главы биографии, даты из текстов, начало знакомств', 'diary'],
     ['new', 'Мой дневник: истории, главы и заметки без даты собраны внизу ленты. Нажмите «Уточнить» и назовите год, месяц, день или период', 'diary'],
@@ -211,7 +217,7 @@ function versionNewer(a, b) {
 
 function newsVersion(r, open, fresh) {
   const kinds = Object.keys(CHANGE_KINDS).map(k => [k, r.items.filter(i => i[0] === k)]).filter(([, l]) => l.length), linked = new Set();
-  const link = app => { if (!app || !appMeta[app] || linked.has(app)) return ''; linked.add(app); return ` <button type="button" data-news-app="${esc(app)}">Открыть</button>`; };      // одна ссылка на игру
+  const link = app => { if (!app || !canPlay(app) || linked.has(app)) return ''; linked.add(app); return ` <button type="button" data-news-app="${esc(app)}">Открыть</button>`; };      // одна ссылка на игру
   return `<details class="ver"${open ? ' open' : ''}><summary><b class="num">${esc(r.v)}</b><span><span>${esc(r.title)}${fresh ? ' <i class="ver-new">новая</i>' : ''}</span><time datetime="${r.date}">${newsDate(r.date)}</time></span></summary>
     ${kinds.map(([k, list]) => `<h4 class="${k}">${CHANGE_KINDS[k]}</h4><ul>${list.map(([, text, app]) => `<li>${esc(text)}${link(app)}</li>`).join('')}</ul>`).join('')}</details>`;
 }

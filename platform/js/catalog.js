@@ -1,12 +1,15 @@
 'use strict';
 /* Каталог на трёх страницах: Главная (последние и избранное), Игры (фильтры, плитки или список), Приложения. Поиск — по всему сразу */
-let catalog = [];            // категории из apps/index.json
-let appMeta = {};            // id → запись каталога
+let fullCatalog = [];        // все категории и игры каталога — для «Управления»
+let catalog = [];            // то же, но только видимое этому человеку: открытое и, с пометкой lock, то, что откроет регистрация
+let denied = '';             // открыли по ссылке закрытое: вместо каталога — «Нет доступа»
+let appMeta = {};            // id → запись полного каталога; можно ли запускать — canPlay(id)
 let filter = 'all', query = '';
 const TAGS = { online: 'По сети', duo: 'Вдвоём', daily: 'Игра дня' };
 const PALETTE = ['#00b8d4', '#e0a800', '#a05be0', '#2fb36a', '#5b8cff', '#f0506e', '#ff9f43'];
 const RETIRED = { clicker: 'Атлет' };             // убранные игры: имя нужно только прошлой статистике
 const appName = id => appMeta[id]?.name || RETIRED[id] || id;
+const canPlay = id => !!appMeta[id] && Access.open(id);
 const launches = () => store.json(LS.launches, {});
 const favs = () => { const a = store.json(LS.favs, []); return Array.isArray(a) ? a.filter(id => typeof id === 'string') : []; };
 const allGames = () => catalog.flatMap(c => c.games);
@@ -37,11 +40,19 @@ async function loadCatalog() {
 }
 function useCatalog(data) {
   if (!Array.isArray(data?.categories)) return;
-  catalog = data.categories.map(c => ({ ...c, games: (c.games || []).filter(g => g && g.file && g.name && !g.hidden && !RETIRED[g.id])
+  fullCatalog = data.categories.map(c => ({ ...c, games: (c.games || []).filter(g => g && g.file && g.name && !g.hidden && !RETIRED[g.id])
     .map(g => ({ ...g, id: g.id || g.file, file: modernPath(g.file) })) })).filter(c => c.games.length);
-  appMeta = Object.fromEntries(allGames().map(g => [g.id, g]));
+  appMeta = Object.fromEntries(fullCatalog.flatMap(c => c.games).map(g => [g.id, g]));
+  buildCatalog();
+}
+/** Оставить в меню то, что доступно этому человеку. Вызывается при смене каталога, игрока и доступа. */
+function buildCatalog() {
+  catalog = !Access.ready() ? [] : fullCatalog.map(c => ({ ...c, games: c.games.flatMap(g => Access.open(g.id) ? [g] : Access.later(g.id) ? [{ ...g, lock: true }] : []) })).filter(c => c.games.length);
+  $('peek').hidden = !Access.peek; $('peek-who').textContent = Access.peek ? 'Так видит меню: ' + Access.peek.name : '';
+  if (denied && canPlay(denied) && !appOpen()) { const id = denied; denied = ''; launchApp(id); }      // вошли — и доступ есть
   if (PAGES[page].catalog) renderCatalog();
 }
+function showDenied(id) { if (!PAGES[page].catalog) go('home'); resetCatalog(); denied = id; renderCatalog(); $('tab-apps').scrollTop = 0; }
 /** Приложения, которые появились в файле после правки каталога в базе. Скрыть приложение — "hidden": true. */
 function withNewApps(doc, file) {
   if (!Array.isArray(doc?.categories) || !Array.isArray(file?.categories)) return doc;
@@ -67,7 +78,7 @@ function filters() {
   return out.concat(gameCats().map(c => ({ id: c.id, label: catLabel(c), n: c.games.length, cat: true })));
 }
 function setFilter(id) {
-  filter = id; query = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true;
+  filter = id; query = ''; denied = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true;
   renderCatalog(); $('tab-apps').scrollTop = 0;
 }
 function renderFilters() {
@@ -83,10 +94,10 @@ function renderFilters() {
 const art = g => { const i = g.icon || '🎮'; return `<span class="art${/\p{Extended_Pictographic}/u.test(i) ? '' : ' txt'}">${esc(i)}</span>`; };
 function tile(g) {
   const fav = favs().includes(g.id), tags = tagsOf(g).filter(t => TAGS[t]).map(t => TAGS[t]);
-  return `<div class="tile" style="${cardVars(g)}" data-id="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(g.name)}" title="${esc(g.desc || '')}">
+  return `<div class="tile${g.lock ? ' lock' : ''}" style="${cardVars(g)}" data-id="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(g.name)}" title="${esc(g.desc || '')}">
     ${art(g)}<div class="name">${esc(g.name)}</div><div class="desc">${esc(g.desc || '')}</div>${tags.length ? `<div class="tags">${tags.join(' · ')}</div>` : ''}
     ${tagsOf(g).includes('online') ? `<span class="net" title="Есть игра по сети">${icon('net')}</span>` : ''}
-    <button class="fav" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Убрать из избранного' : 'В избранное'}: ${esc(g.name)}">${icon('star')}</button></div>`;
+    ${g.lock ? `<div class="why">После регистрации</div><span class="lk">${icon('lock')}</span>` : `<button class="fav" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Убрать из избранного' : 'В избранное'}: ${esc(g.name)}">${icon('star')}</button>`}</div>`;
 }
 const section = (title, body, n) => `<div class="sec"><h2 class="sec-h">${esc(title)}${n ? `<span class="n">${n}</span>` : ''}</h2>${body}</div>`;
 const grid = list => `<div class="grid">${list.map(tile).join('')}</div>`;
@@ -104,7 +115,13 @@ function renderCatalog() {
   el.classList.toggle('list', listView);
   $('btn-view').innerHTML = icon(listView ? 'grid' : 'list');
   $('btn-view').title = listView ? 'Показать плитками' : 'Показать списком с описаниями';
-  if (!catalog.length) { el.innerHTML = '<div class="spin"></div>'; return; }
+  if (!fullCatalog.length || !Access.ready()) { el.innerHTML = '<div class="spin"></div>'; return; }
+  if (denied) {
+    $('chips-bar').hidden = true;
+    el.innerHTML = `<div class="deny"><span class="big">${icon('lock')}</span><h2>Нет доступа</h2><p>${KuCloud.user ? 'Это вам пока не открыто. Попросите администратора.' : 'Это доступно не всем. Если у вас есть аккаунт, войдите.'}</p>
+      <div class="btns">${KuCloud.user ? '' : '<button class="btn primary" data-login="login">Войти</button>'}<button class="btn${KuCloud.user ? ' primary' : ''}" data-go="home">На главную</button></div></div>`;
+    return;
+  }
 
   if (q) {                                        // поиск — сразу по играм и приложениям
     const hit = catalog.map(c => ({ c, games: c.games.filter(g => [g.name, g.desc, g.id, c.label, ...tagsOf(g).map(t => TAGS[t])].some(s => normText(s).includes(q))) }));
@@ -113,16 +130,16 @@ function renderCatalog() {
       || empty('Ничего не нашлось', `По запросу «${esc(query.trim())}» игр и приложений нет.<br>`, '<button class="btn sm" data-clear>Очистить поиск</button>');
     return;
   }
-  if (page === 'tools') { const list = toolList(); el.innerHTML = section(label('tools'), grid(list), list.length); return; }
+  if (page === 'tools') { const list = toolList(); el.innerHTML = list.length ? section(label('tools'), grid(list), list.length) : empty('Приложений пока нет', 'Когда администратор откроет вам доступ, они появятся здесь.'); return; }
   if (page === 'games') {
-    if (filter === 'all') { el.innerHTML = gameCats().map(c => section(catLabel(c), grid(c.games), c.games.length)).join(''); return; }
+    if (filter === 'all') { el.innerHTML = gameCats().map(c => section(catLabel(c), grid(c.games), c.games.length)).join('') || empty('Игр пока нет', 'Когда администратор откроет вам доступ, они появятся здесь.'); return; }
     const cat = gameCats().find(c => c.id === filter), list = cat ? cat.games : gameList().filter(g => tagsOf(g).includes(filter));
     el.innerHTML = section(filters().find(f => f.id === filter).label, grid(list), list.length);
     return;
   }
   /* Главная: сверху четыре последних, ниже избранное */
-  const t = launches(), last = allGames().filter(g => t[g.id]).sort((a, b) => t[b.id] - t[a.id]).slice(0, 4);
-  const favList = favs().map(id => appMeta[id]).filter(Boolean);
+  const t = launches(), last = allGames().filter(g => t[g.id] && !g.lock).sort((a, b) => t[b.id] - t[a.id]).slice(0, 4);
+  const favList = favs().filter(canPlay).map(id => appMeta[id]);
   const hint = !KuCloud.user && KuCloud.configured ? `<div class="hint"><p>Создайте аккаунт — появятся игры по сети, рейтинг и сохранения в облаке.</p><button class="btn sm primary" data-login="register">Создать</button></div>` : '';
   const g = gameList().length, a = toolList().length;
   el.innerHTML = section('Последние', last.length ? `<div class="lasts">${last.map(x => lastCard(x, t[x.id])).join('')}</div>` : '<p class="muted blank">Здесь появятся четыре последние игры или приложения, которые вы открывали.</p>')
@@ -131,9 +148,11 @@ function renderCatalog() {
 }
 
 /** Сброс поиска и фильтра при переходе между страницами. */
-function resetCatalog() { filter = 'all'; query = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true; }
+function resetCatalog() { filter = 'all'; query = ''; denied = ''; $('apps-search').value = ''; $('apps-search-clear').hidden = true; }
 /** «Назад» в каталоге: сначала снять поиск, потом фильтр. */
 function catalogBack() {
+  if (denied) { denied = ''; renderCatalog(); return true; }
+  if (Access.peek && page === 'games' && !query && filter === 'all') { Access.look(null); return true; }
   if (!PAGES[page].catalog || (!query && filter === 'all')) return false;
   if (query) { $('apps-search').value = ''; $('apps-search').blur(); setQuery(''); } else setFilter('all');
   return true;
@@ -148,13 +167,13 @@ function toggleFav(id) {
 /** Случайная игра: на странице «Игры» и в поиске — из показанных, иначе из всех; не та, что была последней. */
 function launchRandom() {
   const last = Object.entries(launches()).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const games = gameList().map(g => g.id), seen = [...document.querySelectorAll('#apps-body .tile')].map(el => el.dataset.id).filter(id => games.includes(id));
+  const games = gameList().filter(g => !g.lock).map(g => g.id), seen = [...document.querySelectorAll('#apps-body .tile')].map(el => el.dataset.id).filter(id => games.includes(id));
   const pool = page === 'games' || query ? seen : games;
   const pick = pool.filter(id => pool.length < 2 || id !== last);
   if (!pick.length) { toast('Здесь нет игр для выбора'); return; }
   launchApp(pick[Math.floor(Math.random() * pick.length)]);
 }
-function setQuery(v) { query = v; $('apps-search-clear').hidden = !v; renderCatalog(); }
+function setQuery(v) { query = v; denied = ''; $('apps-search-clear').hidden = !v; renderCatalog(); }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { if (page !== 'games') go('games'); setFilter(b.dataset.filter); } });
 $('apps-body').addEventListener('click', e => {
@@ -172,6 +191,7 @@ $('apps-body').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tile')) { e.preventDefault(); launchApp(e.target.dataset.id); }
 });
 $('btn-view').addEventListener('click', () => { store.set(LS.view, store.get(LS.view) === 'list' ? 'grid' : 'list'); renderCatalog(); });
+$('peek-end').addEventListener('click', () => Access.look(null));
 $('btn-random').addEventListener('click', launchRandom);
 $('apps-search').addEventListener('input', e => setQuery(e.target.value));
 $('apps-search').addEventListener('keydown', e => {

@@ -11,13 +11,13 @@ function openShortcutPage(id) {
 }
 async function offerShortcut(id) {
   const g = appMeta[id];
-  if (g && await ask({ title: `${g.icon || ''} ${g.name}`, text: 'Сделать ярлык на рабочий стол? Он сразу откроет это приложение.', ok: 'Сделать ярлык' })) openShortcutPage(id);
+  if (g && canPlay(id) && await ask({ title: `${g.icon || ''} ${g.name}`, text: 'Сделать ярлык на рабочий стол? Он сразу откроет это приложение.', ok: 'Сделать ярлык' })) openShortcutPage(id);
 }
 function openShortcuts() {
   const d = document.createElement('dialog');
   d.className = 'dlg wide news'; d.setAttribute('aria-labelledby', 'sc-title');
   d.innerHTML = `<header><div><h2 id="sc-title">Ярлык на рабочий стол</h2><p class="muted small">Выберите игру или приложение</p></div><button type="button" class="icon-btn" data-sc-close aria-label="Закрыть">${icon('close')}</button></header>
-    <div class="news-list sc-list" tabindex="-1">${catalog.map(c => `<h4>${esc(catLabel(c))}</h4><div class="row">${c.games.map(g => `<button type="button" class="mini" style="${cardVars(g)}" data-sc="${esc(g.id)}">${art(g)}<span>${esc(g.name)}</span></button>`).join('')}</div>`).join('')}</div>`;
+    <div class="news-list sc-list" tabindex="-1">${catalog.map(c => ({ ...c, games: c.games.filter(g => !g.lock) })).filter(c => c.games.length).map(c => `<h4>${esc(catLabel(c))}</h4><div class="row">${c.games.map(g => `<button type="button" class="mini" style="${cardVars(g)}" data-sc="${esc(g.id)}">${art(g)}<span>${esc(g.name)}</span></button>`).join('')}</div>`).join('')}</div>`;
   d.addEventListener('click', e => {
     const b = e.target.closest('[data-sc]');
     if (b || e.target === d || e.target.closest('[data-sc-close]')) d.close();

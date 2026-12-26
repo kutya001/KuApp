@@ -2041,7 +2041,81 @@ async def t_diarytime(b):
         check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
 
 
-GROUPS = {'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+async def t_access(b):
+    """Доступ: таблица администратора, меню гостя и игрока, ссылка на закрытое, отказ сервера."""
+    only = os.environ.get('SIZE')
+    for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        if only and str(size[0]) != only: continue
+        tag = f'Доступ {size[0]}×{size[1]}: '; sql("delete from private.access_own; update private.access_rules set guest = true, member = true; delete from private.access_rules where app_id = 'wordle'")
+        cu = await context(b, size); pu = await home(cu); await pu.wait_for_selector('#shell'); name = f'Азат {size[0]}'
+        check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - 1 && !allGames().some(g => g.lock) && !canPlay('wordle')"), tag + 'гостю открыто всё, кроме нового')
+        who = await register(pu, name); pid = await pu.evaluate('KuCloud.user.playerId')
+        ca = await context(b, size); pg = await home(ca); await login_admin(pg); ev = pg.evaluate
+        await ev("go('admin')"); await pg.click('[data-adm=access]'); await pg.wait_for_selector('.acc .cell')
+        check('Слово' in await pg.inner_text('.acc-new'), tag + 'о новой игре сказано')
+        check(await ev("document.querySelectorAll('.acc .app button').length === fullCatalog.flatMap(c => c.games).length && document.documentElement.scrollWidth <= innerWidth"), tag + 'столбцы — весь каталог, страница не шире экрана')
+        cell = lambda k, a: pg.locator(f'.acc [data-cell="{k}"][data-a="{a}"]')
+        cls = lambda k, a: ev("([k, a]) => [...document.querySelectorAll('.acc .cell')].find(b => b.dataset.cell === k && b.dataset.a === a).className", [k, a])
+        idle = lambda: pg.wait_for_function("AdminAccess && $('toast').classList.contains('show')", timeout=8000)
+        db = lambda q: sql(q)[0]
+        async def settle(q, want):
+            for _ in range(60):
+                got = (sql(q) or [''])[0]
+                if got == want: return True
+                await pg.wait_for_timeout(50)
+            print('   ждали', want, 'в базе', got); return False
+        # закреплённые шапка, правила и имена
+        await ev("(() => { const a = document.querySelector('.acc'); a.scrollLeft = 9999; a.scrollTop = 200; })()"); await pg.wait_for_timeout(120)
+        check(await ev("(() => { const a = document.querySelector('.acc').getBoundingClientRect(), t = e => document.querySelector(e).getBoundingClientRect(); return Math.abs(t('.acc .cat .nm').top - a.top) < 3 && Math.abs(t('.acc .d1 .nm').left - a.left) < 3 && t('.acc .d1').top >= t('.acc .app').top; })()"), tag + 'шапка, правила и имена на месте при прокрутке')
+        # правило и отмена
+        await cell('guest', 'farm').click(); check(await settle("select guest from private.access_rules where app_id = 'farm'", 'f') and 'no' in await cls('guest', 'farm'), tag + 'правило закрыто одним нажатием')
+        await pg.wait_for_selector('#toast.show button'); await pg.click('#toast button'); check(await settle("select guest from private.access_rules where app_id = 'farm'", 't'), tag + '«Отменить» возвращает')
+        await cell('guest', 'farm').click(); await settle("select guest from private.access_rules where app_id = 'farm'", 'f')
+        for k in ('guest', 'user'): await cell(k, 'finance').click(); await settle(f"select {'guest' if k == 'guest' else 'member'} from private.access_rules where app_id = 'finance'", 'f')
+        # личная отметка: три нажатия по кругу
+        own = lambda a: f"select coalesce((select open::text from private.access_own where player_id = '{pid}' and app_id = '{a}'), 'как у всех')"
+        for want, c in (('false', 'cell no own'), ('true', 'cell yes own'), ('как у всех', 'cell yes'), ('false', 'cell no own')):
+            await cell(pid, 'tetris').click(); check(await settle(own('tetris'), want) and (await cls(pid, 'tetris')).strip() == c, tag + 'ячейка игрока: ' + want, await cls(pid, 'tetris'))
+        # быстрые нажатия не теряют порядок
+        for _ in range(4): await cell(pid, 'snake').click()
+        check(await settle(own('snake'), 'false'), tag + 'четыре быстрых нажатия записаны по порядку')
+        await cell(pid, 'snake').click(); await cell(pid, 'snake').click(); await settle(own('snake'), 'как у всех')
+        # окно человека: категория целиком, вернуть, личное
+        await pg.click(f'.acc [data-row="{pid}"]'); await pg.wait_for_selector('.acc-d'); check('Личных отличий: 1' in await pg.inner_text('.acc-d'), tag + 'окно игрока')
+        check(await ev("(() => { const d = document.querySelector('.acc-d'); return d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('.ln')].every(l => l.scrollWidth <= l.clientWidth + 1); })()"), tag + 'окно игрока не шире экрана')
+        await pg.click('.acc-d [data-all=false][data-g="1"]'); check(await settle(f"select count(*) from private.access_own where player_id = '{pid}' and not open", '4'), tag + 'категория закрыта целиком')
+        await pg.click('.acc-d [data-reset]'); check(await settle(f"select count(*) from private.access_own where player_id = '{pid}'", '0'), tag + '«Сделать как у всех»')
+        await pg.click('.acc-d [data-a=finance][data-s=true]'); await pg.click('.acc-d [data-a=tetris][data-s=false]'); await settle(own('tetris'), 'false'); check(db(own('finance')) == 'true', tag + 'открыто одному')
+        await pg.go_back(); await pg.wait_for_selector('.acc-d', state='detached', timeout=3000); check(await ev("page === 'admin'"), tag + '«Назад» закрывает окно, а не раздел')
+        # окно приложения
+        await pg.click('.acc [data-app=finance]'); await pg.wait_for_selector('.acc-d .ln:has-text("Азат")'); check(await pg.locator('.acc-d .tri').count() == 3, tag + 'окно приложения: правила и личный доступ'); await pg.click('.acc-d [data-x]')
+        # поиск и «с личным доступом»
+        await pg.click('#acc-own'); await pg.wait_for_function("document.querySelectorAll('.acc tbody tr').length === 3"); await pg.fill('#acc-find', 'никого-такого'); await pg.wait_for_selector('.acc-none'); await pg.fill('#acc-find', who); await pg.wait_for_function("document.querySelectorAll('.acc tbody tr').length === 3"); check(True, tag + 'поиск по логину')
+        # меню чужими глазами
+        await pg.click('.acc [data-row=guest]'); await pg.click('.acc-d [data-see]'); await pg.wait_for_selector('#peek:not([hidden])')
+        check(await pg.locator('.tile.lock[data-id=farm]').count() == 1 and not await pg.locator('[data-id=wordle]').count(), tag + 'меню глазами гостя'); await pg.click('[data-id=snake]'); check(not await ev('appOpen()'), tag + 'из чужого меню игра не запускается')
+        await pg.go_back(); await pg.wait_for_selector('.acc .cell'); check(await ev("page === 'admin' && !Access.peek"), tag + '«Назад» возвращает в «Доступ»')
+        await pg.click('[data-adm=log]'); await pg.wait_for_selector('#admin-body table'); check('Без регистрации: закрыто' in await pg.inner_text('#admin-body'), tag + 'изменения в журнале')
+        # игрок: личное открыто, закрытого нет нигде
+        await pu.evaluate("store.set(LS.launches, JSON.stringify({ tetris: Date.now(), snake: Date.now() - 1 })); store.set(LS.favs, JSON.stringify(['tetris', 'snake']))"); await pu.goto('about:blank'); await pu.goto(URL + '?app=tetris'); await pu.wait_for_selector('.deny')
+        check('Попросите администратора' in await pu.inner_text('.deny') and not await pu.evaluate('appOpen()'), tag + 'ссылка на закрытое: «Нет доступа»'); await pu.click('.deny [data-go=home]'); await pu.wait_for_selector('.last')
+        check(not await pu.locator('[data-id=tetris]').count() and await pu.locator('[data-id=snake]').count() == 2, tag + 'закрытого нет в последних и избранном')
+        await pu.evaluate("go('tools')"); check(await pu.locator('[data-id=finance]').count() == 1, tag + 'открытое лично видно'); await pu.evaluate("setQuery('тетрис')"); check(not await pu.locator('.tile').count(), tag + 'закрытого нет в поиске')
+        r = await pu.evaluate("KuCloud.rpc('submit_score', { p_app_id: 'tetris', p_raw_score: 1, p_xp: 1 }).catch(e => e.code)"); check(r == 'NO_ACCESS', tag + 'очки в закрытой игре сервер не принимает', r)
+        # гость: замок ведёт в регистрацию, после неё игра открыта; закрытое не названо
+        cg = await context(b, size); g = await home(cg); await g.evaluate("go('games')"); t = g.locator('.tile.lock[data-id=farm]'); check('После регистрации' in await t.inner_text(), tag + 'гость видит замок'); await t.click(); check(await g.evaluate("$('login').open && loginMode === 'register' && !appOpen()"), tag + 'замок открывает регистрацию'); await g.evaluate("$('login').close()")
+        check(await g.evaluate("!allGames().some(g => g.id === 'finance') && !JSON.stringify(store.json(LS.access)).includes('finance')"), tag + 'закрытое гостю не названо')
+        await g.goto('about:blank'); await g.goto(URL + '#finance'); await g.wait_for_selector('.deny [data-login]'); await g.evaluate("setQuery('')"); await g.evaluate("go('games')"); await register(g, 'Новичок'); await g.wait_for_selector('.tile[data-id=farm]:not(.lock)'); check(True, tag + 'после регистрации замок снят')
+        # без сети меню остаётся прежним
+        await cu.route('**/rest/v1/**', lambda r: r.abort()); await pu.reload(); await pu.wait_for_selector('.last'); await pu.evaluate("go('games')"); check(not await pu.locator('[data-id=tetris]').count() and await pu.locator('.tile').count() > 5, tag + 'без связи — последний известный доступ')
+        for p in (pu, pg, g): check(not p.errs, tag + 'без ошибок', p.errs[:2])
+        # нет ни связи, ни прошлого ответа — всё открыто, а не пустой экран
+        cn = await context(b, size, net=False); n = await home(cn); check(await n.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length"), tag + 'первый визит без сервера: меню не пустое')
+        for c in (cu, ca, cg, cn): await c.close()
+    sql("delete from private.access_own; insert into private.access_rules values ('wordle', true, true) on conflict do nothing; update private.access_rules set guest = true, member = true")
+
+
+GROUPS = {'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
