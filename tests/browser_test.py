@@ -1924,7 +1924,7 @@ async def t_diary(b):
         q = await c.new_page(); ask = await claude_ask(q); await q.wait_for_selector('#yes'); check(await q.evaluate('document.documentElement.scrollWidth <= innerWidth'), tag + 'согласие помещается')
         if shots: await q.screenshot(path=f'{shots}/diary-consent-{w}.png')
         await q.uncheck('[value=finance]'); await q.uncheck('[value=diary]'); await q.click('#yes'); check('хотя бы один' in await q.inner_text('#err'), tag + 'без галочек не разрешаем'); await q.check('[value=diary]'); tk = await claude_allow(q, ask); await q.close()
-        day = await ev(T); day2 = claude(tk, 'diary_overview')['today']
+        day = day2 = await ev(T); claude(tk, 'diary_overview')      # день браузера: у стенда он по UTC, вечером отстаёт от бишкекского
         r = claude(tk, 'diary_write', words='Мама рассказала про библиотеку, Тимур зовёт в поход', day_named=True, entries=[{'section': 'day', 'day': day2, 'title': 'Проект и ужин у родителей', 'text': '## События\n- [[Мама|Маме]] помог, [[Тимур]] зовёт в поход\n## Мысли\nХорошо, когда спокойно.'},
             {'section': 'family', 'title': 'Мама', 'about': 'День рождения 12 апреля', 'also_called': ['Нина Петровна'], 'text': '- **Работала:** в библиотеке\n\n## Истории\n**Каталог.** Переписала сама.'}, {'section': 'people', 'title': 'Тимур', 'about': 'Друг со школы', 'text': '- Любит горы'}, {'section': 'me', 'title': 'Детство', 'text': 'Рос в доме с садом. [[Мама]] водила в библиотеку.'}]); check(r.get('status') == 'saved', tag + 'Claude записал', r)
         check('Мой учёт' in claude(tk, 'finance_overview').get('error', ''), tag + 'учёт этому подключению закрыт'); await ev('looked = 0; look()'); await f.wait_for_function("Store.all().length >= 4"); await f.wait_for_function("document.querySelector('#list').innerText.includes('ужин у родителей')"); check('Мама' in await f.inner_text('.day .who') , tag + 'открытое приложение само показало записанное'); await shot('days'); await fit('лента')
@@ -2069,7 +2069,7 @@ async def t_access(b):
         if only and str(size[0]) != only: continue
         tag = f'Доступ {size[0]}×{size[1]}: '; sql("delete from private.access_own; update private.access_rules set guest = true, member = true; delete from private.access_rules where app_id = 'wordle'")
         cu = await context(b, size); pu = await home(cu); await pu.wait_for_selector('#shell'); name = f'Азат {size[0]}'
-        check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - 1 && !allGames().some(g => g.lock) && !canPlay('wordle')"), tag + 'гостю открыто всё, кроме нового')
+        check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - 2 && !allGames().some(g => g.lock) && !canPlay('wordle') && !canPlay('battleship')"), tag + 'гостю открыто всё, кроме нового')
         who = await register(pu, name); pid = await pu.evaluate('KuCloud.user.playerId')
         ca = await context(b, size); pg = await home(ca); await login_admin(pg); ev = pg.evaluate
         await ev("go('admin')"); await pg.click('[data-adm=access]'); await pg.wait_for_selector('.acc .cell')
