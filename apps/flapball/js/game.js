@@ -1,11 +1,11 @@
 'use strict';
 /* Флаппи мячик: рисунок и управление. Правила и физика — logic.js (объект Flap). Мир: 1 единица = U пикселей, y — вверх от земли GY. */
-let S = null, wait = true, ease = 1, acc = 0, cam = 0, U = 5, GY = 0, BX = 0, A = null, fx = [], rot = 0, wing = 9, last = 0, shake = 0, over = 0;
+let S = null, wait = true, ease = 1, acc = 0, cam = 0, U = 5, GY = 0, BX = 0, A = null, fx = [], nets = new Map(), wing = 9, last = 0, shake = 0;
 const LEAD = 17;                                                       // мяч держится в 17 единицах от левого края: столько же видно позади
 const LOOK = {
-  day: { sky: ['#fff3d3', '#f8d999'], sun: '#fffaf0', cloud: '#fffaf0', far: '#f3cf90', mid: '#eebb75', near: '#e2a159', ground: '#d98f48', stone: '#c67b38', ink: '#33170c', ring: '#ea5b52', ringD: '#b93a3a', ok: '#5fbf7a', ball: '#f58a34', ballD: '#d4661c', wing: '#ffffff', wingD: '#e6ddd2', text: '#7a3a12' },
-  night: { sky: ['#2b2146', '#8a5560'], sun: '#ffe9c4', cloud: '#6d4c6c', far: '#5d4057', mid: '#4d3450', near: '#3e2a45', ground: '#33223b', stone: '#4c3450', ink: '#170d18', ring: '#ff6a5e', ringD: '#b8403f', ok: '#6fdc92', ball: '#ff9640', ballD: '#d96a20', wing: '#fff8ee', wingD: '#d9c9cf', text: '#ffe2b8' },
-  neon: { sky: ['#07061a', '#1b0d38'], sun: '#ff4fa0', cloud: '#2a1a5a', far: '#1a1040', mid: '#150c36', near: '#100829', ground: '#0c0620', stone: '#3a1f70', ink: '#07061a', ring: '#ff4f7b', ringD: '#8f1d4b', ok: '#5dffa8', ball: '#ff9a3c', ballD: '#8a3a10', wing: '#bfeaff', wingD: '#4aa8e0', text: '#ffd9a0' }
+  day: { sky: ['#fff3d3', '#f8d999'], sun: '#fffaf0', cloud: '#fffaf0', far: '#f3cf90', mid: '#eebb75', near: '#e2a159', ground: '#d98f48', stone: '#c67b38', ink: '#33170c', net: '#fffaf0', ring: '#ea5b52', ringD: '#b93a3a', ok: '#5fbf7a', ball: '#f58a34', ballD: '#d4661c', wing: '#ffffff', wingD: '#e6ddd2', text: '#7a3a12' },
+  night: { sky: ['#2b2146', '#8a5560'], sun: '#ffe9c4', cloud: '#6d4c6c', far: '#5d4057', mid: '#4d3450', near: '#3e2a45', ground: '#33223b', stone: '#4c3450', ink: '#170d18', net: '#ffeeda', ring: '#ff6a5e', ringD: '#b8403f', ok: '#6fdc92', ball: '#ff9640', ballD: '#d96a20', wing: '#fff8ee', wingD: '#d9c9cf', text: '#ffe2b8' },
+  neon: { sky: ['#07061a', '#1b0d38'], sun: '#ff4fa0', cloud: '#2a1a5a', far: '#1a1040', mid: '#150c36', near: '#100829', ground: '#0c0620', stone: '#3a1f70', ink: '#07061a', net: '#bfeaff', ring: '#ff4f7b', ringD: '#8f1d4b', ok: '#5dffa8', ball: '#ff9a3c', ballD: '#8a3a10', wing: '#bfeaff', wingD: '#4aa8e0', text: '#ffd9a0' }
 };
 const look = () => K.neon ? LOOK.neon : K.dark ? LOOK.night : LOOK.day;
 const X = x => BX + (x - cam) * U, Y = y => GY - y * U;
@@ -16,11 +16,11 @@ function flap() { if (!S || S.dead) return; if (wait) { wait = false; ease = 1; 
 function events() {
   for (const e of S.ev) {
     if (e.k === 'flap') { wing = 0; K.noise(.09, 900, .16); K.tone(300, .08, 'sine', .07, 430); for (let i = 0; i < 3; i++) fx.push({ k: 'puff', x: S.x - 3, y: S.y - 3, vx: -8 - Math.random() * 10, vy: -12 - Math.random() * 10, t: 0, T: .4, r: 1.1 }); }
-    else if (e.k === 'rim') { const v = Math.min(1, e.v / 70); if (v > .08) { K.tone(230 + v * 90, .16, 'triangle', .08 + v * .16, 170); K.noise(.05, 2500, v * .16); K.buzz(6 + v * 14 | 0); for (let i = 0; i < 5 * v + 1; i++) fx.push(spark(e.x, e.y, '#fff', 26)); } }
+    else if (e.k === 'rim') { const v = Math.min(1, e.v / 70), n = net(e.q); n.v += e.q.ux * 2 + S.vx * .3; n.u += v * 14; if (v > .08) { K.tone(230 + v * 90, .16, 'triangle', .08 + v * .16, 170); K.noise(.05, 2500, v * .16); K.buzz(6 + v * 14 | 0); for (let i = 0; i < 5 * v + 1; i++) fx.push(spark(e.x, e.y, '#fff', 26)); } }
     else if (e.k === 'pass') {
-      const [cx, cy] = Flap.at(e.q, S.t), P = look(); K.score(S.score); fx.push({ k: 'ring', q: e.q, t: 0, T: .7 }, { k: 'text', x: cx, y: cy + 9, s: e.clean ? `+${e.n}` : '+1', c: e.clean && e.n > 2 ? P.ring : P.text, big: e.clean ? 1 : .7, t: 0, T: .9 });
+      const [cx, cy] = Flap.at(e.q, S.t), P = look(), n = net(e.q); n.v += S.vx * .8; n.u += Math.max(0, -S.vy) * .3; K.score(S.score); fx.push({ k: 'ring', q: e.q, t: 0, T: .9 }, { k: 'text', x: cx, y: cy + 9, s: e.clean ? `+${e.n}` : '+1', c: e.clean && e.n > 2 ? P.ring : P.text, big: e.clean ? 1 : .7, t: 0, T: .9 });
       if (e.clean) { K.tone(440 * 2 ** (Math.min(e.n, 10) * 2 / 12), .16, 'triangle', .2); K.tone(660 * 2 ** (Math.min(e.n, 10) * 2 / 12), .22, 'triangle', .14, 0, .06); K.buzz([8, 18, 8]); for (let i = 0; i < 10; i++) fx.push(spark(cx, cy, i % 2 ? P.ok : '#ffd76a', 40)); if (e.n === 2) K.tip('Чисто: серия ×2', 900); else if (e.n === 3) K.tip('Мяч загорелся: ×3', 1000); } else K.tone(520, .12, 'triangle', .16);
-    } else if (e.k === 'dead') { shake = .3; K.noise(.3, S.dead === 'ground' ? 320 : 700, .3); K.tone(210, .3, 'sawtooth', .07, 90); K.buzz(60); over = 0; finish(); }
+    } else if (e.k === 'dead') { shake = .3; K.noise(.3, S.dead === 'ground' ? 320 : 700, .3); K.tone(210, .3, 'sawtooth', .07, 90); K.buzz(60); finish(); }
   }
   S.ev.length = 0;
 }
@@ -44,9 +44,24 @@ function scene(g, W, H, sx, P, t, k, menu) {
   hills(g, W, sx * .62, h - h * .005, h * .045, 90 * k, 2, P.near, n && '#a24bf0');
   g.fillStyle = P.ground; g.fillRect(0, GY, W, H - GY); g.fillStyle = n ? '#ff9a3c' : P.stone; g.fillRect(0, GY, W, n ? 2 : 4 * k); g.fillStyle = P.stone; for (let i = Math.floor(sx / 46); i * 46 < sx + W + 20; i++) { const x = i * 46 + (i * 29 & 31) - sx, y = GY + 12 + (i * 17 & 15) + (i & 1) * Math.max(0, (H - GY - 40) * .5); g.beginPath(); g.ellipse(x, y, 5 + (i & 3) * 2, 2.2, 0, 0, 7); g.fill(); }
 }
+/* ── Сетка: x — отклонение низа вбок, s — растяжение вниз; обе — затухающие пружины. Только рисунок, на полёт не влияет. ── */
+const HANG = 9.5, net = q => nets.get(q.k) || (nets.set(q.k, { x: 0, v: 0, s: 0, u: 0 }), nets.get(q.k));
+function netStep(q, dt) {
+  const n = net(q), [cx, cy] = Flap.at(q, S.t), dy = cy - S.y; if (K.calm) { n.x = n.v = n.s = n.u = 0; return; }
+  if (!S.dead && dy > 0 && dy < HANG + 3 && Math.abs(S.x - cx - n.x * .6) < q.a * .75 + Flap.R) { n.v += (S.vx - n.v) * Math.min(1, dt * 7); if (Math.abs(S.x - cx) < q.a * .7) n.u += (Math.max(-25, Math.min(25, -S.vy)) - n.u) * Math.min(1, dt * 6); }      // мяч идёт сквозь сетку и тянет её за собой
+  n.v += (-130 * n.x - 4.2 * n.v - q.ux * 5) * dt; n.u += (-190 * n.s - 5.5 * n.u) * dt; n.x = Math.max(-6, Math.min(6, n.x + n.v * dt)); n.s = Math.max(-4, Math.min(5, n.s + n.u * dt));
+}
+/** Половина сетки: ромбы между ободом (он наклонён) и низом (он висит ровно). */
+function mesh(g, q, near, P, alpha, dy) {
+  const [cx, cy] = q.pos || Flap.at(q, S.t), n = q.pos ? { x: 0, s: 0 } : net(q), a = q.a * U, th = q.pos ? q.th : Flap.tilt(q), N = 6, L = 3, len = (HANG + n.s) * U, x0 = X(cx), y0 = Y(cy) + dy; g.save(); g.globalAlpha = alpha * (near ? 1 : .55); g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  const at = (i, j) => { const f = j / L, k = (i / N + (near ? 0 : 1)) * Math.PI, r = a * (1 - .42 * f), px = Math.cos(k) * r, py = Math.sin(k) * r * .34, h = th * (1 - f); return [x0 + px * Math.cos(h) + py * Math.sin(h) + n.x * U * f ** 1.4, y0 - px * Math.sin(h) + py * Math.cos(h) + len * f]; };
+  for (let i = 0; i <= N; i++) for (const d of [-1, 1]) { let k = i; g.moveTo(...at(i, 0)); for (let j = 1; j <= L; j++) { k += d; if (k < 0 || k > N) break; g.lineTo(...at(k, j)); } } for (const [i, d] of [[0, 1], [N, -1]]) { g.moveTo(...at(i, 1)); g.lineTo(...at(i + d, 2)); g.lineTo(...at(i, 3)); g.moveTo(...at(i, 0)); for (let j = 1; j <= L; j++) g.lineTo(...at(i, j)); } g.moveTo(...at(0, L)); for (let i = 1; i <= N; i++) g.lineTo(...at(i, L));
+  if (K.neon) { g.strokeStyle = P.net; g.lineWidth = Math.max(1, U * .2); g.globalAlpha *= .75; g.stroke(); } else { g.strokeStyle = P.ink; g.globalAlpha *= .5; g.lineWidth = U * .75; g.stroke(); g.globalAlpha /= .5; g.strokeStyle = P.net; g.lineWidth = U * .38; g.stroke(); } g.restore();
+}
 /* ── Кольцо: овал в наклоне. Сначала дальняя половина обода, потом мяч, потом ближняя. ── */
 function rim(g, q, near, P, alpha, scale, dy) {
-  const [cx, cy] = q.pos || Flap.at(q, S.t), a = q.a * U * (scale || 1), b = a * .34, w = Flap.TUBE * 2 * U; g.save(); g.globalAlpha = alpha; g.translate(X(cx), Y(cy) + (dy || 0)); g.rotate(-q.th); g.lineCap = 'round';
+  mesh(g, q, near, P, alpha, dy || 0);
+  const [cx, cy] = q.pos || Flap.at(q, S.t), a = q.a * U * (scale || 1), b = a * .34, w = Flap.TUBE * 2 * U; g.save(); g.globalAlpha = alpha; g.translate(X(cx), Y(cy) + (dy || 0)); g.rotate(q.pos ? -q.th : -Flap.tilt(q)); g.lineCap = 'round';
   const col = q.done ? P.ok : q.bad ? '#8d8d95' : P.ring, arc = () => { g.beginPath(); g.ellipse(0, 0, a, b, 0, near ? 0 : Math.PI, near ? Math.PI : Math.PI * 2); };
   if (K.neon) { g.shadowColor = col; g.shadowBlur = 12; arc(); g.strokeStyle = col; g.lineWidth = w * .62; g.stroke(); g.shadowBlur = 0; g.strokeStyle = '#fff'; g.globalAlpha = alpha * .8; g.lineWidth = w * .16; g.stroke(); }
   else { arc(); g.strokeStyle = P.ink; g.lineWidth = w + U * 1.1; g.stroke(); g.strokeStyle = near ? col : K.mix(col, -.22); g.lineWidth = w; g.stroke(); if (near) { g.beginPath(); g.ellipse(0, -w * .22, a, b, 0, .5, 2.3); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = w * .2; g.stroke(); } }
@@ -68,27 +83,28 @@ const wingAt = t => t < .09 ? t / .09 : Math.max(0, 1 - (t - .09) / .2);        
 
 function draw(g, t) {
   const dt = Math.min(.05, Math.max(0, t - last)), P = look(); last = t; if (K.on && K.paused()) ease = 0; wing += dt; shake = Math.max(0, shake - dt);
-  if (S.dead) { over += dt; S.vy -= Flap.G * dt; S.y += S.vy * dt; if (S.y < Flap.R) { S.y = Flap.R; S.vy = S.vy < -14 ? -S.vy * .5 : 0; } S.x += S.vx * dt * Math.max(0, 1 - over * 1.6); }
-  const tx = S.x; cam += (tx - cam) * (Math.abs(tx - cam) > 60 ? 1 : 1 - Math.exp(-dt * 9)); rot += S.vx * dt / Flap.R * .22; g.save(); if (shake && !K.calm) g.translate(Math.sin(shake * 80) * shake * 16, 0); scene(g, A.W, A.H, cam * U, P, t, Math.min(1.5, U / 6));
+  if (S.dead && dt) Flap.rest(S, dt);
+  const tx = S.x; cam += (tx - cam) * (Math.abs(tx - cam) > 60 ? 1 : 1 - Math.exp(-dt * 9)); g.save(); if (shake && !K.calm) g.translate(Math.sin(shake * 80) * shake * 16, 0); scene(g, A.W, A.H, cam * U, P, t, Math.min(1.5, U / 6));
   for (const e of fx) { e.t += dt; if (e.vx !== undefined) { e.x += e.vx * dt; e.y += e.vy * dt; if (e.g) e.vy -= e.g * dt; } } fx = fx.filter(e => e.t < e.T);
-  const vis = S.rings.filter(q => !q.done && X(q.x) < A.W + q.a * U * 1.6 && X(q.x) > -q.a * U * 2), drop = fx.filter(e => e.k === 'ring'), all = [...drop.map(e => [e.q, 1 - e.t / e.T, 1 + e.t * .5, e.t * e.t * 60]), ...vis.map(q => [q, 1, 1, 0])]; if (S.dead === 'miss') { const q = vis[0]; if (q) q.bad = true; }
+  const vis = S.rings.filter(q => !q.done && X(q.x) < A.W + q.a * U * 1.6 && X(q.x) > -q.a * U * 2), drop = fx.filter(e => e.k === 'ring'), all = [...drop.map(e => [e.q, Math.min(1, 1.35 * (1 - e.t / e.T)), 1, K.calm ? 0 : e.t * e.t * 40]), ...vis.map(q => [q, 1, 1, 0])]; if (S.dead === 'miss') { const q = vis[0]; if (q) q.bad = true; }
+  if (!K.on || !K.paused()) for (const a of all) netStep(a[0], dt); if (nets.size > 40) for (const k of nets.keys()) if (k < S.got - 3) nets.delete(k);
   for (const a of all) rim(g, a[0], false, P, a[1], a[2], a[3]);
   const hot = S.mult >= 3 && !S.dead; if (hot && !K.calm || hot && Math.random() < .3) for (let i = 0; i < 2; i++) fx.push({ k: 'fire', x: S.x - 1 + Math.random() * 2, y: S.y - 1.5 + Math.random() * 3, vx: -6, vy: 5 + Math.random() * 8, t: 0, T: .3 + Math.min(.35, S.mult * .04), r: 2.4 + Math.min(1.6, S.mult * .2) });
   for (const e of fx) { const k = 1 - e.t / e.T; if (e.k === 'fire') { g.globalAlpha = k * .75; g.fillStyle = k > .7 ? '#ffe27a' : k > .4 ? '#ff9a2e' : '#f2503a'; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * k * U, 0, 7); g.fill(); } else if (e.k === 'puff') { g.globalAlpha = k * .5; g.fillStyle = K.neon ? '#7fd4ff' : '#fff'; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * (1.6 - k) * U, 0, 7); g.fill(); } } g.globalAlpha = 1;
   const hi = Math.max(0, S.y / 96); g.fillStyle = '#000'; g.globalAlpha = .2 * (1 - hi * .7); g.beginPath(); g.ellipse(X(S.x), GY + 7, Flap.R * U * (1.05 - hi * .5), 4, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-  const y = S.y + (wait ? Math.sin(t * 3.2) * 1.6 : 0), f = wait ? .5 + .5 * Math.sin(t * 9) : wingAt(wing); drawBall(g, X(S.x), Y(y), Flap.R * U, rot, f, Math.max(-.3, Math.min(.34, -S.vy / 170)), P, hot);
+  const y = S.y + (wait && !K.calm ? Math.sin(t * 3.2) * 1.6 : 0), f = wait ? .5 + .5 * Math.sin(t * 9) : wingAt(wing); drawBall(g, X(S.x), Y(y), Flap.R * U, -S.ang, f, Math.max(-.42, Math.min(.42, -S.vy / 170 - S.w * .012)), P, hot);
   for (const a of all) rim(g, a[0], true, P, a[1], a[2], a[3]);
   for (const e of fx) { const k = 1 - e.t / e.T; if (e.k === 'dot') { g.globalAlpha = k; g.fillStyle = e.c; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * U * (.4 + k * .6), 0, 7); g.fill(); } else if (e.k === 'text') { g.globalAlpha = Math.min(1, k * 2); K.text(g, e.s, X(e.x), Y(e.y + (1 - k) * 8), U * 6.4 * e.big, e.c, 'center', 800); } } g.globalAlpha = 1;
-  if (S.mult > 1 && !S.dead) K.text(g, `серия ×${S.mult}`, X(S.x), Y(Math.min(y + 9, 95)), Math.max(13, U * 2.4), P.text, 'center', 700); g.restore();
+  if (S.mult > 1 && !S.dead && !fx.some(e => e.k === 'text')) K.text(g, `серия ×${S.mult}`, X(S.x), Y(Math.min(y + 9, 95)), Math.max(13, U * 2.4), P.text, 'center', 700); g.restore();
 }
 
 const K = KuGame({
   id: 'flapball', title: 'Флаппи мячик', sub: 'Взмахивайте крыльями и ведите мяч через кольца', color: '#f29a3f', heroText: '#fff7e6',
-  rules: '<p>Нажатие — взмах крыльев: мяч подпрыгивает. Проведите его через каждое кольцо <b>сверху вниз</b>.</p><p>От обода мяч отскакивает. Прошли, не задев обод, — серия растёт: ×2, ×3 и так до ×10, а мяч загорается. Задели — серия начинается сначала.</p><p>Игра заканчивается, если мяч упал на землю или кольцо осталось позади. Дальше кольца становятся уже, наклоняются и начинают двигаться.</p>', keys: 'С клавиатуры: пробел или ↑ — взмах, P — пауза.',
+  rules: '<p>Нажатие — взмах крыльев: он толкает мяч вверх и вперёд. Падающему мячу взмах помогает сильнее, частые взмахи — слабее. Проведите его через каждое кольцо <b>сверху вниз</b>.</p><p>От обода мяч отскакивает и закручивается, а кольцо качается — подождите, пока успокоится, или ловите момент. Прошли, не задев обод, — серия растёт: ×2, ×3 и так до ×10, а мяч загорается. Задели — серия начинается сначала.</p><p>Игра заканчивается, если мяч упал на землю или кольцо осталось позади. Первые десять колец широкие, дальше они становятся уже, наклоняются и начинают двигаться.</p>', keys: 'С клавиатуры: пробел или ↑ — взмах, P — пауза.',
   modes: [{ v: 'play', title: 'Играть', sub: K => K.best('play') ? `рекорд: ${K.best('play')}` : 'сколько колец получится?' }],
   duel: { secs: 90, retry: true },
   start(mode, o) {
-    S = o.load ? Flap.load(o.load, K.rnd) : Flap.make(o.seed || K.seed(), K.rnd); wait = true; ease = 1; acc = 0; cam = S.x; fx = []; wing = 9; over = shake = 0; K.score(S.score); if (!o.again) K.tip(o.load ? 'Нажмите, чтобы лететь дальше' : 'Нажимайте, чтобы взмахивать крыльями. Кольцо проходим сверху вниз', 5000);
+    S = o.load ? Flap.load(o.load, K.rnd) : Flap.make(o.seed || K.seed(), K.rnd); wait = true; ease = 1; acc = 0; cam = S.x; fx = []; nets.clear(); wing = 9; shake = 0; K.score(S.score); if (!o.again) K.tip(o.load ? 'Нажмите, чтобы лететь дальше' : 'Нажимайте, чтобы взмахивать крыльями. Кольцо проходим сверху вниз', 5000);
   },
   save() { if (!S || S.dead || !S.got) return null; const { ev, last: l, ...s } = S; return { ...s, last: l }; },
   step(dt) { if (wait || !S) return; ease = Math.min(1, ease + dt / .8); acc += ease; if (acc < 1) return; acc -= 1; Flap.step(S, dt, K.rnd); events(); },          // после паузы время разгоняется плавно

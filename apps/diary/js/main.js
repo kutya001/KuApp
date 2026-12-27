@@ -11,7 +11,8 @@ Object.assign(Acts, {
 let hub0 = false;                                          // раздел открыт плиткой «Заметок»: «Назад» вернёт туда
 function go(id) {
   const p = Store.get(id); if (!p) return; shut(); hush(); graphOn = false; tab.family = 'list'; cur = p.id; if (p.section === 'work') Work.job = p.own || p.id; const feed = q === null && (sec === 'day' && tab.day === 'time' || sec === 'notes' && tab.notes === 'all' && !p.day); if (!feed && (q === null || !duo())) { sec = p.section; q = null; peek = false; if (p.day) month = p.day.slice(0, 7); }
-  const at = $('#list').scrollTop; if (!feed) Line.at = 0; else if (document.body.dataset.view !== 'read' || duo()) Line.at = at; document.body.dataset.view = 'read'; draw();   // спрятанный список прокрутку не помнит $('#list').scrollTop = at; $('#read').scrollTop = 0;
+  const at = $('#list').scrollTop; if (!feed) Line.at = 0; else if (document.body.dataset.view !== 'read' || duo()) Line.at = at; document.body.dataset.view = 'read'; draw();   // спрятанный список прокрутку не помнит
+  $('#list').scrollTop = at; $('#read').scrollTop = 0;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-sec],[data-act]'); if (!b || b.disabled) return; const d = b.dataset;

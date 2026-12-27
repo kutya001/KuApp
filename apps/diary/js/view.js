@@ -1,7 +1,7 @@
 'use strict';
 /* Экран: панель разделов, список, страница; на широком месте ещё календарь с задачами. На телефоне список и страница — по очереди. */
 const I = { back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', more: 'M5 12h.01M12 12h.01M19 12h.01', cal: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4', me: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-4.5 3.4-6.5 7.5-6.5s7.5 2 7.5 6.5', home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6', note: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5', edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', hist: 'M9 8H4V3M4 8a9 9 0 1 1-1 6M12 8v5l3 2', mic: 'M12 14.5a3 3 0 0 0 3-3V6.5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3', check: 'M5 13l5 5L19 7', box: 'M6 6h12v12H6z', save: 'M12 4v11M7 11l5 5 5-5M4 19h16', tree: 'M12 4v5M6 15v-3h12v3M12 9v3M9.5 3.5h5v4h-5zM3.5 15.5h5v5h-5zM15.5 15.5h5v5h-5z', graph: 'M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.4 6.6l7.2 1.9M6.5 8.5l2 7M10.8 16.2l5.4-5.2', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', pin: 'M12 21c-4.500-4.600-6.500-8-6.500-11a6.500 6.500 0 0 1 13 0c0 3-2 6.400-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', book: 'M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h9', sort: 'M8 5v14M4 15l4 4 4-4M16 19V5M12 9l4-4 4 4', minus: 'M5 12h14', aim: 'M12 4v3M12 17v3M4 12h3M17 12h3M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', chat: 'M4 5h16v11H10l-5 4v-4H4z',
-  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', panel: 'M4 5h16v14H4zM9.500 5v14M16 9.500 13.500 12l2.500 2.500', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4', list: 'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8', tick: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.300l2.800 2.800L16.200 9.500', late: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V13M12 16.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.500 5.500l1.300 1.300M17.200 17.200l1.300 1.300M5.500 18.500l1.300-1.300M17.200 6.800l1.300-1.300' };
+  work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', panel: 'M4 5h16v14H4zM9.500 5v14M16 9.500 13.500 12l2.500 2.500', filter: 'M4 6h16M7 12h10M10 18h4', theme: 'M12 3a9 9 0 0 0 0 18c1.200 0 1.800-.8 1.800-1.700 0-1.200-1-1.500-1-2.600 0-.9.700-1.600 1.700-1.600H17a4 4 0 0 0 4-4C21 6.500 17 3 12 3zM7.500 11.500h.01M10.500 7.500h.01M15 7.800h.01', bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4', list: 'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8', tick: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.300l2.800 2.800L16.200 9.500', late: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V13M12 16.500h.01', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.500 5.500l1.300 1.300M17.200 17.200l1.300 1.300M5.500 18.500l1.300-1.300M17.200 6.800l1.300-1.300' };
 const $ = s => document.querySelector(s), ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const SEC = [['day', 'Дни', 'cal'], ['task', 'Задачи', 'tick'], ['work', 'Работа', 'work'], ['notes', 'Заметки', 'note'], ['people', 'Люди', 'people'], ['family', 'Семья', 'home'], ['me', 'Я', 'me']], TABS = ['day', 'task', 'work', 'notes'],      // остальное на телефоне — в «Заметках» и в «Ещё»
   secName = id => id === 'places' ? 'Места' : SEC.find(s => s[0] === id)?.[1] || 'Другое';      // раздел из будущей версии не должен ронять приложение
@@ -68,7 +68,7 @@ function results() {
 const ptop = (h, x = '') => `<div class="ptop"><h1>${h}</h1>${x}</div>`;      // заголовок колонки; на телефоне стоя его место занимает шапка
 function list() {
   if (q !== null) return ptop('Поиск') + `<div id="hits">${results()}</div>`;
-  if (sec === 'work') return notice() + Work.list(); if (sec === 'task') return duo() ? Work.side() : notice() + Work.tasks();
+  if (sec === 'work') return notice() + Work.list(); if (sec === 'task') return duo() ? '' : notice() + Work.tasks();
   if (sec === 'notes' && tab.notes === 'all') return ptop('Заметки') + notice() + seg() + hub();
   if (sec !== 'day') return ptop(secName(sec === 'places' ? 'people' : sec)) + notice() + seg() + (Store.of(sec).length || sec === 'family' && tab.family !== 'list' ? '' : `<p class="lead">${LEAD[sec] || ''}</p>`) + (Lists[sec]?.() || '');
   const top = ptop('Дни') + notice() + dayTabs(); if (tab.day === 'time') return top + timeline();
@@ -94,7 +94,7 @@ function dock(p) {
   return b('add', 'plus', 'Дополнить', 'p') + b('edit', 'edit', 'Править', 's') + (p.day ? '' : p.section === 'work' ? b('toTask', 'tick', 'Сделать задачей') : b('taskFor', 'tick', 'Поставить задачу')) + b('hist', 'hist', 'Версии');
 }
 function read() {
-  if (sec === 'task' && q === null) return duo() ? Work.tasks() : '';
+  if (sec === 'task' && q === null) return duo() ? notice() + Work.tasks() : '';
   const p = Store.get(cur); if (!p) return `<p class="none">${Store.all().length ? 'Выберите запись слева' : 'Пока пусто'}</p>`;
   if (p.section === 'work') return Work.view(p); if (!p.day) return pageView(p);
   const [a, z] = around(p), step = (x, i, t) => `<button type="button" class="ib" ${x ? `data-go="${x.id}"` : 'disabled'} aria-label="${t}${x ? ': ' + long(x.day) : ''}">${ic(i)}</button>`;
@@ -110,7 +110,7 @@ function blank() {
   return '';
 }
 /** Где на экране нажатая кнопка: после перерисовки фокус возвращается на неё же. */
-const spot = e => e?.dataset && e.closest('#list,#read,#side,#dock,nav') ? e.id === 'menu' ? '#menu' : ['go', 'sec', 'act', 'id', 't', 'day', 'n', 's', 'line'].filter(k => e.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(e.dataset[k])}"]`).join('') : '';
+const spot = e => e?.dataset && e.closest('#list,#read,#side,#dock,nav') ? e.id === 'menu' ? '#menu' : ['go', 'sec', 'act', 'id', 't', 'day', 'list', 'n', 's', 'line'].filter(k => e.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(e.dataset[k])}"]`).join('') : '';
 /** Ничего не изменилось — не перерисовываем: кнопка не исчезает из-под пальца, пока подтягивается свежее. */
 const paint = (e, html) => { if (e.html !== html) e.innerHTML = e.html = html; };
 function draw() {
@@ -122,6 +122,7 @@ function draw() {
   const box = $('#list'), page = $('#read'), side = $('#side'), key = [sec, cur, Work.key()].join(), had = document.activeElement, was = spot(had), open = [...page.querySelectorAll('details')].map(d => d.open), same = shown === key, at = [box, page, side].map(e => e.scrollTop), runs = [...document.querySelectorAll('.flt')].map(e => e.scrollLeft);
   paint(box, no || list()); paint(page, no ? '' : read()); paint(side, is('side') ? calendar() + Work.today() : ''); shown = key;
   box.scrollTop = at[0]; side.scrollTop = at[2]; if (same) { page.querySelectorAll('details').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; }); page.scrollTop = at[1]; [...document.querySelectorAll('.flt')].forEach((e, i) => { e.scrollLeft = runs[i] || 0; }); }
+  const chip = box.querySelector('.flt [data-act=taskCol][aria-pressed=true]'); if (chip) { const r = chip.parentElement; r.scrollLeft = Math.max(same ? Math.min(r.scrollLeft, chip.offsetLeft - 12) : 0, chip.offsetLeft - (r.clientWidth - chip.offsetWidth) / 2); }      // открытый столбец всегда виден в ряду
   const here = graphOn ? 'net' : !wide.matches && !TABS.includes(sec) ? 'notes' : sec === 'places' ? 'people' : sec, now = s => s === here && !seek ? 'aria-current="page"' : '', late = no ? 0 : Work.late(), W = wide.matches;
   paint($('nav'), SEC.filter(s => W || TABS.includes(s[0])).map(s => `<button type="button" data-sec="${s[0]}" title="${s[1]}" ${now(s[0])}>${ic(s[2])}<span>${s[1]}</span>${s[0] === 'task' && late ? `<b class="cnt late" title="Просрочено">${late}</b>` : ''}</button>`).join('')
     + (W ? `<button type="button" id="net" data-act="net" title="Граф связей" ${now('net')}>${ic('graph')}<span>Граф связей</span></button>` : '') + `<button type="button" id="menu" data-act="menu" aria-haspopup="dialog" title="Ещё" ${W || TABS.includes(here) || seek ? '' : 'aria-current="page"'}>${ic('more')}<span>Ещё</span></button>`);

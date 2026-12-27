@@ -354,3 +354,29 @@ t('прежние планы: один раз, без дублей, только
   const r = (await rpc(p.token, 'diary_plans', { p_items: [...left, left[0]] })).data; assert.equal(r.made, 2); assert.equal((await pull(p)).plans, true); assert.equal(bells(p).length, 1); const again = (await rpc(p.token, 'diary_plans', { p_items: left })).data; assert.deepEqual([again.made, again.id], [0, null]); assert.deepEqual(P.left(L, await alive(p), new Map()), []);
   assert.equal((await rpc(p.token, 'diary_undo', { p_id: r.id })).data.tasks, 2); assert.equal((await alive(p)).length, 0); const none = (await rpc(other.p.token, 'diary_plans', { p_items: [] })).data; assert.deepEqual([none.ok, none.made], [true, 0]); assert.equal((await pull(other.p)).plans, true); assert.ok((await http('/rest/v1/diary_state', {}, p.token)).status >= 400);
 });
+
+/* ── 7.3: быстрое добавление и свои списки ── */
+test('быстрая строка: срок и время — из слов, а название остаётся чистым', () => {
+  const q = (s, day = FROM, fix) => { const x = P.quick(s, FROM, day, fix); return [x.title, x.day, x.time, x.remind]; };      // 25.12.2026 — пятница
+  for (const [s, ...want] of [
+    ['Молоко', 'Молоко', FROM, '', 'none'], ['позвонить сестре завтра в 15:00', 'Позвонить сестре', '2026-12-26', '15:00', 'morn'], ['Позвонить завтра в 15', 'Позвонить', '2026-12-26', '15:00', 'morn'], ['завтра в 15 позвонить', 'Позвонить', '2026-12-26', '15:00', 'morn'],
+    ['Позвонить в 18:30', 'Позвонить', FROM, '18:30', 'hour'], ['Записаться в бассейн 2 января', 'Записаться в бассейн', '2027-01-02', '', 'morn'], ['Врач 30.12 в 9.30', 'Врач', '2026-12-30', '09:30', 'morn'], ['Утро: завтра в 8 вечера кино', 'Утро: кино', '2026-12-26', '20:00', 'morn'],
+    ['Отчёт за сегодня', 'Отчёт за сегодня', FROM, '', 'none'], ['завтра', 'Завтра', '2026-12-26', '', 'morn'], ['Поездка 5-6 января', 'Поездка 5-6 января', '2027-01-05', '', 'morn'], ['Купить в 5 магазинах', 'Купить в 5 магазинах', FROM, '', 'none'], ['купить 3 кг мяса', 'Купить 3 кг мяса', FROM, '', 'none'],
+  ]) assert.deepEqual(q(s), want, s);
+  assert.deepEqual(q('Позвонить завтра', '2026-12-30', true), ['Позвонить завтра', '2026-12-30', '', 'morn'], 'день кнопкой главнее слов'); assert.deepEqual(q('Когда-нибудь', ''), ['Когда-нибудь', '', '', 'none']);
+});
+t('списки: завести, переименовать, убрать, чужие недоступны, отмена возвращает список', async () => {
+  const p = await player(), o = await player(), save = (u, id, title) => rpc(u.token, 'diary_list_save', { p_id: id, p_title: title }), a = (await save(p, null, '  Покупки  ')).data; assert.deepEqual((await pull(p)).lists, [{ id: a.id, title: 'Покупки' }]); assert.deepEqual((await pull(o)).lists, []);
+  for (const [u, id, title, why] of [[p, null, 'покупки', /уже есть/], [p, null, '  ', /Напишите/], [p, null, 'я'.repeat(41), /длинное/], [o, a.id, 'Моё', /нет/]]) { const r = await save(u, id, title); assert.ok(r.status >= 400); assert.match(JSON.stringify(r.data), why); }
+  assert.ok((await rpc(o.token, 'diary_list_drop', { p_id: a.id })).status >= 400); assert.ok((await rpc(null, 'diary_list_save', { p_id: null, p_title: 'Гость' })).status >= 400); assert.ok((await task(o, { title: 'В чужой', list: a.id })).status >= 400); assert.ok((await http('/rest/v1/diary_lists', {}, p.token)).status >= 400);
+  const x = (await task(p, { title: 'Молоко', list: a.id })).data.task; assert.equal(x.list, a.id); const y = (await task(p, { id: x.id, base: x.rev, title: 'Кефир' })).data; assert.equal(y.task.list, a.id, 'прежнее приложение список не сбрасывает');
+  const z = (await task(p, { id: x.id, base: y.task.rev, list: null })).data; assert.equal(z.task.list, null); await rpc(p.token, 'diary_undo', { p_id: z.id }); assert.equal((await alive(p))[0].list, a.id);
+  assert.equal((await save(p, a.id, 'Рынок')).data.title, 'Рынок'); assert.equal((await rpc(p.token, 'diary_list_drop', { p_id: a.id })).data.tasks, 1); const l = await pull(p); assert.deepEqual(l.lists, []); assert.equal((await alive(p))[0].list, null);
+  const b = (await save(p, null, 'Дом')).data, twice = await Promise.all([1, 2].map(() => task(p, { title: 'Один раз', list: b.id }, { p_req: 'quick-1' }))); assert.ok(twice.every(r => r.data.ok)); assert.equal((await alive(p)).filter(q => q.title === 'Один раз').length, 1, 'повтор запроса не создаёт вторую');
+});
+t('списки через Claude: по названию, новый — только по просьбе', async () => {
+  const { p, k } = await ready(), save = o => call(k, 'diary_task_save', { words: 'x', ...o }); assert.match((await save({ title: 'Молоко', list: 'Покупки' })).error, /Списка «Покупки» нет.*new_list/); assert.equal((await alive(p)).length, 0); assert.deepEqual((await pull(p)).lists, []);
+  const r = await save({ title: 'Молоко', list: 'Покупки', new_list: true }); assert.equal(r.status, 'saved', JSON.stringify(r)); assert.equal((await pull(p)).lists.length, 1); await save({ title: 'Хлеб', list: 'покупки', new_list: true }); assert.equal((await pull(p)).lists.length, 1); await save({ title: 'Позвонить' });
+  const l = await call(k, 'diary_task_list', { list: 'Покупки' }); assert.deepEqual([l.found, l.lists, l.tasks[0].list], [2, ['Покупки'], 'Покупки']); assert.equal((await call(k, 'diary_task_list')).found, 3); assert.match((await call(k, 'diary_task_list', { list: 'Дом' })).error, /Есть: Покупки/);
+  const id = l.tasks[0].id, ask = await save({ id, list: '' }); assert.notEqual(ask.status, 'saved'); assert.ok((await alive(p)).find(x => x.id === id).list); await save({ id, list: '', confirmed: true }); assert.equal((await alive(p)).find(x => x.id === id).list, null);
+});

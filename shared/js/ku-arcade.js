@@ -310,7 +310,7 @@
     ov.innerHTML = '<div class="ku-card" role="dialog" aria-modal="true" aria-label="Тема"><header><h2>Тема</h2><button type="button" class="ku-btn icon" aria-label="Закрыть">✕</button></header>' +
       '<div class="ku-th-list" role="radiogroup" aria-label="Тема">' + THEMES.map(function (t) {
         return '<button type="button" role="radio" data-t="' + t[0] + '"><i class="' + t[0] + '"></i>' + t[1] + '</button>'; }).join('') +
-      '</div><p>Одна на весь KuApp: сменится и в других играх</p></div>';
+      '</div><p>Одна на весь KuApp: сменится и в меню, и в остальных играх и приложениях</p></div>';
     function mark() { ov.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.t === KuTheme.get()); }); }
     function done() {
       document.removeEventListener('keydown', onKey, true); window.removeEventListener('ku-theme', mark);

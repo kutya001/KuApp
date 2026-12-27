@@ -8,6 +8,7 @@ const opsWord = n => n.toLocaleString('ru-RU') + ' ' + plural(n, 'операци
 const cur = () => Store.data.ref.cur || 'сом';
 
 const ICONS = {
+  theme: 'M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3zM7.5 11.5h.01M10.500 7.500h.01M15 7.800h.01',
   home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20h16M7 20v-7M12 20V5M17 20v-10', more: 'M4 7h16M4 12h16M4 17h16',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', filter: 'M4 6h16M7 12h10M10 18h4', close: 'M6 6l12 12M18 6 6 18',
   down: 'M6 9l6 6 6-6', swap: 'M4 8h14l-4-4M20 16H6l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', erase: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4', check: 'M5 13l5 5L19 7', wallet: 'M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01',
@@ -108,6 +109,7 @@ function go(name, arg) {
   page = name; pageArg = arg || null; render(); $('main').scrollTop = 0;
 }
 Acts.go = d => go(d.page, d.arg);
+Acts.theme = () => KuArcade.theme(); KuTheme.onChange(() => refresh());
 function render() {
   const start = Store.empty && !['data', 'home', 'chat'].includes(page) ? 'home' : page, p = Pages[start];
   $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';

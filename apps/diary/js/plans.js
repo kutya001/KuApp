@@ -67,6 +67,27 @@ globalThis.DiaryPlans = (() => {
     return { line, title, ...d, remind: !d.day ? 'none' : d.time && d.time < '09:30' ? 'hour' : 'morn', refs: who(line, pages, kin) };
   }
 
+  /* ── Быстрое добавление ── */
+  const near = s => new RegExp(`(?<![\\p{L}\\d.,:№–—-])(?:${s})(?![\\p{L}\\d])`, 'giu'), PRE = '(?:(?:на|в|во|до|к|ко)\\s+)?';
+  const DATES = ['(?:сегодня|послезавтра|завтра)', '20\\d\\d-\\d\\d-\\d\\d', `\\d{1,2}(?:-?(?:го|ое|е))?\\s+(?:${M.join('|')})\\p{L}*(?:\\s+20\\d\\d(?:\\s+г(?:ода|\\.)?)?)?`, '\\d{1,2}\\.\\d\\d(?:\\.(?:20\\d\\d|\\d\\d))?', `(?:следующ\\p{L}+\\s+)?(?:${W.join('|')})`, '\\d{1,2}(?:-?го|\\s+числа)'].map(x => near(PRE + x)).concat(near('через\\s+(?:(?:\\d{1,2}|\\p{L}+)\\s+)?(?:дн\\p{L}*|день|недел\\p{L}*|месяц\\p{L}*)'));
+  const TIMES = ['(?:[вк]\\s+)?(?:[01]?\\d|2[0-3]):[0-5]\\d', '[вк]\\s+(?:[01]?\\d|2[0-3])\\.[0-5]\\d', '[вк]\\s+\\d{1,2}\\s*(?:(?:часов|часа|час|ч)\\.?)?\\s*(?:утра|вечера|дня|ночи)?'].map(near);
+  /** Убрать из текста слова, найденные одним из образцов, если без них срока больше не видно. «Отчёт за сегодня» и «после пятницы» — не срок-наречие, их оставляем. */
+  function cut(text, list, still) {
+    for (const re of list) for (const m of text.matchAll(re)) { const a = text.slice(0, m.index); if (!m[0].trim() || /(?<!\p{L})(?:за|с|со|о|об|после|от|из|для|по|и|или)\s+$/iu.test(a)) continue; const t = a + ' ' + text.slice(m.index + m[0].length); if (!still(t)) return t; }
+    return text;
+  }
+  /** Одна строка → задача: срок, время и люди — из слов, а слова о сроке из названия уходят. day — срок по умолчанию; fixed — выбран кнопкой, слова о дне его не меняют. */
+  function quick(text, from, day = '', fixed = false) {
+    const line = name(text), flat = s => T.norm(s); let title = line, d = fixed ? '' : due(line, from).day, at = '';
+    if (d && !/\d\s*(?:[-–—,]|по|и|или)\s*\d{1,2}(?:-?(?:го|ое|е))?\s+\p{L}/iu.test(line)) title = cut(line, DATES, s => due(s, from).day);
+    const on = d || day; if (on) {
+      const tail = /(?<!\p{L})[вк]\s+(\d{1,2})(?=\s*$|\s+\p{L}+(?:ть|ти|чь|ться)(?!\p{L}))/iu.exec(title); at = time(flat(line)); if (at) title = cut(title, TIMES, s => time(flat(s)));
+      else if (tail && +tail[1] < 24) { const h = +tail[1]; at = two(h > 0 && h < 6 ? h + 12 : h) + ':00'; title = title.slice(0, tail.index) + title.slice(tail.index + tail[0].length); }      // «завтра в 15» — без слова «час», но в самом конце или перед «позвонить»
+    }
+    title = title.replace(/\s+/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/^[\s,.;:–—-]+|[\s,;:–—-]+$/g, ''); if (!/[\p{L}\d]/u.test(title)) title = line; title = title.replace(/^\p{Ll}/u, c => c.toUpperCase());
+    return { title, day: on, time: at, own: !!d, remind: !on || on === from && !at ? 'none' : at && (at < '09:30' || on === from) ? 'hour' : 'morn' };
+  }
+
   /* ── Что изменилось ── */
   const alike = (a, b) => { const x = new Set(T.stems(T.plain('- ' + a))), y = new Set(T.stems(T.plain('- ' + b))); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size + y.size ? 2 * n / (x.size + y.size) : 0; };
   /** Правка текста дня → правка его задач. tasks — живые задачи этого дня. Меняем в задаче только то, что изменилось в самих словах:
@@ -87,5 +108,5 @@ globalThis.DiaryPlans = (() => {
   }
   /** Невыполненные планы, у которых задачи ещё нет: для разового списка. */
   const left = (pages, tasks, kin, before = '9') => { const have = new Set(tasks.map(t => t.src + ' ' + t.line)); return pages.filter(p => p.day && p.day < before).flatMap(p => lines(p.body).filter(x => !x.done && !have.has(p.id + ' ' + x.line)).map(x => ({ src: p.id, from: p.day, ...make(x.line, p.day, pages, kin) }))); };
-  return { lines, tidy, due, who, make, ops, left };
+  return { lines, tidy, due, who, make, quick, ops, left };
 })();

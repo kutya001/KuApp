@@ -37,7 +37,7 @@ function shape(text, h, day) {
   return (h && !/^##\s/m.test(lines) ? '## ' + h + '\n' : '') + body;
 }
 Acts.add = async d => {
-  if (!d.page && !d.day && !d.any) return Acts.kind({ k: kindNow() });
+  if (!d.page && !d.day && !d.any) return kindNow() === 'task' ? Acts.newTask({}) : Acts.kind({ k: kindNow() });
   const page = d.page ? Store.get(d.page) : null; if (page && !page.day) return addTo(page);
   const start = page?.day || d.day || today(), key = 'day', old = await Store.draft.get(key), night = new Date().getHours() < 5 && (!d.day || d.any) && !page, y = new Date(); y.setDate(y.getDate() - 1); let h = old?.h || 'События';
   const el = sheet(d.any ? 'Добавить' : 'Запись', `${d.any ? kinds('day') : ''}${night ? `<div class="says">Уже за полночь. К какому дню это относится?<button type="button" data-set="${iso(y)}">Вчера, ${short(iso(y))}</button><button type="button" data-set="${today()}">Сегодня, ${short(today())}</button></div>` : ''}
@@ -135,7 +135,8 @@ Acts.undo = async (d, btn) => {
 /* ── Меню ── */
 Acts.menu = () => { const b = (a, i, t, s = '', on = false) => `<button type="button" class="lnb" ${a} ${on ? 'aria-current="page"' : ''}>${ic(i)}<span class="txt"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></button>`;
   sheet('Ещё', (wide.matches ? '' : SEC.filter(s => !TABS.includes(s[0])).map(s => b(`data-sec="${s[0]}"`, s[2], s[1], '', sec === s[0] && !graphOn)).join('') + b('id="net" data-act="net"', 'graph', 'Граф связей', '', graphOn) + b('data-act="line"', 'sort', 'Хронология') + '<hr>')
-    + b('data-act="log"', 'hist', 'Что менялось', 'Отменить и вернуть, как было') + b('data-act="code"', 'lock', 'Код на вход', 'Спрашивать перед открытием') + b('data-act="claude"', 'chat', 'Рассказать через Claude', 'Записывает с ваших слов') + b('data-act="zip"', 'save', 'Выгрузить дневник', 'Все записи одним архивом') + (Store.hidden() ? b('data-act="priv"', 'me', Store.priv ? 'Скрыть личное' : 'Показать личное') : ''), 'pop'); };
+    + b('data-act="theme"', 'theme', 'Тема', KuTheme.list.find(t => t.id === KuTheme.get()).name) + b('data-act="log"', 'hist', 'Что менялось', 'Отменить и вернуть, как было') + b('data-act="code"', 'lock', 'Код на вход', 'Спрашивать перед открытием') + b('data-act="claude"', 'chat', 'Рассказать через Claude', 'Записывает с ваших слов') + b('data-act="zip"', 'save', 'Выгрузить дневник', 'Все записи одним архивом') + (Store.hidden() ? b('data-act="priv"', 'me', Store.priv ? 'Скрыть личное' : 'Показать личное') : ''), 'pop'); };
+Acts.theme = () => { shut(); KuArcade.theme(); };
 Acts.priv = () => { Store.priv = !Store.priv; shut(); draw(); toast(Store.priv ? 'Личное видно, пока дневник открыт' : 'Личное скрыто'); };
 Acts.code = () => { shut(); KuLock.settings(); };
 Acts.zip = () => {

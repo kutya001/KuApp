@@ -16,6 +16,7 @@ Pages.more = {
     <section class="card"><h3>Справочники</h3><div class="rows">${['wallets', 'kinds', 'srcs', 'parties', 'pkinds'].map(l => row('list', l, LIST_INFO[l].ic, LIST_INFO[l].n, l === 'kinds' ? `${c('kinds')} ${plural(c('kinds'), 'вид', 'вида', 'видов')}, ${c('items')} ${plural(c('items'), 'статья', 'статьи', 'статей')}` : `${c(l)} в списке`)).join('')}</div></section>
     <section class="card"><h3>В новой записи сразу выбрано</h3><label class="row"><span>Кошелёк</span><select id="def-w">${visible('wallets').map(w => `<option value="${esc(w.id)}" ${w === defOf('wallets') ? 'selected' : ''}>${esc(w.n)}</option>`).join('')}</select></label>
       <label class="row"><span>Статья расхода</span><select id="def-i"><option value="">Не выбирать</option>${defItems()}</select></label></section>
+    <section class="card"><button type="button" class="row nav-row" data-act="theme">${ic('theme')}<span><b>Тема</b><small>${KuTheme.list.find(t => t.id === KuTheme.get()).name}</small></span>${ic('next')}</button></section>
     <section class="card"><label class="row"><span>Валюта в подписях</span><select id="cur">${['сом', '₽', '₸', '$', '€'].map(v => `<option ${v === cur() ? 'selected' : ''}>${v}</option>`).join('')}</select></label></section></div>`;
     $('cur').onchange = e => { if (Store.change(D => { D.ref.cur = e.target.value; })) toast('Валюта: ' + cur()); };
     for (const [q, l] of [['def-w', 'wallets'], ['def-i', 'items']]) $(q).onchange = e => setDefault(l, e.target.value);

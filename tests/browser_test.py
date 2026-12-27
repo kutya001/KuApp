@@ -7,7 +7,7 @@
 import traceback, asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
 from browser_diary import t_diarywork
-from browser_plans import t_diaryplans
+from browser_plans import t_diaryplans, t_diaryquick
 import browser_kit
 from browser_kitblocks import t_kitblocks
 from browser_kitpuzzle import t_kitpuzzle
@@ -1093,6 +1093,11 @@ async def t_finui(b):
     """«Мой учёт»: «+» справа под пальцем, отчёты, карточки, облако. SCREEN=390 — один экран."""
     for (w, h) in SIZES4:
         c = await context(b, (w, h)); await c.add_init_script("localStorage.setItem('kuapp_theme', localStorage.getItem('kuapp_theme') || 'light')"); pg = await home(c); f = await launch(pg, 'finance'); await finance_load(pg, f); tag = f'Учёт {w}×{h}'
+        # 7.3: тема — в «Ещё», на компьютере — в боковом меню
+        desk = await f.evaluate('Desk.on'); await f.evaluate("go(Desk.on ? 'home' : 'more')")
+        if await f.locator('[data-act=theme]:visible').count(): await f.locator('[data-act=theme]:visible').first.click(); await f.click('.ku-th [data-t=dark]'); check(await f.evaluate('document.documentElement.dataset.theme') == 'dark' and await pg.evaluate('document.documentElement.dataset.theme') == 'dark', tag + ': тема меняется'); await f.click('.ku-th [data-t=light]'); await f.click('.ku-th header button'); check(not await f.locator('.ku-th').count() and await f.evaluate('page') == ('home' if desk else 'more'), tag + ': окно темы закрыто, раздел прежний')
+        else: check(False, tag + ': кнопка темы видна')
+        await f.evaluate("go('home')")
         # «+» на каждом экране: в правом нижнем углу, не в меню и не под ним; на экранах «только посмотреть» его нет
         bad = await f.evaluate("""(() => { const out = [], P = [['home'], ['ops'], ['reports'], ['rep', 'sum'], ['more'], ['buys'], ['auto'], ...Object.keys(LIST_INFO).filter(l => !['items', 'prods'].includes(l)).map(l => ['list', l])];
           for (const [p, a] of P) { go(p, a); const e = $('fab'), r = e.getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -2153,7 +2158,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 
@@ -2170,7 +2175,7 @@ async def main():
                 if only and name not in only: continue
                 print('—', name, flush=True)
                 try: await fn(b)
-                except Exception as e: check(False, name + ': тест прерван', [t.lineno for t in traceback.extract_tb(e.__traceback__)[1:3]] + [repr(e)[:500]])
+                except Exception as e: check(False, name + ': тест прерван', [t.lineno for t in traceback.extract_tb(e.__traceback__)[1:5]] + [repr(e)[:500]])
             if not only or 'offline' in only:
                 print('— offline'); await t_offline(b, stop)          # последним: останавливает сервер
             await b.close()
