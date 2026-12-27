@@ -1,38 +1,36 @@
 'use strict';
-/* Флаппи мячик, правила без рисования: высота поля 96 единиц, y — вверх, земля — 0, мяч летит вправо.
+/* Флаппи мячик, правила без рисования: поле высотой H между полом (0) и потолком, y — вверх, мяч летит вправо. Пропорции поля, мяча и колец — как в жанре Flappy Dunk.
  * S: { seed, t, x, y, vx, vy, ang, w — угол и угловая скорость (против часовой — плюс), since — секунд после взмаха, rings, n — сколько колец создано, last — последнее созданное, got, clean, mult, score, dead, ev }
  * Кольцо: { k, x, y, a — полуширина, th — наклон, mv: '' | 'x' | 'y', amp, per, ph, hit — задели обод, done — пройдено, at — когда, gone — больше не преграда,
  *   ox, oy, ot — отклонение от удара (сдвиг и наклон), ux, uy, ut — его скорость }
- * Масштаб — земной: мяч баскетбольный, 24 см, поэтому 1 метр = R / .12 = 35 единиц, притяжение 9,81 м/с² = 343, кольцо сужается с 54 см в свету до настоящих 46.
- * Масса мяча — 1. Кольцо подвешено на пружине: от удара отлетает и качается, пока не успокоится. */
+ * Масштаб — земной: мяч баскетбольный, 24 см, поэтому 1 метр = R / .12 = 35 единиц, притяжение 9,81 м/с² = 343, кольцо сужается с 58 см в свету до настоящих 46.
+ * Масса мяча — 1. Кольцо тяжёлое, на жёсткой пружине: от удара только вздрагивает. */
 const Flap = (() => {
-  const R = 4.2, TUBE = 1.15, METER = R / .12, G = 9.81 * METER, TOP = 94, MISS = 17, CAP = 10, mix = (a, b, k) => a + (b - a) * k, lim = (v, m) => Math.max(-m, Math.min(m, v)), hard = k => k > 8 ? 1 - Math.exp((8 - k) / 32) : 0, soft = k => Math.max(0, 1 - k / 10);
-  const V = 100, GRIP = .88, REST = .2;                                // взмах: крылья гребут вниз со скоростью V и передают мячу долю GRIP разницы скоростей; REST — за сколько секунд крылья поднимаются снова
-  const DRAG = G / (20 * METER) ** 2, WIND = 1.3, SPIN = .55;                    // воздух: падение не быстрее 20 м/с, как у настоящего мяча, — на высоте поля почти незаметно; вперёд — плавное возвращение к скорости планирования (.8 от полётной, остальное добавляют взмахи); вращение затухает
+  const R = 4.2, TUBE = 1.3, METER = R / .12, G = 9.81 * METER, H = 112, TOP = H - R, MISS = 15, CAP = 10, mix = (a, b, k) => a + (b - a) * k, lim = (v, m) => Math.max(-m, Math.min(m, v)), hard = k => k > 8 ? 1 - Math.exp((8 - k) / 32) : 0, soft = k => Math.max(0, 1 - k / 10);
+  const V = 88;                                                       // взмах: каждый одинаковый — мяч подпрыгивает на 11 единиц (чуть больше своего размера) за полсекунды
+  const DRAG = G / (20 * METER) ** 2, SPIN = .55;                        // воздух: падение не быстрее 20 м/с, на высоте поля почти незаметно; вперёд мяч летит ровно, сбить скорость может только обод; вращение затухает
   const E = .78, MU = .4, IB = R * R * 2 / 3;                          // удар об обод: упругость, трение, момент инерции полого мяча
-  const M = 7, K = 50, C = 3, ir = q => 1 / (M * q.a * q.a * .8);   // кольцо: масса, жёсткость подвеса и затухание, обратный момент инерции
-  const speed = S => mix(22, 30, hard(S.got)) - 2.5 * soft(S.got);
+  const M = 20, K = 220, C = 9, ir = q => 1 / (M * q.a * q.a * .8);   // кольцо: масса, жёсткость подвеса и затухание, обратный момент инерции
+  const speed = S => mix(30, 37, hard(S.got)) - 3 * soft(S.got);
   /** Кольцо номер k. Каждое берёт свою случайность из зерна: продолженная партия видит те же кольца. */
   function ring(S, rnd) {
-    const k = S.n++, r = rnd(S.seed + k * 7919), h = hard(k), z = soft(k), p = S.last; let y = 46, x = 42, th = 0, mv = '', amp = 0;
+    const k = S.n++, r = rnd(S.seed + k * 7919), h = hard(k), z = soft(k), p = S.last; let y = 56, x = 46, th = 0, mv = '', amp = 0;
     if (p) {
-      x = p.x + mix(46, 45, h) - 4 * z + r() * 7; const far = mix(10, 23, h) - 3 * z; y = p.y + (r() * 2 - 1) * far; if (y < 25 || y > 72) y = p.y - (y - p.y); y = Math.max(25, Math.min(72, y));
+      x = p.x + 48 + r() * 6; const far = mix(13, 26, h) - 6 * z; y = p.y + (r() * 2 - 1) * far; if (y < 30 || y > 82) y = p.y - (y - p.y); y = Math.max(30, Math.min(82, y));
       if (k > 5 && r() < mix(.3, .75, h)) th = r() < .7 || y > p.y + 3 ? mix(.12, .5, h * r() + .1) : -mix(.05, .2, h * r());     // прочь от мяча — только если кольцо ниже прежнего: иначе не набрать высоту
       if (k > 11 && r() < mix(.1, .55, h)) { mv = r() < .7 ? 'y' : 'x'; amp = mv === 'y' ? mix(3, 8, h * r()) : mix(2, 4.5, h * r()); }
     }
-    const q = { k, x, y, a: mix(10, 9.15, h) + .6 * z, th, mv, amp, per: mix(3.4, 2.4, h), ph: r() * 6.28, hit: false, done: false, gone: false, ...still }; S.last = { x, y }; return q;
+    const q = { k, x, y, a: mix(10.9, 9.3, h) + .6 * z, th, mv, amp, per: mix(3.4, 2.4, h), ph: r() * 6.28, hit: false, done: false, gone: false, ...still }; S.last = { x, y }; return q;
   }
   const still = { ox: 0, oy: 0, ot: 0, ux: 0, uy: 0, ut: 0 };
   /** Где середина кольца в момент t, какой у него наклон и с какой скоростью его ведёт собственный ход (без качания от удара). */
   const at = (q, t) => { const s = q.mv ? Math.sin(q.ph + t * 6.2832 / q.per) * q.amp : 0; return q.mv === 'x' ? [q.x + s + q.ox, q.y + q.oy] : [q.x + q.ox, q.y + s + q.oy]; };
   const tilt = q => q.th + q.ot, own = (q, t) => { const w = 6.2832 / q.per, v = q.mv ? Math.cos(q.ph + t * w) * q.amp * w : 0; return q.mv === 'x' ? [v, 0] : [0, v]; };
   function fill(S, rnd) { while (S.n < 1 || S.last.x < S.x + 260) S.rings.push(ring(S, rnd)); }
-  const make = (seed, rnd) => { const S = { seed, t: 0, x: 0, y: 52, vx: 0, vy: 0, ang: 0, w: 0, since: 9, rings: [], n: 0, last: null, got: 0, clean: 0, mult: 1, score: 0, dead: '', ev: [] }; S.vx = speed(S); fill(S, rnd); return S; };
+  const make = (seed, rnd) => { const S = { seed, t: 0, x: 0, y: 56, vx: 0, vy: 0, ang: 0, w: 0, since: 9, rings: [], n: 0, last: null, got: 0, clean: 0, mult: 1, score: 0, dead: '', ev: [] }; S.vx = speed(S); fill(S, rnd); return S; };
   const clone = S => ({ ...S, rings: S.rings.map(q => ({ ...q })), ev: [] });
-  /** Взмах — толчок вверх и вперёд. Чем быстрее мяч уже летит, тем толчок слабее; пока крылья не поднялись, взмах неполный. */
-  function flap(S) {
-    const f = .3 + .7 * Math.min(1, S.since / REST); S.vy += (V - S.vy) * GRIP * f; S.vx += (speed(S) * 1.5 - S.vx) * .32 * f; S.w += (-3 - S.w) * .15 * f; S.since = 0; S.ev.push({ k: 'flap' });
-  }
+  /** Взмах: скорость вверх и вперёд всегда одна и та же, как бы мяч ни летел, — дугу легко предугадать. После удара об обод взмах возвращает мяч на курс. */
+  function flap(S) { S.vy = V; S.vx = speed(S); S.w += (-4 - S.w) * .5; S.since = 0; S.ev.push({ k: 'flap' }); }
   /** Качание кольца на подвесе: затухающая пружина. */
   function sway(q, h) {
     if (!(q.ox || q.oy || q.ot || q.ux || q.uy || q.ut)) return; const c = Math.exp(-C * h);
@@ -54,7 +52,7 @@ const Flap = (() => {
   const side = (S, q) => { const [cx, cy] = at(q, S.t), a = tilt(q); return (S.y - cy) * Math.cos(a) - (S.x - cx) * Math.sin(a); };      // по какую сторону плоскости кольца центр мяча
   function sub(S, h) {
     const near = []; for (const q of S.rings) { if (q.x > S.x + 40) break; if (!q.gone) near.push([q, side(S, q)]); }
-    S.t += h; S.since += h; S.vx += (speed(S) * .8 - S.vx) * (1 - Math.exp(-WIND * h)); air(S, h); for (const q of S.rings) sway(q, h);
+    S.t += h; S.since += h; air(S, h); for (const q of S.rings) sway(q, h);
     if (S.y > TOP) { S.y = TOP; if (S.vy > 0) S.vy *= -.3; }
     for (const [q, n0] of near) {
       const [bx, by] = own(q, S.t);
@@ -88,5 +86,5 @@ const Flap = (() => {
     if (!s || !num.every(k => Number.isFinite(s[k])) || !s.last || !Number.isFinite(s.last.x + s.last.y) || !Array.isArray(s.rings) || !s.rings.length || s.rings.length > 40 || !s.rings.every(r => r && q.every(k => Number.isFinite(r[k])) && ['', 'x', 'y'].includes(r.mv)) || s.y < R || s.y > TOP || s.last.x < s.x) throw new Error('Испорченная партия');
     const S = { ...make(0, rnd), ...s, rings: s.rings.map(r => ({ ...r, ...still })), last: { ...s.last }, vy: 0, w: 0, ang: Number.isFinite(s.ang) ? s.ang : 0, since: 9, dead: '', ev: [] }; S.vx = speed(S); fill(S, rnd); return S;
   }
-  return { R, METER, TUBE, TOP, MISS, V, G, CAP, E, MU, M, IB, make, clone, flap, step, bounce, rest, at, tilt, own, inertia: q => 1 / ir(q), speed, load };
+  return { R, H, METER, TUBE, TOP, MISS, V, G, CAP, E, MU, M, IB, make, clone, flap, step, bounce, rest, at, tilt, own, inertia: q => 1 / ir(q), speed, load };
 })();

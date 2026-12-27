@@ -39,7 +39,7 @@ const kin = (S, q) => (S.vx ** 2 + S.vy ** 2 + Flap.IB * S.w ** 2 + Flap.M * (q.
 test('флаппи мячик: удар об обод — отражение по нормали, трение, энергия не растёт', () => {
   const r = rnd(42), v = (k) => (r() * 2 - 1) * k; let n = 0;
   for (let i = 0; i < 5000; i++) {
-    const S = { vx: v(60), vy: v(90), w: v(20) }, q = { a: 8.5 + r() * 5, ux: v(8), uy: v(8), ut: v(1) }, f = r() * 6.28, nx = Math.cos(f), ny = Math.sin(f), rx = q.a * (i % 2 ? 1 : -1) + nx * Flap.TUBE, ry = ny * Flap.TUBE;
+    const S = { vx: v(60), vy: v(90), w: v(20) }, q = { a: 9 + r() * 3, ux: v(8), uy: v(8), ut: v(1) }, f = r() * 6.28, nx = Math.cos(f), ny = Math.sin(f), rx = q.a * (i % 2 ? 1 : -1) + nx * Flap.TUBE, ry = ny * Flap.TUBE;
     const rel = () => { const x = S.vx - q.ux + q.ut * ry + S.w * Flap.R * ny, y = S.vy - q.uy - q.ut * rx - S.w * Flap.R * nx; return [x * nx + y * ny, -x * ny + y * nx]; }, e0 = kin(S, q), [vn, vt] = rel(), p0 = [S.vx + Flap.M * q.ux, S.vy + Flap.M * q.uy], hit = Flap.bounce(S, q, nx, ny, rx, ry, 0, 0);
     if (vn >= 0) { assert.equal(hit, 0, 'расходятся — удара нет'); continue; } n++; const [wn, wt] = rel(), e1 = kin(S, q); assert.ok(Math.abs(hit + vn) < 1e-9); assert.ok(e1 <= e0 + 1e-6, `энергия выросла: ${e0} → ${e1}`);
     assert.ok(wn >= -1e-9, 'после удара расходятся'); assert.ok(Math.abs(wt) <= Math.abs(vt) + Math.abs(vn) + 1e-6); assert.ok(Math.abs(S.vx + Flap.M * q.ux - p0[0]) + Math.abs(S.vy + Flap.M * q.uy - p0[1]) < 1e-6, 'импульс сохраняется');
@@ -53,8 +53,8 @@ test('флаппи мячик: удар об обод — отражение п�
 const alone = (o, qo) => { const S = Flap.make(5, rnd), q = Object.assign(S.rings[0], { x: 0, y: 40, a: 11, th: 0, mv: '', amp: 0 }, qo); S.rings = [q, { ...S.rings[1], x: 1e6 }]; S.last = { x: 1e9, y: 40 }; return [Object.assign(S, { x: 0, y: 60, vx: 0, vy: 0 }, o), q]; };
 test('флаппи мячик: подскок не выше точки падения, кольцо качается и успокаивается, вращение гаснет', () => {
   for (const dx of [-2, 0, 1.5]) {
-    const [S, q] = alone({ x: -15 + dx, y: 70, vx: 0 }); let hit = false, top = 0, amp = 0; for (let i = 0; i < 1200 && !S.dead; i++) { Flap.step(S, DT, rnd); if (q.ux || q.uy) hit = true; if (hit) { top = Math.max(top, S.y); amp = Math.max(amp, Math.hypot(q.ox, q.oy)); } }
-    assert.ok(hit && top < 62, `отскок до ${top}`); assert.ok(amp > .3 && amp < 8, `размах кольца ${amp}`); assert.ok(Math.abs(S.w) > .3, 'закрутился'); const [T, p] = alone({ y: 50, x: -60, vx: 0, w: 9 }, { ...q });
+    const [S, q] = alone({ x: -13 + dx, y: 70, vx: 0 }); let hit = false, top = 0, amp = 0; for (let i = 0; i < 1200 && !S.dead; i++) { Flap.step(S, DT, rnd); if (q.ux || q.uy) hit = true; if (hit) { top = Math.max(top, S.y); amp = Math.max(amp, Math.hypot(q.ox, q.oy)); } }
+    assert.ok(hit && top < 62, `отскок до ${top}`); assert.ok(amp > .05 && amp < 2, `размах кольца ${amp}`); assert.ok(Math.abs(S.w) > .3, 'закрутился'); const [T, p] = alone({ y: 50, x: -60, vx: 0, w: 9 }, { ...q });
     for (let i = 0; i < 120 * 6; i++) { T.x = -60; T.y = 50; T.vy = 0; Flap.step(T, DT, rnd); } assert.ok(!p.ox && !p.oy && !p.ot && !p.ux && !p.uy && !p.ut, 'кольцо остановилось'); assert.ok(T.w < 1 && T.w > 0, 'вращение гаснет');
   }
 });
@@ -67,18 +67,18 @@ test('флаппи мячик: обод не проскочить ни на ка
   }
 });
 test('флаппи мячик: взмах, скорость, одинаковые партии, сохранение прежней версии', () => {
-  const free = (o) => alone({ x: -1e4, y: 50, ...o })[0], a = free({ vy: -60 }), b = free({ vy: 0 }), c = free({ vy: 40 }); for (const s of [a, b, c]) { s.was = s.vy; s.since = 9; Flap.flap(s); } assert.ok(a.vy > 25 && a.vy < b.vy && b.vy < c.vy && c.vy < Flap.V, 'толчок, а не одна и та же скорость'); assert.ok(a.vy + 60 > b.vy && b.vy > c.vy - 40);
-  const d = free({ vy: -10 }), e = free({ vy: -10 }); d.since = 9; e.since = .03; Flap.flap(d); Flap.flap(e); assert.ok(e.vy < d.vy, 'частый взмах слабее'); const z = free({}); for (let i = 0; i < 600; i++) { if (i % 6 === 0) Flap.flap(z); Flap.step(z, DT, rnd); assert.ok(z.vy <= Flap.V && z.y <= Flap.TOP && z.vx < 2 * Flap.speed(z)); }
-  const h = free({ vx: -25 }), t = []; for (let i = 0; i < 360; i++) { if (h.y < 48 && h.vy < 0) Flap.flap(h); Flap.step(h, DT, rnd); if (i % 60 === 59) t.push(h.vx); } assert.ok(t[0] < 12 && t[5] > .8 * Flap.speed(h) && t[1] > t[0] && t[2] > t[1], 'после удара назад скорость возвращается плавно ' + t);
+  const free = (o) => alone({ x: -1e4, y: 50, ...o })[0], a = free({ vy: -60 }), b = free({ vy: 0 }), c = free({ vy: 40, vx: -9 }); for (const s of [a, b, c]) { Flap.flap(s); assert.deepEqual([s.vy, s.vx], [Flap.V, Flap.speed(s)], 'взмах всегда одинаковый'); } const j = b.y; let top = 0, t0 = 0; do { Flap.step(b, DT, rnd); t0 += DT; top = Math.max(top, b.y - j); } while (b.y > j); assert.ok(top > 10 && top < 12 && t0 > .47 && t0 < .56, `подскок ${top} за ${t0}`);
+  const z = free({}); for (let i = 0; i < 600; i++) { if (i % 6 === 0) Flap.flap(z); Flap.step(z, DT, rnd); assert.ok(z.vy <= Flap.V && z.y <= Flap.TOP && z.vx < 2 * Flap.speed(z)); }
+  const h = free({ vx: -25 }); for (let i = 0; i < 20; i++) Flap.step(h, DT, rnd); assert.equal(h.vx, -25, 'без взмаха мяч летит, куда отскочил'); Flap.flap(h); assert.equal(h.vx, Flap.speed(h), 'взмах возвращает на курс');
   const play = (seed) => { const s = Flap.make(seed, rnd), log = []; for (let i = 0; i < 4000 && !s.dead; i++) { const q = s.rings.find((x) => !x.done); const [cx, cy] = Flap.at(q, s.t); if (i < 3000 && s.y < cy + 7 && s.vy < 5 && Math.abs(s.x - cx) > 8) Flap.flap(s); Flap.step(s, DT, rnd); log.push(...s.ev.map((x) => x.k)); s.ev.length = 0; } return [plain(s), log]; }, seen = new Set(); for (let i = 31; i < 39; i++) { const p = play(i); assert.deepEqual(p, play(i), 'одинаковые нажатия — одинаковая партия'); p[1].forEach((x) => seen.add(x)); } assert.ok(seen.has('rim') && seen.has('pass') && seen.has('dead'));
   /* Так сохраняла партию версия 7.2: ни вращения, ни качания. */
   const old = { seed: 7, t: 12.5, x: 200, y: 51, vx: 22.4, vy: -8, since: .3, rings: [{ k: 4, x: 215, y: 40, a: 11.4, th: .15, mv: '', amp: 0, per: 3.3, ph: 1, hit: false, done: false, gone: false }, { k: 5, x: 262, y: 46, a: 11.2, th: 0, mv: 'y', amp: 4, per: 3.2, ph: 2, hit: false, done: false, gone: false }], n: 6, got: 4, clean: 2, mult: 3, score: 9, dead: '', last: { x: 262, y: 46 } }, o = Flap.load(plain(old), rnd);
   assert.deepEqual([o.score, o.got, o.mult, o.x, o.rings[0].x], [9, 4, 3, 200, 215]); for (let i = 0; i < 500 && !o.dead; i++) { if (o.y < 48 && o.vy < 0) Flap.flap(o); Flap.step(o, DT, rnd); assert.ok([o.x, o.y, o.vx, o.vy, o.w, o.ang, ...o.rings.flatMap((q) => Flap.at(q, o.t))].every(Number.isFinite)); } assert.ok(o.rings.length > 3, 'дальше кольца создаются');
-  const g = Flap.make(3, rnd), k = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [i, g.rings[i].a])); assert.ok(k[0] > 10 && k[0] < 11 && k[4] > 9.8 && Flap.speed(g) < 20, 'начало легче');
+  const g = Flap.make(3, rnd), k = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [i, g.rings[i].a])); assert.ok(k[0] > 11 && k[0] < 12 && k[4] > 10.9 && Flap.speed(g) < 28, 'начало легче');
 });
 test('флаппи мячик: падение как на Земле, кольцо — почти настоящее', () => {
   for (const [m, sec] of [[.5, .319], [1, .452], [1.2, .495]]) { const [S] = alone({ x: -1e4, y: 60 }); let t = 0; while (S.y > 60 - m * Flap.METER && !S.dead) { Flap.step(S, 1 / 960, rnd); t += 1 / 960; } assert.ok(Math.abs(t - sec) < .006, `${m} м за ${t.toFixed(3)} с, на Земле ${sec}`); }
-  const S = Flap.make(9, rnd), cm = (a) => (a - Flap.TUBE) * 2 / Flap.METER * 100; assert.ok(cm(S.rings[0].a) < 56, `первое кольцо ${cm(S.rings[0].a)} см`); while (S.n < 160) { S.x = S.last.x - 250; S.y = 50; S.vy = 0; S.rings = [{ x: 1e9, k: -1 }]; Flap.step(S, DT, rnd); } const a = S.rings.at(-1).a; assert.ok(cm(a) > 45 && cm(a) < 47, `дальние ${cm(a)} см, настоящее — 45,7`);
+  const S = Flap.make(9, rnd), cm = (a) => (a - Flap.TUBE) * 2 / Flap.METER * 100; assert.ok(cm(S.rings[0].a) < 60, `первое кольцо ${cm(S.rings[0].a)} см`); while (S.n < 160) { S.x = S.last.x - 250; S.y = 50; S.vy = 0; S.rings = [{ x: 1e9, k: -1 }]; Flap.step(S, DT, rnd); } const a = S.rings.at(-1).a; assert.ok(cm(a) > 45 && cm(a) < 47, `дальние ${cm(a)} см, настоящее — 45,7`);
 });
 
 const Run = load('ballrun', 'Run');
