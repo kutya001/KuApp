@@ -205,7 +205,7 @@ async def t_real(b):
 async def t_finish(b):
     """Каждая игра сообщает итог партии ровно один раз; вдвоём и брошенная — молчит."""
     cat = json.loads((T.ROOT / 'apps/index.json').read_text('utf-8'))['categories']
-    games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games'] if g['id'] not in ('farm', 'kucraft', 'battleship')]
+    games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games'] if g['id'] not in ('farm', 'kucraft', 'battleship', 'durak')]
     T.check(set(games) <= set(FINISH), 'Итог партии: проверены все игры', set(games) - set(FINISH))
     T.open_new(); c = await T.context(b); pg = await T.home(c)
     await pg.evaluate("window.__fin = []; PlatformAPI.gameplay.finish = async (app, o) => { __fin.push([app, o]); }; PlatformAPI.gameplay.submitScore = async app => { __fin.push([app, 'старый вызов']); }; 1")

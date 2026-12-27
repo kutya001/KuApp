@@ -24,7 +24,7 @@ from browser_menu import t_xp, t_links
 
 
 # игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
-FRESH = ('battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
+FRESH = ('durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
 def open_new(): sql(''.join(f"insert into private.access_rules values ('{a}', true, true) on conflict do nothing;" for a in FRESH))
 
 
@@ -408,7 +408,7 @@ async def t_online(b):
     await p1.wait_for_timeout(1500); check(sql('select count(*) from matches') == ['1'], 'Сеть: победа засчитана', sql('select * from matches'))
     # приглашение из раздела «Онлайн»: у второго игрока открывается игра и партия начинается
     await p1.evaluate('closeApp()'); await p2.evaluate('closeApp()'); await p1.wait_for_timeout(300)
-    for app, ready in (('reversi', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()"), ('tictac', "typeof net !== 'undefined' && !!net"), ('battleship', "typeof NET !== 'undefined' && !!NET")):
+    for app, ready in (('reversi', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()"), ('tictac', "typeof net !== 'undefined' && !!net"), ('battleship', "typeof NET !== 'undefined' && !!NET"), ('durak', "typeof NET !== 'undefined' && !!NET")):
         await p2.evaluate('Online.ping()'); await p1.evaluate("go('online')"); await p1.evaluate('Online.load()')
         await p1.locator('.user-row', has_text='Второй').locator('[data-call]').click(); await p1.locator(f'dialog[open] button[value={app}]').click()
         for _ in range(60):
@@ -1574,7 +1574,7 @@ BACK_APPS = {
     'pacman': ('btn-rules btn-stats btn-settings', 'btn-classic'), 'snake': ('btn-rules btn-classic btn-settings', 'btn-endless'),
     'sudoku': ('btn-new btn-camp btn-stats btn-rules btn-settings btn-duel', 'btn-new new-go'), 'tetris': ('btnRules btnAch btnSettings', 'btnPlayMarathon'),
     'billiard': ('btn-rules btn-settings btn-net', 'btn-train'), 'reversi': ('btn-rules btn-hist btn-settings btn-net', 'btn-hot'),
-    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'), 'battleship': ('btn-rules btn-settings btn-net', 'btn-ai p-rand p-ok'),
+    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'), 'battleship': ('btn-rules btn-settings btn-net', 'btn-ai p-rand p-ok'), 'durak': ('btn-rules btn-settings btn-net', 'btn-ai'),
 }
 # что сейчас на экране: крупные видимые блоки
 BACK_SEEN = """() => [...document.querySelectorAll('body [id], .ku-dialog, .kn-ov')].filter(e => { const r = e.getBoundingClientRect();
@@ -2155,11 +2155,12 @@ async def t_access(b):
 
 
 sys.path.insert(0, str(ROOT / 'tests'))
+import browser_durak                                                   # «Дурак»
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_visits import t_visits
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

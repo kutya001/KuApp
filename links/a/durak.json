@@ -1,0 +1,27 @@
+{
+ "id": "/a/durak/",
+ "name": "Дурак",
+ "short_name": "Дурак",
+ "description": "Карты: подкидной и переводной. По сети от двух до четырёх игроков или против компьютера на трёх уровнях.",
+ "lang": "ru",
+ "start_url": "/a/durak/",
+ "scope": "/a/durak/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../durak-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../durak-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

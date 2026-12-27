@@ -24,6 +24,9 @@
  *
  *   KuNet.entry({ open: () => openLobby…, start: sess => … });   // в конце запуска игры: приглашение или быстрая игра с платформы
  *
+ * Стол на несколько человек («Дурак»): openLobby({ …, table: true, joinFn: 'durak_join', quickFn: 'durak_quick' }) — onStart(sess, { invite }) зовётся сразу,
+ *   когда игрок сел за стол (room.status ещё 'waiting'); ожидание и приглашения игра рисует сама. Для входа по приглашению — KuNet.entry({ open, start, joinFn }).
+ *
  * Сервер: функции room_* (supabase/migrations/*_rooms.sql, *_online.sql). Ход соперника приходит через Realtime вместе
  * с состоянием; опрос остаётся запасным путём.
  */
@@ -78,6 +81,7 @@
     this.room = null;
     this.token = null;
     this.seat = -1;
+    this.joinFn = this.quickFn = null;    // своя функция базы для входа и быстрой игры: столы больше чем на двоих
     this.onUpdate = null;      // (room) => void — новое состояние от соперника
     this.onClosed = null;      // (room) => void — соперник вышел
     this.onError = null;       // (err) => void — ошибка сети при опросе
@@ -146,13 +150,15 @@
 
   Session.prototype.join = function (id) {
     var self = this;
-    return call('roomJoin', { id: String(id || '').toUpperCase().trim(), player: myName() })
+    var code = String(id || '').toUpperCase().trim();
+    return (this.joinFn ? cloud().rpc(this.joinFn, { p_id: code }) : call('roomJoin', { id: code, player: myName() }))
       .then(function (room) { self._apply(room); return room; });
   };
 
   /** Быстрая игра: без state только ищет соперника (null — никого), со state создаёт комнату, если никого нет. */
   Session.prototype.quick = function (state, meta) {
     var self = this;
+    if (this.quickFn) return state ? this.create(state, meta, true) : cloud().rpc(this.quickFn, {}).then(function (room) { if (room) self._apply(room); return room; });
     return call('roomQuick', { game: this.game, state: state, meta: meta }).then(function (room) { if (room) self._apply(room); return room; });
   };
 
@@ -312,12 +318,13 @@
 
   /**
    * Открыть лобби. opts:
-   *   game, title, initialState(): object | Promise<object>, meta?: object (настройки партии, задаёт создатель),
+   *   game, title, initialState(): object | Promise<object>, meta?: object (настройки партии, задаёт создатель; можно функцией),
    *   onStart(sess), onClose()
    */
   function openLobby(opts) {
     injectCss();
-    var sess = new Session(opts.game);
+    var sess = new Session(opts.game), meta = function () { return typeof opts.meta === 'function' ? opts.meta() : opts.meta; };
+    sess.joinFn = opts.joinFn || null; sess.quickFn = opts.quickFn || null;
     var ov = el('div', 'kn-ov'), box = el('div', 'kn-box');
     ov.appendChild(box);
     document.body.appendChild(ov);
@@ -380,17 +387,17 @@
           .then(function (room) {
             btn.textContent = label;
             if (closed) { sess.leave(); return; }
-            if (room.status === 'playing') { begin(); return; }
+            if (room.status === 'playing' || opts.table) { begin(); return; }
             renderWaiting(room);
           })
           .catch(function (e) { btn.textContent = label; if (closed || e === null) return; setErr(e); lock(false); });
       }
-      btnCreate.onclick = function () { make(btnCreate, function (state) { return sess.create(state, opts.meta, true); }); };
+      btnCreate.onclick = function () { make(btnCreate, function (state) { return sess.create(state, meta(), true); }); };
       btnQuick.onclick = function () {
         lock(true); setErr('');
         sess.quick().then(function (room) {
           if (closed) { if (room) sess.leave(); return; }
-          if (room) begin(); else return make(btnQuick, function (state) { return sess.quick(state, opts.meta); });
+          if (room) begin(); else return make(btnQuick, function (state) { return sess.quick(state, meta()); });
         }).catch(function (e) { if (!closed) { setErr(e); lock(false); } });
       };
       var doJoin = function (code) {
@@ -426,11 +433,11 @@
 
       var want = intent; intent = null;                       // пришли с платформы: сразу делаем то, что там выбрали
       if (want && want.back) { sess._apply(want.back); renderWaiting(want.back); }
-      else if (want && want.invite) { target = want.invite; make(btnCreate, function (state) { return sess.create(state, opts.meta, false); }); }
+      else if (want && want.invite) { target = want.invite; make(btnCreate, function (state) { return sess.create(state, meta(), false); }); }
       else if (want && want.quick) btnQuick.click();
     }
     var target = null;                                        // кого позвать, как только комната готова
-    function begin() { destroy(); opts.onStart(sess); }
+    function begin() { var t = target; target = null; destroy(); if (opts.table) opts.onStart(sess, { invite: t }); else opts.onStart(sess); }
 
     function renderWaiting(room) {
       if (listTimer) clearTimeout(listTimer);
@@ -499,7 +506,8 @@
     try { if (window.parent !== window) { want = window.parent.KuIntent || null; window.parent.KuIntent = null; } } catch (e) {}
     if (!want) return;
     if (!want.join) { intent = want; o.open(); intent = null; return; }
-    var sess = new Session(''), w = overlay('Подключаемся к комнате ' + want.join), off = false;
+    var sess = new Session(''); sess.joinFn = o.joinFn || null;
+    var w = overlay('Подключаемся к комнате ' + want.join), off = false;
     w.btn.onclick = function () { off = true; w.close(); sess.leave(); };
     sess.join(want.join).then(function (room) {
       if (off) { sess.leave(); return; }
@@ -510,7 +518,7 @@
         if (!room) throw e;
         if (off) return;
         w.close(); sess.game = room.game;
-        if (room.status === 'playing') { sess._apply(room); o.start(sess); } else { intent = { back: room }; o.open(); intent = null; }
+        if (room.status === 'playing' || o.joinFn) { sess._apply(room); o.start(sess); } else { intent = { back: room }; o.open(); intent = null; }
       });
     }).catch(function (e) { w.msg.className = 'kn-err'; w.msg.textContent = e.message || String(e); w.btn.textContent = 'Закрыть'; });
   }

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Дурак</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku ku-nobg">
+<main id="durak">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section class="s s-menu on" data-s="menu">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <div class="m-in">
+      <div class="m-head"><h1>Дурак</h1><p>Избавьтесь от карт раньше других</p></div>
+      <div class="m-card">
+        <button class="ku-btn primary big" id="btn-resume-net" hidden><span>Вернуться за стол</span><small>партия по сети ещё идёт</small></button>
+        <button class="ku-btn primary big" id="btn-continue" hidden><span>Продолжить</span><small id="continue-sub"></small></button>
+        <div class="ku-seg" id="seg-n" role="radiogroup" aria-label="Сколько игроков"><button role="radio" data-v="2">2 игрока</button><button role="radio" data-v="3">3 игрока</button><button role="radio" data-v="4">4 игрока</button></div>
+        <div class="ku-seg" id="seg-tr" role="radiogroup" aria-label="Правила"><button role="radio" data-v="0">Подкидной</button><button role="radio" data-v="1">Переводной</button></div>
+        <div class="ku-seg" id="seg-lvl" role="radiogroup" aria-label="Сложность компьютера"><button role="radio" data-v="easy">Лёгкий</button><button role="radio" data-v="mid">Обычный</button><button role="radio" data-v="hard">Сложный</button></div>
+        <button class="ku-btn primary big" id="btn-ai"><span>Против компьютера</span><small>за победу 20 опыта</small></button>
+        <button class="ku-btn big" id="btn-net"><span>По сети</span><small>за победу — рейтинговый опыт</small></button>
+        <div class="m-row"><button class="ku-btn" data-open="ov-rules" id="btn-rules">Правила</button><button class="ku-btn" data-open="ov-set" id="btn-settings">Настройки</button><button class="ku-btn" data-ku-theme></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ СТОЛ ПО СЕТИ: ЖДЁМ ИГРОКОВ ═══ -->
+  <section class="s s-room" data-s="room">
+    <div class="r-in">
+      <div class="r-head"><p id="r-rule"></p><div class="r-code" id="r-code" aria-label="Код стола"></div><p id="r-note"></p></div>
+      <div class="r-main">
+        <ul class="r-seats" id="r-seats"></ul>
+        <label class="ku-switch-row" id="r-bots"><span>Пустые места — компьютеру</span><input type="checkbox" id="s-bots"><span class="ku-switch"></span></label>
+        <button class="ku-btn primary big" id="r-go">Начать</button>
+        <p class="r-err" id="r-err" role="status"></p>
+      </div>
+      <div class="r-side"><h2>Сейчас на сайте</h2><div class="r-list" id="r-list"></div><button class="ku-btn ghost" id="r-out">Выйти из-за стола</button></div>
+    </div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section class="s s-game" data-s="game">
+    <header class="g-top"><div class="g-st" id="st" aria-live="polite"><b id="st-t"></b><small id="st-s"></small></div><span class="g-time" id="tm" role="timer" aria-label="Осталось на ход" hidden></span>
+      <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></header>
+    <div class="seats" id="seats"></div>
+    <div id="cards"></div>
+    <span id="stock" aria-hidden="true" hidden></span><span id="suit" role="img" hidden></span>
+    <div class="acts" id="acts"><small id="tip" hidden></small><button class="ku-btn primary" id="a-beat" hidden>Побить</button><button class="ku-btn" id="a-move" hidden>Перевести</button><button class="ku-btn" id="a-take" hidden>Беру</button><button class="ku-btn primary" id="a-pass" hidden>Бито</button><small id="mine"></small></div>
+  </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
+  <button class="ku-btn primary" data-close>Продолжить</button>
+  <button class="ku-btn" data-ku-theme></button>
+  <button class="ku-btn" data-open="ov-set">Настройки</button>
+  <button class="ku-btn" data-open="ov-rules">Правила</button>
+  <button class="ku-btn danger" id="btn-giveup">Сдаться</button>
+  <button class="ku-btn ghost" id="btn-quit">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t">
+  <h2 id="o-t"></h2><p id="o-s"></p>
+  <div class="o-st" id="o-st"></div><div class="o-xp" id="o-xp"></div><p id="o-n" hidden></p>
+  <button class="ku-btn primary" id="btn-again">Ещё партию</button>
+  <button class="ku-btn ghost" id="btn-over-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body rules">
+    <p>В колоде 36 карт, у каждого по шесть. Масть открытой карты под колодой — козырь. Первым ходит тот, у кого младший козырь.</p>
+    <p>Побить карту можно старшей той же масти или любым козырем. Козырь бьёт только старший козырь.</p>
+    <p>Подкинуть можно карту того достоинства, что уже лежит на столе. За раз — не больше шести карт, в самый первый отбой — пяти, и не больше, чем карт у отбивающегося.</p>
+    <p>Отбились — карты уходят в отбой, и следующим ходите вы. Не можете или не хотите — нажмите «Беру»: вам ещё могут докинуть, а ход вы пропустите.</p>
+    <p>Переводной: пока ничего не побито, можно положить карту того же достоинства — отбиваться будет следующий.</p>
+    <p>Потом все добирают до шести карт. Когда колода кончилась, выходит тот, у кого не осталось карт. Последний с картами — дурак.</p>
+    <p>Ходить: нажмите на карту. Пока палец на экране, карту можно сменить. С клавиатуры: стрелки выбирают карту, Enter — положить, пробел — «Беру» или «Бито», P — пауза.</p>
+    <p>По сети на ход 30 секунд. Не успели — за вас ходит компьютер, пока вы не вернётесь. «Сдаться» — поражение.</p>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div data-ku-art></div>
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="s-snd"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="s-vib"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Меньше движения</span><input type="checkbox" id="s-calm"><span class="ku-switch"></span></label>
+  </div>
+</div></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/store.js"></script>
+<script src="js/table.js"></script>
+<script src="js/play.js"></script>
+<script src="js/online.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
