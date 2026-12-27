@@ -4,10 +4,10 @@ _Обновлено: 27.12.2026_
 > Читается первым. Не дневник — только текущее состояние. Предел 15 КБ, старые строки — в `AI/archive.md`.
 
 ## Сейчас в работе
-- 27.12.2026, версия 7.3 — собрана в рабочей ветке, ждёт «выпускай»: быстрая строка задач (`apps/diary/js/quick.js`), доска по дням и свои списки, «Тема» в дневнике и учёте,
-  физика «Флаппи мячика», «Закрась лабиринт» без отскока. При выпуске: миграция `20261227002200_diary_lists.sql` → `main` → функция `finance` с новым номером. Проверки: `diaryquick`, `diaryplans`, `diarywork`, `kitarcade`, `kitpuzzle`, `finui`.
+- 27.12.2026, версия 7.3 — на сайте: быстрая строка задач (`apps/diary/js/quick.js`), доска по дням и свои списки, «Тема» в дневнике и учёте,
+  физика «Флаппи мячика», «Закрась лабиринт» без отскока. Миграция `20261227002200_diary_lists.sql`; функция `finance` v8 закреплена на `5133b36`. Проверки: `diaryquick`, `diaryplans`, `diarywork`, `kitarcade`, `kitpuzzle`, `finui`.
 - 27.12.2026, версия 7.1 — на сайте: дневник — «Задачи», планы → задачи (`apps/diary/js/plans.js`, общий с сервером), «Заметки» обо всём, свайпы (`swipe.js`), кнопки внизу (`dock` в `view.js`).
-  Миграция `20261227002000_diary_plans.sql`; функция `finance` v7 закреплена на `c671db3`. Проверки: `tests/browser_plans.py` (группа `diaryplans`), `diary`, `diarywork`, `tests/diary.test.mjs`.
+  Миграция `20261227002000_diary_plans.sql`. Проверки: `tests/browser_plans.py` (группа `diaryplans`), `diary`, `diarywork`, `tests/diary.test.mjs`.
 - 27.12.2026, версия 7.2 — на сайте: тринадцать мини-игр на каркасе `shared/js/ku-game.js` (README §4 «Мини-игры на каркасе»). Миграция `20261227002100_race.sql`.
   Проверки: `tests/race.test.mjs`, `tests/kit*.test.mjs`, группы `kit`, `kitrace`, `kitall`, `kitnets`, `kitarcade`, `kitblocks`, `kitpuzzle`, `kitduo`. Открыть всем: Управление → Доступ.
 - 27.12.2026, версия 7.0.1 — на сайте: бот не подключался (`update` без `where`), миграция `20261227001900_telegram_where.sql`; номера шагов в «Управление → Telegram».
