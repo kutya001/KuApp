@@ -173,17 +173,22 @@ const FinCore = (() => {
     return { v: VERSION, cols, r, t: rows.map(row => { const o = row.map(num); while (o.length && !o[o.length - 1]) o.pop(); return o; }) };
   }
   const viewKey = (cols, row) => cols.map((c, i) => row[i] === null || row[i] === undefined || row[i] === '' ? '' : c + '=' + row[i]).filter(Boolean).sort().join('\u0001');
-  /** Дописать строки в views; once — только те, которых там ещё нет (одинаковые строки считаются). Возвращает, сколько добавлено. */
+  /** Визит узнаётся по времени и адресу, даже если у строки прибавились или изменились другие столбцы. Нет времени — узнать нельзя. */
+  const viewMark = (cols, row) => { const at = n => { const i = cols.findIndex(c => norm(c) === norm(n)); return i < 0 || row[i] === null || row[i] === undefined ? '' : String(row[i]); }, d = at('Дата записи'); return /\d:\d\d:\d/.test(d) ? d + '\u0001' + at('IP-адрес') : ''; };
+  /** Дописать строки в views; once — только те, которых там ещё нет (одинаковые строки считаются). Записанное не меняется. Возвращает, сколько добавлено. */
   function addViews(views, cols, rows, once) {
-    const at = cols.map(c => { let i = views.cols.indexOf(c); if (i < 0) i = views.cols.push(c) - 1; return i; }), have = new Map(); let n = 0;
-    if (once) for (const row of views.rows) { const k = viewKey(views.cols, row); have.set(k, (have.get(k) || 0) + 1); }
-    for (const row of rows) {
-      const o = []; row.forEach((v, i) => { if (v !== null && v !== undefined && v !== '' && at[i] !== undefined) { while (o.length < at[i]) o.push(null); o[at[i]] = v; } });
-      if (!o.length) continue;
-      if (once) { const k = viewKey(views.cols, o), c = have.get(k) || 0; if (c) { have.set(k, c - 1); continue; } }
-      views.rows.push(o); n++;
+    const at = cols.map(c => { let i = views.cols.indexOf(c); if (i < 0) i = views.cols.push(c) - 1; return i; });
+    let list = rows.map(row => { const o = []; row.forEach((v, i) => { if (v !== null && v !== undefined && v !== '' && at[i] !== undefined) { while (o.length < at[i]) o.push(null); o[at[i]] = v; } }); return o; }).filter(o => o.length);
+    if (once) {
+      // сначала полностью совпавшие, потом — по времени и адресу среди оставшихся: так визиты одной секунды не подменят друг друга
+      let left = views.rows.slice();
+      for (const key of [viewKey, viewMark]) {
+        const have = new Map(); for (const row of left) { const k = key(views.cols, row); if (k) have.set(k, [...have.get(k) || [], row]); }
+        const used = new Set(); list = list.filter(o => { const l = have.get(key(views.cols, o)); if (!l?.length) return true; used.add(l.shift()); return false; }); left = left.filter(r => !used.has(r));
+      }
     }
-    return n;
+    for (const o of list) views.rows.push(o);
+    return list.length;
   }
   const PFX = 'finance_tx_', VIEWS = 'finance_views';
   /** Список → куски JSON, каждый помещается в один ключ. */

@@ -26,9 +26,10 @@ KuApp — PWA-платформа на русском языке: оболочк�
 - `shared/js/theme.js`, `shared/css/themes.css` — темы `neon | light | dark | warm`.
 - `shared/js/ku-arcade.js`, `shared/css/ku-arcade.css` — набор игр; `shared/js/kunet.js` — игра по сети.
 - `supabase/migrations/` — таблицы, RLS, функции; служебное — в закрытой схеме `private`. `supabase/functions/account` — регистрация и пароль,
-  `supabase/functions/telegram` — бот,
+  `supabase/functions/telegram` — бот, `supabase/functions/visits` — визиты и заявки с сайтов владельца (без входа, только запись: читать через неё ничего нельзя),
   `supabase/functions/finance` — «Мой учёт» для Claude (MCP); берёт код из `apps/finance/js`, после его правок выкладывать заново.
 - Пропуск Claude — не вход игрока: принимать его могут только функции с `p_token` (`finance_*`), остальное — через `private.current_player()`.
+- Имя, контакт, сообщение, метка `?src=` приходят с чужих рук: на экран только через `esc()`, в Telegram через `private.tg_esc()`, в журнал функции не писать.
 - `sw.js` — офлайн; `workouts/` — исходные программы Тренера (правки администратора — в таблице `content_docs`).
 - `legacy/gas/` — прежний сервер на Google Apps Script, не используется. `Artifacts/` — документы прежней версии.
 

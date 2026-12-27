@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { handle } from '../supabase/functions/account/handler.js';
 import { handle as finance } from '../supabase/functions/finance/handler.js';
 import { handle as telegram } from '../supabase/functions/telegram/handler.js';
+import { handle as visits } from '../supabase/functions/visits/handler.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SECRET = 'local-test-secret-local-test-secret-1234';
@@ -143,12 +144,12 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       return no(404, 'not_found', p);
     };
     const T = fakeTelegram(), ENV = () => ({ SUPABASE_URL: stack.url, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SITE_URL: stack.url, TELEGRAM_API: stack.url + '/__tg' });
-    const state = { down: false, requests: [] };              // down: сервер «не отвечает» — для проверок без сети
+    const state = { down: false, requests: [], geo: { mode: '', asked: [] } };              // down: сервер «не отвечает» — для проверок без сети
     server = http.createServer(async (req, res) => {
       const url = new URL(req.url, 'http://x');
       const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version', 'access-control-allow-methods': '*' };
       const send = (code, body, type = 'application/json') => { res.writeHead(code, { ...cors, 'content-type': type, 'cache-control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
-      if (req.method === 'OPTIONS') return send(204, '');
+      if (req.method === 'OPTIONS' && url.pathname !== '/functions/v1/visits') return send(204, '');
       const chunks = []; for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks);
       if (testSql && url.pathname === '/__test/sql') { try { return send(200, sql(body.toString()), 'text/plain; charset=utf-8'); } catch (e) { return send(500, String(e.stderr || e), 'text/plain'); } }
@@ -187,6 +188,17 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       if (testSql && url.pathname === '/__test/tg') {
         const b = JSON.parse(body); if ('fail' in b) T.fail = b.fail ? () => ({ code: b.fail }) : null; if (b.do === 'say') await T.say(b.chat, b.text); if (b.do === 'tap') await T.tap(b.chat, b.label); if (b.do === 'flush') await stack.flush();
         return send(200, { sent: b.chat ? T.of(b.chat) : T.sent, token: T.token });
+      }
+      if (url.pathname === '/functions/v1/visits') {
+        // Cloudflare стенда: адрес и страну ставит «он», поэтому проверкам верим через x-test-*
+        const h = new Headers(); for (const k of ['origin', 'user-agent', 'content-type', 'x-forwarded-for']) if (req.headers[k]) h.set(k, req.headers[k]);
+        h.set('cf-connecting-ip', req.headers['x-test-ip'] || '203.0.113.5'); h.set('cf-ipcountry', req.headers['x-test-cc'] || 'KG');
+        const r = await visits(new Request(stack.url + url.pathname, { method: req.method, headers: h, body: req.method === 'POST' ? body : undefined }), { ...ENV(), VISITS_ORIGINS: 'https://kutya001.github.io,' + stack.url + (process.env.VISITS_ORIGINS ? ',' + process.env.VISITS_ORIGINS : ''), VISITS_GEO: stack.url + '/__geo' });
+        res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(Buffer.from(await r.arrayBuffer()));
+      }
+      if (url.pathname.startsWith('/__geo/')) {                                      // сервис «место по IP»: geo = 'drop' — не отвечает
+        const ip = decodeURIComponent(url.pathname.slice(7)); state.geo.asked.push(ip); if (state.geo.mode === 'drop') return req.socket.destroy(); if (state.geo.mode === 'bad') return send(200, { success: false, message: 'limit' });
+        return send(200, { success: true, ip, country: 'Kyrgyzstan', city: 'Bishkek', connection: { isp: 'Test Telecom', org: 'Test' } });
       }
       if (url.pathname.startsWith('/functions/v1/telegram')) {
         const h = new Headers(); for (const k of ['authorization', 'apikey', 'content-type', 'x-telegram-bot-api-secret-token', 'x-flush-secret']) if (req.headers[k]) h.set(k, req.headers[k]);

@@ -36,3 +36,8 @@ entrypoint = "./functions/account/index.js"
 # Права проверяет сама функция: Telegram и расписание приходят без входа, со своими секретами
 verify_jwt = false
 entrypoint = "./functions/telegram/index.js"
+
+[functions.visits]
+# Визиты и заявки с резюме и визитки приходят без входа; функция умеет только записывать
+verify_jwt = false
+entrypoint = "./functions/visits/index.js"
