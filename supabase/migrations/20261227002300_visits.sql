@@ -116,16 +116,16 @@ language plpgsql volatile set search_path = ''
 as $$
 declare v private.visits; a record; v_due timestamptz; v_ref text; v_text text; v_n integer; v_keys jsonb;
 begin
+  perform pg_advisory_xact_lock(hashtext('visits'));                       -- по одному: иначе два одновременных визита сообщат о себе оба
   update private.visits set told = true where id = p_id and not told returning * into v;
   if v.id is null or v.bot or not exists (select 1 from private.telegram where status <> 'off') then return; end if;
   -- вернулся на тот же сайт раньше чем через полчаса — молчим
-  if v.who is not null and exists (select 1 from private.visits x where x.who = v.who and x.site = v.site and x.id <> v.id and x.at > v.at - interval '30 minutes' and x.at <= v.at) then return; end if;
+  if v.who is not null and exists (select 1 from private.visits x where x.who = v.who and x.site = v.site and x.id <> v.id and x.told and x.at between v.at - interval '30 minutes' and v.at + interval '30 minutes') then return; end if;
   v_keys := jsonb_build_array(jsonb_build_array(private.tg_url('Открыть «Мой учёт»', '/?app=finance')));
   for a in select p.id, l.user_id from public.players p join private.tg_links l on l.player_id = p.id and l.active left join private.tg_people s on s.player_id = p.id
-    where p.role = 'admin' and p.status = 'active' and not coalesce(s.stopped, false) and not 'visits' = any (coalesce(s.off, '{}')) loop
-    perform pg_advisory_xact_lock(hashtext('visits:' || a.id));
+    where p.role = 'admin' and p.status = 'active' and not coalesce(s.stopped, false) and not 'visits' = any (coalesce(s.off, '{}')) order by p.id loop
     v_due := private.tg_awake(a.id);
-    if v_due > now() then                                                 -- тихие часы: утром одна сводка на всех ночных
+    if v_due > now() then                                                 -- тихие часы: утром одна сводка на всех ночных (night — срок одного администратора: на сайте он один)
       v_ref := extract(epoch from v_due)::bigint::text;
       update private.visits set night = v_due where id = v.id;
       select '<b>Пока вы спали, открывали: ' || count(*) || '</b>' || chr(10) || concat_ws(', ', 'резюме — ' || nullif(count(*) filter (where site = 'resume'), 0), 'визитка — ' || nullif(count(*) filter (where site = 'services'), 0))
@@ -138,10 +138,10 @@ begin
       if not found then perform private.tg_say(a.user_id, v_text, v_keys, 'visits', a.id, v_due, v_due + interval '1 day', null, v_ref); end if;
       continue;
     end if;
+    if exists (select 1 from private.tg_outbox where kind = 'visit' and ref = 'many' and player_id = a.id and created_at > now() - interval '1 hour') then continue; end if;
     select count(*) into v_n from private.tg_outbox where kind = 'visit' and player_id = a.id and created_at > now() - interval '1 hour';
-    if v_n > 20 then continue; end if;
-    if v_n = 20 then                                                      -- наплыв: одно общее, дальше до конца часа молчим
-      perform private.tg_say(a.user_id, '<b>Визитов очень много</b>' || chr(10) || 'За час больше 20. Остальные — в «Просмотрах».', v_keys, 'visit', a.id, now(), now() + interval '1 day'); continue;
+    if v_n >= 20 then                                                     -- наплыв: одно общее, дальше час молчим
+      perform private.tg_say(a.user_id, '<b>Визитов очень много</b>' || chr(10) || 'За час больше 20. Ближайший час молчу, все визиты — в «Просмотрах».', v_keys, 'visit', a.id, now(), now() + interval '1 day', null, 'many'); continue;
     end if;
     perform private.tg_say(a.user_id, '<b>' || case v.site when 'resume' then 'Резюме' else 'Визитку' end || ' открыли' || case when v.src <> '' then ' по ссылке ' || private.tg_esc(v.src) else '' end || '</b>' || chr(10) || private.visit_what(v)
       || case when v.who is not null and exists (select 1 from private.visits x where x.who = v.who and x.id <> v.id) then chr(10) || 'Этот посетитель уже был' else '' end, v_keys, 'visit', a.id, now(), now() + interval '1 day');
@@ -189,6 +189,7 @@ begin
     acts = (select coalesce(array_agg(s order by n), '{}') from (select s, min(n) n from unnest(v.acts || p_acts) with ordinality q(s, n) group by s order by min(n) limit 10) z),
     lang = coalesce(nullif(p_lang, ''), v.lang)
   where v.id = p_id and v.at > now() - interval '6 hours';
+  if exists (select 1 from private.visits where id = p_id and not told and at between now() - interval '6 hours' and now() - interval '15 seconds') then perform private.visit_tell(p_id); end if;      -- visit_ready не дошла: сообщить сейчас
   return '{"ok":true}';                                                   -- есть ли такой визит, наружу не говорим
 end $$;
 
@@ -206,7 +207,7 @@ begin
   if exists (select 1 from private.telegram where status <> 'off') then    -- заявки приходят всегда: ни /stop, ни выключатель визитов их не касаются
     for a in select p.id, l.user_id from public.players p join private.tg_links l on l.player_id = p.id and l.active where p.role = 'admin' and p.status = 'active' loop
       perform private.tg_say(a.user_id, '<b>Заявка: ' || case d.site when 'resume' then 'резюме' else 'визитка' end || '</b>' || chr(10) || 'Имя: ' || private.tg_esc(d.name) || chr(10) || 'Контакт: ' || private.tg_esc(d.contact)
-        || case when d.src <> '' then chr(10) || 'По ссылке: ' || private.tg_esc(d.src) else '' end || case when d.message <> '' then chr(10) || chr(10) || private.tg_esc(d.message) else '' end,
+        || case when d.src <> '' then chr(10) || 'По ссылке: ' || private.tg_esc(d.src) else '' end || case when d.message <> '' then chr(10) || chr(10) || private.tg_esc(case when length(d.message) > 1500 then left(d.message, 1500) || '… (полностью — в «Заявках»)' else d.message end) else '' end,
         jsonb_build_array(jsonb_build_array(private.tg_url('Открыть «Мой учёт»', '/?app=finance'))), 'lead', a.id, private.tg_awake(a.id));
     end loop;
     perform private.tg_kick();

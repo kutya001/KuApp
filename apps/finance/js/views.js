@@ -15,12 +15,12 @@ const viewTime = s => s >= 60 ? `${Math.floor(s / 60)} мин ${s % 60} с` : `$
 
 /* ── Новые визиты и заявки: загрузка ── */
 const Visits = (() => {
-  let rows = new Map(), leads = [], who = '', since = '', at = 0, busy = null, rev = 0;
+  let rows = new Map(), leads = [], who = '', since = '', at = 0, busy = null, rev = 0, edits = 0;
   const V = { f: { site: '', period: '', from: '', to: '', src: '', again: false, bots: false }, st: '', err: '', done: false,
-    get rev() { return rev; }, get rows() { return rows; }, get leads() { return leads; }, get fresh() { return leads.filter(l => l.status === 'new').length; },
+    get rev() { return rev; }, get rows() { return rows; }, get leads() { return leads; }, get fresh() { return !V.mine ? 0 : leads.filter(l => l.status === 'new').length; },
     cloud() { try { return window.parent !== window && window.parent.KuCloud || null; } catch { return null; } },
     get mine() { return V.cloud()?.user?.role === 'admin'; },
-    touch() { rev++; }, load };
+    touch() { rev++; }, edited() { edits++; }, load };
   const show = () => { rev++; if (page === 'views' && !document.activeElement?.closest?.('.v-filter')) refresh(); else if (page === 'views') V.late = true; };
   async function pull(fn, args, take) { let next = null; do { const d = await V.cloud().rpc(fn, { ...args, ...next }); if (V.cloud()?.user?.playerId !== who) throw new Error('Аккаунт сменился'); take(d); next = d.next && (d.next.since ? { p_since: d.next.since } : { p_before: d.next.before, p_before_id: d.next.id }); } while (next); }
   /** Первый раз — всё, порциями; потом только новое и дополненное. */
@@ -30,7 +30,8 @@ const Visits = (() => {
     const noted = V.st !== ''; V.st = V.done && !noted ? '' : 'load'; V.err = '';
     return busy = (async () => {
       try {
-        const got = []; await pull('leads_pull', { p_limit: 200 }, d => got.push(...d.rows)); const same = V.done && JSON.stringify(leads) === JSON.stringify(got); leads = got;
+        let got, e; do { got = []; e = edits; await pull('leads_pull', { p_limit: 200 }, d => got.push(...d.rows)); } while (e !== edits);      // пока грузили, заявку изменили — список уже старый
+        const same = V.done && JSON.stringify(leads) === JSON.stringify(got); leads = got;
         const was = since; let first = true, n = 0, now = '';
         await pull('visits_pull', was ? { p_since: was, p_limit: 500 } : { p_limit: 500 }, d => { now ||= d.now; for (const v of d.rows) { const old = rows.get(v.id); if (!old || JSON.stringify(old) !== JSON.stringify(v)) { rows.set(v.id, v); n++; } } if (!was && first && d.next) { first = false; show(); } });
         since = now; at = Date.now(); V.st = ''; const quiet = V.done && same && !n && !noted; V.done = true; if (!quiet) show();
@@ -71,7 +72,7 @@ const viewPeople = list => new Set(list.filter(v => v.who).map(v => v.who)).size
 const viewsTab = () => pageArg === 'leads' && Visits.mine ? 'leads' : 'seen';
 const viewsSeg = () => Visits.mine ? seg('viewsTab', [['seen', 'Просмотры'], ['leads', 'Заявки' + (Visits.fresh ? ` <i class="pill hot">${Visits.fresh}</i>` : '')]], viewsTab(), 'Раздел') : '';
 Acts.viewsTab = d => go('views', d.v);
-const viewsNote = () => Visits.st === 'err' ? `<p class="v-note bad" role="status">Новые визиты и заявки не загрузились: ${esc(Visits.err)}. <button type="button" class="link" data-act="visitsAgain">Повторить</button></p>` : Visits.st === 'load' ? '<p class="v-note" role="status">Загружаем новые визиты…</p>' : '';
+const viewsNote = () => !Visits.mine ? '' : Visits.st === 'err' ? `<p class="v-note bad" role="status">Новые визиты и заявки не загрузились: ${esc(Visits.err)}. <button type="button" class="link" data-act="visitsAgain">Повторить</button></p>` : Visits.st === 'load' ? '<p class="v-note" role="status">Загружаем новые визиты…</p>' : '';
 function viewsFilter() {
   const f = Visits.f, all = viewList(), tags = viewCount(all.filter(v => v.src), v => v.src), bots = all.filter(v => v.bot).length, opt = (v, n, now) => `<option value="${esc(v)}" ${v === now ? 'selected' : ''}>${esc(n)}</option>`;
   const sel = (k, name, list) => `<select id="vf-${k}" data-vf="${k}" class="${f[k] ? 'on' : ''}" aria-label="${name}">${list.map(([v, n]) => opt(v, n, f[k])).join('')}</select>`, chip = (k, n) => `<button type="button" class="chip" data-act="viewsFlag" data-k="${k}" aria-pressed="${f[k]}">${n}</button>`;
@@ -146,9 +147,9 @@ Acts.openLead = d => openCard(() => {
 const leadsDraw = () => { Visits.touch(); if (page === 'views') refresh(); else for (const s of [...sheets]) s.draw?.(); };
 Acts.leadSet = async d => {
   const l = Visits.leads.find(x => x.id === d.id), was = l?.status; if (!l || was === d.v) return; l.status = d.v; leadsDraw();
-  try { await Visits.cloud().rpc('lead_set', { p_id: l.id, p_status: d.v }); toast('Заявка: ' + LEAD_ST[d.v].toLowerCase()); } catch (e) { l.status = was; leadsDraw(); toast('Не записано: ' + e.message); }
+  Visits.edited(); try { await Visits.cloud().rpc('lead_set', { p_id: l.id, p_status: d.v }); toast('Заявка: ' + LEAD_ST[d.v].toLowerCase()); } catch (e) { l.status = was; leadsDraw(); toast('Не записано: ' + e.message); } finally { Visits.edited(); }
 };
 Acts.dropLead = async d => {
   const l = Visits.leads.find(x => x.id === d.id); if (!l || !await KuArcade.confirm(`Заявка от «${l.name}» удалится навсегда. Визит останется.`, { title: 'Удалить заявку?', ok: 'Удалить', danger: true })) return;
-  try { await Visits.cloud().rpc('lead_drop', { p_id: l.id }); const i = Visits.leads.findIndex(x => x.id === l.id); if (i >= 0) Visits.leads.splice(i, 1); leadsDraw(); toast('Заявка удалена'); } catch (e) { toast('Не удалено: ' + e.message); }
+  Visits.edited(); try { await Visits.cloud().rpc('lead_drop', { p_id: l.id }); const i = Visits.leads.findIndex(x => x.id === l.id); if (i >= 0) Visits.leads.splice(i, 1); leadsDraw(); toast('Заявка удалена'); } catch (e) { toast('Не удалено: ' + e.message); } finally { Visits.edited(); }
 };

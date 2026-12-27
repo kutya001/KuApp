@@ -79,6 +79,14 @@ t('лимиты: по адресу, у IPv6 — по сети, и общий', a
   S.sql("update private.visit_limits set n = 400 where key = 'open'"); assert.equal((await open()).status, 429); free(); assert.equal((await open()).status, 200);
 });
 
+t('место дописать не удалось — сообщение уходит вместе с уходом; два визита сразу — одно сообщение', async () => {
+  free(); S.sql("delete from private.tg_outbox where kind in ('visit', 'visits', 'lead')"); T.sent.length = 0; const n = async () => { await S.flush(); return T.of(CHAT).length; };
+  S.sql('alter function public.visit_ready(uuid, text, text, text, boolean) rename to visit_ready_off'); const a = await open(); assert.equal(a.status, 200); assert.equal(await n(), 0); S.sql('alter function public.visit_ready_off(uuid, text, text, text, boolean) rename to visit_ready');
+  S.sql(`update private.visits set at = at - interval '1 minute' where id = '${a.id}'`); await send({ t: 'leave', id: a.id, sec: 9 }); await send({ t: 'leave', id: a.id, sec: 10 }); assert.equal(await n(), 1);
+  const who = uid(); await Promise.all([1, 2, 3, 4].map(() => open({ who }))); assert.equal(await n(), 2);
+  assert.equal((await open({ ref: 'https://x.example/' + 'a'.repeat(281) + '👍👍', screen: [['1x1']] })).status, 200);
+});
+
 t('права: чужой, игрок и пропуск ничего не читают; администратор читает порциями', async () => {
   const l = await lead(); assert.equal(l.status, 200); const [id] = S.sql('select id from private.leads order by at desc limit 1').split('\n');
   for (const [fn, a] of [['visits_pull', {}], ['leads_pull', {}], ['lead_set', { p_id: id, p_status: 'done' }], ['lead_drop', { p_id: id }]]) { await assert.rejects(rpc(player, fn, a), { hint: 'FORBIDDEN' }, fn); assert.ok((await http(null, '/rest/v1/rpc/' + fn, a)).status >= 400, fn); }
@@ -107,6 +115,7 @@ t('Telegram: визит — одно сообщение, повтор и роб�
   await open({ who: a.who, site: 'services', src: '<b>x' }); m = await got(); assert.equal(m.length, 2, 'другой сайт — своё сообщение'); assert.match(m[1], /Визитку открыли по ссылке &lt;b&gt;x[\s\S]*уже был/);
   S.sql(`update private.visits set at = at - interval '31 minutes' where who = '${a.who}'`); await open({ who: a.who }); assert.equal((await got()).length, 3, 'через полчаса — снова');
   await Promise.all(Array.from({ length: 25 }, () => open())); m = await got(); assert.equal(m.length, 21); assert.match(m.at(-1) + m.at(-2), /очень много/);
+  S.sql("update private.tg_outbox set created_at = created_at - interval '50 minutes' where kind = 'visit' and coalesce(ref, '') <> 'many'"); await open(); S.sql("update private.tg_outbox set created_at = created_at - interval '61 minutes' where kind = 'visit' and coalesce(ref, '') <> 'many'"); await open(); assert.equal((await got()).length, 21, 'после общего — час тишины');
 });
 
 t('Telegram: выключатель касается только визитов, /stop заявкам не мешает; ночью — сводка, заявки утром', async () => {

@@ -22,7 +22,7 @@ const int = (v, max) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.rou
 const uuid = (v) => typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : null;
 const list = (v, ok, n) => Array.isArray(v) ? [...new Set(v.slice(0, 60).filter((x) => typeof x === 'string' && ok(x)))].slice(0, n) : [];
 /** Откуда пришли: без параметров адреса — в них бывает чужое личное. */
-const referrer = (v) => { const s = clean(v, 1000); return /^(https?|android-app|ios-app):\/\//i.test(s) ? s.replace(/[?#].*$/, '').slice(0, 300) : ''; };
+const referrer = (v) => { const s = clean(v, 1000); return /^(https?|android-app|ios-app):\/\//i.test(s) ? clean(s.replace(/[?#].*$/, ''), 300) : ''; };
 
 function secretKey(env) {
   if (env.SUPABASE_SERVICE_ROLE_KEY) return env.SUPABASE_SERVICE_ROLE_KEY;
@@ -59,12 +59,13 @@ async function open(b, env, req, ip) {
   const id = uuid(b.id); if (!id) return fail('INVALID', 'Нет номера визита', 'id');
   const ua = clean(req.headers.get('user-agent'), 400), a = agent(ua, b.touch === true);
   const r = await rpc(env, 'visit_open', { p_ip: ip, p_visit: { id, site: b.site, who: uuid(b.who), device: a.device, model: clean(a.model, 60), os: clean(a.os, 40), browser: clean(a.browser, 40), bot: a.bot || b.auto === true, ua,
-    screen: /^\d{2,5}x\d{2,5}$/.test(b.screen) ? b.screen : '', locale: clean(b.locale, 20), tz: clean(b.tz, 50), ref: referrer(b.ref), src: clean(b.src, 40), utm_source: clean(b.utm_source, 60), utm_medium: clean(b.utm_medium, 60), utm_campaign: clean(b.utm_campaign, 60),
+    screen: typeof b.screen === 'string' && /^\d{2,5}x\d{2,5}$/.test(b.screen) ? b.screen : '', locale: clean(b.locale, 20), tz: clean(b.tz, 50), ref: referrer(b.ref), src: clean(b.src, 40), utm_source: clean(b.utm_source, 60), utm_medium: clean(b.utm_medium, 60), utm_campaign: clean(b.utm_campaign, 60),
     lang: LANGS.includes(b.lang) ? b.lang : '' } });
   if (!r.ok || r.again) return r.ok ? { ok: true } : r;
   const p = r.place || await place(env, ip, req.headers.get('cf-ipcountry') || '');
   // визит уже записан: сбой здесь не повод отвечать ошибкой
-  await rpc(env, 'visit_ready', { p_id: id, p_country: p.country, p_city: p.city, p_isp: p.isp, p_save: !!p.save }).catch((e) => console.error('visits', e.message));
+  const ready = () => rpc(env, 'visit_ready', { p_id: id, p_country: p.country, p_city: p.city, p_isp: p.isp, p_save: !!p.save });
+  await ready().catch(ready).catch((e) => console.error('visits', e.message));
   return { ok: true };
 }
 async function leave(b, env, req, ip) {
