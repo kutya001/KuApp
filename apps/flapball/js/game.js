@@ -24,7 +24,7 @@ function events() {
   }
   S.ev.length = 0;
 }
-const spark = (x, y, c, v) => { const a = Math.random() * 6.28, q = v * (.4 + Math.random() * .6); return { k: 'dot', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q + 8, c, t: 0, T: .45 + Math.random() * .3, r: .5 + Math.random() * .5, g: 60 }; };
+const spark = (x, y, c, v) => { const a = Math.random() * 6.28, q = v * (.4 + Math.random() * .6); return { k: 'dot', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q + 8, c, t: 0, T: .45 + Math.random() * .3, r: .5 + Math.random() * .5, g: 170 }; };
 function finish() { K.finish({ score: S.score, win: null, title: S.dead === 'miss' ? 'Кольцо позади' : 'Мяч на земле', mode: 'play', label: 'Флаппи мячик', stats: [['колец', S.got], ['чистых', S.clean]], delay: 950 }); }
 
 /* ── Фон ── */
@@ -92,7 +92,7 @@ function draw(g, t) {
   const hot = S.mult >= 3 && !S.dead; if (hot && !K.calm || hot && Math.random() < .3) for (let i = 0; i < 2; i++) fx.push({ k: 'fire', x: S.x - 1 + Math.random() * 2, y: S.y - 1.5 + Math.random() * 3, vx: -6, vy: 5 + Math.random() * 8, t: 0, T: .3 + Math.min(.35, S.mult * .04), r: 2.4 + Math.min(1.6, S.mult * .2) });
   for (const e of fx) { const k = 1 - e.t / e.T; if (e.k === 'fire') { g.globalAlpha = k * .75; g.fillStyle = k > .7 ? '#ffe27a' : k > .4 ? '#ff9a2e' : '#f2503a'; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * k * U, 0, 7); g.fill(); } else if (e.k === 'puff') { g.globalAlpha = k * .5; g.fillStyle = K.neon ? '#7fd4ff' : '#fff'; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * (1.6 - k) * U, 0, 7); g.fill(); } } g.globalAlpha = 1;
   const hi = Math.max(0, S.y / 96); g.fillStyle = '#000'; g.globalAlpha = .2 * (1 - hi * .7); g.beginPath(); g.ellipse(X(S.x), GY + 7, Flap.R * U * (1.05 - hi * .5), 4, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-  const y = S.y + (wait && !K.calm ? Math.sin(t * 3.2) * 1.6 : 0), f = wait ? .5 + .5 * Math.sin(t * 9) : wingAt(wing); drawBall(g, X(S.x), Y(y), Flap.R * U, -S.ang, f, Math.max(-.42, Math.min(.42, -S.vy / 170 - S.w * .012)), P, hot);
+  const y = S.y + (wait && !K.calm ? Math.sin(t * 3.2) * 1.6 : 0), f = wait ? .5 + .5 * Math.sin(t * 9) : wingAt(wing); drawBall(g, X(S.x), Y(y), Flap.R * U, -S.ang, f, Math.max(-.42, Math.min(.42, -S.vy / 300 - S.w * .012)), P, hot);
   for (const a of all) rim(g, a[0], true, P, a[1], a[2], a[3]);
   for (const e of fx) { const k = 1 - e.t / e.T; if (e.k === 'dot') { g.globalAlpha = k; g.fillStyle = e.c; g.beginPath(); g.arc(X(e.x), Y(e.y), e.r * U * (.4 + k * .6), 0, 7); g.fill(); } else if (e.k === 'text') { g.globalAlpha = Math.min(1, k * 2); K.text(g, e.s, X(e.x), Y(e.y + (1 - k) * 8), U * 6.4 * e.big, e.c, 'center', 800); } } g.globalAlpha = 1;
   if (S.mult > 1 && !S.dead && !fx.some(e => e.k === 'text')) K.text(g, `серия ×${S.mult}`, X(S.x), Y(Math.min(y + 9, 95)), Math.max(13, U * 2.4), P.text, 'center', 700); g.restore();
