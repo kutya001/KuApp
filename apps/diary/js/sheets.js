@@ -2,12 +2,12 @@
 /* Окна: запись, правка, прежние версии, меню, Claude. Набранное сохраняется черновиком на устройстве, пока не записано. */
 const Acts = {};
 let sheetEl = null, came = null, inLeaf = false;      // inLeaf — нажали в панели графа: окно встанет на её место, граф останется виден
-function shut() { if (!sheetEl) return false; sheetEl.remove(); sheetEl = null; try { came?.focus({ preventScroll: true }); } catch {} return true; }
+function shut() { if (!sheetEl) return false; const e = sheetEl; e.flush?.(); e.ed?.off(); e.remove(); sheetEl = null; if (e.ed && e.dirty) toast('Черновик остался на этом устройстве'); try { came?.focus({ preventScroll: true }); } catch {} return true; }
 function sheet(title, body, cls = '') {
-  hush(); if (!sheetEl) came = document.activeElement; sheetEl?.remove(); const e = sheetEl = document.createElement('div'); const slot = inLeaf && graphOn && pick && duo(); e.className = slot ? 'bg slot' : 'bg';
+  hush(); if (!sheetEl) came = document.activeElement; sheetEl?.flush?.(); sheetEl?.ed?.off(); sheetEl?.remove(); const e = sheetEl = document.createElement('div'); const slot = inLeaf && graphOn && pick && duo(); e.className = slot ? 'bg slot' : 'bg';
   e.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="${!slot}" aria-label="${esc(title)}" tabindex="-1"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-act="shut" aria-label="Закрыть">${ic('close')}</button></header><div class="in-sheet">${body}</div></div>`;
   e.addEventListener('pointerdown', x => { if (x.target === e) shut(); }); (slot ? $('#board') : document.body).append(e);
-  (e.querySelector('[data-f]') || e.querySelector('textarea') || e.querySelector('.sheet')).focus({ preventScroll: true }); return e;
+  (e.querySelector('[data-f]') || !cls.includes('page') && e.querySelector('textarea') || e.querySelector('.sheet')).focus({ preventScroll: true }); return e;
 }
 /** Кнопка на время записи недоступна; ошибка — словами в окне, текст остаётся. */
 async function busy(btn, fn) {
@@ -25,8 +25,8 @@ const said = (r, t) => toast(r.made ? `${t}. ${r.made > 1 ? `Планы стал
 /** Черновик окна: ключ, поля. Возвращает сохранённое раньше. */
 function drafts(el, key, collect, rev = 0) {
   let t = 0, off = false; const put = () => { clearTimeout(t); if (!off) Store.draft.set(key, { rev, ...collect() }); };
-  el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(put, 300); });
-  return { now: put, drop: () => { off = true; clearTimeout(t); return Store.draft.set(key, null); } };
+  el.addEventListener('input', () => { el.dirty = true; clearTimeout(t); t = setTimeout(put, 300); }); el.flush = () => el.dirty && put();
+  return { now: put, drop: () => { off = true; el.dirty = false; clearTimeout(t); return Store.draft.set(key, null); } };
 }
 
 /* ── Дополнить ── */
@@ -71,15 +71,16 @@ Acts.edit = async d => {
   if (d.page && Store.get(d.page)?.section === 'work') return Work.edit(Store.get(d.page));
   const p = d.page ? Store.get(d.page) : null, own = p?.own || d.own || 0, chap = !!own, section = p?.section || (d.secNew === 'self' ? 'me' : d.secNew), me = d.secNew === 'self', key = p ? 'edit' + p.id : 'new' + (own ? 'chapter' + own : d.secNew), old = await Store.draft.get(key), from = p || { title: me ? 'Обо мне' : '', note: '', names: [], body: '', section, rev: 0 };
   const v = old ? { ...from, ...old, names: old.names } : from, person = /family|people/.test(section) || p?.self || me;
-  const el = sheet(d.any ? 'Добавить' : p ? 'Правка' : me ? 'О себе' : chap ? 'Новая глава: ' + nameOf(Store.get(own)) : NEW[section] || 'Новое место', `${d.any ? kinds(person ? 'who' : 'page') : ''}${old ? '<div class="says">Это ваш несохранённый текст<button type="button" id="e-reset">Сбросить</button></div>' : ''}
-    <label class="fld">${p?.day ? 'Название дня' : person ? 'Имя' : 'Название'}<input class="inp" id="e-title" maxlength="120" value="${esc(v.title)}"></label>
-    ${p?.day ? '' : `<label class="fld">${person ? 'Кто это' : 'О чём, одной строкой'}<input class="inp" id="e-note" maxlength="300" value="${esc(v.note)}"></label>`}
+  const name = d.any ? 'Добавить' : p ? 'Правка' : me ? 'О себе' : chap ? 'Новая глава: ' + nameOf(Store.get(own)) : NEW[section] || 'Новое место', call = p?.day ? 'Название дня' : person ? 'Имя' : 'Название';
+  const el = sheet(name, Editor.form({ head: p || d.any ? '' : name, open: !p && !(section === 'notes' && !chap), top: `${d.any ? kinds(person ? 'who' : 'page') : ''}${old ? '<div class="says">Это ваш несохранённый текст<button type="button" id="e-reset">Сбросить</button></div>' : ''}`,
+    title: `<input class="inp big" id="e-title" ${p ? '' : 'data-f'} maxlength="120" value="${esc(v.title)}" placeholder="${call}" aria-label="${call}">`,
+    props: `${p?.day ? '' : `<label class="fld">${person ? 'Кто это' : 'О чём, одной строкой'}<input class="inp" id="e-note" maxlength="300" value="${esc(v.note)}"></label>`}
     ${p?.day || section === 'places' ? '' : `<div class="pair">${person ? `<label class="fld">Годы жизни<input class="inp" id="e-years" maxlength="20" value="${esc(v.years || '')}" placeholder="1958 или 1930–2004"></label><div class="fld">Пол<div class="chips two-b" id="e-sex">${[['m', 'Мужской'], ['f', 'Женский']].map(x => `<button type="button" data-x="${x[0]}" aria-pressed="${v.sex === x[0]}">${x[1]}</button>`).join('')}</div></div>` : `<label class="fld">${chap ? 'Годы' : 'Когда это было'}<input class="inp" id="e-years" maxlength="20" value="${esc(v.years || '')}" placeholder="${chap ? '2008–2015' : 'май 2019 или 2008–2015'}"></label>`}</div>`}
-    <label class="fld">Текст<textarea id="e-body" style="min-height:min(300px,40dvh)" maxlength="200000">${esc(v.body)}</textarea></label><p class="soft">## заголовок, - пункт, - [ ] дело, **жирно**, [[Мама]] – ссылка на страницу</p>
-    ${p?.day ? '' : `<label class="fld" style="margin-top:12px">${person ? 'Как ещё называют, через запятую' : 'Другие названия, через запятую'}<input class="inp" id="e-names" value="${esc(v.names.join(', '))}"></label>${chap || me || p?.self ? '' : `<label class="fld">Раздел<select class="inp" id="e-sec">${[...SEC.filter(s => !/day|work|task/.test(s[0])), ['places', 'Места']].map(s => `<option value="${s[0]}" ${s[0] === v.section ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>`}${me || p?.self ? '' : `<label class="check"><input type="checkbox" id="e-hid" ${v.hidden ? 'checked' : ''}><span><b>Личное</b><small>Не видно в списках, поиске и на графе, пока не включите показ. Claude не открывает без вашей прямой просьбы.</small></span></label>`}`}
-    <div class="acts"><button type="button" class="btn p" id="e-ok">Сохранить</button>${p ? '<button type="button" class="btn bad" id="e-del">Удалить</button>' : ''}</div>`);
+    ${p?.day ? '' : `<label class="fld">${person ? 'Как ещё называют, через запятую' : 'Другие названия, через запятую'}<input class="inp" id="e-names" value="${esc(v.names.join(', '))}"></label>${chap || me || p?.self ? '' : `<label class="fld">Раздел<select class="inp" id="e-sec">${[...SEC.filter(s => !/day|work|task/.test(s[0])), ['places', 'Места']].map(s => `<option value="${s[0]}" ${s[0] === v.section ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></label>`}${me || p?.self ? '' : `<label class="check"><input type="checkbox" id="e-hid" ${v.hidden ? 'checked' : ''}><span><b>Личное</b><small>Не видно в списках, поиске и на графе, пока не включите показ. Claude не открывает без вашей прямой просьбы.</small></span></label>`}`}
+    ${p ? '<button type="button" class="btn bad" id="e-del">Удалить</button>' : ''}`,
+    text: `<textarea id="e-body" maxlength="200000" aria-label="Текст">${esc(v.body)}</textarea>`, ok: '<button type="button" class="btn p" id="e-ok">Сохранить</button>' }), 'page');
   const val = id => el.querySelector(id)?.value ?? '', take = () => ({ title: val('#e-title').trim(), note: val('#e-note').trim(), names: val('#e-names').split(',').map(x => x.trim()).filter(Boolean), body: val('#e-body').trim(), section: p?.day ? 'day' : val('#e-sec') || section, years: val('#e-years').trim(), sex: el.querySelector('#e-sex [aria-pressed=true]')?.dataset.x || '', own: own || null, self: me || !!p?.self, hidden: !!el.querySelector('#e-hid')?.checked }); el.querySelector('#e-sex')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b && x.getAttribute('aria-pressed') !== 'true'); });
-  let base = old && p ? old.rev : from.rev; const dr = drafts(el, key, take, base);
+  let base = old && p ? old.rev : from.rev; const dr = drafts(el, key, take, base); Editor.mount(el, { fresh: !p });
   if (old) el.querySelector('#e-reset').onclick = async () => { await dr.drop(); shut(); Acts.edit(d); };
   const ok = el.querySelector('#e-ok'); ok.onclick = () => busy(ok, async () => {
     const x = take(); if (!x.title && !p?.day) { el.querySelector('#e-title').focus(); return toast(person ? 'Как зовут?' : 'Нужно название'); }

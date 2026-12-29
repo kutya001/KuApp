@@ -31,7 +31,7 @@ globalThis.DiaryText = (() => {
   const links = md => [...new Set([...String(md ?? '').matchAll(LINK)].map(m => m[1].trim()))];
   const plain = md => String(md ?? '').replace(/^#{1,6}\s.*$/gm, '').replace(LINK, (m, a, b) => b || a).replace(/^\s*(?:[-*]|\d+\.)\s+(?:\[[ xх]\]\s+)?/gim, '').replace(/^>\s?/gm, '').replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1').replace(/\*\*|__|`|^-{3,}$/gm, '').replace(/\s+/g, ' ').trim();
   /** Начало текста одной строкой, для списков. */
-  const lead = md => String(md ?? '').slice(0, 4000).split('\n').map(plain).filter(Boolean).map(l => /[.!?…:;,]$/.test(l) ? l : l + '.').join(' ').slice(0, 220);
+  const lead = md => String(md ?? '').slice(0, 4000).split('\n').map(l => /^\s*\|/.test(l) ? /^[\s|:-]+$/.test(l) ? '' : l.replace(/^\s*\||\|\s*$/g, '').replace(/\s*\|\s*(?![^[]*\]\])/g, ', ') : l).map(l => plain(l).replace(/~~/g, '')).filter(Boolean).map(l => /[.!?…:;,]$/.test(l) ? l : l + '.').join(' ').slice(0, 220);
   /** Страница по названию или другому имени. Дни по названию не ищем. Главы — после обычных страниц, свои раньше чужих; записи по работе — последними. */
   const named = (pages, name) => { const n = norm(name), me = pages.find(p => p.self)?.id, rank = p => p.section === 'work' ? p.own ? 4 : 3 : !p.own ? 0 : p.own === me ? 1 : 2, l = pages.filter(p => p.section !== 'day' && (norm(p.title) === n || (p.names || []).some(x => norm(x) === n))).sort((a, b) => rank(a) - rank(b)); return l.find(p => norm(p.title) === n) || l.find(p => (p.names || []).some(x => norm(x) === n)) || null; };
   /** Основы слов: «маму» и «мама» — одно и то же. */

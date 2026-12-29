@@ -41,7 +41,7 @@
   /* Окно: тянем вниз за шапку или за сам текст, когда он прокручен в начало. Набранное остаётся черновиком. */
   let d = null; const sheetOf = e => e.target.closest?.('.sheet');
   document.addEventListener('touchstart', e => {
-    const w = sheetOf(e); d = null; if (!w || e.touches.length > 1 || wide.matches || e.target.closest('textarea,select,.flt')) return;
+    const w = sheetOf(e); d = null; if (!w || e.touches.length > 1 || wide.matches || w.matches('.page') || e.target.closest('textarea,select,.flt')) return;
     d = { w, x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, head: !!e.target.closest('.sheet>header'), on: false };
   }, { passive: true });
   document.addEventListener('touchmove', e => {
