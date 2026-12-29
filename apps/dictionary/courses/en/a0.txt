@@ -1,0 +1,1084 @@
+# a0-01 | Привет! | Могу поздороваться, назвать своё имя и попрощаться | 👋
+## Hello, I'm…
+= I'm Tim. | Я Тим.
+= I'm Kate. | Я Кейт.
+! Чтобы представиться, скажите I'm и имя. 'm — это короткое am: «есть». По-русски мы его не говорим, по-английски оно нужно всегда.
+? «I Tim» — ошибка: без 'm фраза ломается.
+* I'm | я (есть)
+* hello | здравствуйте, привет | 👋
+* hi | привет | 🙋
+* yes | да | ✅
+* no | нет | ❌
+> Hello! | Здравствуйте! | Hi!
+> Hi, Tim! | Привет, Тим! | Hello, Tim!
+> I'm Anna. | Я Анна.
+> Hello, I'm Tom. | Здравствуйте, я Том. | Hi, I'm Tom.
+> Yes, I'm Kate. | Да, я Кейт.
+> No, I'm Emma. | Нет, я Эмма.
+_ Hi, I ___ Tim. | am | is / are | С I всегда am: I am, коротко I'm.
+_ ___, Kate! — Hi, Tim! | Hello | No / Yes | Здороваемся: Hello.
+_ Tim? — ___, I'm Tom. | No | Yes / I'm | Имя другое, значит ответ «нет».
+## Вежливые слова
+= Thank you, Tim. | Спасибо, Тим.
+= Sorry, I'm Anna. | Извините, я Анна.
+! Эти слова не меняются: они одинаковы для «ты» и «вы», для мужчины и женщины. Если что-то предлагают, отвечайте Yes, please или No, thank you.
+? Please — только просьба. На «спасибо» please не отвечают.
+* thank you | спасибо | 🙏
+* please | пожалуйста (просьба)
+* sorry | извините, простите | 😔
+* goodbye | до свидания
+* bye | пока
+~ tea | чай
+> Thank you, Kate. | Спасибо, Кейт. | Thanks, Kate.
+> Tea? — Yes, please. | Чай? — Да, пожалуйста.
+> Tea? — No, thank you. | Чай? — Нет, спасибо. | Tea? — No, thanks.
+> Sorry, Tom! | Извини, Том! | I'm sorry, Tom!
+> Sorry, I'm Ben. | Извините, я Бен. | I'm sorry, I'm Ben.
+> Goodbye, Anna! | До свидания, Анна! | Bye, Anna! / Bye-bye, Anna!
+> Bye, Tim! | Пока, Тим! | Goodbye, Tim! / Bye-bye, Tim!
+_ Tea? — Yes, ___. | please | sorry / goodbye | Соглашаемся вежливо: Yes, please.
+_ Tea? — No, ___. | thank you | hello / goodbye | Вежливый отказ: No, thank you.
+_ Hi, Tim! — ___, I'm Tom. | Sorry | Please / Thank you | Нас перепутали — вежливо поправляем: Sorry.
+@ dialog: Чай на курсах | Первый день на курсах английского. Вы — Алекс, Эмма угощает чаем.
+A: Hello! I'm Emma. | Здравствуйте! Я Эмма.
+B: Hi, Emma! I'm Alex. | Привет, Эмма! Я Алекс. | Goodbye, Emma! / Hi, Emma! I Alex.
+A: Tea, Alex? | Чаю, Алекс?
+B: Yes, please. | Да, пожалуйста. | Yes, hello. / Yes, goodbye.
+A: Here you are, Alex. Sorry, it's hot! | Вот, пожалуйста, Алекс. Извините, он горячий!
+B: Thank you, Emma! | Спасибо, Эмма! | Please, Emma! / Hello, Emma!
+A: Bye, Alex! | Пока, Алекс!
+B: Goodbye, Emma! | До свидания, Эмма! | Hello, Emma! / Sorry, Emma!
+~ here you are | вот, пожалуйста (отдавая вещь)
+~ hot | горячий
+~ it's | это, он, она (есть)
+## Доброе утро, добрый вечер
+= Good morning, Anna! | Доброе утро, Анна!
+= Good evening, Tom! | Добрый вечер, Том!
+! Good — «добрый, хороший». Утром говорим Good morning, вечером — Good evening. Это чуть вежливее, чем Hello и Hi.
+* good morning | доброе утро | 🌅
+* good evening | добрый вечер | 🌆
+> Good morning! | Доброе утро!
+> Good evening! | Добрый вечер!
+> Good morning, Lily! | Доброе утро, Лили!
+> Good evening, David! | Добрый вечер, Дэвид!
+> Good morning, I'm Nina. | Доброе утро, я Нина.
+> Good evening! Tea, please. | Добрый вечер! Чай, пожалуйста.
+_ Good ___! — Good morning, Sam! | morning | bye / please | Приветствие целиком: Good morning.
+_ ___ evening, Maria! | Good | Hello / Please | Устойчивое приветствие: Good evening.
+_ Good evening, ___ Jack. | I'm | I / am | Представляемся: I'm и имя.
+## Как вас зовут?
+= What's your name? | Как вас зовут?
+= My name is Anna. | Меня зовут Анна.
+! Дословно «Какое ваше имя? — Моё имя — Анна». Можно ответить и коротко: I'm Anna. При знакомстве добавьте Nice to meet you.
+? «My name Anna» — ошибка: между именем и словом name нужно is.
+* name | имя
+* nice to meet you | приятно познакомиться | 🤝
+~ what's | какой, что (есть)
+~ my | мой
+~ your | твой, ваш
+~ is | есть
+~ too | тоже
+> What's your name? | Как вас зовут? | What is your name, please?
+> My name is Tom. | Меня зовут Том. | My name's Tom. / I'm Tom.
+> Hello! My name is Maria. | Здравствуйте! Меня зовут Мария. | Hello! My name's Maria. / Hello! I'm Maria. / Hi! My name is Maria.
+> Nice to meet you, Sam! | Приятно познакомиться, Сэм!
+> Nice to meet you too! | Мне тоже приятно познакомиться!
+> Sorry, what's your name? | Извините, как вас зовут? | I'm sorry, what's your name?
+_ My name ___ Ben. | is | am / are | My name is… — is стоит между name и самим именем.
+_ What's your ___? — I'm Lily. | name | hello / morning | Отвечают именем, значит спросили имя.
+_ I'm Kate. — Nice to ___ you, Kate! | meet | name / good | Устойчивая фраза: Nice to meet you.
+
+# a0-02 | Кто ты? | Могу сказать, кем работаю и откуда я, и спросить об этом | 🙂
+## Я студент, вы врач
+= I'm a student. | Я студент.
+= You're a doctor. | Вы врач.
+= I'm an engineer. | Я инженер.
+! С you говорим are, коротко you're. Перед профессией ставим a — «один из многих». Перед гласным звуком a превращается в an: an engineer.
+? «I'm doctor» — ошибка: перед профессией нужно a.
+* student | студент | 🎓
+* teacher | учитель | 🧑‍🏫
+* doctor | врач | 🧑‍⚕️
+* driver | водитель
+* engineer | инженер
+* manager | менеджер
+* you | ты, вы
+~ a | один, какой-то
+~ an | то же, что a, перед гласным звуком
+> I'm a driver. | Я водитель.
+> You're a good teacher. | Вы хороший учитель.
+> I'm a manager. | Я менеджер.
+> You're a student. | Ты студент.
+> Hello, I'm a doctor. | Здравствуйте, я врач. | Hi, I'm a doctor.
+> You're an engineer. | Вы инженер.
+_ You ___ a doctor. | are | am / is | С you всегда are.
+_ I'm ___ engineer. | an | a / am | Engineer начинается с гласного звука — нужно an.
+_ I'm ___ driver. | a | an / are | Driver начинается с согласного звука — нужно a.
+## Вы врач? — Да
+= Are you a doctor? | Вы врач?
+= Yes, I am. | Да.
+= No, I'm not. | Нет.
+! Чтобы спросить, поставьте are вперёд: You are… → Are you…? Отвечаем коротко: Yes, I am или No, I'm not.
+? «Yes, I'm» не говорят: в коротком «да» нужна полная форма I am.
+* friend | друг, подруга
+* here | здесь | 📍
+> Are you a teacher? | Вы учитель?
+> Are you Tim? | Вы Тим?
+> Are you here, Kate? | Ты здесь, Кейт? | Kate, are you here?
+> I'm here! | Я здесь!
+> You're my friend. | Ты мой друг.
+> Are you a student? — Yes, I am. | Ты студент? — Да. | Are you a student? — Yes.
+> Are you a driver? — No, I'm not. | Вы водитель? — Нет. | Are you a driver? — No.
+_ ___ you a manager? | Are | Am / Is | Вопрос к you начинаем с Are.
+_ Are you Anna? — Yes, I ___. | am | are / is | Отвечаем о себе: Yes, I am.
+_ Are ___ a student? — Yes, I am. | you | I / my | Спрашиваем собеседника: Are you…?
+_ Are you here? — Yes, I'm ___. | here | friend / name | «Я здесь» — I'm here.
+## Я не врач
+= I'm not a doctor. | Я не врач.
+= I'm a student too. | Я тоже студент.
+! «Не» — это not. Ставим его после am: I'm not… Слово too («тоже») говорим в конце.
+? «I no doctor» — ошибка. No — это «нет», а «не» — not.
+* not | не
+* and | и
+* too | тоже
+> I'm not a manager. | Я не менеджер.
+> I'm not Tom. I'm Tim. | Я не Том. Я Тим.
+> Sorry, I'm not Kate. | Извините, я не Кейт. | I'm sorry, I'm not Kate.
+> I'm a driver too. | Я тоже водитель. | I'm also a driver.
+> I'm Anna, and you're Ben. | Я Анна, а вы Бен.
+> I'm a teacher and a student. | Я учитель и студент. | I'm a teacher and I'm a student.
+> You're not a doctor! | Вы не врач!
+_ I'm ___ a doctor. I'm a driver. | not | no / too | «Не» перед словом — not. No — это ответ «нет».
+_ ___ not Tim. I'm Tom. | I'm | I / My | Без am нельзя: I'm not…
+_ I'm a student. — I'm a student ___! | too | not / no | «Я тоже» — too в конце.
+_ I'm Emma, ___ you're Jack. | and | not / here | Соединяем две части словом and.
+@ dialog: Новая группа | Второй день на курсах. Вы — Алекс, рядом сидит незнакомая девушка.
+A: Good morning! Are you a student here? | Доброе утро! Вы здесь учитесь?
+B: Yes, I am. | Да. | Yes, I'm not. / Yes, you are.
+A: I'm a student too. My name is Emma. | Я тоже. Меня зовут Эмма.
+B: Nice to meet you, Emma! I'm Alex. | Приятно познакомиться, Эмма! Я Алекс. | Goodbye, Emma! I'm Alex. / Thank you, Emma! You're Alex.
+A: Are you a doctor, Alex? | Вы врач, Алекс?
+B: No, I'm not. I'm an engineer. | Нет. Я инженер. | No, I am. I'm engineer. / Yes, I am. I'm a driver.
+A: And I'm a teacher! | А я учительница!
+B: A teacher and a student? Good! | Учительница и студентка? Здорово! | Sorry, I'm not Emma. / Please, a doctor.
+## Откуда вы?
+= Where are you from? | Откуда вы?
+= I'm from Bishkek. | Я из Бишкека.
+! From — «из». В вопросе where («где») стоит в начале, а from — в самом конце. В ответе from идёт перед городом или страной.
+? «From where you?» — ошибка. Запомните целиком: Where are you from?
+* where | где
+* from | из
+> Where are you from? | Откуда вы?
+> I'm from London. | Я из Лондона.
+> I'm from Kyrgyzstan. | Я из Кыргызстана.
+> Are you from Russia? | Вы из России?
+> I'm not from here. | Я не отсюда. | I'm not from around here.
+> I'm from Bishkek too. | Я тоже из Бишкека. | I'm also from Bishkek.
+> Where are you, Tom? | Том, ты где? | Tom, where are you?
+_ I'm ___ Russia. | from | where / here | «Из» — from.
+_ ___ are you from? — I'm from London. | Where | Here / What | Спрашиваем о месте — Where.
+_ Where ___ you from? | are | am / is | С you всегда are, и в вопросе тоже.
+
+# a0-03 | Что это? | Могу назвать вещи вокруг и сказать, чьи они | 🎒
+## Это телефон
+= This is a phone. | Это телефон.
+= This is a bag. | Это сумка.
+! Показываем на вещь и говорим This is… Если вещь одна, перед ней ставим a: a phone — «один какой-то телефон». По-русски мы этого не говорим.
+? «This phone» — это «этот телефон». «Это телефон» — This is a phone.
+* this | это, этот
+~ a | один, какой-то
+* phone | телефон | 📱
+* book | книга | 📖
+* bag | сумка | 👜
+* pen | ручка | 🖊️
+* key | ключ | 🔑
+> This is a book. | Это книга. | It's a book.
+> This is a pen. | Это ручка. | It's a pen.
+> This is a key. | Это ключ. | It's a key.
+> This is a good book. | Это хорошая книга. | It's a good book.
+> This is a phone and this is a bag. | Это телефон, а это сумка.
+> Sorry, is this a pen? | Извините, это ручка? | Sorry, is it a pen? / Excuse me, is this a pen?
+_ This ___ a key. | is | am / are | С this говорим is.
+_ This is ___ bag. | a | an / am | Одна вещь — перед ней a.
+_ ___ is a phone. | This | You / I | Показываем на вещь: This is…
+## Это не чашка, это яблоко
+= It's not a cup. | Это не чашка.
+= It's an apple. | Это яблоко.
+! О вещи, которую уже видим, говорим It's… («это»). «Не» ставим после is: It's not… Перед гласным звуком — an: an apple.
+~ an | один, какой-то (перед гласным звуком)
+* apple | яблоко | 🍎
+* cup | чашка
+* table | стол
+* chair | стул | 🪑
+~ it's | это (есть)
+> It's a table. | Это стол. | This is a table.
+> It's not a chair. | Это не стул. | This is not a chair.
+> This is an apple. | Это яблоко. | It's an apple.
+> It's not a book. It's a phone. | Это не книга. Это телефон. | This is not a book. It's a phone. / This is not a book. This is a phone.
+> It's not a table! It's a chair! | Это не стол! Это стул! | This is not a table! It's a chair! / This is not a table! This is a chair!
+> Is it a cup? — Yes, it is. | Это чашка? — Да. | Is this a cup? — Yes, it is. / Is it a cup? — Yes. / Is this a cup? — Yes.
+_ This is ___ apple. | an | a / am | Apple начинается с гласного звука — an.
+_ It's ___ a cup. It's a book. | not | no / and | «Не» — not, а no — это «нет».
+_ It's ___ chair. | a | an / not | Chair начинается с согласного звука — a.
+_ Is it a table? — Yes, ___ is. | it | I / you | О вещи отвечаем it: Yes, it is.
+## Моё и ваше
+= This is my bag. | Это моя сумка.
+= Is this your phone? | Это ваш телефон?
+! My — «мой, моя, моё, мои», your — «твой, ваш». Они не меняются. Чтобы спросить, поставьте is вперёд: Is this…?
+? Вместе с my и your слово a не ставим: my bag, а не «a my bag».
+* my | мой, моя, моё, мои
+* your | твой, ваш
+> This is my key. | Это мой ключ. | It's my key.
+> Is this your book? | Это ваша книга? | Is it your book?
+> It's not my cup. | Это не моя чашка. | This is not my cup.
+> This is my friend Tim. | Это мой друг Тим.
+> Sorry, is this your chair? | Извините, это ваш стул? | Sorry, is it your chair? / Excuse me, is this your chair?
+> Where is my phone? | Где мой телефон?
+> It's here, on your table. | Он здесь, у вас на столе.
+~ on | на
+_ I'm Kate. This is ___ bag. | my | I / a my | «Моя сумка» — my bag, без a.
+_ ___ this your key? — Yes, it is. | Is | Are / Am | Вопрос с this начинаем с Is.
+_ What's ___ name? — I'm Sam. | your | you / you're | «Ваше имя» — your name; you — это «вы».
+@ dialog: Чья сумка? | Вы — Алекс, сидите в парке. Рядом на скамейке осталась сумка, прохожий её заметил.
+A: Hello! Is this your bag? | Здравствуйте! Это ваша сумка?
+B: No, it's not my bag. | Нет, это не моя сумка. | No, I'm not my bag. / Yes, it's not a bag.
+A: And this phone? Is it your phone? | А этот телефон? Он ваш?
+B: Yes, it is! Thank you! | Да! Спасибо! | Yes, I am! Please! / No, it is! Goodbye!
+A: And is this your apple? | А это ваше яблоко?
+B: Yes, it's my apple too. | Да, яблоко тоже моё. | Yes, I'm an apple too. / Yes, my name is Apple.
+A: Good! Bye! | Хорошо! Пока!
+B: Goodbye! Thank you! | До свидания! Спасибо! | Good morning! Sorry! / Hello! Nice to meet you!
+## Что это такое?
+= What is this? | Что это?
+= It's a computer. | Это компьютер.
+! What — «что». Спрашиваем What is this?, коротко What's this? Отвечаем: It's… и название вещи.
+? «What this?» — ошибка: без is вопроса не получится.
+* What is this? | Что это?
+* car | машина | 🚗
+* computer | компьютер | 💻
+> What is this? | Что это? | What is that? / What is it?
+> It's a car. | Это машина. | This is a car.
+> It's my computer. | Это мой компьютер. | This is my computer.
+> Is this your car? | Это ваша машина? | Is it your car?
+> What's this? — It's a key. | Что это? — Это ключ. | What's this? — This is a key.
+> It's not my computer. | Это не мой компьютер. | This is not my computer.
+_ ___ is this? — It's a cup. | What | Where / You | Спрашиваем о вещи — What.
+_ What ___ this? — It's a pen. | is | are / am | С this говорим is.
+_ What's this? — ___ a car. | It's | I'm / You're | О вещи отвечаем: It's…
+_ Is this your computer? — No, it's ___. | not | no / too | Короткий ответ «нет»: No, it's not.
+
+# a0-04 | Он, она, они | Могу рассказать, кто какой: счастливый, уставший, молодой | 😊
+## Он и она
+= He is a doctor. | Он врач.
+= She is happy. | Она счастлива.
+! He — «он», she — «она». С ними говорим is, коротко he's и she's. Слова вроде happy не меняются: одинаковы для мужчины и женщины.
+? «She happy» — ошибка: is нужно всегда.
+* he | он
+* she | она
+* man | мужчина | 👨
+* woman | женщина | 👩
+* happy | счастливый, довольный | 😊
+* tired | усталый, уставший | 😩
+> He's happy. | Он счастлив.
+> She's tired. | Она устала.
+> She's a good teacher. | Она хорошая учительница.
+> This man is a driver. | Этот мужчина — водитель.
+> This woman is my friend. | Эта женщина — моя подруга.
+> Is he from London? | Он из Лондона?
+> She's not happy. | Она недовольна. | She's unhappy.
+_ Tom is here. ___ is my friend. | He | She / You | Том — мужчина, значит he.
+_ Anna is a teacher. ___ is from Bishkek. | She | He / You | Анна — женщина, значит she.
+_ He ___ tired. | is | are / am | С he всегда is.
+_ Is Kate happy? — Yes, she ___. | is | are / am | Коротко отвечаем: Yes, she is.
+## Вещь — это it
+= This is my car. It's new. | Это моя машина. Она новая.
+= My phone is old. It's not good. | Мой телефон старый. Он нехороший.
+! По-русски машина — «она», а телефон — «он». По-английски любая вещь — it. He и she говорим только о людях.
+* it | он, она, оно, это (о вещи)
+* big | большой
+* small | маленький
+* new | новый
+* good | хороший | 👍
+* bad | плохой | 👎
+~ old | старый
+> My bag is big. | Моя сумка большая.
+> It's a small table. | Это маленький стол. | This is a small table.
+> My phone is not new. | Мой телефон не новый.
+> This is a bad pen. | Это плохая ручка. | It's a bad pen.
+> Is your computer good? | Ваш компьютер хороший?
+> This is my book. It's good. | Это моя книга. Она хорошая. | It's my book. It's good.
+> It's a big car! | Это большая машина! | This is a big car!
+_ This is my car. ___ is big. | It | He / She | Машина — вещь, значит it.
+_ My phone is bad. It's ___ good. | not | is / and | Плохой — значит «не хороший»: not good.
+_ This is a ___ car! It's not small. | big | small / tired | Не маленькая — значит большая.
+_ This is Emma. ___ is a student. | She | It / He | Эмма — человек и женщина: she.
+## Как дела?
+= How are you? | Как дела?
+= I'm good, thank you. And you? | Хорошо, спасибо. А у вас?
+! How — «как». Спросили о делах — ответьте коротко и спросите в ответ: And you? О другом человеке: How is Tom? — He's good.
+? How are you? — это вежливость, а не просьба рассказать всё подробно.
+* How are you? | Как дела?
+* And you? | А вы? А у вас?
+~ how | как
+~ OK | в порядке
+> How are you? | Как дела? | How are you doing? / How's it going?
+> I'm good, thank you. | Хорошо, спасибо. | I'm good, thanks. / Good, thank you. / Good, thanks. / Fine, thank you. / I'm fine, thank you. / I'm fine, thanks. / Fine, thanks. / I'm well, thank you.
+> I'm OK. And you? | Я в порядке. А вы? | I'm OK. How are you? / I'm fine. And you? / I'm all right. And you?
+> I'm tired. And you? | Я устал. А вы? | I'm tired. How are you?
+> How is Anna? | Как дела у Анны? | How is Anna doing?
+> She's good, thank you. | У неё всё хорошо, спасибо. | She's fine, thank you. / She's good, thanks. / She's fine, thanks. / She's well, thank you.
+_ ___ are you? — I'm good, thank you. | How | What / Where | «Как дела?» — How are you?
+_ How are you? — I'm ___, thank you. | good | bye / name | «Всё хорошо» — I'm good.
+_ I'm good. And ___? | you | your / my | «А вы?» — And you?
+_ How ___ Tom? — He's OK. | is | are / am | Том — это he, значит is.
+@ dialog: Встреча у дома | Вы — Алекс. У дома вы встречаете соседку Кейт рядом с машиной.
+A: Hi, Alex! How are you? | Привет, Алекс! Как дела?
+B: I'm good, thank you. And you? | Хорошо, спасибо. А у тебя? | I'm Alex, thank you. / I'm from Bishkek. And you?
+A: I'm happy! This is my new car. | Я счастлива! Это моя новая машина.
+B: It's very big! | Она очень большая! | She's very tired! / He's a big man!
+A: Yes, it is. And this is my friend Ben. He's a driver. | Да. А это мой друг Бен. Он водитель.
+B: Nice to meet you, Ben! | Приятно познакомиться, Бен! | Thank you, Ben! She's a driver! / Goodbye, Ben! It's a car!
+A: Ben is a good friend, but he's very tired. | Бен хороший друг, но он очень устал.
+B: Is he your driver? | Он твой водитель? | Is it a computer? / Is she your bag?
+A: No! He's my teacher! | Нет! Он мой учитель!
+~ very | очень
+~ but | но
+## Мы и они
+= We are hungry. | Мы голодны.
+= They are cold. | Им холодно.
+! We — «мы», they — «они». С ними говорим are, как с you: we're, they're. «Мне холодно» по-английски — «я холодный»: I'm cold.
+? «Me cold» — ошибка. Скажите I'm cold.
+* we | мы
+* they | они
+* hungry | голодный | 😋
+* cold | холодный; (мне) холодно | 🥶
+* hot | горячий; (мне) жарко | 🥵
+> We're here! | Мы здесь!
+> They're happy. | Они счастливы.
+> I'm cold. | Мне холодно.
+> Are you hungry? | Вы голодны?
+> We're not tired. | Мы не устали.
+> They're from Bishkek. | Они из Бишкека.
+> My tea is hot. | Мой чай горячий.
+> He's hungry and tired. | Он голоден и устал. | He's tired and hungry.
+_ We ___ hungry. | are | is / am | С we говорим are.
+_ Anna and Tom are here. ___ are happy. | They | He / She | Двое — это «они»: they.
+_ Tim and I are cold. ___ are hungry too. | We | He / She | «Тим и я» — это «мы»: we.
+_ I'm ___. Tea, please, hot tea! | cold | hot / old | Просят горячий чай — значит холодно.
+## Молодой человек, старая машина
+= He's a young man. | Он молодой человек.
+= This is a very old car. | Это очень старая машина.
+! Слово «какой?» ставим между a и вещью: a new car. Перед old нужно an: an old car. Very — «очень», оно стоит перед «какой».
+? «A car old» — ошибка: сначала «какой», потом «что».
+* old | старый
+* young | молодой
+* very | очень
+> She's very young. | Она очень молодая.
+> It's an old book. | Это старая книга. | This is an old book.
+> He's a very good doctor. | Он очень хороший врач.
+> My computer is very old. | Мой компьютер очень старый.
+> He's old, but he's happy. | Он старый, но счастливый. | He's old but happy.
+> They're very young. | Они очень молодые.
+> She's a happy woman. | Она счастливая женщина.
+~ but | но
+_ It's ___ old phone. | an | a / is | Old начинается с гласного звука — an.
+_ She's not old. She's very ___. | young | old / man | Не старая — значит молодая.
+_ He's a ___. | good man | man good / good a man | Сначала «какой», потом «кто»: a good man.
+@ read: Мои друзья
+" Hello! My name is Maria. I'm from London. I'm a student. | Здравствуйте! Меня зовут Мария. Я из Лондона. Я студентка.
+" This is my friend Jack. He's not a student. He's a young doctor. He's very good, but he's very tired! | Это мой друг Джек. Он не студент. Он молодой врач. Он очень хороший врач, но очень уставший!
+" And this is Nina. She's a driver. Her car is old and small, but Nina is happy. | А это Нина. Она водитель. Её машина старая и маленькая, но Нина счастлива.
+" We are here, and we are hungry! | Мы здесь, и мы голодные!
+Q: Is Jack a student? | No, he's a doctor | Yes, he is / No, he's a driver | В тексте: He's a young doctor.
+Q: Is the car new? | No, it's old | Yes, it's new / Yes, it's big | В тексте: Her car is old and small.
+Q: Where is Maria from? | London | Bishkek / Russia | В тексте: I'm from London.
+~ her | её
+~ the | (та самая)
+
+# a0-05 | Числа | Могу считать до двадцати, назвать номер телефона и возраст | 🔢
+## От одного до пяти
+= one book, two books | одна книга, две книги
+= three cups | три чашки
+! Когда вещей больше одной, добавляем в конце -s: a key — five keys. Слово a при этом исчезает.
+? «Two book» — ошибка: после чисел от двух нужно -s.
+* one | один | 1️⃣
+* two | два | 2️⃣
+* three | три | 3️⃣
+* four | четыре | 4️⃣
+* five | пять | 5️⃣
+> One tea, please. | Один чай, пожалуйста. | A tea, please.
+> Two apples, please. | Два яблока, пожалуйста.
+> Three books and one pen. | Три книги и одна ручка. | Three books and a pen.
+> Four chairs and a table. | Четыре стула и стол. | Four chairs and one table.
+> Five keys and two phones. | Пять ключей и два телефона.
+> My four friends are here. | Мои четыре друга здесь.
+> They are students. | Они студенты.
+> Where are my keys? | Где мои ключи?
+_ one key, two ___ | keys | key / a key | Больше одного — добавляем -s.
+_ one, two, ___, four | three | five / one | Считаем по порядку: после two идёт three.
+_ My phones ___ old. | are | is / am | Вещей несколько — это «они», значит are.
+_ ___ pen and two books. | One | Two / Four | Pen без -s — значит ручка одна.
+## От шести до десяти: номер телефона
+= What's your phone number? | Какой у вас номер телефона?
+= My number is six, seven, zero. | Мой номер — шесть, семь, ноль.
+! Номер телефона называют по одной цифре. Ноль — zero, но в номере часто говорят «оу»: oh.
+* six | шесть | 6️⃣
+* seven | семь | 7️⃣
+* eight | восемь | 8️⃣
+* nine | девять | 9️⃣
+* ten | десять | 🔟
+* number | номер, число
+* phone number | номер телефона
+~ zero | ноль
+> What's your phone number? | Какой у вас номер телефона? | What's your number?
+> My number is six, eight, nine. | Мой номер — шесть, восемь, девять. | My number's six, eight, nine.
+> Is this your phone number? | Это ваш номер телефона? | Is it your phone number? / Is this your number?
+> Seven teas, please! | Семь чаёв, пожалуйста!
+> I'm number ten! | Я номер десять!
+> Ten is a good number. | Десять — хорошее число.
+_ six, ___, eight, nine | seven | ten / five | Между six и eight стоит seven.
+_ What's your phone ___? | number | name / key | «Номер телефона» — phone number.
+_ Four and four is ___. | eight | seven / nine | Четыре плюс четыре — восемь.
+@ dialog: Ваш номер? | Вы — Алекс, записываетесь на курсы. Администратор заполняет анкету.
+A: Good morning! What's your name, please? | Доброе утро! Как вас зовут?
+B: My name is Alex. | Меня зовут Алекс. | My name is five. / I'm good, thank you.
+A: Nice to meet you, Alex. What's your phone number? | Приятно познакомиться, Алекс. Какой у вас номер телефона?
+B: It's five, five, seven, two, one, nine. | Пять, пять, семь, два, один, девять. | It's a new phone. / My phone is very old.
+A: Five, five, seven, two, one, five? | Пять, пять, семь, два, один, пять?
+B: No, sorry. Two, one, nine. | Нет, извините. Два, один, девять. | Yes, thank you. Two books. / No, I'm not nine.
+A: Oh, nine! Thank you, Alex. | А, девять! Спасибо, Алекс.
+~ oh | о, ой, а (возглас)
+B: Thank you! Goodbye! | Спасибо! До свидания! | Please! Hello! / Sorry! Good evening!
+## Сколько вам лет?
+= How old are you? | Сколько вам лет?
+= I'm fifteen years old. | Мне пятнадцать лет.
+! Дословно «Как вы стары? — Я пятнадцать лет стар». Обычно говорят коротко: I'm fifteen.
+? «I have fifteen years» — ошибка. О возрасте всегда am, is, are.
+* How old are you? | Сколько вам лет?
+* eleven | одиннадцать
+* twelve | двенадцать
+* thirteen | тринадцать
+* fourteen | четырнадцать
+* fifteen | пятнадцать
+* year | год
+> How old are you? | Сколько тебе лет? | What's your age?
+> I'm fourteen. | Мне четырнадцать. | I'm fourteen years old.
+> He's eleven years old. | Ему одиннадцать лет. | He's eleven.
+> She's thirteen years old. | Ей тринадцать лет. | She's thirteen.
+> My car is twelve years old. | Моей машине двенадцать лет. | My car is twelve.
+> This phone is one year old. | Этому телефону один год. | This phone is a year old.
+> How old is this book? | Сколько лет этой книге?
+_ How ___ are you? — I'm twelve. | old | year / good | О возрасте: How old…?
+_ I ___ fifteen years old. | am | have / is | О возрасте говорим I am, а не «я имею».
+_ He's eleven ___ old. | years | year / number | Лет много — years с -s.
+_ ten, ___, twelve | eleven | thirteen / nine | После ten идёт eleven.
+## От шестнадцати до двадцати
+= six — sixteen, seven — seventeen | шесть — шестнадцать, семь — семнадцать
+= She's sixteen, not seventeen. | Ей шестнадцать, а не семнадцать.
+! Хвостик -teen — это наше «-надцать»: nine — nineteen. Тянем его длинно: «-ти-ин». Слово twenty («двадцать») кончается коротко.
+* sixteen | шестнадцать
+* seventeen | семнадцать
+* eighteen | восемнадцать
+* nineteen | девятнадцать
+* twenty | двадцать
+> I'm twenty. | Мне двадцать. | I'm twenty years old.
+> She's eighteen years old. | Ей восемнадцать лет. | She's eighteen.
+> Are you sixteen? | Тебе шестнадцать? | Are you sixteen years old?
+> He's nineteen, and he's a driver. | Ему девятнадцать, и он водитель.
+> They are seventeen. | Им семнадцать. | They're seventeen years old.
+> Twenty students are here. | Двадцать студентов здесь. | There are twenty students here.
+> I'm not nineteen! I'm twenty! | Мне не девятнадцать! Мне двадцать! | I'm not nineteen years old! I'm twenty years old!
+_ seventeen, ___, nineteen | eighteen | sixteen / twenty | Между 17 и 19 стоит 18.
+_ Ten and ten is ___. | twenty | nineteen / eleven | Десять плюс десять — двадцать.
+_ How old is he? — He ___ sixteen. | is | has / are | О возрасте: he is, а не «он имеет».
+## Люди и дети
+= one man, two men | один мужчина, двое мужчин
+= one child, three children | один ребёнок, трое детей
+! Четыре слова не берут -s, а меняются целиком: man — men, woman — women, child — children, person — people. Их надо просто запомнить.
+? «Peoples», «childrens» — ошибка: -s уже не нужно.
+* men | мужчины
+* women | женщины
+* child | ребёнок
+* children | дети | 🧒
+* people | люди | 👥
+> These children are very young. | Эти дети очень маленькие. | These kids are very young. / These children are very small.
+> Two men and three women. | Двое мужчин и три женщины.
+> The people here are nice. | Люди здесь приятные. | People here are nice.
+> My children are hungry. | Мои дети голодны. | My kids are hungry.
+> She's a happy child. | Она счастливый ребёнок. | She's a happy kid.
+> Twelve people are here. | Двенадцать человек здесь. | There are twelve people here.
+> These women are doctors. | Эти женщины — врачи.
+~ these | эти
+~ nice | приятный, милый
+~ person | человек
+~ the | те самые
+_ One woman, two ___. | women | woman / womans | Особая форма: woman — women.
+_ My children ___ tired. | are | is / am | Дети — это «они», значит are.
+_ Ten ___ are here. | people | man / child | Десять — значит много: people.
+_ One ___ is hungry. | child | children / people | Один ребёнок — child.
+@ read: Наша группа
+" Good evening! My name is David. I'm a teacher. I'm twenty years old. | Добрый вечер! Меня зовут Дэвид. Я учитель. Мне двадцать лет.
+" My students are three men and five women. They are from London and Bishkek. | Мои ученики — трое мужчин и пять женщин. Они из Лондона и Бишкека.
+" Lily is eighteen. She's a good student. Sam is nineteen. He's very nice, but he's not here! | Лили восемнадцать. Она хорошая ученица. Сэму девятнадцать. Он очень приятный, но его здесь нет!
+" Sam, where are you? | Сэм, ты где?
+Q: How old is David? | Twenty | Eighteen / Nineteen | В тексте: I'm twenty years old.
+Q: Who are the students? | Three men and five women | Five men and three women / Eight children | В тексте: three men and five women.
+Q: Is Sam here? | No, he's not | Yes, he is / Yes, he's very tired | В тексте: he's not here.
+
+# a0-06 | Семья | Могу рассказать о своей семье и спросить, кто на фото | 👨‍👩‍👧
+## Кто это?
+= Who is this? | Кто это?
+= This is my mother. | Это моя мама.
+! О человеке спрашиваем who, о вещи — what. Знакомим с человеком тоже через This is…
+* who | кто
+* mother | мать, мама
+* father | отец, папа
+* brother | брат
+* sister | сестра
+> Who is this? | Кто это? | Who is it? / Who is that?
+> This is my father. | Это мой отец. | It's my father. / This is my dad.
+> My mother is a teacher. | Моя мама — учительница. | My mum is a teacher. / My mom is a teacher.
+> Is this your sister? | Это твоя сестра? | Is it your sister? / Is she your sister?
+> My brother is sixteen. | Моему брату шестнадцать. | My brother is sixteen years old.
+> How is your mother? | Как дела у вашей мамы? | How is your mum? / How is your mom?
+> Who are they? | Кто они?
+_ ___ is this? — This is my brother. | Who | What / Where | Спрашиваем о человеке — who.
+_ Anna is my ___. She's twelve. | sister | brother / father | She — «она», значит сестра.
+_ ___ is this? — It's my phone. | What | Who / How | Спрашиваем о вещи — what.
+_ My father ___ a doctor. | is | are / am | Отец — это he, значит is.
+## У меня есть сын
+= I have a son. | У меня есть сын.
+= We have two daughters. | У нас две дочери.
+! «У меня есть» — I have, дословно «я имею». Так же: you have, we have, they have.
+? «At me is son» — ошибка. Начинайте с человека: I have…
+* have | иметь; (у меня) есть
+* son | сын
+* daughter | дочь
+* wife | жена
+* husband | муж
+> I have a brother. | У меня есть брат. | I've got a brother.
+> I have two sisters. | У меня две сестры. | I've got two sisters.
+> We have a daughter. | У нас есть дочь. | We've got a daughter.
+> They have three children. | У них трое детей. | They have three kids. / They've got three children.
+> My wife is a doctor. | Моя жена — врач.
+> This is my husband Ben. | Это мой муж Бен.
+> My son is ten years old. | Моему сыну десять лет. | My son is ten.
+_ I ___ two sisters. | have | am / is | «У меня есть» — I have.
+_ We have two ___. | sons | son / a son | Два сына — sons с -s.
+_ Tom is my ___. He's a good man. | husband | wife / daughter | Том — «он», значит муж.
+_ I have ___ daughter. She's five. | a | an / two | Дочь одна — a daughter.
+@ dialog: Фото в телефоне | Вы — Сэм. Коллега Нина видит семейное фото в вашем телефоне.
+A: Who is this, Sam? | Кто это, Сэм?
+B: This is my sister. | Это моя сестра. | This is my bag. / I'm your sister.
+A: She's very young! How old is she? | Она очень молодая! Сколько ей лет?
+B: She's eighteen. | Ей восемнадцать. | She has eighteen. / She's a student number.
+A: And this man? Is he your brother? | А этот мужчина? Это ваш брат?
+B: No, he's my father! | Нет, это мой отец! | No, she's my father! / Yes, he's my mother!
+A: Your father? He's very young too! | Ваш отец? Он тоже очень молодой!
+B: Thank you! And your children? How old are they? | Спасибо! А ваши дети? Сколько им лет? | Thank you! And your children? How old am I? / Thank you! And your children? What is they?
+A: Oh, I have two sons. They are six and nine. | О, у меня два сына. Им шесть и девять.
+## Его и её
+= This is Tom. His wife is a teacher. | Это Том. Его жена — учительница.
+= This is Kate. Her husband is a doctor. | Это Кейт. Её муж — врач.
+! His — «его», her — «её». Смотрим на хозяина, а не на вещь: сумка Тома — his bag, сумка Кейт — her bag.
+? He — «он», his — «его»: He is Tim. His name is Tim.
+* his | его
+* her | её
+* parents | родители
+* grandmother | бабушка | 👵
+* grandfather | дедушка | 👴
+> His name is Jack. | Его зовут Джек. | His name's Jack. / He's Jack.
+> Her name is Emma. | Её зовут Эмма. | Her name's Emma. / She's Emma.
+> Her parents are from Russia. | Её родители из России.
+> His grandfather is very old. | Его дедушка очень старый. | His grandad is very old.
+> My grandmother is happy. | Моя бабушка счастлива. | My grandma is happy.
+> What's her name? | Как её зовут?
+> His son is my friend. | Его сын — мой друг.
+_ This is Tom. ___ wife is Anna. | His | Her / He | Жена Тома — «его» жена: his.
+_ This is Maria. ___ car is new. | Her | His / She | Машина Марии — «её» машина: her.
+_ My ___ are here. They're tired. | parents | mother / grandfather | They — «они», значит родители.
+_ This is my brother. ___ name is Ben. | His | He / Her | «Его имя» — his name.
+## Наша семья
+= This is our family. | Это наша семья.
+= Their baby is very small. | Их малыш очень маленький.
+! We — «мы», our — «наш». They — «они», their — «их». Эти слова тоже не меняются и живут без a.
+? They're и their звучат одинаково, но they're — «они есть», а their — «их».
+* our | наш, наша, наше, наши
+* their | их
+* family | семья | 👨‍👩‍👧
+* baby | малыш, младенец | 👶
+> Our family is big. | Наша семья большая. | We have a big family. / We're a big family.
+> This is their son. | Это их сын. | He's their son.
+> Our baby is one year old. | Нашему малышу один год. | Our baby is one. / Our baby is a year old.
+> Their grandmother is very young! | Их бабушка очень молодая! | Their grandma is very young!
+> I have a small family. | У меня маленькая семья. | I've got a small family. / My family is small.
+> Our parents are engineers. | Наши родители — инженеры.
+> Is this your family? | Это ваша семья? | Is it your family?
+_ We have a son. ___ son is five. | Our | We / They | У «нас» — значит our.
+_ They have a baby. ___ baby is hungry. | Their | They / They're | «Их малыш» — their baby.
+_ I have a big ___: five brothers and two sisters! | family | baby / wife | Братья и сёстры — это семья.
+_ Kate and I are happy. This is ___ daughter. | our | we / they | «Кейт и я» — это мы, значит our.
+@ read: Моя семья
+" Hello! I'm Lily, and this is my family. My father is a driver. His name is David. My mother is a doctor. Her name is Maria. | Привет! Я Лили, а это моя семья. Мой папа — водитель. Его зовут Дэвид. Моя мама — врач. Её зовут Мария.
+" I have two brothers, Tim and Ben. Tim is fourteen, and Ben is a baby. He's very small and very hungry! | У меня два брата, Тим и Бен. Тиму четырнадцать, а Бен — малыш. Он очень маленький и очень голодный!
+" Our grandmother is here too. She's old, but she's happy. | Наша бабушка тоже здесь. Она старая, но счастливая.
+Q: Who is a doctor? | Lily's mother | Lily's father / Lily's grandmother | В тексте: My mother is a doctor.
+Q: How old is Tim? | Fourteen | Four / Fifteen | В тексте: Tim is fourteen.
+Q: Who is hungry? | Ben | David / Maria | В тексте о Бене: very small and very hungry.
+
+# a0-07 | Еда | Могу сказать, что я люблю есть и пить, и спросить об этом | 🍎
+## Я люблю чай
+= I like tea. | Я люблю чай.
+= We like coffee. | Мы любим кофе.
+! О вкусах говорим like — «нравится, люблю». Начинаем с человека: I like. Чай и воду не считают штуками, поэтому a не нужно.
+? «I am like tea» — ошибка: am здесь лишнее.
+* like | нравиться, любить
+* tea | чай | 🍵
+* coffee | кофе | ☕
+* water | вода | 💧
+* milk | молоко | 🥛
+* juice | сок | 🧃
+> I like coffee. | Я люблю кофе. | I love coffee.
+> Water, please. | Воду, пожалуйста. | Some water, please.
+> We like juice. | Мы любим сок. | We love juice.
+> My children like milk. | Мои дети любят молоко. | My kids like milk. / My children love milk.
+> I like your car. | Мне нравится ваша машина.
+> This tea is very hot. | Этот чай очень горячий.
+> They like cold milk. | Они любят холодное молоко. | They love cold milk.
+_ I ___ tea. | like | am like / likes | Просто I like, без am и без -s.
+_ My coffee ___ cold. | is | are / am | Кофе — это it, значит is.
+_ We like ___. It's cold and good. | juice | a table / a phone | Холодный и вкусный бывает сок, а не стол.
+## Я не люблю рыбу
+= I don't like fish. | Я не люблю рыбу.
+= I like meat, but I don't like fish. | Я люблю мясо, но не люблю рыбу.
+! «Не» перед действием — don't: I don't like. Not после I'm остаётся для «я не такой»: I'm not hungry.
+? «I not like» — ошибка: нужно don't.
+* fish | рыба | 🐟
+* meat | мясо | 🥩
+* chicken | курица | 🍗
+* cheese | сыр | 🧀
+* egg | яйцо | 🥚
+* but | но
+~ don't | не (перед действием)
+> I don't like cheese. | Я не люблю сыр.
+> I like chicken. | Я люблю курицу. | I love chicken.
+> We don't like meat. | Мы не любим мясо.
+> I like eggs. | Я люблю яйца. | I love eggs.
+> They don't like fish. | Они не любят рыбу.
+> I like milk, but I don't like cheese. | Я люблю молоко, но не люблю сыр. | I like milk but not cheese. / I love milk, but I don't like cheese.
+> I'm hungry, but this fish is bad. | Я голоден, но эта рыба плохая.
+_ I ___ like milk. | don't | not / no | «Не» перед действием — don't.
+_ I like tea, ___ I don't like coffee. | but | or / too | «Но» — but.
+_ I'm ___ hungry. | not | don't / no | Здесь есть am, поэтому просто not.
+_ This is ___ egg. | an | a / two | Egg начинается с гласного звука, яйцо одно — an.
+## Вы любите суп?
+= Do you like soup? | Вы любите суп?
+= Yes, I do. | Да.
+= Tea or coffee? | Чай или кофе?
+! Вопрос о действии начинаем с Do: Do you like…? Коротко отвечаем Yes, I do или No, I don't. «Или» — or.
+? «Are you like soup?» — ошибка: с like нужно Do.
+* or | или
+* bread | хлеб | 🍞
+* rice | рис | 🍚
+* soup | суп | 🍲
+* salad | салат | 🥗
+> Do you like rice? | Вы любите рис?
+> Do you like salad? — Yes, I do. | Вы любите салат? — Да. | Do you like salad? — Yes.
+> Do you like fish? — No, I don't. | Вы любите рыбу? — Нет. | Do you like fish? — No.
+> Soup or salad? | Суп или салат?
+> Is this meat or fish? | Это мясо или рыба? | Is it meat or fish?
+> Bread and cheese, please. | Хлеб и сыр, пожалуйста. | Bread with cheese, please.
+> Do they like our soup? | Им нравится наш суп?
+_ ___ you like bread? | Do | Are / Is | Вопрос с like начинаем с Do.
+_ Do you like salad? — Yes, I ___. | do | am / like | Коротко отвечаем: Yes, I do.
+_ Tea ___ coffee? — Tea, please. | or | but / not | Предлагают выбрать — or.
+_ Do you like rice? — No, I ___. | don't | do / am not | Коротко отвечаем: No, I don't.
+@ dialog: В гостях | Вы — Алекс, пришли в гости к Лили. Она накрывает на стол.
+A: Hi, Alex! Are you hungry? | Привет, Алекс! Ты хочешь есть?
+B: Yes, I am. Very! | Да. Очень! | Yes, I do. Goodbye! / Yes, I have. Two!
+A: Good! Do you like fish? | Хорошо! Ты любишь рыбу?
+B: Sorry, I don't like fish. | Извини, я не люблю рыбу. | Sorry, I'm not a fish. / Sorry, I not fish.
+A: OK. Soup or salad? | Ладно. Суп или салат?
+B: Soup, please. | Суп, пожалуйста. | Yes, I am. / No, it's a table.
+A: And tea or coffee? | А чай или кофе?
+B: Tea, please. Thank you, Lily! | Чай, пожалуйста. Спасибо, Лили! | Tea, sorry. Hello, Lily! / Yes, I do. Goodbye, Lily!
+A: Oh no! It's not soup. It's my cat's food! | О нет! Это не суп. Это еда моего кота!
+~ cat | кот, кошка
+~ food | еда
+## Фрукты и овощи
+= I like apples and bananas. | Я люблю яблоки и бананы.
+= I don't like this orange. | Мне не нравится этот апельсин.
+! Говорим о любви ко всему сразу — ставим -s и убираем a: I like bananas. Об одной штуке: a banana, an orange.
+? «I like banana» — ошибка: то, что считают штуками, берёт -s.
+* food | еда
+* fruit | фрукты, фрукт
+* vegetable | овощ | 🥕
+* banana | банан | 🍌
+* orange | апельсин | 🍊
+> I like oranges. | Я люблю апельсины. | I love oranges.
+> Do you like vegetables? | Вы любите овощи?
+> We like fruit. | Мы любим фрукты. | We love fruit.
+> Four bananas, please. | Четыре банана, пожалуйста.
+> My son doesn't like vegetables. | Мой сын не любит овощи.
+> This is very good food. | Это очень хорошая еда. | It's very good food. / This food is very good.
+> Apples or oranges? | Яблоки или апельсины?
+~ doesn't | не (о нём или о ней)
+_ I like ___. | bananas | banana / a banana | Бананы вообще — bananas с -s.
+_ This is ___ orange. | an | a / two | Orange начинается с гласного звука — an.
+_ Apples and oranges are ___. | fruit | vegetables / meat | Яблоки и апельсины — фрукты.
+_ ___ you like fruit? — Yes, I do. | Do | Are / Have | Вопрос с like начинаем с Do.
+@ read: Мы голодны
+" I'm Tom, and this is my family. We like good food! | Я Том, а это моя семья. Мы любим хорошую еду!
+" I like meat and bread. My wife and I like coffee, but our children don't like coffee. They like milk and juice. | Я люблю мясо и хлеб. Мы с женой любим кофе, а наши дети кофе не любят. Они любят молоко и сок.
+" My parents like fish, rice and vegetables. | Мои родители любят рыбу, рис и овощи.
+" And our baby? He's one year old. He likes bananas… and my phone! | А наш малыш? Ему один год. Он любит бананы… и мой телефон!
+Q: Do the children like coffee? | No, they don't | Yes, they do / Yes, coffee and tea | В тексте: our children don't like coffee.
+Q: Who likes fish and rice? | Tom's parents | Tom's children / The baby | В тексте: My parents like fish, rice and vegetables.
+Q: What fruit is in the story? | Bananas | Apples / Oranges | В тексте о малыше: He likes bananas.
+
+# a0-08 | Дом | Могу описать свой дом и сказать, где что лежит | 🏠
+## Моя квартира
+= I have a room. The room is big. | У меня есть комната. Комната большая.
+= This is a kitchen. The kitchen is new. | Это кухня. Кухня новая.
+! Говорим о вещи впервые — a. Говорим о ней снова, и уже понятно, о какой, — the: «та самая».
+~ the | тот самый (о котором уже знаем)
+* house | дом | 🏠
+* flat | квартира
+* room | комната
+* kitchen | кухня
+* bathroom | ванная | 🛁
+* bedroom | спальня
+> This is our house. | Это наш дом. | It's our house.
+> I have a small flat. | У меня маленькая квартира. | I have a small apartment. / I've got a small flat. / My flat is small. / My apartment is small.
+> The kitchen is very small. | Кухня очень маленькая.
+> We have two bedrooms. | У нас две спальни. | We've got two bedrooms.
+> The bathroom is here. | Ванная здесь. | The bathroom is over here.
+> I like this room. | Мне нравится эта комната.
+> The house is old, but I like it. | Дом старый, но он мне нравится.
+_ I have a flat. ___ flat is new. | The | A / An | О квартире уже сказали — теперь the.
+_ This is ___ house. The house is big. | a | an / the a | Говорим о доме впервые — a.
+_ Our house is big. We have five ___. | bedrooms | bedroom / a bedroom | Пять спален — с -s.
+## Кошка на диване
+= Where is the cat? | Где кошка?
+= It's on the sofa. | Она на диване.
+! In — «в, внутри». On — «на, сверху». После них обычно the: in the room, on the bed.
+? Русские часто забывают is: The cat is on the sofa, а не «The cat on the sofa».
+* in | в, внутри
+* on | на
+* bed | кровать | 🛏️
+* sofa | диван | 🛋️
+* cat | кошка, кот | 🐈
+* dog | собака | 🐕
+> The cat is on the bed. | Кошка на кровати.
+> The dog is in the kitchen. | Собака на кухне.
+> Where is my book? — It's on the sofa. | Где моя книга? — Она на диване. | Where is my book? — On the sofa.
+> Your keys are in the bag. | Ваши ключи в сумке. | Your keys are in your bag.
+> We have a dog and a cat. | У нас есть собака и кошка. | We have a cat and a dog. / We've got a dog and a cat.
+> My phone is on the table. | Мой телефон на столе.
+> Is Tom in the bathroom? | Том в ванной?
+_ The bed is ___ the bedroom. | in | on / and | Внутри комнаты — in.
+_ My cup is ___ the table. | on | in / and | На столе, сверху — on.
+_ Where ___ my keys? | are | is / am | Ключей несколько — are.
+_ The dog ___ on the sofa! | is | are / it | Собака одна — is.
+@ dialog: Где ключи? | Вы — Сэм. Утро, вы собираетесь выходить и ищете ключи. Дома Анна.
+A: Good morning, Sam! How are you? | Доброе утро, Сэм! Как дела?
+B: Not good! Where are my keys? | Плохо! Где мои ключи? | Not good! Where is my keys? / Good! Who are my keys?
+A: Your car keys? Are they on the table? | Ключи от машины? Они на столе?
+B: No, they're not on the table. | Нет, на столе их нет. | No, I'm not on the table. / Yes, they're not a table.
+A: In your bag? | В сумке?
+B: No! My phone is in my bag. | Нет! В сумке телефон. | No! My bag is in my phone. / Yes! My dog is in my bag.
+A: Oh, look! The dog is on the sofa, and the keys are here too! | О, смотри! Собака на диване, и ключи тоже тут!
+B: Thank you, Anna! Bad dog! | Спасибо, Анна! Плохая собака! | Please, Anna! Bad sofa! / Sorry, Anna! Good morning, keys!
+~ look | смотри
+## Под столом, рядом с окном
+= The dog is under the table. | Собака под столом.
+= The sofa is next to the window. | Диван рядом с окном.
+! Under — «под». Next to — «рядом с», оба слова говорим вместе. Порядок простой: что + is + где.
+* under | под
+* next to | рядом с
+* window | окно | 🪟
+* door | дверь | 🚪
+* lamp | лампа | 💡
+> The cat is under the bed. | Кошка под кроватью.
+> The table is next to the window. | Стол рядом с окном. | The table is by the window. / The table is near the window.
+> The lamp is on the table. | Лампа на столе.
+> My shoes are under the chair. | Мои туфли под стулом.
+> The bathroom is next to the bedroom. | Ванная рядом со спальней.
+> Where is the door? | Где дверь?
+> The window is very big. | Окно очень большое.
+~ shoes | туфли, обувь
+_ The bed is next ___ the door. | to | on / in | «Рядом с» — всегда next to.
+_ The dog is not on the bed. It's ___ the bed. | under | on / and | Не на кровати, а под ней — under.
+_ I have two ___ in my room. | windows | window / a window | Два окна — с -s.
+## Я дома
+= I'm at home. | Я дома.
+= Are you at home? | Вы дома?
+! «Дома» — at home, без the. House — это само здание, а home — место, где вы живёте.
+? «I'm in home» — ошибка. Запомните целиком: at home.
+* at home | дома
+> We're at home. | Мы дома. | We're home.
+> Is your wife at home? | Ваша жена дома? | Is your wife home?
+> My parents are not at home. | Моих родителей нет дома. | My parents are not home.
+> She's at home, in the kitchen. | Она дома, на кухне.
+> The children are at home. | Дети дома. | The children are home. / The kids are at home.
+> Where are you? — I'm at home. | Ты где? — Я дома. | Where are you? — At home.
+> I like my home. | Я люблю свой дом. | I love my home. / I like my house. / I love my house.
+_ Are you ___ home? | at | in / on | «Дома» — at home.
+_ I'm at ___, in my bedroom. | home | the home / house | At home — без the.
+_ They ___ at home. | aren't | don't / isn't | Они — are, «не» — aren't.
+_ Where is Kate? — ___ at home. | She's | It's / Her | Кейт — «она»: she's.
+@ read: Наш новый дом
+" We have a new house! It's not very big, but we like it. | У нас новый дом! Он не очень большой, но нам нравится.
+" The kitchen is next to the bathroom. In the kitchen we have a table and four chairs. My bedroom is small. The bed is under the window. | Кухня рядом с ванной. На кухне у нас стол и четыре стула. Моя спальня маленькая. Кровать стоит под окном.
+" Our cat is happy: it's on the sofa. And where is the dog? It's on my bed! | Наш кот счастлив: он на диване. А где собака? Она на моей кровати!
+Q: Is the house very big? | No, it's not | Yes, it's very big / Yes, it's old and big | В тексте: It's not very big.
+Q: Where is the bed? | Under the window | Next to the door / In the kitchen | В тексте: The bed is under the window.
+Q: Where is the dog? | On the bed | On the sofa / Under the table | В тексте: It's on my bed!
+
+# a0-09 | Цвета, одежда и цены | Могу выбрать вещь в магазине и узнать цену | 👕
+## Какого цвета?
+= What colour is your car? | Какого цвета ваша машина?
+= It's red. I have a red car. | Она красная. У меня красная машина.
+! Цвет ставим перед вещью: a red car. Слово не меняется: a red bag, two red bags.
+? «Two reds bags» — ошибка: -s берёт только сама вещь.
+* red | красный | 🟥
+* blue | синий, голубой | 🟦
+* green | зелёный | 🟩
+* yellow | жёлтый | 🟨
+* black | чёрный | ⬛
+* white | белый | ⬜
+~ colour | цвет
+> What colour is your bag? | Какого цвета ваша сумка? | What color is your bag?
+> My bag is green. | Моя сумка зелёная.
+> I like black coffee. | Я люблю чёрный кофе. | I love black coffee.
+> We have a white cat. | У нас белая кошка. | We've got a white cat. / Our cat is white.
+> This is a yellow room. | Это жёлтая комната. | It's a yellow room.
+> The door is blue. | Дверь синяя.
+> I don't like red apples. | Я не люблю красные яблоки.
+_ What ___ is your house? — It's white. | colour | number / name | White — это цвет, значит спросили colour.
+_ I have a ___. | black dog | dog black / blacks dog | Сначала цвет, потом «кто»: a black dog.
+_ Bananas are ___. | yellow | blue / black | Бананы жёлтые.
+_ two ___ cups | green | greens / a green | Цвет не меняется и не берёт -s.
+## Одежда
+= I like your dress. | Мне нравится ваше платье.
+= My trousers are new. | Мои брюки новые.
+! Shoes и trousers — это «они», как и наши «туфли» и «брюки»: My shoes are… О рубашке, куртке или шляпе говорим is: My hat is…
+* shirt | рубашка | 👔
+* dress | платье | 👗
+* shoes | туфли, обувь | 👞
+* jacket | куртка, пиджак | 🧥
+* hat | шляпа, шапка | 🎩
+* trousers | брюки | 👖
+> I like your shirt. | Мне нравится ваша рубашка.
+> It's a nice dress. | Это красивое платье. | This is a nice dress. / It's a beautiful dress. / This is a beautiful dress.
+> My shoes are old. | Мои туфли старые.
+> Where is my hat? | Где моя шляпа?
+> His jacket is black. | Его куртка чёрная.
+> Your trousers are on the chair. | Ваши брюки на стуле. | Your pants are on the chair.
+> I have a red dress and a white hat. | У меня есть красное платье и белая шляпа. | I've got a red dress and a white hat.
+_ My trousers ___ blue. | are | is / am | Trousers — это «они», значит are.
+_ Her dress ___ very nice. | is | are / am | Платье одно — is.
+_ Where are my ___? | shoes | hat / shirt | Are — вещей больше одной: shoes.
+## Этот, тот, эти, те
+= This hat is blue. That hat is brown. | Эта шляпа синяя. Та шляпа коричневая.
+= I want these shoes, not those shoes. | Я хочу эти туфли, а не те.
+! Рядом: this — одна вещь, these — несколько. Далеко: that — одна, those — несколько. Можно просто показать рукой.
+? «This shoes» — ошибка: туфель две, нужно these.
+* that | тот, то
+* these | эти
+* those | те
+* brown | коричневый | 🟫
+* grey | серый
+* want | хотеть
+> I want that jacket. | Я хочу ту куртку.
+> These trousers are grey. | Эти брюки серые. | These pants are grey. / These trousers are gray.
+> Those shoes are very nice. | Те туфли очень красивые. | Those shoes are very beautiful.
+> Do you want this hat? | Вы хотите эту шляпу?
+> I don't want brown shoes. | Я не хочу коричневые туфли.
+> What is that? | Что это там? | What's that over there? / What is that there?
+> These are my children. | Это мои дети. | These are my kids. / They are my children.
+_ ___ shoes are here, next to me. | These | This / That | Туфель две, и они рядом — these.
+_ ___ man is my father. | That | Those / These | Мужчина один — that.
+_ I ___ this red shirt. | want | am want / wants | Просто I want, без am и без -s.
+_ ___ you want coffee? | Do | Are / Is | Вопрос с want, как и с like, начинаем с Do.
+~ me | (со) мной, мне
+@ dialog: В магазине одежды | Вы — Алекс, выбираете шляпу в подарок маме. Говорит продавец.
+A: Good evening! Do you want a hat? | Добрый вечер! Вам нужна шляпа?
+B: Yes, please. I like that hat. | Да. Мне нравится вон та шляпа. | Yes, I am. I'm that hat. / Yes, please. I like those hat.
+A: This red hat? | Вот эта красная?
+B: No, not red. The blue hat. | Нет, не красная. Синяя. | No, not hat. The blue red. / Yes, not red. I'm blue.
+A: Here you are. It's very nice! | Вот, пожалуйста. Она очень красивая!
+B: Yes, it is. It's for my mother. | Да. Это для моей мамы. | Yes, she is. It's my mother. / No, it is. I'm for my mother.
+A: Do you want these shoes too? | Эти туфли тоже хотите?
+B: No, thank you. I don't want shoes. | Нет, спасибо. Туфли мне не нужны. | No, please. I'm not shoes. / Yes, thank you. I don't want shoes.
+~ here you are | вот, пожалуйста (отдавая вещь)
+~ for | для
+## От тридцати до девяноста
+= three — thirty, four — forty | три — тридцать, четыре — сорок
+= twenty-five, thirty-two | двадцать пять, тридцать два
+! Хвостик -ty — это десятки: six — sixty. Он короткий, а -teen длинный: sixty — 60, sixteen — 16. Между десятком и цифрой пишем чёрточку.
+? Forty пишется без u, хотя four — с u.
+* thirty | тридцать
+* forty | сорок
+* fifty | пятьдесят
+* sixty | шестьдесят
+* seventy | семьдесят
+* eighty | восемьдесят
+* ninety | девяносто
+> My father is sixty. | Моему отцу шестьдесят. | My father is sixty years old. / My dad is sixty.
+> She's forty, not fourteen! | Ей сорок, а не четырнадцать!
+> Thirty people are here. | Здесь тридцать человек. | There are thirty people here.
+> My grandmother is eighty years old. | Моей бабушке восемьдесят лет. | My grandmother is eighty. / My grandma is eighty years old.
+> Fifty green apples, please! | Пятьдесят зелёных яблок, пожалуйста!
+> The house is ninety years old. | Дому девяносто лет. | The house is ninety.
+> He's seventy, but he's not old. | Ему семьдесят, но он не старый. | He's seventy years old, but he's not old.
+_ thirty, ___, fifty | forty | fourteen / sixty | Между 30 и 50 стоит 40 — forty.
+_ Sixty and ten is ___. | seventy | seventeen / eighty | Шестьдесят плюс десять — семьдесят.
+_ My mother is ___. | fifty | fifteen / five | Маме не может быть 15: нужно fifty.
+_ eighty, eighty-one, ___-two | eighty | eighteen / eight | После 81 идёт 82: eighty-two.
+~ eighty-one | восемьдесят один
+~ eighty-two | восемьдесят два
+## Сколько стоит?
+= How much is this shirt? | Сколько стоит эта рубашка?
+= I want to buy these shoes. | Я хочу купить эти туфли.
+! Одна вещь — How much is…? Несколько — How much are…? «Хочу купить» — want to buy: между двумя действиями ставим to.
+* how much | сколько (стоит)
+* dollar | доллар | 💵
+* hundred | сто | 💯
+* cheap | дешёвый
+* expensive | дорогой
+* buy | покупать, купить
+~ to | (связка между действиями)
+> How much is this hat? | Сколько стоит эта шляпа? | How much does this hat cost?
+> How much are these trousers? | Сколько стоят эти брюки? | How much are these pants? / How much do these trousers cost?
+> It's forty dollars. | Это стоит сорок долларов. | It's 40 dollars. / It costs forty dollars.
+> It's very expensive! | Это очень дорого! | This is very expensive!
+> These shoes are cheap. | Эти туфли дешёвые.
+> I want to buy a jacket. | Я хочу купить куртку.
+> The dress is a hundred dollars. | Платье стоит сто долларов. | The dress is one hundred dollars. / The dress costs a hundred dollars.
+> Don't buy that car! | Не покупайте ту машину!
+_ How much ___ these shoes? | are | is / do | Туфель две — are.
+_ How ___ is this bag? — It's ten dollars. | much | colour / hundred | О цене: How much…?
+_ This pen is ninety dollars! It's very ___. | expensive | cheap / hungry | Девяносто за ручку — это дорого.
+_ I want ___ buy a dress. | to | a / and | «Хочу купить» — want to buy.
+@ read: Новая куртка
+" It's cold, and my jacket is very old. I want to buy a new jacket. | Холодно, а моя куртка очень старая. Я хочу купить новую.
+" This black jacket is nice, but it's two hundred dollars. It's very expensive! That grey jacket is cheap: thirty dollars. But I don't like grey. | Эта чёрная куртка красивая, но стоит двести долларов. Это очень дорого! Та серая куртка дешёвая: тридцать долларов. Но я не люблю серый.
+" Oh, and how much is this blue jacket? Sixty dollars? Good! I want it! | О, а сколько стоит эта синяя куртка? Шестьдесят долларов? Хорошо! Я её хочу!
+Q: How much is the black jacket? | Two hundred dollars | Thirty dollars / Sixty dollars | В тексте: it's two hundred dollars.
+Q: What colour is the cheap jacket? | Grey | Black / Blue | В тексте: That grey jacket is cheap.
+Q: How much is the blue jacket? | Sixty dollars | Sixteen dollars / Thirty dollars | В тексте: Sixty dollars? Good!
+
+# a0-10 | Мой день | Могу рассказать, что и когда я делаю днём | ⏰
+## Мои обычные дела
+= I get up and have breakfast. | Я встаю и завтракаю.
+= I go to work every day. | Я хожу на работу каждый день.
+! Про обычные дела говорим просто: I и действие, без am. «Завтракать» — have breakfast, дословно «иметь завтрак».
+? Go to work, go to bed — с to, но go home — без to: «домой» уже внутри слова.
+* get up | вставать
+* have breakfast | завтракать | 🍳
+* have lunch | обедать
+* have dinner | ужинать
+* go to work | ходить, идти на работу
+* go home | идти домой
+* go to bed | ложиться спать | 🛌
+~ every day | каждый день
+> I get up and have coffee. | Я встаю и пью кофе. | I get up and drink coffee. / I get up and I have coffee.
+> I have breakfast at home. | Я завтракаю дома. | I eat breakfast at home.
+> We have lunch here. | Мы обедаем здесь. | We eat lunch here.
+> I don't go to work. | Я не хожу на работу.
+> They go home and have dinner. | Они идут домой и ужинают. | They go home and eat dinner. / They go home and they have dinner.
+> We have dinner and go to bed. | Мы ужинаем и ложимся спать. | We eat dinner and go to bed. / We have dinner and we go to bed.
+> Do you have breakfast? | Вы завтракаете? | Do you eat breakfast?
+_ I'm hungry! I want to ___ lunch. | have | go / like | «Обедать» — have lunch.
+_ I ___ home. | go | go to / have | Go home — без to.
+_ I go ___ work. | to | at / on | «На работу» — go to work.
+_ I'm tired. I want to go to ___. | bed | breakfast / up | Устал — ложимся спать: go to bed.
+## Который час?
+= What time is it? — It's six o'clock. | Который час? — Шесть часов.
+= It's half past six now. | Сейчас половина седьмого.
+= I get up at seven. | Я встаю в семь.
+! O'clock — ровно столько-то часов. Half past — «половина после»: half past six — 6:30. «В семь» — at seven.
+? Half past six — это половина седьмого, а не шестого: английский считает от прошедшего часа.
+* o'clock | (ровно) часов
+* half past | половина (после часа)
+* at | в (о времени)
+* now | сейчас
+* today | сегодня
+~ time | время
+> What time is it? | Который час? | What's the time? / What time is it now?
+> It's nine o'clock. | Девять часов. | It's nine. / It's 9 o'clock.
+> It's half past two. | Половина третьего. | It's two thirty. / It's half two. / It's 2:30.
+> I get up at half past seven. | Я встаю в половине восьмого. | I get up at seven thirty. / I get up at 7:30.
+> We have lunch at one o'clock. | Мы обедаем в час. | We have lunch at one. / We eat lunch at one o'clock. / At one o'clock we have lunch.
+> I'm at home now. | Я сейчас дома. | Now I'm at home. / I'm home now.
+> I'm very tired today. | Я сегодня очень устал. | Today I'm very tired.
+_ What ___ is it? — It's five o'clock. | time | number / colour | Отвечают про часы — значит What time…?
+_ I go home ___ six. | at | on / in | Со временем на часах — at.
+_ It's half ___ ten. | past | o'clock / at | Половина — всегда half past.
+_ It's eight ___. | o'clock | half past / time | Ровно восемь — eight o'clock.
+@ dialog: Новая работа | Вы — Сэм, это ваш первый день в новой компании. Коллега Мария показывает, как тут всё устроено.
+A: Good morning, Sam! It's nine o'clock! | Доброе утро, Сэм! Девять часов!
+B: Good morning! I'm here! | Доброе утро! Я здесь! | Goodbye! I go to bed! / Good evening! I'm nine!
+A: Do you want coffee? | Хочешь кофе?
+B: Yes, please. I'm very tired. | Да, пожалуйста. Я очень устал. | Yes, I am. I'm coffee. / No, please. I'm a cup.
+A: Oh! What time do you get up? | Ого! Во сколько ты встаёшь?
+B: At half past five. | В половине шестого. | It's half past five. / On my bed.
+A: At half past five? And when do you go to bed? | В половине шестого? А когда ложишься?
+B: At eleven o'clock. | В одиннадцать часов. | Eleven years old. / On eleven o'clock.
+A: We have lunch at one. It's good food! | Мы обедаем в час. Еда хорошая!
+B: Good! I'm hungry now! | Отлично! Я уже хочу есть! | Good! I'm lunch now! / Sorry! I have hungry now!
+~ when | когда
+## Утром, днём, вечером
+= I work in the morning. | Я работаю утром.
+= I sleep at night. | Я сплю ночью.
+! In the morning, in the afternoon, in the evening — с in the. А ночью — at night, без the. Afternoon — день после полудня.
+? Good night говорят перед сном. Здороваются вечером словами Good evening.
+* morning | утро | 🌅
+* afternoon | день (после полудня)
+* evening | вечер | 🌆
+* night | ночь | 🌙
+* day | день, сутки
+* work | работать; работа
+* sleep | спать | 😴
+> I have coffee in the morning. | Утром я пью кофе. | In the morning I have coffee. / I drink coffee in the morning. / In the morning I drink coffee.
+> We go home in the evening. | Мы идём домой вечером. | In the evening we go home.
+> I don't work in the afternoon. | После обеда я не работаю. | In the afternoon I don't work.
+> Good night, children! | Спокойной ночи, дети! | Good night, kids!
+> Do you sleep at night? | Вы спите ночью?
+> The baby doesn't sleep at night. | Малыш не спит ночью. | At night the baby doesn't sleep.
+> It's a good day today. | Сегодня хороший день. | Today is a good day. / It's a nice day today.
+_ I get up and have breakfast in the ___. | morning | night / evening | Завтракают утром — in the morning.
+_ I have dinner ___ the evening. | in | at / on | Вечером — in the evening.
+_ Cats don't sleep ___ night. | at | in / on | Ночью — at night.
+_ I'm in bed. I want to sleep. Good ___! | night | morning / afternoon | Перед сном говорим Good night.
+## Дни недели
+= Today is Monday. | Сегодня понедельник.
+= On Sunday I don't work. | В воскресенье я не работаю.
+! «В понедельник» — on Monday. Дни недели пишем с большой буквы. Часы — at, дни — on: on Friday at six.
+* Monday | понедельник
+* Tuesday | вторник
+* Wednesday | среда
+* Thursday | четверг
+* Friday | пятница
+* Saturday | суббота
+* Sunday | воскресенье
+> Today is Wednesday. | Сегодня среда. | It's Wednesday today. / It's Wednesday.
+> I work on Monday. | Я работаю в понедельник. | On Monday I work.
+> What day is it today? | Какой сегодня день? | What day is today? / What day is it?
+> On Saturday I sleep and sleep! | В субботу я сплю и сплю! | I sleep and sleep on Saturday!
+> We have dinner at home on Friday. | В пятницу мы ужинаем дома. | On Friday we have dinner at home.
+> Do you work on Tuesday? | Вы работаете во вторник?
+> On Thursday I get up at six. | В четверг я встаю в шесть. | I get up at six on Thursday. / On Thursday I get up at six o'clock.
+> I like Sunday! | Я люблю воскресенье! | I love Sunday! / I like Sundays! / I love Sundays!
+_ ___ Friday I go home at five. | On | At / In | С днями недели — on.
+_ Monday, Tuesday, ___, Thursday | Wednesday | Friday / Sunday | После вторника идёт среда.
+_ What ___ is it today? — It's Saturday. | day | time / year | Ответ — день недели, значит What day…?
+_ On Monday I get up ___ seven o'clock. | at | on / in | С часами — at.
+@ read: Мой понедельник
+" I'm Ben. I'm a driver. Today is Monday. I get up at half past five and have breakfast: eggs, bread and coffee. | Я Бен. Я водитель. Сегодня понедельник. Я встаю в половине шестого и завтракаю: яйца, хлеб и кофе.
+" At six o'clock I go to work. My cat doesn't go to work. It sleeps! | В шесть часов я иду на работу. Мой кот на работу не идёт. Он спит!
+" I have lunch at one and go home at five. In the evening I have dinner with my family. At ten I go to bed, and my cat gets up! | Я обедаю в час и иду домой в пять. Вечером я ужинаю с семьёй. В десять я ложусь спать, а мой кот встаёт!
+~ with | с
+Q: What time does Ben get up? | At half past five | At six o'clock / At half past six | В тексте: I get up at half past five.
+Q: Is Ben a teacher? | No, he's a driver | Yes, he is / No, he's a doctor | В тексте: I'm a driver.
+Q: When does the cat get up? | At ten in the evening | At six in the morning / At one in the afternoon | В тексте: At ten I go to bed, and my cat gets up!

@@ -14,8 +14,8 @@ function navigate(name,params){
   navStack.push(name);
   showView(name);
   // Update header
-  const titles={home:'📖 Словарь',words:'📝 Слова',cards:'🎴 Карточки',quiz:'❓ Тест',settings:'⚙️ Настройки',setup:'📖 Словарь'};
-  document.getElementById('hdr-title').textContent=titles[name]||'Словарь';
+  const titles={home:'📖 Мои слова',words:'📝 Слова',cards:'🎴 Карточки',quiz:'❓ Тест',settings:'⚙️ Настройки',setup:'📖 Мои слова'};
+  document.getElementById('hdr-title').textContent=titles[name]||'Мои слова';
   // Back button
   const backViews=['words','cards','quiz'];
   document.getElementById('btn-back').style.display=backViews.includes(name)?'block':'none';

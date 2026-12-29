@@ -1,0 +1,913 @@
+# a1-01 | Каждый день | Могу рассказать, что я делаю каждый день и чего не делаю | 🔁
+## Я живу, я учусь
+= I live in Bishkek. | Я живу в Бишкеке.
+= They study at school. | Они учатся в школе.
+! После I, you, we, they слово-действие стоит в простой форме, без окончаний. Так говорят о том, что верно всегда или обычно.
+? «I am live» — ошибка: am не нужно, если уже есть действие.
+* live | жить | 🏡
+* study | учиться, изучать | 📚
+* city | город | 🏙️
+* job | работа (должность) | 💼
+* office | офис | 🏢
+* school | школа | 🏫
+> I live in a big city. | Я живу в большом городе.
+> We live in a small house. | Мы живём в маленьком доме.
+> They live in London. | Они живут в Лондоне.
+> I study English at school. | Я учу английский в школе. | I learn English at school.
+> They work in an office. | Они работают в офисе. | They work at an office. / They work in the office. / They work at the office.
+> I have a good job. | У меня хорошая работа. | I have got a good job.
+_ I ___ in Bishkek. | live | am live / am | Действие уже есть, am рядом с ним не нужно.
+_ We ___ in an office. | work | are work / working | После we — просто work, без are и окончаний.
+_ They ___ at school. | study | is study / are study | После they — просто study.
+_ I'm a doctor. It's a good ___. | job | city / office | Врач — это профессия: job.
+## Что я делаю каждый день
+= I read every day. | Я читаю каждый день.
+= We cook in the evening. | Мы готовим вечером.
+! Слова «когда» и «как часто» обычно ставим в конец: every day, in the evening. Сначала кто и что делает, потом — когда.
+? «I every day read» — ошибка: every day не ставим перед действием.
+* every day | каждый день | 🗓️
+* read | читать | 📖
+* watch TV | смотреть телевизор | 📺
+* cook | готовить еду | 🍳
+* eat | есть, кушать | 🍽️
+* drink | пить | 🥤
+> I read every evening. | Я читаю каждый вечер. | Every evening I read.
+> We watch TV in the evening. | Мы смотрим телевизор вечером. | In the evening we watch TV. / We watch TV in the evenings.
+> I drink tea in the morning. | Я пью чай утром. | In the morning I drink tea. / I drink tea in the mornings. / I have tea in the morning.
+> We cook dinner every day. | Мы готовим ужин каждый день. | Every day we cook dinner. / We make dinner every day.
+> I eat an apple every day. | Я ем яблоко каждый день. | Every day I eat an apple. / I have an apple every day.
+> My parents drink coffee every morning. | Мои родители пьют кофе каждое утро. | Every morning my parents drink coffee. / My parents have coffee every morning.
+_ We ___ TV in the evening. | watch | read / eat | Телевизор смотрят: watch TV.
+_ I ___ coffee every morning. | drink | eat / read | Кофе пьют: drink.
+_ I read ___. | every day | every days / day every | После every — один предмет: every day.
+_ They ___ fish every Friday. | eat | drink / read | Рыбу едят: eat.
+@ dialog: Новый сосед | Вы Нина, вы только что переехали. У дома вас встречает Бен.
+A: Hi! I'm Ben. Are you new here? | Привет! Я Бен. Вы здесь новенькая?
+B: Yes, I am. I'm Nina. We live in this house. | Да. Я Нина. Мы живём в этом доме. | Yes, I am. I'm Nina. We are live in this house. / No, thank you. I'm not hungry.
+A: Nice to meet you, Nina! Do you work? | Приятно познакомиться, Нина! Вы работаете?
+B: Yes, I work in an office. | Да, я работаю в офисе. | Yes, I am work in an office. / Yes, I live in a small flat.
+A: I work at home. I drink coffee every morning. Do you like coffee? | А я работаю дома. Я пью кофе каждое утро. Вы любите кофе?
+B: No, I don't. I like tea. | Нет. Я люблю чай. | No, I'm not. I like tea. / No, it's not. I read every day.
+A: Good! I have coffee and tea at home. | Хорошо! У меня дома есть и кофе, и чай.
+B: Thank you, Ben! Nice to meet you! | Спасибо, Бен! Приятно познакомиться! | Sorry, Ben! It's an apple! / Thank you, Ben! I'm eat tea!
+## Я не… — I don't
+= I don't eat meat. | Я не ем мясо.
+= We don't work on Sunday. | Мы не работаем в воскресенье.
+! Чтобы сказать «не», ставим don't перед действием: I don't eat. Полная форма — do not.
+? «I not eat» и «I'm not eat» — ошибки: с действием нужно don't.
+* start | начинать
+* finish | заканчивать | 🏁
+* early | рано
+* late | поздно
+> I don't drink coffee. | Я не пью кофе.
+> They start work early. | Они рано начинают работу. | They start working early. / They start their work early.
+> I finish work at six o'clock. | Я заканчиваю работу в шесть часов. | I finish work at six. / I finish working at six o'clock. / At six o'clock I finish work.
+> I don't get up early on Sunday. | Я не встаю рано в воскресенье. | On Sunday I don't get up early. / I don't get up early on Sundays. / On Sundays I don't get up early.
+> You finish work very late. | Ты заканчиваешь работу очень поздно. | You finish working very late.
+> My parents don't live in London. | Мои родители не живут в Лондоне.
+> We don't watch TV every day. | Мы не смотрим телевизор каждый день.
+_ I ___ eat fish. | don't | am not / not | Перед действием «не» — это don't.
+_ We ___ work on Sunday. | don't | aren't / isn't | Work — действие, поэтому don't, а не aren't.
+_ I go to bed very ___: at twelve o'clock at night. | late | early / young | Двенадцать ночи — это поздно: late.
+_ They start work ___: at six in the morning. | early | late / hungry | Шесть утра — это рано: early.
+## Утро и дела по дому
+= I take a shower in the morning. | Я принимаю душ утром.
+= We wash the car on Saturday. | Мы моем машину в субботу.
+! «Принимать душ» — take a shower, буквально «брать душ». Wash — «мыть» или «стирать» что-то: the car, a shirt.
+* wash | мыть, стирать
+* take a shower | принимать душ | 🚿
+~ then | потом
+> I take a shower every morning. | Я принимаю душ каждое утро. | Every morning I take a shower. / I have a shower every morning.
+> I get up and take a shower. | Я встаю и принимаю душ. | I get up and have a shower.
+> I wash the apples in the kitchen. | Я мою яблоки на кухне. | I wash apples in the kitchen.
+> We don't wash the car on Sunday. | Мы не моем машину в воскресенье. | On Sunday we don't wash the car. / We don't wash the car on Sundays. / We don't wash our car on Sunday.
+> We have dinner, then we watch TV. | Мы ужинаем, потом смотрим телевизор. | We have dinner, then watch TV. / We have dinner and then watch TV. / We have dinner and then we watch TV.
+> They have lunch late. | Они поздно обедают. | They eat lunch late.
+_ I ___ a shower at seven o'clock. | take | wash / go | Душ «берут»: take a shower.
+_ They ___ the car every Saturday. | wash | drink / eat | Машину моют: wash.
+_ I ___ lunch at one o'clock. | have | am / go | «Обедать» — have lunch.
+_ I get up, ___ I take a shower. | then | early / late | Сначала одно, потом другое: then.
+@ read: Наше утро
+" I'm Emma. I live in a small city. I have a husband and a son. Our son is seven. We live in a big old house. | Я Эмма. Я живу в маленьком городе. У меня есть муж и сын. Нашему сыну семь лет. Мы живём в большом старом доме.
+" I get up early, at six o'clock. I take a shower and cook breakfast. We eat eggs and bread. My husband and I drink coffee. | Я встаю рано, в шесть часов. Я принимаю душ и готовлю завтрак. Мы едим яйца и хлеб. Мы с мужем пьём кофе.
+" We start work at nine o'clock. We don't work on Sunday. On Sunday we get up late, cook a very big breakfast and watch TV. | Мы начинаем работу в девять часов. В воскресенье мы не работаем. В воскресенье мы встаём поздно, готовим очень большой завтрак и смотрим телевизор.
+Q: What time is breakfast on Monday? | Early in the morning | Late in the morning / In the evening | В тексте: I get up early… and cook breakfast.
+Q: What is on the table in the morning? | Eggs and bread | Meat and rice / Fish and soup | В тексте: We eat eggs and bread.
+Q: When is the big breakfast? | On Sunday | On Monday / Every day | В тексте: On Sunday we… cook a very big breakfast.
+@ write: Мой обычный день | Напишите 3–5 предложений о своём дне: когда встаёте, что делаете каждый день и чего не делаете. | I live in Bishkek. I get up at seven o'clock and take a shower. I start work at nine. I don't drink coffee, I drink tea. In the evening I read.
+
+# a1-02 | Он работает, она живёт | Могу рассказать о другом человеке: где он живёт, что делает и чего не делает | 🧑‍💼
+## Он работает — he works
+= I work. He works. | Я работаю. Он работает.
+= She lives in London. | Она живёт в Лондоне.
+! Если говорим об одном человеке (he, she или Tom), добавляем к действию -s: works, lives.
+? «He work» — самая частая ошибка: про «он» и «она» нужно -s.
+* company | компания, фирма
+* hospital | больница | 🏥
+* shop | магазин | 🏪
+* help | помогать | 🤝
+* drive | водить машину
+> Tom works in a hospital. | Том работает в больнице. | Tom works at a hospital. / Tom works in the hospital. / Tom works at the hospital.
+> Kate lives in a big city. | Кейт живёт в большом городе.
+> My sister works in a shop. | Моя сестра работает в магазине. | My sister works at a shop. / My sister works in a store.
+> She helps her mother every day. | Она помогает своей маме каждый день. | Every day she helps her mother. / She helps her mum every day.
+> David works in a small company. | Дэвид работает в маленькой компании. | David works for a small company. / David works at a small company.
+> My grandfather drives an old car. | Мой дедушка водит старую машину.
+_ She ___ in a hospital. | works | work / working | She — одна, нужно -s: works.
+_ My parents ___ in a flat. | live | lives / is live | Родители — это «они», -s не нужно.
+_ Ben ___ a red car. | drives | drive / driving | Ben — это he, нужно -s.
+_ He ___ his father in the shop. | helps | help / is help | После he — helps, без is.
+## Goes, has, teaches
+= She goes to work at eight. | Она идёт на работу в восемь.
+= He teaches English. | Он преподаёт английский.
+= Tom has a dog. | У Тома есть собака.
+! После o, ch, sh добавляем -es: goes, teaches, washes. Study становится studies, а have меняется сильнее всего: has.
+* teach | преподавать, учить кого-то | 🧑‍🏫
+* play | играть
+* football | футбол | ⚽
+* music | музыка | 🎵
+> Anna teaches music at school. | Анна преподаёт музыку в школе. | Anna teaches music at a school. / Anna teaches music in a school.
+> My son plays football every Sunday. | Мой сын играет в футбол каждое воскресенье. | Every Sunday my son plays football.
+> He goes to bed late. | Он поздно ложится спать.
+> She has a big family. | У неё большая семья. | She has got a big family. / Her family is big.
+> Sam studies English every day. | Сэм учит английский каждый день. | Every day Sam studies English. / Sam learns English every day.
+> My grandmother watches TV in the evening. | Моя бабушка смотрит телевизор вечером. | In the evening my grandmother watches TV. / My grandmother watches TV in the evenings.
+> He washes his car on Saturday. | Он моет свою машину в субботу. | On Saturday he washes his car. / He washes his car on Saturdays.
+_ Lily ___ a new phone. | has | have / haves | Have для he и she превращается в has.
+_ He ___ home at six. | goes | go / gos | После o добавляем -es: goes.
+_ Maria ___ Russian at school. | teaches | teach / teachs | После ch добавляем -es: teaches.
+_ My son ___ music at home. | plays | play / is play | После he, she или имени — plays.
+@ dialog: Кто это на фото? | Подруга смотрит фотографии в вашем телефоне.
+A: Who is this man? | Кто этот мужчина?
+B: This is my brother, David. | Это мой брат Дэвид. | This is my sister, David. / He are my brother, David.
+A: Is he a student? | Он студент?
+B: No, he isn't. He works in a hospital. | Нет. Он работает в больнице. | No, he isn't. He work in a hospital. / No, he isn't. He is a student.
+A: My sister works in a hospital too! She is a doctor. | Моя сестра тоже работает в больнице! Она врач.
+B: David is a doctor too. He helps people. | Дэвид тоже врач. Он помогает людям. | David is a doctor too. He help people. / David is a hospital too. He helps people.
+A: And is this his car? | А это его машина?
+B: Yes, it is. He drives to work every day. | Да. Он каждый день ездит на ней на работу. | Yes, he is. He drives to work every day. / Yes, it is. He drive to work every day.
+A: It's a very good car! | Очень хорошая машина!
+B: Thank you! But it's very old. | Спасибо! Но она очень старая. | Goodbye! But I'm not a car. / Thank you! But it are very old.
+## Он не… — he doesn't
+= He doesn't work. | Он не работает.
+= She doesn't like milk. | Она не любит молоко.
+! Про he, she, it «не» — это doesn't. Буква -s уже есть в doesn't, поэтому само действие остаётся без -s.
+? «He doesn't works» — ошибка: -s нужно только один раз.
+* speak | говорить (на языке) | 🗣️
+* language | язык (на котором говорят)
+* know | знать
+* use | пользоваться
+> Jack doesn't speak Russian. | Джек не говорит по-русски.
+> He doesn't know my name. | Он не знает моё имя.
+> Nina knows two languages. | Нина знает два языка.
+> My grandfather doesn't use a computer. | Мой дедушка не пользуется компьютером. | My grandfather doesn't use the computer. / My grandfather doesn't use computers.
+> Emma doesn't drive. | Эмма не водит машину. | Emma doesn't drive a car.
+> My cat doesn't drink milk. | Моя кошка не пьёт молоко.
+> She speaks English at work. | Она говорит по-английски на работе. | At work she speaks English.
+_ He ___ eat meat. | doesn't | don't / isn't | He и действие — значит doesn't.
+_ Kate doesn't ___ her phone at night. | use | uses / using | После doesn't действие без -s.
+_ We ___ know this man. | don't | doesn't / aren't | We — это не один человек «он», поэтому don't.
+_ Tom ___ English at work. | speaks | speak / is speak | Без «не» -s возвращается: speaks.
+## Один человек и люди
+= She is a good person. | Она хороший человек.
+= These people work here. | Эти люди работают здесь.
+! Один человек — person: он или она, действие с -s. Люди — people: это «они», действие без -s.
+* person | человек | 🧍
+* travel | путешествовать | ✈️
+> My brother is a very good person. | Мой брат — очень хороший человек.
+> Alex travels every year. | Алекс путешествует каждый год. | Every year Alex travels.
+> These people work in our company. | Эти люди работают в нашей компании. | These people work for our company. / These people work at our company.
+> She travels, but she doesn't speak English. | Она путешествует, но не говорит по-английски. | She travels but doesn't speak English.
+> My sister likes music, but she doesn't like football. | Моя сестра любит музыку, но не любит футбол. | My sister likes music but doesn't like football. / My sister loves music, but she doesn't like football.
+> My parents don't travel, but they know two languages. | Мои родители не путешествуют, но знают два языка. | My parents don't travel but know two languages.
+_ Anna is a good ___. | person | people / persons | Анна одна: person.
+_ These people ___ English. | speak | speaks / is speak | People — «они», -s не нужно.
+_ My friend ___ every year. | travels | travel / is travel | Один друг — нужно -s.
+_ She ___ a car, but she doesn't drive. | has | have / is | У неё есть машина: she has.
+@ read: Мой друг Алекс
+" My friend Alex is a very good person. He is thirty years old. He lives in London and works in a big company. He speaks English and Russian. | Мой друг Алекс — очень хороший человек. Ему тридцать лет. Он живёт в Лондоне и работает в большой компании. Он говорит по-английски и по-русски.
+" Alex doesn't drive to work. He has a car, but his wife uses it every day. She teaches music at a school. | Алекс не ездит на работу на машине. У него есть машина, но ею каждый день пользуется его жена. Она преподаёт музыку в школе.
+" They have a son, Sam. He plays football every day, but he doesn't like music. They travel every year. Their cat doesn't travel: it sleeps at home. | У них есть сын Сэм. Он каждый день играет в футбол, но не любит музыку. Они путешествуют каждый год. Их кот не путешествует: он спит дома.
+Q: Where does Alex work? | In a big company | At a school / In a hospital | В тексте: works in a big company.
+Q: Who uses the car every day? | Alex's wife | Alex / Sam | В тексте: his wife uses it every day.
+Q: What does Sam like? | Football | Music / School | В тексте: He plays football every day, but he doesn't like music.
+@ write: Мой друг или родственник | Напишите 3–5 предложений об одном человеке: где живёт, где работает, что любит и чего не делает. | My sister lives in London. She works in a hospital and helps people. She speaks two languages. She likes music, but she doesn't like football.
+
+# a1-03 | Вопросы | Могу спросить, где, когда, как и почему, и коротко ответить | ❓
+## Do you…? — Yes, I do
+= Do you live here? — Yes, I do. | Ты живёшь здесь? — Да.
+= Do they work? — No, they don't. | Они работают? — Нет.
+! Вопрос о действии начинаем с Do. Это просто знак «сейчас будет вопрос», на русский он не переводится. Коротко отвечаем: Yes, I do. No, I don't.
+? «Are you live here?» — ошибка: если есть действие, нужно Do.
+* meet | встречаться, встречать
+* week | неделя | 📅
+* weekend | выходные
+~ at the weekend | в выходные
+> Do you work every day? | Ты работаешь каждый день?
+> Do they speak English? | Они говорят по-английски?
+> Do you study at the weekend? | Ты учишься в выходные? | Do you study at weekends? / Do you study on weekends? / Do you study on the weekend?
+> Do your parents live here? | Твои родители живут здесь?
+> We meet every week. | Мы встречаемся каждую неделю. | Every week we meet.
+> We don't work at the weekend. | Мы не работаем в выходные. | We don't work at weekends. / We don't work on weekends. / We don't work on the weekend. / At the weekend we don't work.
+> Do you have a dog? | У тебя есть собака? | Have you got a dog?
+_ ___ you like music? | Do | Are / Is | Like — действие, поэтому Do.
+_ Do you work here? — Yes, I ___. | do | am / is | Спросили Do — отвечаем do.
+_ Do they drive? — No, they ___. | don't | aren't / not | Спросили Do — отвечаем don't.
+_ ___ you a doctor? | Are | Do / Does | Здесь нет действия: «ты врач?» — Are you.
+## Does he…? — Yes, he does
+= Does she live here? — Yes, she does. | Она живёт здесь? — Да.
+= Does Tom work? — No, he doesn't. | Том работает? — Нет.
+! Про he, she, it спрашиваем с Does. Буква -s уже есть в does, поэтому действие остаётся без -s.
+? «Does she lives here?» — ошибка: -s нужно только один раз.
+* come | приходить, приезжать
+* leave | уходить, уезжать
+> Does your brother live in London? | Твой брат живёт в Лондоне?
+> Does she come home late? | Она поздно приходит домой? | Does she get home late?
+> Does he leave home early? | Он рано уходит из дома? | Does he leave the house early?
+> Does your husband cook? | Твой муж готовит?
+> Does your son like school? | Твоему сыну нравится школа?
+> Does your phone work? | Твой телефон работает?
+> She leaves the office at six. | Она уходит из офиса в шесть. | She leaves the office at six o'clock. / At six she leaves the office.
+_ ___ Emma drive? | Does | Do / Is | Emma — это she, нужно Does.
+_ Does he ___ English? | speak | speaks / speaking | После does действие без -s.
+_ Does she work here? — Yes, she ___. | does | is / do | Спросили Does — отвечаем does.
+_ Does he ___ home at six? | leave | leaves / leaving | После does — просто leave.
+## Где? Когда? Как?
+= Where do you live? | Где ты живёшь?
+= What time does he get up? | Во сколько он встаёт?
+! Слово-вопрос ставим самым первым, а дальше — обычный вопрос с do или does.
+? «Where you live?» — ошибка: пропущено do.
+* when | когда
+* how | как
+* before | до, перед
+* after | после
+~ what time | во сколько
+> Where do you work? | Где ты работаешь?
+> When does he come home? | Когда он приходит домой? | What time does he come home? / When does he get home?
+> What time do you get up? | Во сколько ты встаёшь? | When do you get up? / At what time do you get up?
+> What do you do after work? | Что ты делаешь после работы?
+> How do you cook fish? | Как ты готовишь рыбу?
+> What does she want? | Чего она хочет?
+> I take a shower before breakfast. | Я принимаю душ перед завтраком. | Before breakfast I take a shower. / I have a shower before breakfast.
+_ ___ do you live? — In London. | Where | When / Who | Ответ — место, значит «где»: Where.
+_ Where ___ your sister work? | does | do / is | Сестра — это she: does.
+_ ___ do you finish work? — At five o'clock. | What time | Where / Who | Ответ — время: What time.
+_ I have dinner at seven. I go to bed ___ dinner, at eleven. | after | before / under | Одиннадцать позже семи: после ужина.
+@ dialog: Новый человек в офисе | В ваш офис пришёл новый сотрудник. Познакомьтесь с ним поближе.
+A: Hi! I'm Sam. I'm new here. | Привет! Я Сэм. Я здесь новенький.
+B: Hello, Sam! Nice to meet you! Where do you live? | Здравствуй, Сэм! Приятно познакомиться! Где ты живёшь? | Hello, Sam! Nice to meet you! Where you live? / Hello, Sam! Nice to meet you! Where are you live?
+A: In a flat next to the school. And you? | В квартире рядом со школой. А ты?
+B: I live in a small house. | Я живу в маленьком доме. | I'm live in a small house. / I'm thirty years old.
+A: What time do you start work? | Во сколько вы начинаете работу?
+B: At nine o'clock. We finish at six. | В девять часов. Заканчиваем в шесть. | On Monday. We are finish at six. / Nine years old. We finish at six.
+A: And what do you do after work? | А что ты делаешь после работы?
+B: I go home and cook dinner. | Иду домой и готовлю ужин. | I am go home and cook dinner. / I'm from Bishkek. And you?
+A: Do you work at the weekend? | Вы работаете в выходные?
+B: No, we don't. | Нет. | No, we aren't. / No, we doesn't.
+## Почему? — Потому что
+= Why do you study English? — Because I travel. | Почему ты учишь английский? — Потому что я путешествую.
+! Why — «почему», с него начинаем вопрос. Because — «потому что», с него начинаем причину. После because порядок слов обычный: кто и что делает.
+* why | почему, зачем | 🤔
+* because | потому что
+> Why do you get up early? | Почему ты рано встаёшь? | Why do you wake up early?
+> Because I start work at seven. | Потому что я начинаю работу в семь. | Because I start work at seven o'clock. / Because I start working at seven.
+> Why does she leave early? | Почему она рано уходит?
+> I don't drive because I don't have a car. | Я не вожу машину, потому что у меня нет машины. | I don't drive a car because I don't have a car. / I don't drive because I haven't got a car. / I don't drive because I have no car.
+> He is tired because he works every day. | Он устал, потому что работает каждый день.
+> She likes her job because she helps people. | Ей нравится её работа, потому что она помогает людям. | She loves her job because she helps people.
+> Why are you hungry? | Почему ты голодный?
+_ ___ do you like Sunday? — Because I don't work. | Why | Where / Who | В ответе причина — значит «почему»: Why.
+_ I'm tired ___ I get up early. | because | why / what | Называем причину: because.
+_ Why ___ he work at night? | does | is / do | He и действие work — нужно does.
+_ Why ___ you tired? | are | do / does | Tired — не действие, поэтому are.
+## Кто это делает?
+= Who lives here? | Кто здесь живёт?
+= Who speaks English? | Кто говорит по-английски?
+! Спрашиваем «кто это делает?» — do и does не нужны. Сразу после who ставим действие с -s.
+? «Who does live here?» — так обычно не спрашивают. Просто: Who lives here?
+* question | вопрос | ❔
+* answer | ответ, отвечать
+> Who knows the answer? | Кто знает ответ?
+> Who has a question? | У кого есть вопрос? | Who has got a question?
+> Who works at the weekend? | Кто работает в выходные? | Who works on weekends? / Who works at weekends? / Who works on the weekend?
+> Who cooks in your family? | Кто готовит в вашей семье?
+> Who wants tea? | Кто хочет чаю? | Who wants some tea?
+> It's a good question. | Это хороший вопрос. | That's a good question. / This is a good question.
+> I don't know the answer. | Я не знаю ответа.
+_ Who ___ here? | lives | live / do live | После who — действие с -s, без do.
+_ Who ___ Russian? | speaks | speak / do speak | После who — speaks.
+_ Who ___ this man? | is | does / do | «Кто этот мужчина?» — действия нет, нужно is.
+_ I have a ___: where is my bag? | question | answer / week | Дальше стоит вопрос: question.
+@ read: Вопросы Лили
+" Lily is five. She has a new question every day. Her father comes home at six o'clock, and she starts: | Лили пять лет. Каждый день у неё новый вопрос. Её папа приходит домой в шесть часов, и она начинает:
+" “Why does our cat sleep on the table? When do fish sleep? Who lives in our computer?” | «Почему наша кошка спит на столе? Когда спят рыбы? Кто живёт в нашем компьютере?»
+" Her father is tired, but he likes her questions. “I don't know, Lily. Our cat sleeps on the table because it likes our food!” | Папа устал, но ему нравятся её вопросы. «Не знаю, Лили. Наша кошка спит на столе, потому что ей нравится наша еда!»
+" After dinner Lily goes to bed. Now her father has a question too: “When does the weekend start?” | После ужина Лили ложится спать. Теперь вопрос есть и у папы: «Когда начинаются выходные?»
+Q: When does Lily's father come home? | At six o'clock | At five o'clock / After dinner | В тексте: Her father comes home at six o'clock.
+Q: Why does the cat sleep on the table? | Because it likes the food | Because it's tired / Because it's cold | В тексте: because it likes our food.
+Q: What does Lily do after dinner? | She goes to bed | She cooks fish / She plays football | В тексте: After dinner Lily goes to bed.
+@ write: Вопросы новому знакомому | Напишите новому знакомому: поздоровайтесь и задайте 3–4 вопроса — где живёт, чем занимается, во сколько заканчивает работу. | Hi, Sam! Where do you live? Do you work or study? What time do you finish work? What do you do at the weekend?
+
+# a1-04 | Как часто | Могу рассказать, как часто я что-то делаю и как провожу свободное время | ⏳
+## Всегда, часто, никогда
+= I always get up early. | Я всегда встаю рано.
+= He never cooks. | Он никогда не готовит.
+! Слова always, usually, often, sometimes, never ставим перед действием: I often read.
+? «I never don't cook» — ошибка: never уже значит «никогда не», второе «не» лишнее.
+* always | всегда
+* usually | обычно
+* often | часто
+* sometimes | иногда
+* never | никогда
+> I always have breakfast. | Я всегда завтракаю. | I always eat breakfast.
+> She usually gets up at seven. | Она обычно встаёт в семь. | She usually gets up at seven o'clock. / Usually she gets up at seven.
+> We often cook fish. | Мы часто готовим рыбу.
+> He sometimes works at home. | Он иногда работает дома. | Sometimes he works at home. / He works at home sometimes. / He sometimes works from home. / Sometimes he works from home.
+> They never watch TV. | Они никогда не смотрят телевизор.
+> I never drink coffee in the evening. | Я никогда не пью кофе вечером. | In the evening I never drink coffee. / I never drink coffee in the evenings.
+> Do you often travel? | Ты часто путешествуешь? | Do you travel often?
+_ I don't like coffee. I ___ it. | never drink | always drink / never don't drink | Never уже значит «никогда не», don't не нужно.
+_ Tom ___ up at six, every day. | always gets | never gets / always get | Каждый день — значит always, а с Tom нужно -s.
+_ He ___ eats fish, but not every day. | sometimes | never / always | «Но не каждый день» — значит иногда.
+_ She usually ___ at home. | works | work / is work | Usually ничего не меняет: she works.
+## Он никогда не опаздывает
+= I'm often tired. | Я часто бываю уставшим.
+= He is never late. | Он никогда не опаздывает.
+! С am, is, are наоборот: always, often, never ставим сразу после них. Сравните: I always eat — I'm always hungry.
+* free time | свободное время
+* relax | отдыхать, расслабляться | 😌
+* alone | один, без других
+~ is late | опаздывает
+> She is never late. | Она никогда не опаздывает.
+> I'm always hungry in the evening. | Вечером я всегда голодный. | In the evening I'm always hungry. / I'm always hungry in the evenings.
+> He is usually tired after work. | Он обычно уставший после работы. | After work he is usually tired.
+> I relax in my free time. | В свободное время я отдыхаю. | In my free time I relax. / I rest in my free time. / In my free time I rest.
+> Kate is often alone at home. | Кейт часто бывает дома одна. | Kate is often at home alone. / Kate is often home alone.
+> We don't have free time on Monday. | В понедельник у нас нет свободного времени. | On Monday we don't have free time. / We don't have any free time on Monday. / We have no free time on Monday. / On Monday we have no free time. / On Monday we don't have any free time.
+> She sometimes eats alone. | Она иногда ест одна. | Sometimes she eats alone. / She eats alone sometimes.
+_ Ben ___ late. | is never | never / never does | Late — не действие, нужно is, а never идёт за ним.
+_ I ___ tired on Friday. | am always | always / always do | Без am фраза ломается: I am always tired.
+_ She ___ in the evening. | always relaxes | is always relax / always relax | Relax — действие: always перед ним, а с she нужно -es.
+_ I work every day. I don't have ___. | free time | a free time / time free | Free стоит перед time, а a здесь не нужно.
+## Два раза в неделю
+= I run twice a week. | Я бегаю два раза в неделю.
+= How often do you cook? — Once a day. | Как часто ты готовишь? — Раз в день.
+! Один раз — once, два раза — twice, а дальше просто: three times, four times. Потом a и период: a week, a day. Ставим всё это в конец.
+* once a week | раз в неделю
+* twice a week | два раза в неделю
+* run | бегать | 🏃
+* swim | плавать | 🏊
+* gym | спортзал | 🏋️
+~ how often | как часто
+~ three times | три раза
+> I go to the gym once a week. | Я хожу в спортзал раз в неделю. | Once a week I go to the gym.
+> She swims twice a week. | Она плавает два раза в неделю. | Twice a week she swims. / She swims two times a week.
+> How often do you run? | Как часто ты бегаешь?
+> We eat three times a day. | Мы едим три раза в день. | Three times a day we eat.
+> He goes to the gym before work. | Он ходит в спортзал перед работой. | Before work he goes to the gym.
+> My father never runs. | Мой папа никогда не бегает. | My dad never runs.
+> They usually swim in the morning. | Они обычно плавают утром. | Usually they swim in the morning. / In the morning they usually swim. / They usually swim in the mornings.
+_ I run ___ a week: on Monday and on Friday. | twice | once / two | Два дня — два раза: twice.
+_ ___ do you swim? — Once a week. | How often | What time / Where | Ответ «раз в неделю» — спросили «как часто».
+_ We meet once ___. | a week | in week / the week | «Раз в неделю» — once a week, без in.
+_ She ___ to the gym after work. | goes | go / is go | She — goes.
+@ dialog: Спорт — это жизнь | Вы Эмма. В обед коллега спрашивает о вашем свободном времени.
+A: Hi, Emma! What do you do in your free time? | Привет, Эмма! Что ты делаешь в свободное время?
+B: I often read, and I swim once a week. | Я часто читаю, а раз в неделю плаваю. | I am often read, and I swim one a week. / I'm Emma, and I have a brother.
+A: Very good! And how often do you go to the gym? | Отлично! А в спортзал как часто ходишь?
+B: Twice a week, after work. | Два раза в неделю, после работы. | Two a week, after work. / It's half past six now.
+A: Are you tired after the gym? | Ты устаёшь после спортзала?
+B: Yes, I'm usually very tired. | Да, обычно я очень устаю. | Yes, I usually very tired. / Yes, I do usually tired.
+A: I run too. I run to the kitchen three times a day! | Я тоже бегаю. На кухню, три раза в день!
+B: That's good, but the kitchen is not a gym! | Это хорошо, но кухня — не спортзал! | That's good, but I'm not a kitchen! / That's good, but the kitchen doesn't a gym!
+## Вместе с друзьями
+= I live with my parents. | Я живу с родителями.
+= We cook together. | Мы готовим вместе.
+! With — «с кем-то» или «с чем-то»: with Anna, with milk. Together — «вместе», обычно стоит в конце фразы.
+* with | с, вместе с
+* together | вместе | 👫
+* park | парк | 🌳
+* go for a walk | гулять, идти на прогулку | 🚶
+* visit | навещать, посещать
+> I often go for a walk in the park. | Я часто гуляю в парке. | I often walk in the park. / I often go for walks in the park.
+> She visits her grandmother once a week. | Она навещает бабушку раз в неделю. | Once a week she visits her grandmother. / She visits her grandma once a week.
+> He lives with his brother. | Он живёт со своим братом.
+> We always have dinner together. | Мы всегда ужинаем вместе. | We always eat dinner together.
+> I usually drink tea with milk. | Я обычно пью чай с молоком. | Usually I drink tea with milk. / I usually have tea with milk.
+> Ben goes for a walk with his dog. | Бен гуляет со своей собакой. | Ben walks with his dog. / Ben walks his dog.
+_ I live ___ my sister. | with | and / together | «С сестрой» — with my sister.
+_ We cook ___. | together | with / and | В конце фразы «вместе» — together.
+_ He goes ___ a walk every evening. | for | to / with | Запоминаем целиком: go for a walk.
+_ I ___ my parents every Sunday. | visit | relax / go | «Навещаю родителей» — visit my parents.
+## Музыка, фильмы, игры
+= I listen to music every day. | Я слушаю музыку каждый день.
+= We watch a film on Friday. | Мы смотрим фильм в пятницу.
+! После listen всегда идёт to: listen to music, listen to Anna. С watch и play ничего добавлять не нужно: watch a film, play a game.
+? «I listen music» — ошибка: пропущено to.
+* listen to | слушать | 🎧
+* film | фильм | 🎬
+* game | игра | 🎮
+> I listen to music in the gym. | Я слушаю музыку в спортзале. | I listen to music at the gym.
+> We watch a film once a week. | Мы смотрим фильм раз в неделю. | Once a week we watch a film. / We watch a movie once a week.
+> She never listens to her brother. | Она никогда не слушает своего брата.
+> He plays computer games alone. | Он играет в компьютерные игры один.
+> I like old films. | Мне нравятся старые фильмы. | I like old movies.
+> They often play football together. | Они часто играют в футбол вместе.
+> Do you like this game? | Тебе нравится эта игра?
+_ I ___ to music every day. | listen | read / watch | Музыку слушают: listen to music.
+_ She listens ___ her teacher. | to | with / on | После listen — to.
+_ We ___ a film on Friday evening. | watch | listen / play | Фильм смотрят: watch a film.
+_ They ___ games after school. | play | read / listen | В игры играют: play games.
+@ read: Две сестры
+" Anna and Maria are sisters. They live together, but they usually relax alone. | Анна и Мария — сёстры. Они живут вместе, но отдыхают обычно поодиночке.
+" Anna goes to the gym three times a week. She runs in the park every morning, and she often swims. She never watches TV. | Анна ходит в спортзал три раза в неделю. Каждое утро она бегает в парке и часто плавает. Она никогда не смотрит телевизор.
+" Maria doesn't like the gym. In her free time she listens to music, reads and plays computer games. | Мария не любит спортзал. В свободное время она слушает музыку, читает и играет в компьютерные игры.
+" But once a week, on Friday, they go for a walk with their dog. Then they cook a big dinner together. The dog is always very happy. | Но раз в неделю, в пятницу, они гуляют со своей собакой. Потом вместе готовят большой ужин. Собака всегда очень рада.
+Q: How often does Anna go to the gym? | Three times a week | Once a week / Every day | В тексте: Anna goes to the gym three times a week.
+Q: What does Maria do in her free time? | She listens to music | She runs in the park / She swims | В тексте: In her free time she listens to music.
+Q: What do the sisters do together? | They go for a walk and cook | They watch TV and read / They swim and run | В тексте: they go for a walk… Then they cook a big dinner together.
+@ write: Моё свободное время | Напишите 3–5 предложений: что вы делаете всегда, часто, раз в неделю и чего не делаете никогда. | In my free time I often read and listen to music. I go to the gym twice a week. At the weekend I usually go for a walk with my family. I never play computer games.
+
+# a1-05 | Мой город | Могу рассказать, что есть в моём городе, и спросить, есть ли рядом нужное место | 🏙️
+## Здесь есть… — There is
+= There is a cafe near my house. | Рядом с моим домом есть кафе.
+= The cafe is near my house. | Это кафе — рядом с моим домом.
+! There is — «есть, находится». Так мы впервые сообщаем, что в каком-то месте что-то есть: сначала There is, потом что, потом где. Коротко: there's.
+? Не начинайте с места, как по-русски: «Near my house is cafe».
+* cafe | кафе | ☕
+* bank | банк | 🏦
+* supermarket | супермаркет | 🛒
+* hotel | гостиница, отель | 🏨
+* near | рядом с, около
+> There is a bank near the office. | Рядом с офисом есть банк. | There is a bank next to the office. / Near the office there is a bank.
+> There is a supermarket near the school. | Рядом со школой есть супермаркет. | There is a supermarket next to the school. / Near the school there is a supermarket.
+> There is a good hotel in the city. | В городе есть хорошая гостиница. | In the city there is a good hotel. / There is a good hotel in town.
+> There is a cafe in the hotel. | В гостинице есть кафе. | In the hotel there is a cafe. / There is a cafe at the hotel.
+> There is a cat on the table! | На столе кошка! | On the table there is a cat!
+> My office is near the bank. | Мой офис рядом с банком. | My office is next to the bank.
+_ ___ a bank near my house. | There is | There are / Is there | Банк один, это не вопрос: There is.
+_ There ___ a dog in the kitchen! | is | are / has | Собака одна: there is.
+_ The cafe is ___ the bank. | near | there / alone | «Рядом с банком» — near the bank.
+## Там много… — There are
+= There are two banks here. | Здесь два банка.
+= There are many people in the park. | В парке много людей.
+! Если предметов несколько, говорим There are, а у слова появляется -s: two banks, many streets.
+* many | много (штук)
+* street | улица | 🛣️
+* building | здание | 🏢
+* museum | музей | 🏛️
+* restaurant | ресторан | 🍽️
+> There are five restaurants in our street. | На нашей улице пять ресторанов. | There are five restaurants on our street. / In our street there are five restaurants.
+> There are many old buildings in the city. | В городе много старых зданий. | There are a lot of old buildings in the city. / There are lots of old buildings in the city. / In the city there are many old buildings.
+> There are two museums near the hotel. | Рядом с гостиницей два музея. | There are two museums next to the hotel. / Near the hotel there are two museums.
+> There are many people in the supermarket. | В супермаркете много людей. | There are a lot of people in the supermarket. / There are lots of people in the supermarket. / There are many people at the supermarket.
+> There are three rooms in our flat. | В нашей квартире три комнаты. | In our flat there are three rooms. / Our flat has three rooms. / We have three rooms in our flat.
+> It's a very old street. | Это очень старая улица. | This is a very old street.
+_ There ___ two banks here. | are | is / have | Банков два: there are.
+_ There are many ___ in this street. | buildings | building / a building | После many — слово с -s.
+_ There ___ a big museum in our city. | is | are / has | Музей один: there is.
+_ There are ten ___ in the cafe. | people | person / peoples | «Люди» — people, без -s.
+## Здесь есть…? — Is there
+= Is there a bank near here? — Yes, there is. | Здесь рядом есть банк? — Да, есть.
+= There isn't a station here. | Здесь нет вокзала.
+! В вопросе меняем слова местами: Is there…? Are there…? Коротко отвечаем: Yes, there is. No, there isn't. «Нет чего-то» — there isn't, а про несколько — there aren't.
+* station | вокзал, станция | 🚉
+* bus stop | автобусная остановка | 🚏
+* square | площадь
+~ near here | рядом, поблизости
+> Is there a bus stop near here? | Здесь рядом есть автобусная остановка? | Is there a bus stop nearby? / Is there a bus stop around here?
+> Is there a cafe at the station? | На вокзале есть кафе? | Is there a cafe in the station?
+> Is there a museum in this building? | В этом здании есть музей?
+> There isn't a hotel near the station. | Рядом с вокзалом нет гостиницы. | There is no hotel near the station. / There isn't a hotel next to the station. / There isn't any hotel near the station.
+> Are there two banks in the square? | На площади два банка? | Are there two banks on the square? / Are there two banks at the square?
+> The bus stop is next to the bank. | Остановка рядом с банком. | The bus stop is near the bank.
+> There aren't many people in the square. | На площади мало людей. | There aren't many people on the square. / There aren't a lot of people in the square. / There are few people in the square.
+_ ___ a station in your city? | Is there | There is / Are there | Это вопрос об одном вокзале: Is there.
+_ Is there a gym here? — Yes, there ___. | is | are / does | Спросили Is there — отвечаем there is.
+_ There ___ a hotel here. | isn't | aren't / not | «Нет гостиницы» — there isn't.
+_ ___ there two bus stops in your street? | Are | Is / Do | Остановок две: Are there.
+@ dialog: Турист спрашивает | Вы гуляете по своему городу. К вам подходит туристка.
+A: Hello! I'm not from here. Is there a hotel near here? | Здравствуйте! Я не местная. Здесь рядом есть гостиница?
+B: Yes, there is. It's next to the station. | Да, есть. Она рядом с вокзалом. | Yes, it is. There next to the station. / Yes, there are. They're next to the station.
+A: Is it expensive? | Она дорогая?
+B: No, it isn't. It's small, but it's very good. | Нет. Она маленькая, но очень хорошая. | No, there isn't. It's small, but it's very good. / No, it doesn't. It's small, but it's very good.
+A: Thank you! And are there restaurants in this street? | Спасибо! А на этой улице есть рестораны?
+B: Yes, there are three restaurants and a cafe. | Да, здесь три ресторана и кафе. | Yes, there is three restaurants and a cafe. / Yes, I'm a restaurant and a cafe.
+A: Very good! I'm very hungry. | Отлично! Я очень голодная.
+B: The cafe is good and cheap. I often have lunch there. | Кафе хорошее и недорогое. Я часто там обедаю. | The cafe are good and cheap. I often have lunch there. / The cafe is hungry. I never have a name there.
+A: Thank you! Goodbye! | Спасибо! До свидания!
+## Несколько и ни одного
+= There are some shops here. | Здесь есть несколько магазинов.
+= There aren't any shops here. | Здесь нет магазинов.
+= Are there any shops here? | Здесь есть магазины?
+! Some — «несколько»: говорим, когда что-то есть. Any — в вопросах и там, где «нет».
+? «There aren't some shops» — ошибка: с «нет» нужно any.
+* some | несколько, немного
+* any | какие-нибудь; никаких
+* river | река
+* bridge | мост | 🌉
+> There are some bridges in our city. | В нашем городе есть несколько мостов. | In our city there are some bridges. / There are a few bridges in our city. / There are several bridges in our city.
+> There aren't any shops near the river. | У реки нет магазинов. | There are no shops near the river. / There aren't any shops by the river. / There are no shops by the river.
+> Are there any museums near here? | Здесь рядом есть музеи? | Are there any museums nearby? / Are there museums near here? / Are there any museums around here?
+> There are some cafes in the park. | В парке есть несколько кафе. | In the park there are some cafes. / There are a few cafes in the park. / There are several cafes in the park.
+> There is a river in our city. | В нашем городе есть река. | In our city there is a river.
+> Are there any questions? | Есть вопросы? | Any questions? / Do you have any questions? / Are there questions?
+> The bridge is very old. | Мост очень старый.
+_ There are ___ chairs in the room. | some | any / a | Стулья есть, их несколько: some.
+_ Are there ___ cafes here? | any | a / an | Вопрос о нескольких кафе: any.
+_ There aren't ___ hotels near here. | any | some / a | После aren't — any.
+_ There is ___ bridge near the station. | a | any / two | Мост один, впервые о нём говорим: a bridge.
+## Тихая улица, шумная площадь
+= It's a quiet street. | Это тихая улица.
+= The street is quiet. | Улица тихая.
+! Слово «какой» ставим перед предметом: a quiet street — или после is: The street is quiet. Оно никогда не меняется: quiet streets.
+? «Quiets streets» — ошибка: -s только у предмета.
+* beautiful | красивый
+* quiet | тихий | 🤫
+* noisy | шумный
+* place | место
+> This is a beautiful place. | Это красивое место. | It's a beautiful place. / That's a beautiful place.
+> Our street is very quiet. | Наша улица очень тихая.
+> The square is always noisy. | На площади всегда шумно. | It's always noisy in the square. / It's always noisy on the square.
+> There are many beautiful buildings here. | Здесь много красивых зданий. | There are a lot of beautiful buildings here. / There are lots of beautiful buildings here. / Here there are many beautiful buildings.
+> I don't like noisy restaurants. | Я не люблю шумные рестораны.
+> Is there a quiet cafe near here? | Здесь рядом есть тихое кафе? | Is there a quiet cafe nearby? / Is there a quiet cafe around here?
+_ The park is very ___: there aren't any people. | quiet | noisy / quiets | Людей нет — значит тихо: quiet.
+_ There are many ___ here. | old buildings | olds buildings / buildings old | Old — перед предметом и без -s.
+_ I like this ___: it's beautiful. | place | places / noisy | This — про одно место: place.
+_ I don't sleep because the street is ___. | noisy | quiet / beautiful | Спать мешает шум: noisy.
+@ read: Мой маленький город
+" I live in a small city. It's old and very beautiful. There is a river in the city, and there are three bridges. My house is near the river. It's a quiet place. | Я живу в маленьком городе. Он старый и очень красивый. В городе есть река и три моста. Мой дом рядом с рекой. Это тихое место.
+" There is a big square next to the station. There are some cafes, two banks and a hotel there. The square is always noisy. | Рядом с вокзалом есть большая площадь. Там несколько кафе, два банка и гостиница. На площади всегда шумно.
+" There aren't any supermarkets in my street, but there is a small shop. There is one museum in our city. I go there every day. Why? Because I work there! | На моей улице нет супермаркетов, но есть маленький магазин. В нашем городе один музей. Я хожу туда каждый день. Почему? Потому что я там работаю!
+Q: Where is the house? | Near the river | In the square / Next to the station | В тексте: My house is near the river.
+Q: Is the square quiet? | No, it's noisy | Yes, it's very quiet / Yes, there aren't any people | В тексте: The square is always noisy.
+Q: Where does this person work? | In the museum | In the small shop / In the hotel | В тексте о музее: Because I work there!
+@ write: Мой город или район | Напишите 3–5 предложений: что есть рядом с вашим домом, чего нет и какое это место. | I live in Bishkek. There is a park near my house. There are some shops and two cafes in my street. There isn't a museum here. It's a quiet place, and I like it.
+
+# a1-06 | Как пройти | Могу спросить дорогу, понять объяснение и купить билет | 🗺️
+## Извините, как добраться…?
+= Excuse me, where is the station? | Извините, где вокзал?
+= How do I get to the museum? | Как мне добраться до музея?
+! Чтобы обратиться к незнакомому человеку, говорим Excuse me. Про дорогу спрашиваем: How do I get to…? — «Как добраться до…?»
+? Sorry — это «простите», когда вы уже помешали. Чтобы привлечь внимание — Excuse me.
+* excuse me | извините (обращаемся к человеку)
+* far | далеко
+* map | карта (местности) | 🗺️
+~ get to | добраться до
+> Excuse me, where is the bank? | Извините, где банк? | Excuse me, where is the bank, please?
+> How do I get to the station? | Как мне добраться до вокзала? | How can I get to the station?
+> Is it far? | Это далеко?
+> It isn't far. | Это недалеко. | It's near. / It's close.
+> The museum is far from here. | Музей далеко отсюда. | The museum is a long way from here.
+> Do you have a map? | У вас есть карта? | Have you got a map?
+> This street isn't on the map. | Этой улицы нет на карте.
+_ ___, where is the bus stop? | Excuse me | Thank you / Goodbye | Обращаемся к незнакомому: Excuse me.
+_ How do I ___ to the bank? | get | am / gets | «Добраться до» — get to.
+_ Is the station ___ from here? | far | near / next | «Далеко от» — far from. С near слово from не нужно.
+_ This street is not on the ___. | map | week / minute | Улицы ищем на карте: map.
+## Прямо, налево, направо
+= Go straight. | Идите прямо.
+= Turn left at the bank. | У банка поверните налево.
+= Don't stop here. | Не останавливайтесь здесь.
+! Чтобы подсказать, что делать, начинаем прямо с действия: Go. Turn. Stop. «Не надо» — Don't: Don't stop. Это не грубо, а с please — вежливо.
+* go straight | идти прямо | ⬆️
+* turn left | повернуть налево | ⬅️
+* turn right | повернуть направо | ➡️
+* stop | останавливаться | 🛑
+~ at the bank | у банка
+> Go straight, please. | Идите прямо, пожалуйста. | Please go straight. / Go straight on, please. / Go straight ahead, please.
+> Turn left at the museum. | У музея поверните налево. | At the museum turn left. / Turn left near the museum.
+> Turn right after the bridge. | После моста поверните направо. | After the bridge turn right.
+> Don't turn here. | Не поворачивайте здесь.
+> Stop here, please. | Остановите здесь, пожалуйста. | Please stop here.
+> Go straight and turn right at the school. | Идите прямо и поверните направо у школы. | Go straight, then turn right at the school. / Go straight on and turn right at the school.
+> Don't stop on the bridge. | Не останавливайтесь на мосту.
+_ ___ left at the station. | Turn | Turns / To turn | Подсказываем — берём просто действие: Turn.
+_ ___ stop here! It isn't a bus stop. | Don't | Not / No | «Не делайте» — Don't.
+_ Go ___, then turn right. | straight | street / station | «Прямо» — straight.
+_ Please ___ here: this is my house. | stop | stops / don't | Просим остановиться: stop.
+@ dialog: Где музей? | Вы в новом городе, в руках карта. Местный житель хочет помочь.
+A: Hello! That's a very big map! | Здравствуйте! Какая большая карта!
+B: Yes, but I don't know this city. Excuse me, how do I get to the museum? | Да, но я не знаю этот город. Извините, как мне добраться до музея? | Yes, but I doesn't know this city. Excuse me, how I get museum? / Yes, I'm a map. Goodbye, how old is the museum?
+A: Go straight and turn left at the bank. | Идите прямо и у банка поверните налево.
+B: Sorry, left or right? | Простите, налево или направо? | Sorry, man or woman? / Sorry, are you left?
+A: Left. The museum is next to the river. | Налево. Музей рядом с рекой.
+B: Is it far from here? | Это далеко отсюда? | Is far it from here? / Does it far from here?
+A: No, it isn't. But there are always many people there. | Нет. Но там всегда много людей.
+B: That's OK. Thank you! | Ничего страшного. Спасибо! | That's OK. Excuse you! / I'm not far. Good night!
+A: Goodbye! | До свидания!
+## Напротив, за углом, между
+= The bank is opposite the cafe. | Банк напротив кафе.
+= The car is in front of the house. | Машина перед домом.
+! Opposite — напротив, через дорогу. In front of — прямо перед чем-то. Behind — за чем-то, сзади. Between… and… — между двумя.
+? Не говорите «opposite of the bank»: после opposite сразу место.
+* between | между
+* opposite | напротив
+* behind | за, позади
+* in front of | перед
+* on the corner | на углу
+> The cafe is between the bank and the hotel. | Кафе между банком и гостиницей. | The cafe is between the hotel and the bank.
+> The supermarket is opposite the station. | Супермаркет напротив вокзала. | The supermarket is across from the station.
+> There is a park behind the museum. | За музеем есть парк. | Behind the museum there is a park.
+> My car is in front of the school. | Моя машина перед школой.
+> The shop is on the corner. | Магазин на углу. | The shop is at the corner.
+> Who is behind the door? | Кто за дверью?
+> The bus stop is in front of the hotel. | Остановка перед гостиницей.
+_ The bank is ___ the cafe and the school. | between | in front / on the corner | Назвали два места: между ними — between.
+_ The hotel is opposite ___. | the park | of the park / from the park | После opposite сразу место, без of и from.
+_ The car is in front ___ the house. | of | from / with | Запоминаем целиком: in front of.
+_ The shop is ___ the corner. | on | between / from | «На углу» — on the corner.
+## На автобусе или пешком
+= I go to work by bus. | Я езжу на работу на автобусе.
+= She goes to school on foot. | Она ходит в школу пешком.
+! «На чём» — это by и транспорт, без a и the: by bus, by train. Пешком — on foot.
+? «On bus» — ошибка: говорим by bus.
+* bus | автобус | 🚌
+* taxi | такси | 🚕
+* train | поезд | 🚆
+* bike | велосипед | 🚲
+* by bus | на автобусе
+* on foot | пешком | 🚶
+> I go to work by train. | Я езжу на работу на поезде. | I get to work by train. / I travel to work by train. / I take the train to work.
+> We usually go home by taxi. | Мы обычно ездим домой на такси. | Usually we go home by taxi. / We usually take a taxi home. / We usually get home by taxi.
+> He goes to school by bike. | Он ездит в школу на велосипеде. | He rides his bike to school. / He goes to school by bicycle. / He cycles to school.
+> My father goes to the shop on foot. | Мой отец ходит в магазин пешком. | My father walks to the shop. / My dad goes to the shop on foot. / My father goes to the shop by foot.
+> The bus is often late. | Автобус часто опаздывает.
+> There is a taxi in front of the house. | Перед домом стоит такси. | In front of the house there is a taxi.
+> She never goes to the office by bus. | Она никогда не ездит в офис на автобусе. | She never takes the bus to the office. / She never takes a bus to the office.
+_ I go to work ___. | by bus | by a bus / on bus | By и транспорт — без a: by bus.
+_ It isn't far. We go ___ foot. | on | with / in | «Пешком» — on foot.
+_ She ___ to London by train. | goes | go / is go | She — goes.
+_ Excuse me, does this ___ go to the station? | bus | by bus / hotel | Спрашиваем про сам автобус: this bus.
+## Сколько ехать и где билет
+= How long does it take? | Сколько времени это занимает?
+= It takes ten minutes by bus. | На автобусе это занимает десять минут.
+! It takes и время — «это занимает столько-то». Спросить «сколько времени нужно?» — How long does it take?
+? «How much time does it take?» тоже поймут, но How long говорят чаще.
+* minute | минута | ⏱️
+* ticket | билет | 🎫
+> It takes five minutes on foot. | Пешком это занимает пять минут. | On foot it takes five minutes. / It takes five minutes to walk. / It's five minutes on foot.
+> How long does it take by train? | Сколько времени это занимает на поезде? | How much time does it take by train? / By train, how long does it take?
+> It takes twenty minutes by taxi. | На такси это занимает двадцать минут. | By taxi it takes twenty minutes. / It's twenty minutes by taxi.
+> One ticket to London, please. | Один билет до Лондона, пожалуйста. | A ticket to London, please.
+> How much is the ticket? | Сколько стоит билет? | How much is a ticket? / How much does the ticket cost? / How much does a ticket cost?
+> Where is my ticket? | Где мой билет?
+_ It ___ ten minutes by bus. | takes | take / is take | It — как he и she: нужно -s.
+_ How long ___ it take? | does | is / do | Вопрос про it с действием — does.
+_ ___ to Bishkek, please. | Two tickets | Two ticket / Two minutes | Билетов два — нужно -s: two tickets.
+_ It isn't far: five ___ on foot. | minutes | minute / tickets | Пять — значит с -s: five minutes.
+@ read: Как меня найти
+" Hi, Kate! Come to my house on Saturday at five o'clock! It isn't far from the station. | Привет, Кейт! Приходи ко мне в субботу в пять часов! Это недалеко от вокзала.
+" Take bus number ten. The ticket is one dollar. It takes fifteen minutes. The bus stops in front of a big supermarket. | Садись на автобус номер десять. Билет стоит один доллар. Ехать пятнадцать минут. Автобус останавливается перед большим супермаркетом.
+" Go straight and turn right at the bank. My house is between a cafe and a school, opposite the park. There is a blue door. | Иди прямо и у банка поверни направо. Мой дом между кафе и школой, напротив парка. Там синяя дверь.
+" Don't come by taxi, it's expensive. And don't turn left at the bank: there is a very big dog there! Nina | Не приезжай на такси, это дорого. И не поворачивай у банка налево: там очень большая собака! Нина
+Q: How does Kate get to Nina's house? | By bus and on foot | By taxi / By train and by bike | В тексте: Take bus number ten… Go straight and turn right.
+Q: Where is Nina's house? | Between a cafe and a school | Behind the bank / Next to the station | В тексте: My house is between a cafe and a school.
+Q: Why is it bad to turn left? | There is a big dog there | It's expensive there / It's far from the park | В тексте: there is a very big dog there!
+@ write: Дорога ко мне | Объясните другу, как добраться до вашего дома от остановки или вокзала: 3–5 предложений. | Take a bus to the station. Go straight and turn left at the supermarket. My house is behind the school, next to a small park. It takes five minutes on foot.
+
+# a1-07 | Я умею | Могу рассказать, что умею, вежливо попросить и сказать, что не понимаю | 💪
+## Я умею — I can
+= I can swim. | Я умею плавать.
+= She can dance. | Она умеет танцевать.
+! Can — «умею» или «могу». Оно одинаковое для всех: I can, he can. После can — сразу действие, без to и без -s.
+? «She cans dance» и «She can to dance» — ошибки: только She can dance.
+* can | уметь, мочь
+* sing | петь | 🎤
+* dance | танцевать | 💃
+* draw | рисовать (карандашом) | ✏️
+* paint | рисовать красками | 🎨
+> She can sing. | Она умеет петь. | She knows how to sing.
+> I can swim and dance. | Я умею плавать и танцевать. | I can swim and I can dance. / I know how to swim and dance.
+> My daughter can draw. | Моя дочь умеет рисовать. | My daughter can paint. / My daughter knows how to draw.
+> My husband can cook. | Мой муж умеет готовить. | My husband knows how to cook.
+> You can sing here. | Ты можешь петь здесь.
+> Ben can paint. | Бен умеет рисовать красками. | Ben knows how to paint.
+_ Kate can ___. | dance | dances / to dance | После can — просто действие.
+_ He ___ swim. | can | cans / is can | Can никогда не меняется.
+_ I can ___ a cat. | draw | to draw / drawing | После can — draw, без to и окончаний.
+_ My sister ___ very well. | can sing | cans sing / can sings | Ни can, ни sing не получают -s.
+~ very well | очень хорошо
+## Не умею — I can't
+= I can't swim. | Я не умею плавать.
+= He can't come today. | Он не может прийти сегодня.
+! «Не умею, не могу» — can't. Это короткое cannot. Слово don't рядом с ним не нужно.
+? «I don't can swim» — ошибка: просто I can't swim.
+* ride a horse | ездить верхом | 🏇
+* ski | кататься на лыжах | ⛷️
+* write | писать | ✍️
+> I can't ride a horse. | Я не умею ездить верхом. | I don't know how to ride a horse.
+> Sam can't ski. | Сэм не умеет кататься на лыжах. | Sam doesn't know how to ski.
+> Our son can read, but he can't write. | Наш сын умеет читать, но не умеет писать. | Our son can read but can't write.
+> I can't come on Friday. | Я не могу прийти в пятницу. | On Friday I can't come.
+> We can't buy this house. | Мы не можем купить этот дом.
+> She can ride a bike. | Она умеет ездить на велосипеде. | She can ride a bicycle. / She knows how to ride a bike.
+> My dog can't read, but it can sing! | Моя собака не умеет читать, но умеет петь! | My dog can't read but can sing! / My dog can't read, but he can sing! / My dog can't read, but she can sing!
+_ I ___ ski. | can't | don't can / am not can | «Не умею» — просто can't.
+_ He can't ___ a horse. | ride | rides / to ride | После can't — действие без to и -s.
+_ He is a baby. He ___ write. | can't | can / isn't | Малыш писать не умеет: can't.
+_ Fish can swim, but they ___ sing. | can't | can / aren't | Плавать умеют, но петь — нет: can't.
+## Вы можете…? — Can you
+= Can you swim? — Yes, I can. | Ты умеешь плавать? — Да.
+= Can you help me, please? | Вы можете мне помочь?
+! В вопросе ставим Can первым, do не нужно. Can you…? — это и «ты умеешь?», и вежливая просьба. Отвечаем: Yes, I can. No, I can't.
+* open | открывать | 🔓
+* close | закрывать | 🔒
+* repeat | повторять | 🔁
+* again | снова, ещё раз
+~ me | мне, меня
+> Can you open the window, please? | Вы можете открыть окно, пожалуйста? | Can you please open the window? / Could you open the window, please? / Could you please open the window? / Please can you open the window?
+> Can you close the door? | Вы можете закрыть дверь? | Could you close the door? / Can you shut the door?
+> Can you repeat the question? | Вы можете повторить вопрос? | Could you repeat the question?
+> Can he ski? | Он умеет кататься на лыжах? | Does he know how to ski?
+> Can they come again on Monday? | Они могут снова прийти в понедельник? | Can they come on Monday again? / Could they come again on Monday?
+> I can't open the bag. | Я не могу открыть сумку. | I can't open this bag. / I can't open my bag.
+_ ___ you dance? | Can | Do can / Are | «Ты умеешь?» — Can you, без do.
+_ Can you swim? — Yes, I ___. | can | am / is | Спросили Can — отвечаем can.
+_ Can she ___ again on Friday? | come | comes / to come | После can — просто come.
+_ It's cold here. Can you ___ the window? | close | open / read | Холодно — просим закрыть: close.
+@ dialog: Новая работа | Вы хотите работать в детском клубе. Мария задаёт вопросы.
+A: Hello! I'm Maria. What can you do? | Здравствуйте! Я Мария. Что вы умеете?
+B: I can sing, dance and draw. | Я умею петь, танцевать и рисовать. | I can to sing, to dance and to draw. / I have two cats and a dog.
+A: Very good! Can you ride a horse? | Отлично! А ездить верхом умеете?
+B: No, I can't. But I can ski. | Нет. Но я умею кататься на лыжах. | No, I don't can. But I can ski. / No, I'm not. But I'm a horse.
+A: Do you speak English? | Вы говорите по-английски?
+B: Yes, I do. I speak English and Russian. | Да. Я говорю по-английски и по-русски. | Yes, I am. I speak English and Russian. / Yes, I do. I'm speak English and Russian.
+A: Can you start on Monday? | Можете начать в понедельник?
+B: Yes, I can. Can you repeat your name, please? | Да, могу. Вы можете повторить своё имя? | Yes, I can. Can you to repeat your name, please? / Yes, I do can. You can repeat your name, please?
+A: It's Maria. Nice to meet you! | Мария. Приятно познакомиться!
+## Хорошо, быстро, немного
+= She sings well. | Она хорошо поёт.
+= I speak English a little. | Я немного говорю по-английски.
+! Слово «как» ставим после действия: sings well, runs fast. Good — про человека или предмет, well — про действие: a good driver drives well.
+? «He sings good» — частая ошибка: нужно well.
+* well | хорошо (делать что-то)
+* fast | быстро | 💨
+* slowly | медленно | 🐢
+* a little | немного
+> He can run fast. | Он умеет быстро бегать. | He can run quickly.
+> My grandfather drives slowly. | Мой дедушка водит медленно.
+> I can draw a little. | Я немного умею рисовать. | I can paint a little. / I can draw a bit.
+> Anna dances very well. | Анна очень хорошо танцует.
+> I don't ski very well. | Я не очень хорошо катаюсь на лыжах. | I can't ski very well.
+> You write very slowly. | Ты пишешь очень медленно.
+> She cooks fast and well. | Она готовит быстро и хорошо. | She cooks quickly and well.
+_ Tim is a good driver. He drives ___. | well | good / a good | Говорим, как он водит: well.
+_ My grandmother is ninety. She walks ___. | slowly | fast / late | В девяносто лет ходят медленно: slowly.
+_ She ___. | sings very well | very well sings / sings very good | Сначала действие, потом «как»: sings very well.
+_ I know ten words in English. I speak ___. | a little | very well / fast | Всего десять слов — значит немного: a little.
+~ walk | ходить, идти
+~ word | слово
+## Не слышу, не понимаю
+= I can't hear you. | Я вас не слышу.
+= I don't understand. | Я не понимаю.
+! По-русски — просто «вижу, слышу», а по-английски обычно добавляют can: I can see, I can't hear. «Не понимаю» — I don't understand.
+* see | видеть | 👀
+* hear | слышать | 👂
+* understand | понимать
+> Sorry, I don't understand. | Извините, я не понимаю. | I'm sorry, I don't understand. / Sorry, I can't understand.
+> I can see the river from my window. | Я вижу реку из своего окна. | I see the river from my window. / From my window I can see the river.
+> Can you see the bridge? | Ты видишь мост? | Do you see the bridge?
+> My grandmother can't hear well. | Моя бабушка плохо слышит. | My grandmother doesn't hear well. / My grandma can't hear well. / My grandmother can't hear very well.
+> Can you speak slowly, please? | Вы можете говорить медленно, пожалуйста? | Can you please speak slowly? / Could you speak slowly, please? / Can you speak more slowly, please? / Could you please speak slowly?
+> He understands English well. | Он хорошо понимает английский. | He can understand English well.
+> I can't hear the music. | Я не слышу музыку. | I don't hear the music.
+_ The street is noisy. I can't ___ you. | hear | hears / listen | «Слышать кого-то» — hear, без to. Listen без to здесь не подходит.
+_ Sorry, I ___ understand. | don't | am not / doesn't | Understand — действие: don't.
+_ Can you ___ that house on the map? | see | hear / sees | На карте видят: see.
+_ I don't understand. Can you ___, please? | repeat | ski / repeats | Просим повторить: repeat.
+@ read: Семья с талантами
+" My mother can sing and dance very well. My father can't sing, but he sings every morning. People in the street can hear it! | Моя мама очень хорошо поёт и танцует. Папа петь не умеет, но поёт каждое утро. Это слышат люди на улице!
+" My brother Ben can draw and paint. He can ride a horse, but he can't ski. | Мой брат Бен умеет рисовать карандашом и красками. Он умеет ездить верхом, но не умеет кататься на лыжах.
+" My sister Lily is two. She can't read, but she can open every door and every bag in the house. | Моей сестре Лили два года. Она не умеет читать, зато может открыть в доме любую дверь и любую сумку.
+" I can speak English. I speak slowly, but people understand me. Our dog understands English and Russian, but it never listens! | Я умею говорить по-английски. Говорю медленно, но люди меня понимают. Наша собака понимает и английский, и русский, но никогда не слушается!
+Q: Who sings every morning? | The father | The mother / Ben | В тексте: My father can't sing, but he sings every morning.
+Q: What can Lily do? | Open every door | Read and write / Ride a horse | В тексте: she can open every door.
+Q: What can't Ben do? | Ski | Draw / Paint | В тексте: he can't ski.
+@ write: Что я умею | Напишите 3–5 предложений: что вы умеете хорошо, что — немного, а чего не умеете. | I can swim and cook very well. I can speak English a little. I can't ride a horse, and I can't ski. My sister can draw, but I can't.
+
+# a1-08 | Покупки продуктов | Могу купить продукты: сказать, что и сколько мне нужно, и заплатить | 🛒
+## Два помидора и немного масла
+= I have two onions. | У меня две луковицы.
+= I have some butter. | У меня есть немного масла.
+! Одни продукты считаем: one onion, two onions. Другие не считаем: butter, sugar, milk, bread. С ними не ставим a, two и -s, а говорим some — «немного».
+? «A bread» и «two breads» — ошибки: хлеб по-английски не считают.
+* potato | картофелина, картошка | 🥔
+* tomato | помидор | 🍅
+* onion | луковица, лук | 🧅
+* carrot | морковь | 🥕
+* butter | сливочное масло | 🧈
+* sugar | сахар
+> I want a tomato and an onion. | Я хочу один помидор и одну луковицу. | I want one tomato and one onion.
+> There are five potatoes in the bag. | В сумке пять картофелин. | In the bag there are five potatoes.
+> There is some butter on the table. | На столе есть немного масла. | On the table there is some butter. / There is a little butter on the table.
+> I don't like carrots. | Я не люблю морковь.
+> She drinks tea with sugar. | Она пьёт чай с сахаром. | She has tea with sugar.
+> We cook soup with potatoes and carrots. | Мы готовим суп с картошкой и морковью. | We make soup with potatoes and carrots. / We cook soup with carrots and potatoes.
+_ I want ___ onion. | an | a / two | Onion начинается с гласного звука: an onion.
+_ There is ___ sugar in my coffee. | some | a / two | Сахар не считаем: some sugar.
+_ Buy four ___, please. | potatoes | potato / potatos | Четыре — больше одной, а после o добавляем -es: potatoes.
+_ We have some ___. | bread | breads / a bread | Хлеб не считаем: ни a, ни -s.
+## Мне нужно — I need
+= I need some salt. | Мне нужна соль.
+= We don't have any salt. | У нас нет соли.
+= Do you have any salt? | У вас есть соль?
+! «Мне нужно» — I need, буквально «я нуждаюсь». Some — когда что-то есть или нужно, any — в вопросах и с don't.
+* need | нуждаться: I need — мне нужно
+* list | список | 📝
+* market | рынок
+* salt | соль | 🧂
+* oil | растительное масло
+> I need some oil. | Мне нужно немного растительного масла. | I need a little oil. / I need some vegetable oil.
+> We don't have any sugar. | У нас нет сахара. | We have no sugar. / We don't have sugar. / We haven't got any sugar.
+> Do you have any onions? | У вас есть лук? | Have you got any onions? / Do you have onions? / Do you have any onion?
+> She buys vegetables at the market. | Она покупает овощи на рынке. | She buys vegetables in the market. / At the market she buys vegetables.
+> There isn't any oil on the list. | В списке нет растительного масла. | There is no oil on the list. / There isn't any vegetable oil on the list. / There is no vegetable oil on the list.
+> He needs a new jacket. | Ему нужна новая куртка.
+> There is some salt on the table. | На столе есть соль. | There is salt on the table. / On the table there is some salt.
+_ I ___ some butter. | need | am need / needs | «Мне нужно» — I need.
+_ We don't have ___ oil. | any | some / an | После don't — any.
+_ There is ___ salt on the table. | some | any / a | Соль есть: some.
+_ Read the ___: milk, eggs, bread. | list | salt / market | Читаем список: list.
+## Сколько? Бутылка, пачка, килограмм
+= How many eggs do you want? | Сколько яиц вы хотите?
+= How much milk do you want? | Сколько молока вы хотите?
+= I need two bottles of milk. | Мне нужно две бутылки молока.
+! Считаем штуками — How many, не считаем — How much. Но можно посчитать упаковки: a bottle of milk, two packets of rice.
+* bottle | бутылка
+* packet | пачка, упаковка
+* kilo | килограмм | ⚖️
+~ of | (бутылка) чего
+> How many potatoes do we need? | Сколько картофелин нам нужно?
+> How much sugar do you need? | Сколько сахара тебе нужно?
+> A bottle of water, please. | Бутылку воды, пожалуйста. | One bottle of water, please. / Please, a bottle of water.
+> I need two kilos of tomatoes. | Мне нужно два килограмма помидоров. | I need two kilograms of tomatoes.
+> Buy a packet of tea, please. | Купи пачку чая, пожалуйста. | Please buy a packet of tea. / Buy a pack of tea, please. / Please buy a pack of tea.
+> How many bottles are there on the table? | Сколько бутылок на столе? | How many bottles are on the table?
+_ How ___ oil do we need? | much | many / old | Масло не считаем штуками: how much.
+_ How ___ bottles are there? | many | much / old | Бутылки считаем: how many.
+_ A kilo ___ carrots, please. | of | with / from | «Килограмм чего» — a kilo of.
+_ Three ___ of rice, please. | packets | packet / a packet | Три — значит с -s: packets.
+@ dialog: На рынке | Вы пришли на рынок за овощами.
+A: Good morning! What do you need today? | Доброе утро! Что вам сегодня нужно?
+B: Good morning! I need some potatoes, please. | Доброе утро! Мне нужна картошка, пожалуйста. | Good morning! I am need some potatoes, please. / Good morning! I need a potatoes, please.
+A: How many kilos do you want? | Сколько килограммов вы хотите?
+B: Two kilos, please. And how much are the tomatoes? | Два, пожалуйста. А сколько стоят помидоры? | Two kilo, please. And how many are the tomatoes? / Two bottles, please. And how old are the tomatoes?
+A: Three dollars a kilo. They're very good today. | Три доллара за килограмм. Сегодня они очень хорошие.
+B: OK, one kilo, please. Do you have any onions? | Хорошо, один килограмм, пожалуйста. А лук у вас есть? | OK, one kilos, please. Have you any an onion? / OK, but I'm not a tomato. Are you an onion?
+A: Sorry, we don't have any. But the carrots are very good! | Извините, лука нет. Зато морковь очень хорошая!
+B: No, thank you. I don't need any carrots. | Нет, спасибо. Морковь мне не нужна. | No, thank you. I not need carrots. / No, thank you. I'm not need any carrots.
+A: OK. That's seven dollars, please. | Хорошо. С вас семь долларов.
+B: Here you are. Thank you! | Вот, пожалуйста. Спасибо! | Here am I. Thank you! / Where are you? Good night!
+~ here you are | вот, возьмите
+~ three dollars a kilo | три доллара за килограмм
+## Много и мало
+= There aren't many eggs. | Яиц мало.
+= I don't have much money. | У меня мало денег.
+= I have a lot of friends. | У меня много друзей.
+! «Много»: many — если считаем (many eggs), much — если не считаем (much milk). Оба чаще всего с «не» и в вопросах. A lot of подходит всегда.
+? По-русски «деньги» — они, а по-английски money — «оно» и без -s: The money is here.
+* much | много (того, что не считаем)
+* a lot of | много (подходит всегда)
+* money | деньги | 💰
+> We eat a lot of fruit. | Мы едим много фруктов. | We eat lots of fruit.
+> She doesn't have much money. | У неё мало денег. | She doesn't have a lot of money. / She has little money. / She hasn't got much money.
+> He doesn't drink much coffee. | Он пьёт мало кофе. | He doesn't drink a lot of coffee. / He drinks little coffee.
+> There aren't many tomatoes at the market. | На рынке мало помидоров. | There aren't a lot of tomatoes at the market. / There are few tomatoes at the market. / There aren't many tomatoes in the market.
+> She has a lot of friends. | У неё много друзей. | She has many friends. / She has lots of friends. / She has got a lot of friends.
+> How much money do you have? | Сколько у тебя денег? | How much money have you got?
+> There is a lot of sugar in this juice. | В этом соке много сахара. | There is lots of sugar in this juice. / This juice has a lot of sugar. / In this juice there is a lot of sugar.
+_ I don't have ___ sugar. | much | many / a lot | Сахар не считаем: much. А после a lot не хватает of.
+_ There aren't ___ onions. | many | much / a lot | Луковицы считаем: many.
+_ We eat a lot ___ vegetables. | of | from / with | Говорим целиком: a lot of.
+_ She has a lot of ___. | money | moneys / a money | Money — без a и без -s.
+## На кассе
+= Can I pay by card? | Можно оплатить картой?
+= Here is your change. | Вот ваша сдача.
+! Платить картой — pay by card, наличными — pay in cash. Can I…? — это вежливое «можно мне…?».
+? «Your changes» — ошибка: change в значении «сдача» не берёт ни a, ни -s.
+* customer | покупатель, клиент
+* card | карта (банковская) | 💳
+* cash | наличные | 💵
+* change | сдача | 🪙
+~ pay | платить
+> Can I pay in cash? | Можно заплатить наличными? | Can I pay cash? / Can I pay with cash? / May I pay in cash? / Could I pay in cash?
+> I usually pay by card. | Я обычно плачу картой. | Usually I pay by card. / I usually pay with a card. / I usually pay with my card.
+> I don't have any cash. | У меня нет наличных. | I have no cash. / I don't have cash. / I haven't got any cash.
+> The customer needs a kilo of onions. | Покупателю нужен килограмм лука. | The customer needs one kilo of onions. / The customer needs a kilogram of onions.
+> There are a lot of customers today. | Сегодня много покупателей. | Today there are a lot of customers. / There are many customers today. / There are lots of customers today.
+> Where is my change? | Где моя сдача?
+_ Can I pay ___ card? | by | on / from | «Картой» — by card.
+_ That's nine dollars. — Here is ten. — Here is your ___: one dollar. | change | card / customer | Лишний доллар возвращают: это сдача.
+_ I don't have any ___. Can I pay by card? | cash | customer / cashes | Наличных нет, поэтому картой: cash.
+_ There are a lot of ___ in the shop. | customers | customer / a customer | Покупателей много: customers.
+@ read: Список Тома
+" It's Saturday. Tom goes to the market because there isn't any food at home. He has a list: two kilos of potatoes, some tomatoes, six eggs and a bottle of oil. | Суббота. Том идёт на рынок, потому что дома нет еды. У него есть список: два килограмма картошки, помидоры, шесть яиц и бутылка масла.
+" There are a lot of customers at the market. The potatoes are cheap, but the tomatoes are expensive. Tom buys one kilo. Then he sees some fish. It isn't on the list, but he buys it too. | На рынке много покупателей. Картошка дешёвая, а помидоры дорогие. Том покупает один килограмм. Потом он видит рыбу. Её нет в списке, но он покупает и её.
+" At home his wife Kate opens the bag. “Very good! Now I can cook fish soup. But where is the salt?” Tom reads the list again. There isn't any salt on it. He goes to the shop… | Дома его жена Кейт открывает сумку. «Отлично! Теперь я могу сварить рыбный суп. А где соль?» Том снова читает список. Соли в нём нет. Он идёт в магазин…
+Q: Why does Tom go to the market? | There isn't any food at home | He works there / He needs a new bag | В тексте: because there isn't any food at home.
+Q: What does Tom buy that isn't on the list? | Fish | Eggs / Oil | В тексте: he sees some fish. It isn't on the list, but he buys it too.
+Q: What does Kate need for the soup? | Salt | Milk / Sugar | В тексте: But where is the salt?
+@ write: Что нужно купить | Напишите записку домашним: что есть дома, чего нет и что купить. 3–5 предложений. | Hi, Anna! We don't have any bread or milk at home. I need a kilo of potatoes and some onions for the soup. Buy a bottle of oil too, please. We have a lot of rice, we don't need any. Thank you!
+~ for | для

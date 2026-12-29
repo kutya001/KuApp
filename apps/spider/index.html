@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Паук</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku ku-nobg">
+<main id="spider">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section class="s s-menu on" data-s="menu">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <div class="m-in">
+      <div class="m-head"><h1>Паук</h1><p>Соберите восемь рядов от короля до туза</p></div>
+      <div class="m-card">
+        <button class="ku-btn primary big" id="btn-continue" hidden><span>Продолжить</span><small id="continue-sub"></small></button>
+        <div class="ku-seg" id="seg-n" role="radiogroup" aria-label="Сложность: сколько мастей"><button role="radio" data-v="1">1 масть</button><button role="radio" data-v="2">2 масти</button><button role="radio" data-v="4">4 масти</button></div>
+        <div class="rec" id="rec" role="group" aria-label="Рекорды"></div>
+        <button class="ku-btn primary big" id="btn-new"><span>Новая партия</span></button>
+        <div class="m-row"><button class="ku-btn" data-open="ov-rules" id="btn-rules">Правила</button><button class="ku-btn" data-open="ov-set" id="btn-settings">Настройки</button><button class="ku-btn" data-ku-theme></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ИГРА ═══ -->
+  <section class="s s-game" data-s="game">
+    <div class="done" id="done" role="img"><i class="slot"></i></div>
+    <button id="stock"></button>
+    <div id="cards"></div>
+    <div class="hud"><div><small>Очки</small><b id="h-score"></b></div><div><small>Ходы</small><b id="h-steps"></b></div><div><small>Время</small><b id="h-time" role="timer"></b></div></div>
+    <button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div class="acts">
+      <button class="ku-btn" id="btn-undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 4 8l4 4M4.500 8H14a6 6 0 0 1 0 12H8"/></svg><span>Отмена</span></button>
+      <button class="ku-btn" id="btn-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM10 21h4"/></svg><span>Подсказка</span></button>
+    </div>
+  </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
+  <button class="ku-btn primary" data-close>Продолжить</button>
+  <button class="ku-btn" id="btn-same">Начать заново ту же раскладку</button>
+  <button class="ku-btn" id="btn-next">Новая партия</button>
+  <div class="duo"><button class="ku-btn" data-open="ov-rules">Правила</button><button class="ku-btn" data-open="ov-set">Настройки</button><button class="ku-btn" data-ku-theme></button><button class="ku-btn" id="btn-quit">В меню</button></div>
+</div></div>
+
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t">
+  <h2 id="o-t" class="win">Пасьянс сошёлся!</h2><p id="o-s"></p>
+  <p class="ku-new-best" id="o-n" hidden></p>
+  <div class="o-st" id="o-st"></div>
+  <button class="ku-btn primary" id="btn-again">Новая партия</button>
+  <button class="ku-btn ghost" id="btn-over-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body rules">
+    <p>Соберите восемь рядов одной масти: от короля вниз до туза. Полный ряд уходит со стола сам.</p>
+    <p>Карту кладут на карту старше на единицу, масть при этом любая: семёрку — на любую восьмёрку. Нижняя закрытая карта столбца откроется, когда освободится.</p>
+    <p>Несколько карт сразу переносятся, только если они одной масти и идут подряд. В пустой столбец можно положить что угодно.</p>
+    <p>Нет полезных ходов — нажмите на колоду: в каждый столбец ляжет по карте. Раздач пять. Пока есть пустой столбец, раздать нельзя.</p>
+    <p>Чем больше мастей, тем труднее. Начните с одной.</p>
+    <p>Ходить: нажмите на карту — она сама ляжет на лучшее место, или перетащите её куда хотите.</p>
+    <p>Очки: в начале 500, каждый ход и каждая отмена — минус 1, собранный ряд — плюс 100. Подсказки бесплатны.</p>
+    <p>Клавиатура: стрелки выбирают карту, Enter — ход, H — подсказка, Z — отмена, D — раздать, P — пауза.</p>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div data-ku-art></div>
+    <label class="ku-switch-row"><span>У каждой масти свой цвет</span><input type="checkbox" id="s-four"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="s-snd"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="s-vib"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Меньше движения</span><input type="checkbox" id="s-calm"><span class="ku-switch"></span></label>
+  </div>
+</div></div>
+
+<script src="js/rules.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/store.js"></script>
+<script src="js/table.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

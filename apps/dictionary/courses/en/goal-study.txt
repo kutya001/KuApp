@@ -1,0 +1,252 @@
+# study-1 | В классе | Могу назвать учебные вещи и сказать, какие предметы люблю | 🎒 | after a0-07
+## Что у меня на парте
+= This is my notebook. | Это моя тетрадь.
+= I have two pencils. | У меня два карандаша.
+! Один предмет — с a: a pencil. Два и больше — с -s и уже без a: two pencils.
+* notebook | тетрадь | 📓
+* pencil | карандаш | ✏️
+* textbook | учебник | 📘
+* desk | парта, письменный стол
+* board | доска (в классе)
+* classmate | одноклассник, одноклассница
+> This is my textbook. | Это мой учебник. | It's my textbook.
+> I have two notebooks. | У меня две тетради. | I've got two notebooks. / I have 2 notebooks.
+> Is this your pencil? | Это твой карандаш? | Is it your pencil?
+> Anna is my classmate. | Анна — моя одноклассница. | Anna's my classmate.
+> Our board is very old. | Наша доска очень старая.
+> My desk is small. | Моя парта маленькая.
+> Do you have a pencil? | У тебя есть карандаш? | Have you got a pencil?
+_ I have two ___. | notebooks | notebook / a notebook | Тетрадей две, поэтому -s.
+_ What is this? — ___ a textbook. | It's | I'm / They're | Один предмет: It's.
+_ Lily and Ben ___ my classmates. | are | is / am | Их двое: are.
+## Уроки и предметы
+= I like maths. | Я люблю математику.
+= Do you like history? | Тебе нравится история?
+! Предметы называем без a: I like maths. Не нравится — I don't like physics.
+? Maths оканчивается на -s, но это один предмет: Maths is good.
+* lesson | урок, занятие
+* subject | учебный предмет
+* maths | математика | ➗
+* history | история
+* physics | физика
+* group | группа
+> I like maths, but I don't like physics. | Я люблю математику, но не люблю физику. | I like math, but I don't like physics. / I love maths, but I don't like physics.
+> Do you like history? | Тебе нравится история? | Do you love history?
+> We have two lessons. | У нас два урока. | We've got two lessons. / We have two classes.
+> Our group is very small. | Наша группа очень маленькая. | We have a very small group.
+> This is a good lesson. | Это хороший урок. | It's a good lesson.
+> What subjects do you like? | Какие предметы тебе нравятся? | Which subjects do you like?
+> They don't like physics. | Они не любят физику.
+_ I ___ like maths. I like history. | don't | not / am not | «Не люблю» — I don't like.
+_ ___ you like physics? — Yes, I do. | Do | Are / Is | Ответ Yes, I do — значит, и вопрос с Do.
+_ We have three ___. | lessons | lesson / a lesson | Уроков три, поэтому -s.
+@ dialog: Первое занятие | Вы пришли на курсы. С вами заговаривает Кейт.
+~ team | команда
+A: Hi! Are you a new student? | Привет! Ты новый студент?
+B: Yes, I am. I'm Alex. | Да. Я Алекс. | Yes, I have. I Alex. / No, I'm a pencil.
+A: I'm Kate. We're classmates! | Я Кейт. Мы учимся вместе!
+B: Nice to meet you, Kate! | Приятно познакомиться, Кейт! | Goodbye, Kate! / Sorry, I'm not Kate.
+A: Do you like English? | Тебе нравится английский?
+B: Yes, I do. I like our teacher too. | Да. И наш учитель мне тоже нравится. | Yes, I am. I like our teacher too. / Yes, I'm from English.
+A: Do you have a textbook? | У тебя есть учебник?
+B: No, I don't. I have a notebook and a pen. | Нет. У меня есть тетрадь и ручка. | No, I'm not. I have a notebook and a pen. / Yes, it's an apple.
+A: OK. This is my textbook. We are a team! | Хорошо. Вот мой учебник. Мы команда!
+B: Thank you! You're a good friend. | Спасибо! Ты хороший друг. | Please! You a good friend. / Thank you! You're a good textbook.
+# study-2 | Не понял — спроси | Могу спросить, что значит слово, и задать вопрос на уроке | 🙋 | after a1-06
+## Что значит это слово?
+= What does this word mean? | Что значит это слово?
+= How do you say this in English? | Как это сказать по-английски?
+! Не знаете слово — What does this word mean? Забыли, как сказать, — How do you say this in English?
+? Частая ошибка — What means this word? Нужно does, а mean остаётся без -s.
+~ say | говорить, сказать
+* word | слово
+* mean | значить, означать
+* sentence | предложение
+* letter | буква | 🔤
+* spell | называть по буквам
+* pronounce | произносить
+> What does this sentence mean? | Что значит это предложение? | What is the meaning of this sentence?
+> How do you say this in English? | Как это сказать по-английски? | How do I say this in English? / How do you say it in English?
+> How do you spell your name? | Как пишется ваше имя? | How do you write your name?
+> How do you pronounce this word? | Как произносится это слово? | How do you say this word?
+> I don't know this letter. | Я не знаю эту букву.
+> There are five words in this sentence. | В этом предложении пять слов. | There are 5 words in this sentence. / This sentence has five words. / In this sentence there are five words.
+> This word means "house". | Это слово значит «дом». | This word means "home".
+_ What ___ this word mean? | does | do / is | Слово одно, а mean — действие: does.
+_ What does "cheap" ___? | mean | means / meaning | Уже есть does, поэтому mean без -s.
+_ How do you ___ this in English? | say | says / saying | После do you — слово без окончаний.
+## Вопрос на уроке
+= Excuse me, I have a question. | Извините, у меня вопрос.
+= What page is it? | Какая это страница?
+! Чтобы вас услышали, начните с Excuse me, потом скажите I have a question. И спрашивайте!
+? «У меня вопрос» — I have a question: have пропускать нельзя.
+* page | страница
+* exercise | упражнение
+* rule | правило
+* example | пример
+* explain | объяснять
+* dictionary | словарь | 📖
+> Excuse me, I have a question. | Извините, у меня вопрос. | Excuse me, I've got a question. / Sorry, I have a question.
+> What page is it? | Какая это страница? | Which page is it? / What page is this?
+> I don't know this rule. | Я не знаю это правило.
+> Exercise five is on page twenty. | Упражнение пять — на странице двадцать. | Exercise 5 is on page 20.
+> Is there a dictionary here? | Здесь есть словарь?
+> Our teacher always explains new rules. | Наш учитель всегда объясняет новые правила. | Our teacher always explains the new rules.
+> Where is the example? | Где пример?
+_ Excuse me, I ___ a question. | have | am / has | «У меня вопрос» — I have a question.
+_ Our teacher ___ every rule. | explains | explain / explaining | Учитель — he или she, поэтому -s.
+_ I don't know this word. Where is my ___? | dictionary | exercise / rule | Незнакомое слово ищут в словаре.
+@ dialog: Непонятное слово | Идёт урок. Вы встретили новое слово.
+~ open | открыть
+~ of course | конечно
+~ understand | понимать
+~ look at | смотреть на
+~ photo | фото
+~ over | над
+A: Open your textbooks, please. Page twelve. | Откройте учебники, пожалуйста. Страница двенадцать.
+B: Excuse me, I have a question. | Извините, у меня вопрос. | Excuse me, I am a question. / Goodbye, I have a dog.
+A: Of course! What is it? | Конечно! Какой?
+B: What does the word "bridge" mean? | Что значит слово bridge? | What means the word "bridge"? / What does the word "bridge" means?
+A: Look at the photo. There's a river, and the bridge is over the river. | Посмотрите на фото. Вот река, а мост — над рекой.
+B: OK! And how do you spell this word? | Понятно! А как пишется это слово? | OK! And how you spell this word? / OK! And how much is this word?
+A: It's on the board. And there's an example on page thirteen. | Оно на доске. А на странице тринадцать есть пример.
+B: Sorry, what page? | Извините, какая страница? | Sorry, who page? / Sorry, how old page?
+A: Thirteen. Do you understand now? | Тринадцать. Теперь понятно?
+B: Yes, I do. Thank you! | Да. Спасибо! | Yes, I am. Thank you! / Yes, I understands.
+# study-3 | Мой проект | Могу рассказать о своём проекте и выступить с презентацией | 📊 | after a1-14
+## О чём проект?
+= My project is about our city. | Мой проект о нашем городе.
+= I'm working on it now. | Я сейчас над ним работаю.
+! Тема — My project is about…: «мой проект о…». Чем заняты сейчас — I'm working on…: «работаю над…».
+? Information — всегда без -s: a lot of information, а не many informations.
+* project | проект
+* topic | тема
+* presentation | презентация
+* slide | слайд
+* research | исследование
+* information | информация
+> My project is about old houses. | Мой проект о старых домах.
+> What's the topic of your presentation? | Какая тема у твоей презентации? | What's your presentation topic? / What is the topic of the presentation?
+> We're working on the project together. | Мы вместе работаем над проектом. | We're working together on the project. / We're working on a project together.
+> There isn't much information here. | Здесь не очень много информации. | There isn't a lot of information here. / There's not very much information here.
+> I'm looking for information about rivers. | Я ищу информацию о реках. | I'm looking for some information about rivers. / I'm looking for information on rivers.
+> I've got ten slides. | У меня десять слайдов. | I have ten slides. / I've got 10 slides. / I have 10 slides.
+> Her research was very interesting. | Её исследование было очень интересным. | Her research was really interesting.
+_ My project is ___ old buildings. | about | with / at | «Проект о чём-то» — about.
+_ How ___ information have you got? | much | many / any | Информацию не считают поштучно: much.
+_ I'm ___ on my presentation now. | working | work / works | Прямо сейчас: I'm working.
+## Выступаю перед группой
+= This picture shows an old bridge. | На этой картинке — старый мост.
+= Are there any questions? | Есть вопросы?
+! Выступление держится на простых фразах: My topic is…, This picture shows…, а в конце — Are there any questions?
+* picture | картинка | 🖼️
+* show | показывать
+* fact | факт
+* part | часть
+* nervous | взволнованный; I'm nervous — волнуюсь
+* attention | внимание
+> This picture shows our school. | На этой картинке показана наша школа. | The picture shows our school.
+> The first part is about history. | Первая часть — об истории. | Part one is about history.
+> Here is an interesting fact. | Вот интересный факт. | Here's one interesting fact.
+> I was very nervous yesterday. | Вчера я очень волновался. | Yesterday I was very nervous. / I was really nervous yesterday.
+> Can you show the next slide? | Можешь показать следующий слайд? | Could you show the next slide? / Can you show me the next slide?
+> Are there any questions? | Есть вопросы? | Do you have any questions? / Any questions? / Have you got any questions?
+> Thank you for your attention. | Спасибо за внимание. | Thanks for your attention.
+_ Are there ___ questions? | any | much / a | В вопросе «есть ли какие-нибудь» — any.
+_ This picture ___ an old station. | shows | show / showing | Картинка одна — it, поэтому -s.
+_ I ___ nervous yesterday, but the presentation was great. | was | am / were | Вчера и I: was.
+@ dialog: Расскажите о проекте | Преподаватель расспрашивает вас о проекте.
+~ library | библиотека
+~ find | находить
+A: Hello, Alex. What is your project about? | Здравствуйте, Алекс. О чём ваш проект?
+B: It's about our river. | О нашей реке. | It about our river. / It's in my bag.
+A: Interesting! Are you working alone? | Интересно! Вы работаете в одиночку?
+B: No, I'm working with Nina. | Нет, я работаю с Ниной. | No, I working with Nina. / No, I can't dance.
+A: Where do you find information? | Где вы находите информацию?
+B: In the library. We've got some old maps too. | В библиотеке. Ещё у нас есть старые карты. | In the library. We've got much old map too. / On Monday, at two o'clock.
+A: Great! What's in this picture? | Отлично! Что на этой картинке?
+B: This picture shows the old bridge. It was very long. | На этой картинке старый мост. Он был очень длинный. | This picture show the old bridge. It were very long. / This picture is very hungry.
+A: Are you nervous about the presentation? | Вы волнуетесь перед презентацией?
+B: A little. But our slides are ready. | Немного. Но наши слайды готовы. | A little. But our slides is ready. / Much. I'm twenty slides.
+@ read: Презентация Лили
+~ animal | животное
+~ bird | птица
+~ end | конец
+~ said | сказал, сказала
+~ hour | час
+~ only | только
+" Lily is a student. Her project is about animals in the city. Her presentation was yesterday. | Лили — студентка. Её проект — о животных в городе. Её презентация была вчера.
+" There were twenty students and three teachers in the room. Lily was very nervous. | В аудитории было двадцать студентов и три преподавателя. Лили очень волновалась.
+" The first picture was a bird on a bus. The second picture was a black cat on a white car. "Here is an interesting fact," said Lily. "City cats can sleep sixteen hours a day." | На первой картинке была птица на автобусе. На второй — чёрный кот на белой машине. «Вот интересный факт, — сказала Лили. — Городские кошки могут спать шестнадцать часов в день».
+" At the end there was only one question: "Is that your cat?" There was a black cat on the teacher's desk! | В конце был только один вопрос: «А это ваш кот?» На столе у преподавателя сидел чёрный кот!
+Q: What is Lily's project about? | City animals | City buses / White cars | В тексте: Her project is about animals in the city.
+Q: How many teachers were there? | Three | Twenty / One | В тексте: twenty students and three teachers.
+Q: Where was the cat at the end? | On the teacher's desk | On a white car / In the park | На машине кот был только на картинке, а в конце — on the teacher's desk.
+# study-4 | Скоро экзамен | Могу составить план подготовки и рассказать, как всё прошло | 📝 | after a1-22
+## Готовлюсь и сдаю
+= I'm going to revise tonight. | Сегодня вечером я собираюсь повторять материал.
+= She passed the exam! | Она сдала экзамен!
+! План — I'm going to revise. Результат — в прошедшем: I passed — «сдал», I failed — «не сдал».
+? «Я сдаю экзамен» — I'm taking an exam. Pass — только «сдать успешно».
+~ exam | экзамен
+~ so | так
+* revise | повторять (материал)
+* prepare for | готовиться к
+* pass | сдать успешно
+* fail | провалить, не сдать
+* test | контрольная, тест
+* mark | оценка
+* notes | конспект, записи
+> I'm going to revise tonight. | Сегодня вечером я собираюсь повторять материал. | I'm going to revise this evening. / Tonight I'm going to revise.
+> She passed the exam! | Она сдала экзамен! | She passed her exam! / She has passed the exam!
+> I failed the test last week. | На прошлой неделе я провалил контрольную. | Last week I failed the test. / I failed a test last week. / I didn't pass the test last week.
+> Did you get a good mark? | Ты получил хорошую оценку? | Did you get a good grade?
+> Can I look at your notes? | Можно посмотреть твой конспект? | Can I see your notes? / Could I look at your notes? / Can I have a look at your notes?
+> We prepared for the exam together. | Мы вместе готовились к экзамену. | We prepared together for the exam. / Together we prepared for the exam.
+> The test was easier than the exam. | Контрольная была легче, чем экзамен.
+_ I ___ the exam! I'm so happy! | passed | failed / pass | Радость и прошедшее: passed.
+_ He's going to ___ for the exam. | prepare | prepared / preparing | После going to — слово без окончаний.
+_ Did she ___ the test? | pass | passed / passes | После did — слово без окончаний.
+## Учимся вместе
+= Shall we meet at the library? | Встретимся в библиотеке?
+= Don't worry, I'll help you. | Не волнуйся, я помогу тебе.
+! Предложить — Shall we…? или Let's…. Поддержать — Don't worry. Пообещать помощь — I'll help you.
+? «Сделать перерыв» — take a break, а не do a break.
+* library | библиотека | 📚
+* remember | помнить, вспомнить
+* chapter | глава
+* take a break | сделать перерыв | ☕
+* by heart | наизусть
+* don't worry | не волнуйся
+> Shall we meet at the library? | Встретимся в библиотеке? | Shall we meet in the library?
+> I can't remember this rule. | Я не могу вспомнить это правило. | I can't remember the rule.
+> Let's take a break. | Давай сделаем перерыв. | Let's have a break.
+> I'll learn these words by heart. | Я выучу эти слова наизусть. | I'll learn the words by heart.
+> The second chapter is the most difficult. | Вторая глава самая сложная. | Chapter two is the most difficult. / The second chapter is the hardest.
+> Don't worry, I'll help you. | Не волнуйся, я помогу тебе. | Don't worry, I'll help.
+> We read two chapters yesterday. | Вчера мы прочитали две главы. | Yesterday we read two chapters. / We read 2 chapters yesterday.
+_ I'm tired. Let's ___ a break. | take | do / make | «Сделать перерыв» — take a break.
+_ Don't worry, I ___ help you. | will | was / am | Обещаем помощь: I will, коротко I'll.
+_ ___ we meet at the library? | Shall | Let's / Are | Предлагаем в форме вопроса: Shall we…?
+@ dialog: Перед экзаменом | В понедельник экзамен. Подруга волнуется.
+~ which | который, какой
+A: The exam is on Monday! I'm so nervous! | В понедельник экзамен! Я так волнуюсь!
+B: Don't worry. Let's study together. | Не волнуйся. Давай заниматься вместе. | Don't worry. Let's to study together. / Great! See you in summer!
+A: Great idea! When shall we meet? | Отличная идея! Когда встретимся?
+B: How about Saturday morning, at the library? | Как насчёт субботнего утра, в библиотеке? | How about last Saturday, at the library? / We met on Saturday morning.
+A: Sounds good. Which chapter is the most difficult? | Договорились. Какая глава самая сложная?
+B: Chapter three. I didn't understand it. | Третья. Я её не понял. | Chapter three. I didn't understood it. / Three chapters. I'm going to sleep.
+A: I'll explain it to you. What are you going to do on Sunday? | Я тебе объясню. А что собираешься делать в воскресенье?
+B: I'm going to revise and go to bed early. | Я собираюсь повторить материал и рано лечь спать. | I'm going revise and went to bed early. / I revised last Sunday.
+A: Good plan! We'll pass this exam! | Хороший план! Мы сдадим этот экзамен!
+@ read: Как Сэм готовился к экзамену
+~ only | только, всего
+~ said | сказала
+~ less | меньше
+" Last year Sam had an important English exam. Sam is clever, but he opened his textbook only two days before the exam. | В прошлом году у Сэма был важный экзамен по английскому. Сэм умный, но учебник он открыл всего за два дня до экзамена.
+" On the first day he read seven chapters and drank six cups of coffee. In the evening he didn't remember anything. | В первый день он прочитал семь глав и выпил шесть чашек кофе. Вечером он ничего не помнил.
+" "Let's take a break," said his sister Emma the next day. They went for a walk and talked only in English. Then Sam looked at his notes and went to bed early. | «Давай сделаем перерыв», — сказала на следующий день его сестра Эмма. Они пошли гулять и говорили только по-английски. Потом Сэм просмотрел конспект и рано лёг спать.
+" He passed! This year Sam has a better plan. He's going to study for ten minutes every day. It's easier, and he'll need less coffee! | Он сдал! В этом году план у Сэма лучше. Он собирается заниматься по десять минут каждый день. Это легче, и кофе понадобится меньше!
+Q: When did Sam open his textbook? | Two days before the exam | Last week / After the exam | В тексте: only two days before the exam.
+Q: What did Sam and Emma do? | They went for a walk | They drank coffee / They wrote the exam | В тексте: They went for a walk and talked only in English.
+Q: What is Sam's new plan? | Ten minutes of English every day | Seven chapters a day / More coffee | В тексте: He's going to study for ten minutes every day.

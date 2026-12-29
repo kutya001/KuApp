@@ -1,0 +1,254 @@
+# it-1 | Моё рабочее место | Могу назвать технику на столе и роли в команде | 💻 | after a0-07
+## Что у меня на столе
+= This is my laptop. | Это мой ноутбук.
+= My headphones are new. | Мои наушники новые.
+! Один предмет — is, два и больше — are. Headphones, как и русские «наушники», — всегда много: My headphones are…
+* desk | письменный, рабочий стол
+* laptop | ноутбук | 💻
+* screen | экран | 🖥️
+* keyboard | клавиатура | ⌨️
+* charger | зарядка | 🔌
+* headphones | наушники | 🎧
+> My desk is very small. | Мой рабочий стол очень маленький. | My desk's very small.
+> I have two screens. | У меня два экрана. | I've got two screens. / I have two monitors. / I have 2 screens.
+> Is this your charger? | Это твоя зарядка? | Is it your charger?
+> My keyboard is old. | Моя клавиатура старая.
+> Your headphones are very good. | Твои наушники очень хорошие.
+> It isn't my laptop. | Это не мой ноутбук. | This isn't my laptop.
+> Do you have a charger? | У тебя есть зарядка? | Have you got a charger?
+_ My headphones ___ new. | are | is / am | Headphones — всегда много: are.
+_ I have ___ old keyboard. | an | a / and | Old начинается с гласного звука: an old keyboard.
+_ What's this? — ___ a charger. | It's | They're / I'm | Один предмет: It's.
+## Моя команда
+= I'm a developer. | Я разработчик.
+= We have a new app. | У нас новое приложение.
+! Свою роль называем с a: I'm a developer. О том, что делает команда, — We have…: We have an app.
+? Не I developer: нужны и 'm, и a.
+~ team | команда
+* developer | разработчик | 🧑‍💻
+* tester | тестировщик
+* designer | дизайнер
+* team lead | руководитель команды
+* app | приложение | 📱
+* website | сайт
+> She's a team lead. | Она руководитель команды. | She's the team lead.
+> We have a small team. | У нас маленькая команда. | We've got a small team. / Our team is small.
+> Is he a developer or a tester? | Он разработчик или тестировщик?
+> This is our website. | Это наш сайт. | It's our website.
+> Our designer is from London. | Наш дизайнер из Лондона.
+> Testers are our friends. | Тестировщики — наши друзья. | The testers are our friends.
+> Do you like our app? | Вам нравится наше приложение?
+_ I'm ___ developer. | a | an / two | Developer начинается с согласного звука: a.
+_ Kate and Sam are ___. | testers | tester / a tester | Их двое, поэтому -s.
+_ We ___ a new website. | have | are / is | «У нас есть» — we have.
+@ dialog: Новый разработчик | Вы первый день в команде.
+~ welcome | добро пожаловать
+~ great | отлично
+A: Hi! Are you our new developer? | Привет! Ты наш новый разработчик?
+B: Yes, I am. I'm Alex. | Да. Я Алекс. | Yes, I have. I Alex. / No, I'm a laptop.
+A: Welcome! I'm Nina. I'm a team lead. | Добро пожаловать! Я Нина, руководитель команды.
+B: Nice to meet you, Nina! | Приятно познакомиться, Нина! | Goodbye, Nina! / Yes, please, Nina!
+A: This is your desk, and this is your laptop. | Это твой стол, а это твой ноутбук.
+B: Thank you! Is this my keyboard too? | Спасибо! А это тоже моя клавиатура? | Thank you! Are this my keyboard too? / Please! It's a soup.
+A: Yes, it is. Do you have headphones? | Да. У тебя есть наушники?
+B: No, I don't. | Нет. | No, I'm not. / No, it isn't.
+A: Here you are. And this is our coffee! | Вот, держи. А это наш кофе!
+B: Great! I like this team! | Отлично! Мне нравится эта команда! | Great! I'm like this team! / Sorry, I'm not a coffee!
+# it-2 | Что-то сломалось | Могу описать ошибку и шаги, после которых она появляется | 🐞 | after a1-06
+## Что не работает?
+= The app doesn't start. | Приложение не запускается.
+= There is an error on the screen. | На экране ошибка.
+! Скажите, что именно не работает: The app doesn't start. И что вы видите: There is an error…
+? Не The app no work: нужно doesn't — The app doesn't work.
+* error | ошибка (сообщение об ошибке) | ⚠️
+* button | кнопка
+* page | страница
+* file | файл
+* server | сервер
+* crash | вылетать, падать (о программе)
+* password | пароль | 🔑
+> The button doesn't work. | Кнопка не работает. | The button isn't working. / This button doesn't work.
+> There is an error on this page. | На этой странице ошибка. | This page has an error.
+> The app crashes every day. | Приложение вылетает каждый день. | Every day the app crashes.
+> My password doesn't work. | Мой пароль не работает. | My password isn't working.
+> There are five files here. | Здесь пять файлов. | There are 5 files here.
+> The server doesn't answer. | Сервер не отвечает. | The server isn't answering. / The server doesn't respond. / The server isn't responding.
+> Does the website work now? | Сайт сейчас работает? | Is the website working now?
+_ The website ___ work. | doesn't | don't / isn't | Сайт — it, дальше действие work: doesn't.
+_ There ___ an error on the screen. | is | are / has | Ошибка одна: There is.
+_ The app often ___. | crashes | crash / crashing | Приложение — it, поэтому -es: crashes.
+## Шаг за шагом
+= First, I log in. | Сначала я вхожу в систему.
+= Then I click this button. | Потом я нажимаю эту кнопку.
+! Опишите шаги по порядку: First… Then… И добавьте, как часто это бывает: always — всегда, sometimes — иногда.
+~ first | сначала
+~ then | потом, затем
+~ open | открыть
+* step | шаг
+* log in | войти в систему
+* click | нажимать (мышкой)
+* refresh | обновить (страницу) | 🔄
+* browser | браузер
+* bug | ошибка в программе | 🐞
+> First, I log in. | Сначала я вхожу в систему. | First, I sign in.
+> Then I click the green button. | Потом я нажимаю зелёную кнопку. | Then I click on the green button. / Then I press the green button.
+> What browser do you use? | Какой браузер вы используете? | Which browser do you use?
+> I refresh the page, but it doesn't help. | Я обновляю страницу, но это не помогает.
+> Step one: open the browser. | Шаг один: откройте браузер. | Step 1: open the browser. / Step one: open your browser.
+> This bug is very old. | Этот баг очень старый.
+> Sometimes there is no error. | Иногда ошибки нет. | Sometimes there isn't an error. / There is sometimes no error.
+_ First, I log in. ___ I click "Start". | Then | Where / Because | Следующий шаг — then, «потом».
+_ She ___ the page every minute. | refreshes | refresh / refreshing | Она — she, поэтому -es: refreshes.
+_ Step two: ___ the green button. | click | clicks / clicking | В инструкции слово стоит без окончаний: click.
+@ dialog: Помогите, сайт не работает | Вы пишете разработчику о проблеме.
+~ problem | проблема
+~ icon | значок
+~ again | снова
+A: Hi! What's the problem? | Привет! В чём проблема?
+B: Hi! The website doesn't work. | Привет! Сайт не работает. | Hi! The website don't work. / Hi! I'm the problem.
+A: Is there an error on the screen? | На экране есть ошибка?
+B: Yes, there is. It's error fifteen. | Да. Это ошибка пятнадцать. | Yes, there are. It's error fifteen. / Yes, I am fifteen.
+A: How often does the website crash? | Как часто падает сайт?
+B: Every morning, after I log in. | Каждое утро, после того как я вхожу. | Every morning, after I logs in. / Yes, I often do.
+A: What browser do you use? | Каким браузером ты пользуешься?
+B: I don't know. The icon is blue. | Не знаю. Значок синий. | I doesn't know. The icon are blue. / I'm not a browser.
+A: OK! First, refresh the page. Then log in again. | Понятно! Сначала обнови страницу. Потом войди снова.
+B: Now it works! Thank you! | Теперь работает! Спасибо! | Now it work! Thank you! / Now I'm an error! Goodbye!
+# it-3 | Встреча команды | Могу рассказать команде, что делаю, и попросить о помощи | 🧑‍💻 | after a1-14
+## Чем я занимаюсь
+= I'm working on a new page. | Я работаю над новой страницей.
+= Yesterday I was busy with a bug. | Вчера я занимался багом.
+! На встрече говорят три вещи: что было вчера — I was…, чем заняты сейчас — I'm working on…, что мешает — I'm stuck.
+? «Работать над» — work on, а не work over.
+* task | задача | ✅
+* fix | исправлять, чинить | 🔧
+* test | проверять, тестировать | 🧪
+* feature | функция, возможность программы
+* release | выпуск новой версии, релиз
+* stuck | застрял, не могу продвинуться
+> I'm working on a new feature. | Я работаю над новой функцией.
+> Kate is testing the app. | Кейт тестирует приложение. | Kate's testing the app. / Kate is testing the app now.
+> I'm stuck. Can you help? | Я застрял. Можешь помочь? | I'm stuck. Can you help me? / I'm stuck. Could you help? / I'm stuck. Could you help me?
+> Yesterday I was busy with the release. | Вчера я был занят релизом. | I was busy with the release yesterday.
+> Are you fixing this bug? | Ты исправляешь этот баг? | Are you fixing this bug now?
+> What's your next task? | Какая у тебя следующая задача?
+> The release was on Tuesday. | Релиз был во вторник.
+_ I'm working ___ the website. | on | over / under | «Работать над» — work on.
+_ Today Ben is ___ two bugs. | fixing | fix / fixes | Занят этим сейчас: is fixing.
+_ I'm ___. Can you help? | stuck | release / task | Нужна помощь — значит, застрял: stuck.
+## Вопрос коллеге
+= Can you review my code? | Можешь проверить мой код?
+= I haven't got access to the server. | У меня нет доступа к серверу.
+! Просьба — Can you…? «У меня нет» — I haven't got: I haven't got access.
+* code | код, программа
+* review | проверять, просматривать (код)
+* access | доступ
+* link | ссылка | 🔗
+* share | делиться, показывать
+* quick | быстрый, короткий
+> Can you review my code, please? | Можешь проверить мой код, пожалуйста? | Could you review my code, please? / Can you check my code, please? / Can you please review my code?
+> I haven't got access to the server. | У меня нет доступа к серверу. | I don't have access to the server. / I've got no access to the server. / I have no access to the server.
+> Can you share your screen? | Можешь показать свой экран? | Could you share your screen? / Can you show your screen?
+> Here is the link to the task. | Вот ссылка на задачу. | Here's a link to the task.
+> I've got a quick question. | У меня короткий вопрос. | I have a quick question. / I've got a short question. / I have a short question.
+> There are a lot of bugs in this code. | В этом коде много багов. | There are many bugs in this code. / There are lots of bugs in this code. / This code has a lot of bugs.
+> The link isn't working. | Ссылка не работает. | The link doesn't work. / This link isn't working.
+_ ___ you review my code? | Can | Are / Have | Просьба: Can you…?
+_ I haven't got access ___ the files. | to | in / at | Доступ «к» — access to.
+_ I can't see the error. Can you ___ your screen? | share | sharing / shares | После can you — слово без окончаний.
+@ dialog: Утренняя встреча | Команда по очереди рассказывает о делах.
+~ login | вход в систему
+A: Good morning, team! Alex, what are you working on? | Доброе утро, команда! Алекс, над чем работаешь?
+B: I'm working on the login page. | Я работаю над страницей входа. | I working on the login page. / I'm walking in the park.
+A: Great. How was the release yesterday? | Отлично. Как прошёл вчерашний релиз?
+B: It was fine, but there were two small bugs. | Нормально, но было два небольших бага. | It were fine, but there was two small bugs. / It was born in June.
+A: Are you fixing the bugs now? | Ты сейчас исправляешь баги?
+B: Yes, I am. But I'm stuck. | Да. Но я застрял. | Yes, I fixing. But I stuck. / No, I'm raining.
+A: Can Kate help you? | Кейт может тебе помочь?
+B: Yes, please. I'm sharing the link now. | Да, пожалуйста. Уже отправляю ссылку. | Yes, please. I'm share the link now. / Yes, she's got long hair.
+A: Thank you, everyone! | Всем спасибо!
+@ read: Белая кнопка
+~ laugh | смеяться
+~ says | говорит
+~ problem | проблема
+~ find | найти
+" Our team is small: two developers, a designer and a tester. Every morning at ten we have a short meeting. | Наша команда маленькая: два разработчика, дизайнер и тестировщик. Каждое утро в десять у нас короткая встреча.
+" The release was yesterday. Today there's a problem: customers can see the shoes on our website, but they can't find the "Buy" button. | Вчера был релиз. Сегодня проблема: покупатели видят обувь на нашем сайте, но не могут найти кнопку «Купить».
+" Tom is looking at the code. Lily is testing the page on an old phone. Ben, the designer, is drinking coffee. | Том смотрит код. Лили проверяет страницу на старом телефоне. Бен, дизайнер, пьёт кофе.
+" "I can see the button," says Ben slowly. "It's working. But it's white, and the page is white too!" Everyone is laughing. It's a quick task for Ben. | «Я вижу кнопку, — медленно говорит Бен. — Она работает. Но она белая, и страница тоже белая!» Все смеются. Для Бена это быстрая задача.
+~ meeting | встреча, совещание
+Q: When was the release? | Yesterday | Today / Last month | В тексте: The release was yesterday.
+Q: Who is testing the page? | Lily | Tom / Ben | В тексте: Lily is testing the page.
+Q: Why can't customers find the button? | It's white on a white page | It isn't on the page / They're drinking coffee | В тексте: It's white, and the page is white too.
+# it-4 | Инструкция и решение | Могу понять инструкцию и объяснить, как решить проблему | 📖 | after a1-22
+## Читаю инструкцию
+= Download the file and open it. | Скачайте файл и откройте его.
+= Don't close the window. | Не закрывайте окно.
+! Инструкция — это действие без you: Open the file. Запрет начинается с Don't: Don't close the window.
+~ latest | последний, самый новый
+* download | скачать | ⬇️
+* install | установить
+* folder | папка | 📁
+* settings | настройки | ⚙️
+* enter | ввести
+* version | версия
+* delete | удалить | 🗑️
+> Download the latest version. | Скачайте последнюю версию. | Download the newest version.
+> Don't delete this folder. | Не удаляйте эту папку. | Don't remove this folder.
+> Open the settings and change the language. | Откройте настройки и смените язык. | Open settings and change the language. / Go to the settings and change the language.
+> Enter your password. | Введите свой пароль. | Enter the password. / Type your password. / Type in your password.
+> First, install the app. | Сначала установите приложение. | Install the app first. / First, install the application.
+> The new version is faster. | Новая версия быстрее.
+> I'm going to install it tonight. | Я собираюсь установить его сегодня вечером. | I'm going to install it this evening. / Tonight I'm going to install it.
+_ ___ delete this file! We need it. | Don't | Doesn't / Not | Запрет — Don't и действие.
+_ Open the page and ___ your password. | enter | enters / entering | В инструкции слово стоит без окончаний.
+_ I'll ___ the app tonight. | download | downloaded / downloads | После will — слово без окончаний.
+## Ищем решение
+= I restarted the server, but it didn't help. | Я перезапустил сервер, но это не помогло.
+= Let's look at the example. | Давай посмотрим на пример.
+! Сначала скажите, что уже пробовали: I restarted…, but it didn't help. Потом предложите: Let's… или Shall we…?
+~ one | заменяет слово solution, чтобы не повторять
+* documentation | документация
+* example | пример
+* solution | решение
+* restart | перезапустить
+* request | запрос
+* database | база данных
+* line | строка
+> I restarted the app, but it didn't help. | Я перезапустил приложение, но это не помогло.
+> Did you read the documentation? | Ты читал документацию? | Have you read the documentation? / Did you read the docs?
+> There's a good example on this page. | На этой странице есть хороший пример. | This page has a good example.
+> Let's look at line ten. | Давай посмотрим на строку десять. | Let's look at line 10. / Let's have a look at line ten.
+> The server didn't answer our request. | Сервер не ответил на наш запрос. | The server didn't respond to our request. / The server didn't reply to our request.
+> This is the easiest solution. | Это самое простое решение. | This is the simplest solution. / It's the easiest solution.
+> I'm going to change the database. | Я собираюсь изменить базу данных. | I'm going to change this database.
+_ I restarted the app, but it didn't ___. | help | helped / helps | После didn't — слово без окончаний.
+_ ___ look at the documentation. | Let's | Shall / Let | Предлагаем сделать вместе: Let's…
+_ This solution is ___ than the first one. | better | best / good | Сравниваем два решения, есть than: better.
+@ dialog: Помогаем новичку | Новая коллега не может запустить проект. Вы ей помогаете.
+~ project | проект
+~ says | говорит, там написано
+~ add | добавить
+~ wow | ух ты
+A: Hi! The project doesn't start. Can you help me? | Привет! Проект не запускается. Можешь мне помочь?
+B: Of course. What did you do first? | Конечно. Что ты сделала сначала? | Of course. What did you did first? / Of course not. See you later!
+A: I downloaded the code and installed the latest version. | Скачала код и установила последнюю версию.
+B: Did you read the documentation? | Ты читала документацию? | Did you readed the documentation? / Are you read the documentation?
+A: Yes, but I didn't understand step four. | Да, но я не поняла шаг четыре.
+B: Let's look at it together. What's the error? | Давай посмотрим вместе. Какая там ошибка? | Let's to look at it together. / I looked at it tomorrow.
+A: It says: "No access to the database." | Там написано: «Нет доступа к базе данных».
+B: Change the password in the settings and restart the server. | Смени пароль в настройках и перезапусти сервер. | Changed the password in the settings and restarting the server. / Buy a new umbrella and go to the beach.
+A: Wow, it's working! Thank you! | Ух ты, работает! Спасибо!
+B: Great! I'll add this step to the documentation. | Отлично! Я добавлю этот шаг в документацию. | Great! I added this step tomorrow. / Great! I'll adding this step to the documentation.
+@ read: Инструкция к приложению «Погодный кот»
+~ show | показывать
+~ be | быть
+~ problem | проблема
+~ worry | волноваться
+" Weather Cat is a small app. It shows the weather and a funny cat. On rainy days the cat has an umbrella. | «Погодный кот» — маленькое приложение. Оно показывает погоду и забавного кота. В дождливые дни у кота есть зонт.
+" First steps. Download the latest version and open the folder. Install the app and enter the name of your city. You don't need a password. | Первые шаги. Скачайте последнюю версию и откройте папку. Установите приложение и введите название своего города. Пароль не нужен.
+" Problems and solutions. "The app doesn't start." Restart your phone. "The cat isn't moving." Don't worry, it isn't a bug! It's night in your city, and the cat is sleeping. | Проблемы и решения. «Приложение не запускается». Перезапустите телефон. «Кот не двигается». Не волнуйтесь, это не баг! В вашем городе ночь, и кот спит.
+" Our plans. In the next version we're going to add a dog. It will be bigger than the cat! | Наши планы. В следующей версии мы собираемся добавить собаку. Она будет больше кота!
+Q: What do you enter? | The name of your city | Your password / The name of your cat | В тексте: enter the name of your city.
+Q: Why isn't the cat moving? | It's sleeping | It's a bug / It's raining | В тексте: it isn't a bug, the cat is sleeping.
+Q: What will be in the next version? | A dog | An umbrella / A second cat | В тексте: we're going to add a dog.

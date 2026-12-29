@@ -130,6 +130,8 @@ async def t_controls(b):
 # игра: [(что проверяем, как начать, как закончить, ожидаемый итог или None)]
 MINES = "for (let k = 0; k < G.w * G.h && G.state === 'play'; k++) if (!G.B.mine[k] && G.open[k] !== 1) act('open', k)"
 FINISH = {
+    'spider': [('сошёлся', "play(Spider.start(1, Spider.shuffle()), 0)", "G.S.cols = [[12, 11, 10, 9, 8, 7, 6, 5, 4], [3, 2, 1, 0], ...Array.from({ length: 8 }, () => [])]; G.S.down = Array(10).fill(0); G.S.left = 0; G.S.done = Array.from({ length: 7 }, (_, k) => [1052 + k * 13]); act({ f: 1, i: 0, t: 0 }); act({ f: 1, i: 0, t: 0 })", ('win', 1299, False)),
+               ('сдана', "play(Spider.start(2, Spider.shuffle()), 0); act({ deal: true })", "fresh(); document.querySelector('.ku-dialog .ku-btn').click()", ('loss', None, False)), ('брошена без ходов', "play(Spider.start(4, Spider.shuffle()), 0)", "fresh(); toMenu()", None)],
     'tetris': [('марафон', "startClassic('marathon')", "E.pieces = 30; E.score = 500; finishGame('over', 'blockout', true); finishGame('over', 'blockout', true)", ('done', 500, False)),
                ('спринт', "startClassic('sprint')", "E.pieces = 90; E.endTime = 65000; finishGame('won', 'lines', true)", ('win', 65000, True)),
                ('Blast', 'startBlast()', 'blast.score = 70; endBlast()', ('done', 70, False)),

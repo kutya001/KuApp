@@ -25,7 +25,7 @@ from browser_menu import t_xp, t_links
 
 
 # игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
-FRESH = ('durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
+FRESH = ('spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
 def open_new(): sql(''.join(f"insert into private.access_rules values ('{a}', true, true) on conflict do nothing;" for a in FRESH))
 
 
@@ -223,31 +223,41 @@ async def t_cache(b):
     await c.close()
 
 
+async def own_words(pg):
+    """«Мои слова» — прежний «Словарь» — внутри «Студии языка»: отдельный кадр поверх."""
+    f = await launch(pg, 'dictionary'); await f.wait_for_selector('#app'); await f.evaluate('openOwn()')
+    for _ in range(80):
+        o = next((x for x in pg.frames if x.url.endswith('/apps/dictionary/words.html')), None)
+        if o and await o.evaluate("typeof navigate === 'function' && document.readyState === 'complete'"): break
+        await pg.wait_for_timeout(100)
+    await pg.wait_for_timeout(1000); return o
+
+
 async def t_dictionary(b):
     sql("""delete from dict_words; insert into dict_categories (id,name,icon) values ('food','Еда','🍎'),('home','Дом','🏠') on conflict do nothing;
       insert into dict_languages (code,name) values ('ru','Русский'),('en','English') on conflict do nothing;
       insert into dict_words (category,lang_from,word_from,lang_to,word_to) values ('food','ru','Хлеб','en','Bread'),('food','ru','Сыр','en','Cheese'),('food','ru','Мёд','en','Honey')""")
     words = lambda: sql('select word_to from dict_words order by id')
     c = await context(b); pg = await home(c)
-    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
-    check(await f.evaluate('data.words.length') == 3, 'Словарь: гость читает слова')
+    f = await own_words(pg)
+    check(await f.evaluate('data.words.length') == 3, 'Мои слова: гость читает слова'); check(await f.evaluate('!!Platform && !!Platform.ui.openSettings'), 'Мои слова: связь с платформой')
     await f.evaluate('openAddWord()')
-    check(not await f.evaluate("document.getElementById('modal-bg').classList.contains('show')"), 'Словарь: гостю правка недоступна')
+    check(not await f.evaluate("document.getElementById('modal-bg').classList.contains('show')"), 'Мои слова: гостю правка недоступна')
     await pg.evaluate('closeApp()'); await register(pg)
-    f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200)
+    f = await own_words(pg)
     idx = await f.evaluate("data.words.findIndex(w => w.wordFrom === 'Сыр')")
     await f.evaluate(f"openEditWord({idx}); document.getElementById('m-ew-to').value = 'Cheddar'; saveWord({idx})"); await pg.wait_for_timeout(800)
-    check(words() == ['Bread', 'Cheddar', 'Honey'], 'Словарь: правка попадает в своё слово', words())
+    check(words() == ['Bread', 'Cheddar', 'Honey'], 'Мои слова: правка попадает в своё слово', words())
     await f.evaluate(f'void deleteWord({idx})'); await pg.wait_for_timeout(300)
     await f.locator('.ku-dialog .ku-btn.red').click(); await pg.wait_for_timeout(800)
-    check(words() == ['Bread', 'Honey'], 'Словарь: удаляется нужное слово', words())
+    check(words() == ['Bread', 'Honey'], 'Мои слова: удаляется нужное слово', words())
     await f.evaluate("importJSON({words:[{wordFrom:'Мёд',wordTo:'Honey!',category:'food'},{wordFrom:'Чай',wordTo:'Tea',category:'food'}]})"); await pg.wait_for_timeout(1000)
-    check(words() == ['Bread', 'Honey!', 'Tea'], 'Словарь: импорт обновляет и добавляет', words())
+    check(words() == ['Bread', 'Honey!', 'Tea'], 'Мои слова: импорт обновляет и добавляет', words())
     await f.evaluate("openAddCat(); document.getElementById('m-catid').value='pets'; document.getElementById('m-catname').value='Питомцы'; addCat()"); await pg.wait_for_timeout(600)
-    check('pets' in sql('select id from dict_categories'), 'Словарь: категория добавлена')
+    check('pets' in sql('select id from dict_categories'), 'Мои слова: категория добавлена')
     await f.evaluate("qz = {words:[1,2,3,4], score:3}; updateRating()"); await pg.wait_for_timeout(700)
-    check(sql('select quizzes_done, quiz_score from dict_ratings') == ['1|75'] and await f.evaluate('data.ratings[0].is_me'), 'Словарь: результат теста в рейтинге', sql('select * from dict_ratings'))
-    check(not pg.errs, 'Словарь: без ошибок', pg.errs); await c.close()
+    check(sql('select quizzes_done, quiz_score from dict_ratings') == ['1|75'] and await f.evaluate('data.ratings[0].is_me'), 'Мои слова: результат теста в рейтинге', sql('select * from dict_ratings'))
+    check(not pg.errs, 'Мои слова: без ошибок', pg.errs); await c.close()
 
 
 async def t_platform(b):
@@ -1566,6 +1576,8 @@ async def t_offline(b, stop):
         check(await f.evaluate("document.body.innerText.trim().length") > 20 and 'Нет подключения' not in await f.evaluate('document.body.innerText'), f'Офлайн: {app} открывается')
         if app == 'trainer': await pg.wait_for_timeout(2500); check(await f.evaluate('workoutsData.length') > 1, 'Офлайн: в Тренере все программы', await f.evaluate('workoutsData.length'))
         await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    f = await launch(pg, 'dictionary'); await f.wait_for_selector('[data-goal=it]', timeout=9000); await f.click('[data-goal=it]'); await f.wait_for_selector('.times'); check(await f.evaluate("window.__ev('B').units.length") == 38, 'Офлайн: «Студия языка» — уроки всех целей на месте')
+    await f.evaluate('openOwn()'); await pg.wait_for_timeout(1500); o = next((x for x in pg.frames if x.url.endswith('/words.html')), None); check(o and await o.evaluate("typeof navigate") == 'function', 'Офлайн: «Мои слова» открываются')
     await c.close()
 
 
@@ -1581,7 +1593,7 @@ BACK_APPS = {
     'pacman': ('btn-rules btn-stats btn-settings', 'btn-classic'), 'snake': ('btn-rules btn-classic btn-settings', 'btn-endless'),
     'sudoku': ('btn-new btn-camp btn-stats btn-rules btn-settings btn-duel', 'btn-new new-go'), 'tetris': ('btnRules btnAch btnSettings', 'btnPlayMarathon'),
     'billiard': ('btn-rules btn-settings btn-net', 'btn-train'), 'reversi': ('btn-rules btn-hist btn-settings btn-net', 'btn-hot'),
-    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'), 'battleship': ('btn-rules btn-settings btn-net', 'btn-ai p-rand p-ok'), 'durak': ('btn-rules btn-settings btn-net', 'btn-ai'),
+    'tictac': ('btn-rules btn-stats btn-settings btn-net', 'btn-2p'), 'wallrush': ('btn-rules btn-net', 'btn-2p'), 'battleship': ('btn-rules btn-settings btn-net', 'btn-ai p-rand p-ok'), 'durak': ('btn-rules btn-settings btn-net', 'btn-ai'), 'spider': ('btn-rules btn-settings', 'btn-new'),
 }
 # что сейчас на экране: крупные видимые блоки
 BACK_SEEN = """() => [...document.querySelectorAll('body [id], .ku-dialog, .kn-ov')].filter(e => { const r = e.getBoundingClientRect();
@@ -1600,12 +1612,12 @@ async def back_apps(b):
         check(n <= most, tag + 'закрывается', n)
     f = await launch(pg, 'wallrush'); await f.click('#btn-1p'); await press(); ok = await f.evaluate("getComputedStyle(document.getElementById('diff-btns')).display === 'none'"); check(ok and await opened(), 'Назад, wallrush: выбор сложности — обратно в меню'); await leave('Назад, wallrush: ', f, 1)
 
-    tag = 'Назад, dictionary: '; f = await launch(pg, 'dictionary'); await pg.wait_for_timeout(1200); view = lambda: f.evaluate('ui.view')
+    tag = 'Назад, dictionary: '; f = await own_words(pg); view = lambda: f.evaluate('ui.view')
     await f.evaluate("navigate('settings')"); await f.evaluate("openUserMenu()"); await press(); check(await view() == 'settings' and not await f.locator('#modal-bg.show').count(), tag + 'окно закрылось, раздел остался')
     await press(); check(await view() == 'home' and not await f.locator('#btn-back').is_visible(), tag + 'раздел → главный экран, стрелка в шапке убрана', await view())
     await f.evaluate("navigate('words')"); await f.evaluate("openSessionConfig('cards')"); await press(); check(await view() == 'words', tag + 'настройка карточек закрылась', await view())
     await f.evaluate("navigate('cards')"); await pg.wait_for_timeout(200); await press(); check(await view() in ('words', 'home'), tag + 'из карточек — назад', await view()); await press(); check(await view() == 'home', tag + 'и на главный', await view())
-    await f.fill('#search-input', 'хлеб'); await press(); check(await f.input_value('#search-input') == '' and await opened(), tag + 'поиск очищен'); await leave(tag, f, 1)
+    await f.fill('#search-input', 'хлеб'); await press(); check(await f.input_value('#search-input') == '' and await opened(), tag + 'поиск очищен'); await leave(tag, f, 2)
 
     tag = 'Назад, marketplace: '; f = await launch(pg, 'marketplace'); await f.wait_for_function('cloudMode && !!currentUser', timeout=8000)
     await f.evaluate("p => commit('market_save_profile', {p})", {'name': 'Склад', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001', 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()'); tab = lambda: f.evaluate('currentTab')
@@ -2204,12 +2216,13 @@ async def t_access(b):
 
 
 sys.path.insert(0, str(ROOT / 'tests'))
+import browser_spider, browser_studio                                  # «Паук» и «Студия языка»
 import browser_durak                                                   # «Дурак»
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_visits import t_visits
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarymotion': t_diarymotion, 'diaryedit': t_diaryedit, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

@@ -1,0 +1,254 @@
+# travel-1 | Прилетели! | Могу показать документы и заселиться в гостиницу | 🛬 | after a0-07
+## Паспорт, пожалуйста
+= Your passport, please. | Ваш паспорт, пожалуйста.
+= Here you are. | Вот, пожалуйста.
+! Русское «пожалуйста» — это разные слова. Просите — please. Отдаёте вещь — Here you are.
+? Протягивая паспорт, не говорите Please: скажите Here you are.
+~ passport | паспорт
+* Here you are | вот, пожалуйста (когда даёте)
+* boarding pass | посадочный талон | 🎫
+* visa | виза
+* flight | рейс, перелёт
+* tourist | турист
+* luggage | багаж | 🧳
+> Your boarding pass, please. | Ваш посадочный талон, пожалуйста.
+> Here you are. This is my passport. | Вот, пожалуйста. Это мой паспорт. | Here you are. It's my passport.
+> I'm a tourist. | Я турист.
+> I have a visa. | У меня есть виза. | I've got a visa.
+> Is this your luggage? | Это ваш багаж? | Is it your luggage?
+> It's not my boarding pass. | Это не мой посадочный талон. | This isn't my boarding pass.
+> What's your flight number? | Какой у вас номер рейса? | What is the number of your flight?
+_ Your passport, please. — ___. | Here you are | Nice to meet you / I'm a passport | Когда что-то отдаём, говорим Here you are.
+_ ___ this your luggage? | Is | Are / Do | Luggage — одно слово на весь багаж, поэтому is.
+_ I'm from Bishkek. I ___ a visa. | have | am / is | «У меня есть» — I have.
+## Такси и гостиница
+= A taxi, please. | Такси, пожалуйста.
+= I have a reservation. | У меня есть бронь.
+! Самая простая просьба — назвать вещь и добавить please: A taxi, please. Без please звучит резко.
+~ taxi | такси
+~ hotel | гостиница
+~ room | номер, комната
+~ night | ночь
+~ for | на, для
+* reservation | бронь
+* surname | фамилия
+* address | адрес
+* receptionist | администратор гостиницы
+* guest | гость, гостья
+> I have a reservation. | У меня есть бронь. | I've got a reservation. / I have a booking. / I've got a booking.
+> What's your surname? | Как ваша фамилия? | What's your last name? / What's your family name?
+> One room for two nights, please. | Один номер на две ночи, пожалуйста. | A room for two nights, please.
+> This is my hotel address. | Это адрес моей гостиницы. | It's my hotel address. / This is the address of my hotel.
+> Kate is a receptionist. | Кейт — администратор гостиницы. | Kate's a receptionist. / Kate is a hotel receptionist.
+> Are you our new guest? | Вы наш новый гость?
+> A taxi for three people, please. | Такси на троих, пожалуйста. | A taxi for three, please.
+_ Hello! I ___ a reservation. | have | am / is | «У меня есть бронь» — I have.
+_ One room for two ___, please. | nights | night / a night | Ночей две, поэтому -s: nights.
+_ A taxi, ___. | please | here you are / goodbye | Просим — значит, please.
+@ dialog: Заселение | Вечер. Вы подходите к стойке в гостинице.
+~ welcome | добро пожаловать
+~ good night | спокойной ночи
+A: Good evening! Welcome! Do you have a reservation? | Добрый вечер! Добро пожаловать! У вас есть бронь?
+B: Yes, I do. My name is Alex. | Да. Меня зовут Алекс. | Yes, I am. My name Alex. / No, I have a brother.
+A: Your passport, please. | Ваш паспорт, пожалуйста.
+B: Here you are. | Вот, пожалуйста. | Please. / Nice to meet you.
+A: Thank you. Are you a tourist? | Спасибо. Вы турист?
+B: Yes, I am. I'm from Bishkek. | Да. Я из Бишкека. | Yes, I have. I from Bishkek. / Yes, it's my luggage.
+A: One room for two nights? | Один номер на две ночи?
+B: Yes, please. | Да, пожалуйста. | Yes, I like. / Here you are.
+A: Here you are: your key and your passport. | Вот, пожалуйста: ваш ключ и ваш паспорт.
+B: Thank you! Good night! | Спасибо! Спокойной ночи! | Here you are! Good night! / Thank you! I'm a key!
+# travel-2 | В дороге | Могу узнать время отправления и всё нужное о гостинице | 🚆 | after a1-06
+## Во сколько отправление?
+= What time does the train leave? | Во сколько отправляется поезд?
+= It leaves at ten. | Он отправляется в десять.
+! Поезда и самолёты идут по расписанию, поэтому говорим просто: it leaves. В вопросе появляется does, а -s уходит: does it leave.
+~ plane | самолёт
+~ free | свободный
+* gate | выход на посадку
+* platform | платформа
+* seat | место (сиденье) | 💺
+* check-in | регистрация
+* delayed | задержан, задерживается
+* return ticket | билет туда и обратно
+> What time does the plane leave? | Во сколько вылетает самолёт? | When does the plane leave? / At what time does the plane leave?
+> Excuse me, where is gate five? | Извините, где выход номер пять? | Excuse me, where is gate 5? / Excuse me, where is gate number five?
+> Our train is on platform two. | Наш поезд на платформе два. | Our train is at platform two. / Our train is on platform 2. / Our train is on platform number two.
+> Is this seat free? | Это место свободно?
+> A return ticket to London, please. | Билет до Лондона и обратно, пожалуйста. | One return ticket to London, please. / A return to London, please.
+> Our flight is delayed. | Наш рейс задерживается. | Our flight's delayed.
+> Check-in is next to the shop. | Регистрация рядом с магазином. | The check-in is next to the shop. / The check-in is near the shop. / Check-in is near the shop.
+_ What time ___ the bus leave? | does | do / is | Автобус один, вопрос о действии: does.
+_ The train ___ at nine o'clock. | leaves | leave / leaving | Поезд — it, поэтому -s: leaves.
+_ Our plane is at ___ seven. | gate | platform / seat | К самолёту ведёт gate, а platform — для поездов.
+_ Excuse me, is this ___ free? | seat | seats / delayed | This и is — значит, место одно: seat.
+## Что есть в гостинице?
+= Is there Wi-Fi in the room? | В номере есть вай-фай?
+= There are no towels in the bathroom. | В ванной нет полотенец.
+! Узнать, есть ли что-то, — Is there…? Сказать, чего не хватает, — There is no… или There are no…
+? «В номере нет полотенца» — не In room no towel. Начните с There is no…
+* lift | лифт
+* reception | стойка администратора
+* Wi-Fi | вай-фай | 🛜
+* password | пароль | 🔑
+* towel | полотенце
+* pool | бассейн | 🏊
+* floor | этаж
+> Is there a lift here? | Здесь есть лифт? | Is there an elevator here?
+> There is no towel in my room. | В моём номере нет полотенца. | There isn't a towel in my room.
+> What's the Wi-Fi password? | Какой пароль от вай-фая? | What's the password for the Wi-Fi?
+> There is a pool behind the hotel. | За гостиницей есть бассейн. | There's a swimming pool behind the hotel. / Behind the hotel there is a pool.
+> Reception is on this floor. | Стойка администратора на этом этаже. | The reception is on this floor.
+> What time is breakfast? | Во сколько завтрак? | When is breakfast? / What time does breakfast start?
+> There are two beds in our room. | В нашем номере две кровати. | We have two beds in our room. / Our room has two beds.
+_ ___ there a pool in the hotel? | Is | Are / Does | Бассейн один: Is there…?
+_ There are ___ towels in the bathroom! | no | not / any | «Нет полотенец» — There are no towels.
+_ There's Wi-Fi here. What's the ___? | password | floor / towel | Для вай-фая нужен пароль — password.
+@ dialog: Вопросы у стойки | Вы получаете ключ и хотите всё узнать.
+~ great | отлично
+A: Good evening! Your room is number fifteen. | Добрый вечер! Ваш номер — пятнадцатый.
+B: Thank you. Is there Wi-Fi in the room? | Спасибо. В номере есть вай-фай? | Thank you. Are there Wi-Fi in the room? / Thank you. Where are you from, Wi-Fi?
+A: Yes, there is. The password is on your key. | Да. Пароль — на вашем ключе.
+B: Great. What time is breakfast? | Отлично. Во сколько завтрак? | Great. How old is breakfast? / Great. What time breakfast?
+A: From seven to ten, next to reception. | С семи до десяти, рядом со стойкой.
+B: And where is the lift? | А где лифт? | And who is the lift? / And where the lift?
+A: Go straight and turn left. | Идите прямо и поверните налево.
+B: Thank you for your help! | Спасибо за помощь! | Here you are! / Sorry, I don't like breakfast.
+# travel-3 | Такси и удобства | Могу объясниться с таксистом и сказать, что в номере не так | 🚕 | after a1-14
+## В такси
+= Can you stop here, please? | Можете остановить здесь, пожалуйста?
+= Can I pay by card? | Можно заплатить картой?
+! Просите другого — Can you…? Спрашиваете, можно ли вам, — Can I…? И не забудьте please.
+? После can нет to: Can I pay, а не Can I to pay.
+* pay | платить | 💳
+* receipt | чек | 🧾
+* traffic jam | пробка (на дороге)
+* seat belt | ремень безопасности
+* entrance | вход
+* city centre | центр города
+> Can you stop at the entrance, please? | Можете остановиться у входа, пожалуйста? | Could you stop at the entrance, please? / Can you stop near the entrance, please? / Can you stop by the entrance, please?
+> Can I pay in cash? | Можно заплатить наличными? | Can I pay cash? / Can I pay with cash? / Could I pay in cash?
+> Can I have a receipt, please? | Можно чек, пожалуйста? | Could I have a receipt, please? / Can I get a receipt, please? / Can I have the receipt, please?
+> We're in a traffic jam. | Мы в пробке. | We're stuck in a traffic jam. / We're in traffic.
+> How much is a taxi to the city centre? | Сколько стоит такси до центра города? | How much is a taxi to the centre? / How much does a taxi to the city centre cost?
+> Where is my seat belt? | Где мой ремень безопасности? | Where's my seatbelt?
+> Can you wait five minutes? | Можете подождать пять минут? | Could you wait five minutes? / Can you wait for five minutes? / Can you wait 5 minutes?
+_ Can I ___ by card? | pay | to pay / paying | После can слово без to и без окончаний.
+_ You're driving very fast. ___ you drive slowly, please? | Can | Are / Have | Просим другого: Can you…?
+_ There are a hundred cars, and we're waiting. It's a ___. | traffic jam | receipt / seat belt | Много машин, и все стоят — это пробка.
+## В номере проблема
+= The shower isn't working. | Душ не работает.
+= The room was cold last night. | Вчера ночью в номере было холодно.
+! О поломке: The … isn't working. О том, что было вчера: was или were.
+~ clean | чистый
+* air conditioner | кондиционер
+* broken | сломан, разбит
+* dirty | грязный
+* pillow | подушка
+* blanket | одеяло, плед
+> The air conditioner isn't working. | Кондиционер не работает. | The air conditioner doesn't work. / The air conditioning isn't working. / The air conditioning doesn't work.
+> The lamp is broken. | Лампа сломана. | The lamp's broken.
+> Can I have another pillow, please? | Можно ещё одну подушку, пожалуйста? | Can I have one more pillow, please? / Could I have another pillow, please? / Can I get another pillow, please?
+> The towels were dirty. | Полотенца были грязные.
+> Can we have another room? | Можно нам другой номер? | Can we have a different room? / Could we have another room? / Can we get another room?
+> There was no hot water last night. | Вчера вечером не было горячей воды. | There wasn't any hot water last night. / There was no hot water yesterday evening. / Last night there was no hot water.
+> I'd like a blanket, please. | Я бы хотел одеяло, пожалуйста.
+_ The lift isn't ___. | working | work / works | Сейчас не работает: isn't working.
+_ There ___ no hot water yesterday. | was | were / is | Вода — одно, и это было вчера: was.
+_ These towels are ___. Can I have clean towels, please? | dirty | clean / broken | Просим чистые — значит, эти грязные: dirty.
+@ dialog: Звонок на стойку | В номере не всё в порядке. Вы звоните администратору.
+~ oh no | о нет
+~ so | так, очень
+A: Hello, reception! How can I help? | Здравствуйте, администратор слушает! Чем могу помочь?
+B: Hello! The air conditioner isn't working. | Здравствуйте! Кондиционер не работает. | Hello! The air conditioner not work. / Hello! I'm not working today.
+A: I'm so sorry! What's your room number? | Мне очень жаль! Какой у вас номер комнаты?
+B: It's twelve. And the towels are dirty. | Двенадцать. И полотенца грязные. | I'm twelve years old. / It's twelve. And the towels is dirty.
+A: Oh no! Would you like another room? | О нет! Хотите другой номер?
+B: Yes, please. Is it quiet? | Да, пожалуйста. Там тихо? | Yes, I like. Is it quiet? / Yes, please. Are it quiet?
+A: Yes, it's very quiet. Can you come to reception? | Да, там очень тихо. Можете подойти к стойке?
+B: Of course. Thank you for your help. | Конечно. Спасибо за помощь. | Of course. I can to come now. / No, I can't ski.
+@ read: Отзыв о гостинице
+~ chocolate | шоколад, шоколадный
+" We were at the Park Hotel in May. It's a small hotel near the city centre. | В мае мы были в гостинице «Парк». Это маленькая гостиница недалеко от центра.
+" The first evening was terrible. The air conditioner was broken, and there were no towels in the bathroom. | Первый вечер был ужасным. Кондиционер был сломан, а в ванной не было полотенец.
+" But the receptionist, Nina, was very kind. After ten minutes we were in a new room. It was big and quiet, and there was a chocolate cake on the table! | Но администратор Нина была очень добра. Через десять минут мы были в новом номере. Он был большой и тихий, а на столе стоял шоколадный торт!
+" The breakfasts were delicious, and the pool was warm. It was a great holiday. Thank you, Nina! | Завтраки были вкусные, а бассейн — тёплый. Это был отличный отпуск. Спасибо, Нина!
+Q: What was broken? | The air conditioner | The lift / The shower | В тексте: The air conditioner was broken.
+Q: What was in the new room? | A cake | A dirty towel / Another guest | В тексте: there was a chocolate cake on the table.
+Q: How was the holiday? | Great | Boring / Terrible | Ужасным был только первый вечер, а отпуск — great.
+# travel-4 | Проблемы в пути | Могу объяснить, что случилось в поездке, и найти выход | 🆘 | after a1-22
+## Багаж не прилетел
+= My suitcase didn't arrive. | Мой чемодан не прибыл.
+= I missed my flight. | Я опоздал на свой рейс.
+! Что случилось — в прошедшем: I lost, I missed. «Не» — это didn't, и дальше слово без -ed: didn't arrive.
+? «Опоздал на поезд» — I missed the train, а не I was late on the train.
+~ find | найти
+* miss | опоздать (на поезд, рейс)
+* missing | пропавший
+* backpack | рюкзак | 🎒
+* form | бланк, анкета
+* fill in | заполнить
+* insurance | страховка
+* describe | описать
+> We missed the last train. | Мы опоздали на последний поезд.
+> My backpack is missing. | Мой рюкзак пропал. | My backpack's missing. / My rucksack is missing. / My backpack is gone.
+> Can you describe your suitcase? | Можете описать свой чемодан? | Could you describe your suitcase?
+> It's bigger than this bag. | Он больше, чем эта сумка. | It is larger than this bag.
+> I'll fill in the form now. | Я сейчас заполню бланк. | I'll fill out the form now. / I'll fill the form in now. / I'll fill in this form now.
+> Do you have insurance? | У вас есть страховка? | Have you got insurance? / Do you have any insurance?
+> Did you find my suitcase? | Вы нашли мой чемодан? | Have you found my suitcase?
+_ My suitcase didn't ___. | arrive | arrived / arrives | После didn't — слово без окончаний.
+_ The bus left at nine, and we came at ten. We ___ it. | missed | took / found | Автобус ушёл раньше — мы на него опоздали.
+_ We ___ find your bag. I promise! | will | have / are | Обещание на будущее: will.
+## Меняем планы
+= They cancelled our flight. | Наш рейс отменили.
+= OK, I'll take the train. | Хорошо, я поеду на поезде.
+! Решили прямо сейчас — I'll: OK, I'll take the train. Решили заранее — going to: We're going to fly on Friday.
+* cancel | отменить
+* direct | прямой (рейс, поезд)
+* available | свободный, доступный
+* refund | возврат денег
+* extra | дополнительный
+* fly | лететь | ✈️
+> They cancelled our train. | Наш поезд отменили. | Our train was cancelled. / They've cancelled our train. / They canceled our train.
+> Is there a direct flight to London? | Есть прямой рейс до Лондона? | Are there any direct flights to London? / Do you have a direct flight to London?
+> This seat isn't available. | Это место недоступно.
+> Can I get a refund? | Можно вернуть деньги? | Can I have a refund? / Could I get a refund? / Can I get my money back?
+> We're going to stay an extra night. | Мы собираемся остаться на дополнительную ночь. | We're going to stay for an extra night. / We're going to stay one more night. / We're going to stay another night. / We're going to stay for one more night.
+> Let's fly on Friday. It's cheaper. | Давай полетим в пятницу. Это дешевле.
+> OK, I'll take a later flight. | Хорошо, я полечу более поздним рейсом. | OK, I'll take the later flight.
+_ It isn't a ___ flight. We change planes in London. | direct | refund / cancel | Есть пересадка — значит, рейс не прямой.
+_ They cancelled my train, but I got a ___. | refund | direct / cancel | Поезд отменили, но деньги вернули — refund.
+_ No buses? OK, I ___ take a taxi. | will | am / was | Решили прямо сейчас: I will, коротко I'll.
+@ dialog: Рейс отменён | Вы в аэропорту у стойки авиакомпании.
+~ worry | волноваться
+~ voucher | талон
+~ bring | принести, привезти
+~ congratulations | поздравляю
+A: Good morning. How can I help you? | Доброе утро. Чем могу вам помочь?
+B: Hello. You cancelled my flight to London. | Здравствуйте. Вы отменили мой рейс до Лондона. | Hello. I'm a flight to London. / Hello. You cancelling my flight to London.
+A: I'm very sorry. There's another flight tonight, at nine. | Мне очень жаль. Есть другой рейс сегодня вечером, в девять.
+B: Is it a direct flight? | Это прямой рейс? | Does it a direct flight? / Is it a cake?
+A: No, it isn't. But there's a direct flight tomorrow morning. | Нет. Но завтра утром есть прямой.
+B: OK, I'll take the direct flight. Will you pay for a hotel? | Хорошо, я полечу прямым. Вы оплатите гостиницу? | OK, I took the direct flight tomorrow. / OK, I'm take the direct flight. Will you paid for a hotel?
+A: Of course, don't worry. And here's a dinner voucher. | Конечно, не волнуйтесь. И вот талон на ужин.
+B: Great. And where is my suitcase? | Отлично. А где мой чемодан? | Great. And where are my suitcase? / Great. And who is my suitcase?
+A: We'll bring it to your hotel. | Мы привезём его вам в гостиницу.
+B: Thank you for your help! | Спасибо за помощь! | Congratulations! / You're my suitcase!
+@ read: Лучшее путешествие
+~ wedding | свадьба
+~ woke up | проснулся
+~ said | сказал
+~ says | говорит
+~ musician | музыкант
+~ same | тот же самый
+~ life | жизнь
+~ all | весь, вся
+~ sang | пел, пели
+" Last summer Tom had a ticket to London for his sister's wedding. His flight was at eight in the morning, but he woke up at seven! | Прошлым летом у Тома был билет в Лондон — на свадьбу сестры. Рейс был в восемь утра, а проснулся он в семь!
+" He took a taxi, but there was a traffic jam, and he missed the plane. "OK, I'll go by train," he said. | Он взял такси, но попал в пробку и опоздал на самолёт. «Ладно, поеду на поезде», — сказал он.
+" The train was slower than the plane, but it was cheaper and more comfortable. Tom met an old man with a guitar, and they sang all evening. | Поезд был медленнее самолёта, но дешевле и удобнее. Том познакомился со стариком с гитарой, и они пели весь вечер.
+" The next day Tom saw the old man again. He was the musician at the same wedding! "It was the best trip of my life," says Tom. | На следующий день Том снова увидел старика. Он был музыкантом на той же свадьбе! «Это была лучшая поездка в моей жизни», — говорит Том.
+Q: Why did Tom miss the plane? | He got up late | He lost his ticket / They cancelled the flight | Рейс в восемь, а проснулся он в семь.
+Q: Why was the train better? | It was cheaper | It was faster / It was newer | В тексте: it was cheaper and more comfortable.
+Q: Who was the old man? | A musician | Tom's father / A taxi driver | В тексте: He was the musician at the same wedding.

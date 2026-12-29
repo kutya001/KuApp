@@ -29,7 +29,7 @@ async def t_visits(b):
     check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
     for label, size in T.SCREENS.items():
         if only and str(size[0]) != only: continue
-        tag = f'Просмотры {label}: '; sql('delete from private.leads where true; delete from private.visits where true; delete from private.visit_limits where true'); desk = size[0] >= 1000
+        tag = f'Просмотры {label}: '; sql('delete from private.leads where true; delete from private.visits where true; delete from private.visit_limits where true'); sql("delete from public.player_saves where key like 'finance%'"); desk = size[0] >= 1000
         who = str(uuid.uuid4()); first = visit(who=who, src='ivanov-bank', ref='https://l.instagram.com/x'); send({'t': 'leave', 'id': first, 'sec': 95, 'scroll': 80, 'sections': ['about', 'skills'], 'acts': ['pdf', 'whatsapp'], 'lang': 'en'})
         visit('services', PC, who); visit('services', PC, src=BAD[:40]); visit(ua='Googlebot/2.1'); lead = str(uuid.uuid4())
         assert send({'t': 'lead', 'id': lead, 'visit': first, 'site': 'resume', 'name': BAD, 'contact': '0555 000 111', 'message': 'Первая строка\n' + BAD, 'src': 'ivanov-bank'}) == {'ok': True}

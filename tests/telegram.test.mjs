@@ -253,3 +253,20 @@ t('замена и отключение бота; токена нет ни в о
 t('удалённый аккаунт освобождает Telegram', async () => {
   const p = await linked(), id = p.chat; await rpc(p, 'delete_my_account', { p_login: p.login }); assert.equal(S.sql(`select count(*) from private.tg_links where user_id = ${id}`), '0'); await link(await player(), id);
 });
+
+t('Студия языка: напоминание раз в день, занятие его отменяет, после пяти без ответа замолкает; замечания видит администратор', async () => {
+  const none = await player(), p = await linked('Ученица'), id = p.playerId, due = () => S.sql(`select due_at > now() from private.reminders where player_id = '${id}' and app = 'dictionary' and key = 'daily' and sent_at is null`);
+  const fire = async () => { S.sql(`update private.reminders set due_at = now() - interval '1 minute' where player_id = '${id}' and app = 'dictionary'`); const had = T.of(p.chat).length; await S.flush(); await S.flush(); return T.of(p.chat).slice(had); };
+  await assert.rejects(rpc(none, 'lang_remind'), GATE); assert.equal((await rpc(boss, 'lang_remind')).telegram, S.sql(`select exists (select 1 from private.tg_links where player_id = '${boss.playerId}' and active)`) === 't'); await assert.rejects(rpc(null, 'lang_remind'));
+  await quiet(p, false); for (const x of ['25:00', '7:5', 'утром']) await assert.rejects(rpc(p, 'lang_remind', { p_at: x }), /19:30/);
+  assert.deepEqual(await rpc(p, 'lang_remind', { p_at: '19:30' }), { at: '19:30', telegram: true }); assert.equal(due(), 't');
+  assert.equal(S.sql(`select to_char(due_at at time zone 'Asia/Bishkek', 'HH24:MI') from private.reminders where player_id = '${id}' and app = 'dictionary'`), '19:30');
+  await rpc(p, 'lang_studied'); assert.equal(S.sql(`select (due_at at time zone 'Asia/Bishkek')::date = (now() at time zone 'Asia/Bishkek')::date + 1 from private.reminders where player_id = '${id}' and app = 'dictionary'`), 't', 'сегодня уже занимались');
+  const said = []; for (let i = 0; i < 5; i++) { const m = await fire(); assert.equal(m.length, 1, 'сообщение ' + i); said.push(m[0].text); assert.equal(due() || 'нет', i < 4 ? 't' : 'нет'); }
+  assert.match(said[0], /Студия языка/); assert.match(said[4], /Больше не напоминаю/); assert.equal((await fire()).length, 0);
+  await rpc(p, 'lang_studied'); assert.equal(due(), 't', 'вернулся — напоминания тоже'); assert.deepEqual(await rpc(p, 'lang_remind', { p_at: '' }), { at: null, telegram: true }); assert.equal((await fire()).length, 0);
+
+  await rpc(p, 'lang_report', { p_item: 'a0-01.1:gap2', p_note: 'тут подходят оба' }); await rpc(p, 'lang_report', { p_item: 'a0-01.1:gap2', p_note: 'исправлено' }); await rpc(none, 'lang_report', { p_item: "w:i'm" }).catch(() => {});
+  for (const x of ['', '<b>', 'я']) await assert.rejects(rpc(p, 'lang_report', { p_item: x }), /Непонятное/); await assert.rejects(rpc(p, 'lang_reports'), /администратор/); await assert.rejects(rpc(null, 'lang_report', { p_item: 'a0-01.1:gap2' }));
+  const l = await rpc(boss, 'lang_reports'), mine = l.filter((x) => x.item === 'a0-01.1:gap2'); assert.equal(mine.length, 1); assert.equal(mine[0].note, 'исправлено'); assert.ok(!(await rpc(boss, 'lang_reports', { p_done: mine[0].id })).some((x) => x.id === mine[0].id));
+});

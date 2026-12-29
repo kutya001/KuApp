@@ -1,0 +1,27 @@
+{
+ "id": "/a/spider/",
+ "name": "Паук",
+ "short_name": "Паук",
+ "description": "Пасьянс: соберите восемь рядов от короля до туза. Одна, две или четыре масти, отмена, подсказки.",
+ "lang": "ru",
+ "start_url": "/a/spider/",
+ "scope": "/a/spider/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../spider-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../spider-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

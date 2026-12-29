@@ -12,7 +12,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const has = f => fs.existsSync(path.join(ROOT, f));
 const catalog = JSON.parse(read('apps/index.json')).categories.flatMap(c => c.games);
 const apps = fs.readdirSync(path.join(ROOT, 'apps'), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name);
-const pages = ['index.html', ...apps.map(id => `apps/${id}/index.html`)];
+const pages = ['index.html', ...apps.map(id => `apps/${id}/index.html`), 'apps/dictionary/words.html'];      // «Мои слова» — второй экран «Студии языка»
 /** Локальные файлы, которые подключает страница. */
 const linked = p => [...read(p).matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^":#]+)"/g)].map(m => path.join(path.dirname(p), m[1]));
 
@@ -39,7 +39,7 @@ for (const p of pages) {
     assert.doesNotThrow(() => new vm.Script(own.map(read).join('\n;\n')), 'скрипты страницы вместе');
     assert.ok(files.includes('shared/js/theme.js') && files.includes('shared/css/themes.css'), 'подключены темы');
     if (p === 'index.html') return;
-    assert.deepEqual(fs.readdirSync(path.join(ROOT, dir, 'js')).filter(f => !own.includes(path.join(dir, 'js', f))), [], 'неподключённые скрипты');
+    assert.deepEqual(fs.readdirSync(path.join(ROOT, dir, 'js')).filter(f => !pages.some(q => path.dirname(q) === dir && linked(q).includes(path.join(dir, 'js', f)))), [], 'неподключённые скрипты');
     const code = (html + own.map(read).join('\n')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(code, /localStorage\.clear\(/, 'стирает вход и сохранения других игр');
     assert.doesNotMatch(code, /(^|[^.\w$])(alert|confirm|prompt)\(/m, 'системные окна: нужен KuArcade.confirm / alert');
