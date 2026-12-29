@@ -104,6 +104,7 @@ const Editor = (() => {
       const n = keep ? topLine() : 0, was = mode, typing = view?.hasFocus; mode = S.dataset.mode = m; for (const b of S.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === m); toc.hidden = true; one('[data-ed=toc]').setAttribute('aria-expanded', false);
       readBox.hidden = m !== 'read'; (view ? cmBox : area).hidden = m === 'read'; area.hidden ||= !!view; tools.hidden = m === 'read' || !view; if (m === 'read') { if (view) { CM.closeCompletion(view); CM.closeSearchPanel(view); } readBox.innerHTML = ''; draw(); if (typing) readBox.focus({ preventScroll: true }); }
       else { if (view) view.dispatch({ effects: comp.reconfigure(m === 'live' ? kit.live : []) }); if (keep) Store.draft.set('editor', { mode: m }); if (keep && !quiet) (view || area).focus(); }
+      if (keep && !(S.contains(document.activeElement) && document.activeElement.checkVisibility())) S.focus({ preventScroll: true });      // фокус не теряем: иначе молчат Ctrl+E и Ctrl+S
       if (keep && (was === 'read') !== (m === 'read')) { toLine(n); if (m !== 'read') view?.requestMeasure(); }
     }
     function contents() { const l = D.outline(text()), c = D.count(text()); toc.innerHTML = `<small>${c.words} ${plural(c.words, 'слово', 'слова', 'слов')}, ${c.signs} ${plural(c.signs, 'знак', 'знака', 'знаков')}</small>${l.map(h => `<button type="button" data-line="${h.n}" style="--deep:${Math.max(0, h.l - 1)}">${esc(h.t)}</button>`).join('') || '<p class="soft">Здесь появятся заголовки: по ним удобно ходить по длинному тексту.</p>'}`; }
@@ -111,7 +112,7 @@ const Editor = (() => {
     function grow(on) { if (on === !el.matches('.slot')) return false; el.classList.toggle('slot', !on); (on ? document.body : $('#board')).append(el); S.setAttribute('aria-modal', on); const b = one('.ed-full'); b.setAttribute('aria-pressed', on); b.title = on ? 'Вернуть на место' : 'На весь экран'; b.setAttribute('aria-label', b.title); view?.requestMeasure(); return true; }
     if (!slot) one('.ed-full').remove();
 
-    S.addEventListener('pointerdown', e => { if (e.target.closest('.ed-tools button')) e.preventDefault(); if (!e.target.closest('.ed-toc,[data-ed=toc]')) shutToc(); });      // курсор остаётся в тексте: клавиатура не прячется
+    S.addEventListener('pointerdown', e => { if (e.target.closest('.ed-tools button,.ed-modes button')) e.preventDefault(); if (!e.target.closest('.ed-toc,[data-ed=toc]')) shutToc(); });      // курсор остаётся в тексте: клавиатура не прячется
     S.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
       if (d.mode) set(d.mode); else if (d.tool) { RUN[d.tool](view); if (d.tool !== 'find') view.focus(); } else if (d.ed === 'props') { props.hidden = !props.hidden; b.setAttribute('aria-expanded', !props.hidden); }
