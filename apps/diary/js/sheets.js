@@ -1,12 +1,12 @@
 'use strict';
 /* Окна: запись, правка, прежние версии, меню, Claude. Набранное сохраняется черновиком на устройстве, пока не записано. */
 const Acts = {};
-let sheetEl = null, came = null;
+let sheetEl = null, came = null, inLeaf = false;      // inLeaf — нажали в панели графа: окно встанет на её место, граф останется виден
 function shut() { if (!sheetEl) return false; sheetEl.remove(); sheetEl = null; try { came?.focus({ preventScroll: true }); } catch {} return true; }
 function sheet(title, body, cls = '') {
-  hush(); if (!sheetEl) came = document.activeElement; sheetEl?.remove(); const e = sheetEl = document.createElement('div'); e.className = 'bg';
-  e.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}" tabindex="-1"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-act="shut" aria-label="Закрыть">${ic('close')}</button></header><div class="in-sheet">${body}</div></div>`;
-  e.addEventListener('pointerdown', x => { if (x.target === e) shut(); }); document.body.append(e);
+  hush(); if (!sheetEl) came = document.activeElement; sheetEl?.remove(); const e = sheetEl = document.createElement('div'); const slot = inLeaf && graphOn && pick && duo(); e.className = slot ? 'bg slot' : 'bg';
+  e.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="${!slot}" aria-label="${esc(title)}" tabindex="-1"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-act="shut" aria-label="Закрыть">${ic('close')}</button></header><div class="in-sheet">${body}</div></div>`;
+  e.addEventListener('pointerdown', x => { if (x.target === e) shut(); }); (slot ? $('#board') : document.body).append(e);
   (e.querySelector('[data-f]') || e.querySelector('textarea') || e.querySelector('.sheet')).focus({ preventScroll: true }); return e;
 }
 /** Кнопка на время записи недоступна; ошибка — словами в окне, текст остаётся. */
@@ -51,7 +51,7 @@ Acts.add = async d => {
     const D = day.value, add = shape(text.value, h, true); dr.now();
     const r = await Store.save(() => { const p = Store.day(D); return [p ? whole(p, { body: DiaryText.merge(p.body, add, true) }) : { section: 'day', day: D, title: '', body: DiaryText.merge('', add, true) }]; }, 'Записано на сайте: ' + long(D), true);
     if (!r.ok) throw new Error('Этот день прямо сейчас меняют на другом устройстве. Попробуйте ещё раз.');
-    await dr.drop(); if (sheetEl === el) shut(); sec = 'day'; q = null; month = D.slice(0, 7); graphOn = false; if (r.pages) cur = r.pages[0].id; view(duo() || document.body.dataset.view === 'list' ? 'list' : 'read'); said(r, 'Записано');
+    await dr.drop(); if (sheetEl === el) shut(); sec = 'day'; q = null; month = D.slice(0, 7); if (!landed(r.pages?.[0].id)) { if (r.pages) cur = r.pages[0].id; view(duo() || document.body.dataset.view === 'list' ? 'list' : 'read'); } said(r, 'Записано');
   });
 };
 async function addTo(p) {
@@ -91,18 +91,18 @@ Acts.edit = async d => {
       if (!await KuArcade.confirm('Пока вы правили, её изменил Claude или другое устройство. Записать ваш вариант? Нынешний останется в прежних версиях.', { title: 'СТРАНИЦА ИЗМЕНИЛАСЬ', ok: 'Записать мой', cancel: 'Отмена' })) return;
       r = await send(now.rev); if (!r.ok) throw new Error('Страница снова изменилась. Попробуйте ещё раз.');
     }
-    await dr.drop(); if (sheetEl === el) shut(); cur = r.pages.at(-1).id; graphOn = false; if (!p?.day && !d.about) sec = x.section; if (x.hidden && !Store.priv) { cur = 0; view('list'); return toast('Сохранено. Страница личная: показать можно через «Ещё»'); } view('read'); said(r, 'Сохранено');
+    await dr.drop(); if (sheetEl === el) shut(); const id = r.pages.at(-1).id; if (landed(id)) return said(r, x.hidden && !Store.priv ? 'Сохранено. Страница личная: показать можно через «Ещё»' : 'Сохранено'); cur = id; if (!p?.day && !d.about) sec = x.section; if (x.hidden && !Store.priv) { cur = 0; view('list'); return toast('Сохранено. Страница личная: показать можно через «Ещё»'); } view('read'); said(r, 'Сохранено');
   });
   const del = el.querySelector('#e-del'); if (del) del.onclick = async () => {
     if (!await KuArcade.confirm(`«${headOf(p)}» исчезнет из дневника${Store.all().some(c => c.own === p.id) ? ' вместе с главами' : ''}. Вернуть можно 30 дней: «Ещё» → «Что менялось».`, { title: 'УДАЛИТЬ СТРАНИЦУ?', ok: 'Удалить', cancel: 'Отмена', danger: true })) return;
-    busy(del, async () => { const now = Store.get(p.id), r = await Store.save(() => [whole(now || p, { gone: true }), ...Store.all().filter(c => c.own === p.id).slice(0, 50).map(c => whole(c, { gone: true }))], 'Удалено на сайте: ' + headOf(p)); if (!r.ok) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); await dr.drop(); shut(); cur = 0; view('list'); toast('Удалено', r.id); });
+    busy(del, async () => { const now = Store.get(p.id), r = await Store.save(() => [whole(now || p, { gone: true }), ...Store.all().filter(c => c.own === p.id).slice(0, 50).map(c => whole(c, { gone: true }))], 'Удалено на сайте: ' + headOf(p)); if (!r.ok) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); await dr.drop(); shut(); if (!landed(0)) { cur = 0; view('list'); } toast('Удалено', r.id); });
   };
 };
 /** Отметить дело прямо на странице. */
 Acts.tick = async (d, btn) => {
   const p = Store.get(cur), n = +d.line, was = p.body.split('\n')[n];
   await busy(btn, async () => { const r = await Store.save(() => { const x = Store.get(p.id), l = (x?.body || '').split('\n'); if (l[n] !== was) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); l[n] = was.replace(/\[([ xXхХ])\]/, (m, c) => c === ' ' ? '[x]' : '[ ]'); return [whole(x, { body: l.join('\n') })]; }, 'Отмечено дело: ' + headOf(p), true); if (!r.ok) throw new Error('Не получилось, попробуйте ещё раз.'); });
-  draw(); $(`#read [data-line="${n}"]`)?.focus({ preventScroll: true });
+  draw(); $(`:is(#read,#card) [data-line="${n}"]`)?.focus({ preventScroll: true });
 };
 
 /* ── Прежние версии и журнал ── */

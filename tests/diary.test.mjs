@@ -366,7 +366,7 @@ test('быстрая строка: срок и время — из слов, а 
   assert.deepEqual(q('Позвонить завтра', '2026-12-30', true), ['Позвонить завтра', '2026-12-30', '', 'morn'], 'день кнопкой главнее слов'); assert.deepEqual(q('Когда-нибудь', ''), ['Когда-нибудь', '', '', 'none']);
 });
 t('списки: завести, переименовать, убрать, чужие недоступны, отмена возвращает список', async () => {
-  const p = await player(), o = await player(), save = (u, id, title) => rpc(u.token, 'diary_list_save', { p_id: id, p_title: title }), a = (await save(p, null, '  Покупки  ')).data; assert.deepEqual((await pull(p)).lists, [{ id: a.id, title: 'Покупки' }]); assert.deepEqual((await pull(o)).lists, []);
+  const p = await player(), o = await player(), save = (u, id, title) => rpc(u.token, 'diary_list_save', { p_id: id, p_title: title }), a = (await save(p, null, '  Покупки  ')).data; assert.deepEqual((await pull(p)).lists, [{ id: a.id, title: 'Покупки', home: 'all' }]); assert.deepEqual((await pull(o)).lists, []);
   for (const [u, id, title, why] of [[p, null, 'покупки', /уже есть/], [p, null, '  ', /Напишите/], [p, null, 'я'.repeat(41), /длинное/], [o, a.id, 'Моё', /нет/]]) { const r = await save(u, id, title); assert.ok(r.status >= 400); assert.match(JSON.stringify(r.data), why); }
   assert.ok((await rpc(o.token, 'diary_list_drop', { p_id: a.id })).status >= 400); assert.ok((await rpc(null, 'diary_list_save', { p_id: null, p_title: 'Гость' })).status >= 400); assert.ok((await task(o, { title: 'В чужой', list: a.id })).status >= 400); assert.ok((await http('/rest/v1/diary_lists', {}, p.token)).status >= 400);
   const x = (await task(p, { title: 'Молоко', list: a.id })).data.task; assert.equal(x.list, a.id); const y = (await task(p, { id: x.id, base: x.rev, title: 'Кефир' })).data; assert.equal(y.task.list, a.id, 'прежнее приложение список не сбрасывает');
@@ -377,6 +377,31 @@ t('списки: завести, переименовать, убрать, чу�
 t('списки через Claude: по названию, новый — только по просьбе', async () => {
   const { p, k } = await ready(), save = o => call(k, 'diary_task_save', { words: 'x', ...o }); assert.match((await save({ title: 'Молоко', list: 'Покупки' })).error, /Списка «Покупки» нет.*new_list/); assert.equal((await alive(p)).length, 0); assert.deepEqual((await pull(p)).lists, []);
   const r = await save({ title: 'Молоко', list: 'Покупки', new_list: true }); assert.equal(r.status, 'saved', JSON.stringify(r)); assert.equal((await pull(p)).lists.length, 1); await save({ title: 'Хлеб', list: 'покупки', new_list: true }); assert.equal((await pull(p)).lists.length, 1); await save({ title: 'Позвонить' });
-  const l = await call(k, 'diary_task_list', { list: 'Покупки' }); assert.deepEqual([l.found, l.lists, l.tasks[0].list], [2, ['Покупки'], 'Покупки']); assert.equal((await call(k, 'diary_task_list')).found, 3); assert.match((await call(k, 'diary_task_list', { list: 'Дом' })).error, /Есть: Покупки/);
+  const l = await call(k, 'diary_task_list', { list: 'Покупки' }); assert.deepEqual([l.found, l.lists, l.tasks[0].list], [2, ['Личные', 'Работа', 'Общее', 'Общее / Покупки'], 'Общее / Покупки']); assert.equal((await call(k, 'diary_task_list')).found, 3); assert.match((await call(k, 'diary_task_list', { list: 'Дом' })).error, /Есть: Личные, Работа, Общее, Общее \/ Покупки/);
   const id = l.tasks[0].id, ask = await save({ id, list: '' }); assert.notEqual(ask.status, 'saved'); assert.ok((await alive(p)).find(x => x.id === id).list); await save({ id, list: '', confirmed: true }); assert.equal((await alive(p)).find(x => x.id === id).list, null);
+});
+
+/* ── 7.6: основные списки и подсписки ── */
+test('основной список задачи: подсписок, ручной выбор, работа, люди, остальное', () => {
+  const pages = { 1: { section: 'work' }, 2: { section: 'people' }, 3: { section: 'family' }, 4: { section: 'me' }, 5: { section: 'places' } }, get = id => pages[id], L = [{ id: 7, title: 'Отчёты', home: 'work' }, { id: 8, title: 'Прежний' }], h = t => P.home(t, L, get);
+  for (const [t, want] of [[{}, 'all'], [{ page: 1 }, 'work'], [{ refs: [2] }, 'me'], [{ refs: [3] }, 'me'], [{ refs: [4] }, 'me'], [{ refs: [5] }, 'all'], [{ refs: [5, 2] }, 'me'], [{ page: 1, refs: [2] }, 'work'], [{ refs: [1, 2] }, 'work'], [{ refs: [99] }, 'all'],
+    [{ page: 1, home: 'me' }, 'me'], [{ refs: [2], home: 'all' }, 'all'], [{ list: 7, home: 'me' }, 'work'], [{ list: 8, page: 1 }, 'all'], [{ list: 99, page: 1 }, 'work']]) assert.equal(h(t), want, JSON.stringify(t));
+  assert.deepEqual([{ page: 1 }, { page: 1, home: 'me' }, { page: 1, list: 7 }, {}].map(t => P.inJob(t, L, get)), [true, false, false, false]);
+});
+t('подсписки: основной список, перенос, одинаковые названия в разных, удаление оставляет задачи в том же списке', async () => {
+  const p = await player(), save = (id, title, home) => rpc(p.token, 'diary_list_save', { p_id: id, p_title: title, ...(home ? { p_home: home } : {}) }), one = async id => (await alive(p)).find(x => x.id === id);
+  const a = (await save(null, 'Встречи', 'work')).data, b = (await save(null, 'Встречи', 'me')).data; assert.deepEqual([a.home, b.home], ['work', 'me'], 'одно название в двух списках'); assert.match(JSON.stringify((await save(null, 'встречи', 'me')).data), /уже есть/); assert.ok((await save(null, 'Х', 'other')).status >= 400);
+  assert.match(JSON.stringify((await save(a.id, 'Встречи', 'me')).data), /уже есть/); assert.equal((await save(a.id, 'Созвоны')).data.home, 'work', 'прежнее приложение основной список не меняет'); assert.equal((await save(a.id, 'Созвоны', 'all')).data.home, 'all');
+  const x = (await task(p, { title: 'Кино', list: b.id, home: 'work' })).data.task; assert.deepEqual([x.list, x.home], [b.id, null], 'место называет подсписок'); await rpc(p.token, 'diary_list_drop', { p_id: b.id }); let y = await one(x.id); assert.deepEqual([y.list, y.home], [null, 'me']);
+  y = (await task(p, { id: x.id, base: y.rev, title: 'Театр' })).data.task; assert.equal(y.home, 'me', 'правка без поля выбор не сбрасывает'); const z = (await task(p, { id: x.id, base: y.rev, home: 'all' })).data; assert.equal(z.task.home, 'all'); await rpc(p.token, 'diary_undo', { p_id: z.id }); y = await one(x.id); assert.equal(y.home, 'me', 'отмена возвращает выбор');
+  assert.equal((await task(p, { id: x.id, base: y.rev, home: '' })).data.task.home, null); assert.ok((await task(p, { title: 'x', home: 'other' })).status >= 400);
+});
+t('подсписки через Claude: место само, полное название, перенос, работа', async () => {
+  const { p, k } = await ready(), save = o => call(k, 'diary_task_save', { words: 'x', ...o }), at = async o => { const r = await save(o); assert.equal(r.status, 'saved', JSON.stringify(r)); return r.task; };
+  await call(k, 'diary_write', { entries: [{ section: 'work', title: 'Кофейня', about: 'Старший', text: 'Начал' }, { section: 'people', title: 'Азат', text: 'Друг' }], words: 'x' });
+  assert.equal((await at({ title: 'Зерно', job: 'Кофейня' })).list, 'Работа / Кофейня'); assert.equal((await at({ title: 'Подарок', about: ['Азат'] })).list, 'Личные'); const m = await at({ title: 'Молоко' }); assert.equal(m.list, 'Общее');
+  assert.equal((await at({ title: 'Свод', list: 'Работа / Отчёты', new_list: true })).list, 'Работа / Отчёты'); assert.deepEqual((await pull(p)).lists.map(l => [l.title, l.home]), [['Отчёты', 'work']]); assert.equal((await at({ title: 'Меню', list: 'Кофейня' })).job, 'Кофейня', 'название работы — это и есть её подсписок');
+  const see = async list => (await call(k, 'diary_task_list', { list })).tasks.map(x => x.title).sort(); assert.deepEqual(await see('Работа'), ['Зерно', 'Меню', 'Свод']); assert.deepEqual(await see('Работа / Кофейня'), ['Зерно', 'Меню']); assert.deepEqual(await see('отчёты'), ['Свод']); assert.deepEqual(await see('Личные'), ['Подарок']); assert.deepEqual(await see('Общее'), ['Молоко']);
+  const ask = await save({ id: m.id, list: 'Личные' }); assert.equal(ask.status, 'needs_confirmation'); assert.match(JSON.stringify(ask), /"was":"Общее","now":"Личные"/); assert.equal((await save({ id: m.id, list: 'Личные', confirmed: true })).task.list, 'Личные'); assert.match((await save({ id: m.id, list: 'Личные', confirmed: true })).error, /Менять нечего/);
+  assert.equal((await save({ id: m.id, list: '', confirmed: true })).task.list, 'Общее', 'пусто — снова само');
 });

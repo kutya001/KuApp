@@ -32,8 +32,8 @@
   const end = e => {
     if (e.pointerId !== s?.id) return; const g = s, dx = e.clientX - g.x, to = g.to(dx < 0 ? 1 : -1); move(0); s = null;
     if (!g.on || e.type !== 'pointerup') return; quiet = e.timeStamp;
-    if (!to || Math.abs(dx) < (e.timeStamp - g.t < 300 ? 40 : 80)) return; to(); g.pane.scrollTop = 0;
-    if (!still.matches) g.pane.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    if (!to || Math.abs(dx) < (e.timeStamp - g.t < 300 ? 40 : 80)) return; const n = Motion.n; Motion.pull = Math.round(dx * .6); to(); Motion.pull = 0; g.pane.scrollTop = 0;
+    if (Motion.n === n && !still.matches) g.pane.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
   };
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, end);
   addEventListener('click', e => { if (e.isTrusted && e.timeStamp - quiet < 60) { e.preventDefault(); e.stopPropagation(); } }, true);      // нажатие в конце свайпа ничего не открывает

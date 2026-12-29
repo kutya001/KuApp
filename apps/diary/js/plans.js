@@ -108,5 +108,15 @@ globalThis.DiaryPlans = (() => {
   }
   /** Невыполненные планы, у которых задачи ещё нет: для разового списка. */
   const left = (pages, tasks, kin, before = '9') => { const have = new Set(tasks.map(t => t.src + ' ' + t.line)); return pages.filter(p => p.day && p.day < before).flatMap(p => lines(p.body).filter(x => !x.done && !have.has(p.id + ' ' + x.line)).map(x => ({ src: p.id, from: p.day, ...make(x.line, p.day, pages, kin) }))); };
-  return { lines, tidy, due, who, make, quick, ops, left };
+
+  /* ── Списки задач ── */
+  const HOMES = [['me', 'Личные'], ['work', 'Работа'], ['all', 'Общее']], homeName = k => HOMES.find(h => h[0] === k)[1];
+  /** Основной список задачи: подсписок → ручной выбор → само: есть работа — «Работа», о вас, семье или людях — «Личные», остальное — «Общее». get(id) — страница. */
+  function home(t, lists, get) {
+    const l = t.list && lists.find(x => x.id === t.list); if (l) return l.home || 'all'; if (t.home) return t.home; if (t.page) return 'work';
+    const s = (t.refs || []).map(id => get(id)?.section); return s.includes('work') ? 'work' : s.some(x => /^(me|family|people)$/.test(x)) ? 'me' : 'all';
+  }
+  /** Задача без подсписка, которая лежит в «подсписке» своей работы. */
+  const inJob = (t, lists, get) => !!t.page && !lists.some(l => l.id === t.list) && home(t, lists, get) === 'work';
+  return { lines, tidy, due, who, make, quick, ops, left, HOMES, homeName, home, inJob };
 })();

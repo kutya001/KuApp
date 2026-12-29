@@ -15,19 +15,20 @@ function go(id) {
   $('#list').scrollTop = at; $('#read').scrollTop = 0;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-sec],[data-act]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.go) go(d.go); else if (d.sec) { shut(); hush(); graphOn = peek = false; hub0 = false; sec = d.sec; q = null; if (sec === 'work') Work.enter(); else if (duo() && sec !== 'task') cur = Store.of(sec)[0]?.id || 0; view('list'); } else Acts[d.act]?.(d, b);
+  const b = e.target.closest('[data-go],[data-sec],[data-act]'); if (!b || b.disabled) return; const d = b.dataset, leafy = graphOn && !!b.closest('#board'); inLeaf = leafy;
+  if (d.go) leafy ? choose(+d.go, { step: true }) : go(d.go); else if (d.sec) { shut(); hush(); graphOn = peek = false; hub0 = false; sec = d.sec; q = null; if (sec === 'work') Work.enter(); else if (duo() && sec !== 'task') cur = Store.of(sec)[0]?.id || 0; view('list'); } else Acts[d.act]?.(d, b);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !document.querySelector('.ku-overlay.open')) { if (!shut() && q !== null) Acts.unfind(); }
+  if (e.key === 'Escape' && !document.querySelector('.ku-overlay.open')) { if (!shut()) { if (graphOn) boardBack(); else if (q !== null) Acts.unfind(); } }
   if (e.key === 'Enter' && e.target.matches('a[data-go]')) e.target.click();
-  if (e.key === 'Tab' && sheetEl) { const l = [...sheetEl.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea,select,a')].filter(x => x.checkVisibility()), a = l[0], z = l.at(-1); if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } }
+  if (e.key === 'Tab' && sheetEl && !sheetEl.matches('.slot')) { const l = [...sheetEl.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea,select,a')].filter(x => x.checkVisibility()), a = l[0], z = l.at(-1); if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } }
 });
 wide.onchange = () => { boardKey = ''; draw(); };
 $('#q').oninput = e => { const was = q; q = e.target.value; if (!q && wide.matches) { q = null; return view('list'); } if (was === null) { graphOn = false; tab.family = 'list'; view('list'); } else $('#hits').innerHTML = results(); };
 $('#find').innerHTML = ic('search'); $('#sbox').insertAdjacentHTML('afterbegin', ic('search')); $('#sbox button').innerHTML = ic('close'); $('#thin').innerHTML = ic('panel'); $('#fab').innerHTML = ic('plus') + '<span>Добавить</span>';
 /* «Назад»: окно → запись по работе → её работа → список → «Дни» → выход */
-window.kuBack = () => {
+window.kuBack = () => { Motion.back = true; try { return stepBack(); } finally { Motion.back = false; } };
+function stepBack() {
   if (KuLock.on) return false; if (KuLock.back() || shut()) return true;
   if (boardBack()) return true;
   if (Work.back()) return true;
@@ -37,10 +38,10 @@ window.kuBack = () => {
   if (hub0) { hub0 = false; sec = 'notes'; tab.notes = 'all'; tab.family = 'list'; view('list'); return true; }
   if (sec !== 'day') { sec = 'day'; view('list'); return true; }
   return false;
-};
+}
 let first = true;
 addEventListener('diary', () => {
-  if (first && Store.state === 'ok') { first = false; const l = Store.days(); fit(); if (duo() && !cur) cur = l[0]?.id || 0; }
+  if (first && Store.state === 'ok') { first = false; const l = Store.days(); fit(); if (duo() && !cur) cur = l[0]?.id || 0; Work.wake().then(async () => { Object.assign(Net.F, await Store.draft.get('graph')); draw(); }); }
   draw();
 });
 let looked = Date.now(), date = today(); const look = () => { if (date !== today()) { date = today(); draw(); }      // наступил новый день: «сегодня» и просроченное меняются сами
