@@ -5,10 +5,13 @@
 const Play = (() => {
   let P = null, E = null, at = 0, answered = false, mute = false, noSay = false, onNext = null, askTest = null;
   const body = $('pl-body'), foot = $('pl-foot'), day = today, quizMode = () => P.mode === 'quiz' || P.mode === 'place';
-  const node = e => B.byId.get(e.node), word = e => B.words.get(e.word), phrase = e => node(e).phrases[e.i];
+  const ko = () => COURSE.code === 'ko', node = e => B.byId.get(e.node), word = e => B.words.get(e.word), phrase = e => node(e).phrases[e.i];
   const GOOD = ['Верно', 'Отлично', 'Так и есть', 'Точно', 'Хорошо'];
   const audio = (t, cls = '') => mute || !S.set.sound ? '' : `<span class="hear ${cls}"><button data-play="${esc(t)}" aria-label="Послушать">🔊</button><button data-play="${esc(t)}" data-slow="1" aria-label="Послушать медленно">🐢</button></span>`;
-  const en = t => `<span class="en" lang="en" data-en="${esc(t)}">${words(t)}</span>`;
+  const en = t => `<span class="en" lang="${COURSE.code}" data-en="${esc(Course.show(t))}">${words(t)}</span>`;
+
+  /** Чтение русскими буквами — только в первых десяти уроках, потом оно мешает. */
+  const pron = (t, id) => { if (!ko() || !S.set.pron || Hangul.isLetter(t)) return ''; const i = core().findIndex(u => u.id === B.byId.get(id)?.unit); return i >= 0 && i < 10 ? `<small class="pron">${esc(B.words.get(t)?.pron || Hangul.pron(t))}</small>` : ''; };
 
   /* ── Ход урока ── */
   function open(p) {
@@ -29,9 +32,10 @@ const Play = (() => {
   }
   function bar() { const v = P.mode === 'place' ? askTest.asked / askTest.total : P.i / P.list.length, p = Math.round(Math.min(1, v) * 100); $('pl-bar').firstElementChild.style.width = p + '%'; $('pl-bar').setAttribute('aria-valuenow', p); }
   /** Без звука задания на слух становятся обычными. */
-  function adapt(e) { if (!mute && S.set.sound) return e; return e.t === 'listen' ? { ...e, t: 'build' } : e.t === 'hear' ? { ...e, t: 'choose', dir: 'en' } : e; }
+  const TWINS = 'ㅇㅐㅔㅒㅖㅚㅙㅞ';      // на слух не узнать: кружок молчит, остальные звучат попарно одинаково
+  function adapt(e) { if (e.t === 'hear' && TWINS.includes(e.word)) return { ...e, t: 'choose', dir: 'en' }; if (ko() && e.t === 'type' && !S.set.keys && e.tiles) return { ...e, t: e.word ? 'spell' : 'build' }; if (e.t === 'ear') return mute || !S.set.sound ? { ...e, t: 'sound' } : e; if (!mute && S.set.sound) return e; return e.t === 'listen' ? { ...e, t: 'build' } : e.t === 'hear' ? { ...e, t: 'choose', dir: 'en' } : e; }
   const btn = (text, id = 'pl-next', dis) => { foot.innerHTML = `<button class="big" id="${id}"${dis ? ' disabled' : ''}>${text}</button>`; return $(id); };
-  const itemId = e => (e.word ? 'w:' + e.word : e.words ? 'w:' + e.words[0] : e.node + ':' + e.t + (e.i ?? '')).toLowerCase().replace(/[^a-z0-9 .:'-]/g, '').slice(0, 80);
+  const itemId = e => ko() ? 'ko:' + (w => w ? w.node + ':w' + B.byId.get(w.node).words.findIndex(x => x.en === w.en) : e.node + ':' + e.t + (e.i ?? ''))(B.words.get(e.word || e.words?.[0])).toLowerCase() : (e.word ? 'w:' + e.word : e.words ? 'w:' + e.words[0] : e.node + ':' + e.t + (e.i ?? '')).toLowerCase().replace(/[^a-z0-9 .:'-]/g, '').slice(0, 80);
 
   /** Ответ дан: записать, показать разбор. o: right — верный ответ, why — почему, note — примечание. */
   function answer(ok, o = {}) {
@@ -57,15 +61,15 @@ const Play = (() => {
   /* ── Задания ── */
   const DRAW = {
     intro(e) {
-      const n = node(e); body.innerHTML = `<h2>${esc(n.title)}</h2><div class="ex">${n.ex.map(x => `<div class="bub">${en(x[0])}${audio(x[0])}<small>${esc(x[1])}</small></div>`).join('')}</div><p class="rule">${esc(n.rule)}</p>${n.trap ? `<p class="trap"><b>Осторожно.</b> ${esc(n.trap)}</p>` : ''}`;
+      const n = node(e); body.innerHTML = `<h2>${esc(n.title)}</h2><div class="ex">${n.ex.map(x => `<div class="bub">${en(x[0])}${audio(x[0])}${pron(x[0], n.id)}<small>${esc(x[1])}</small></div>`).join('')}</div><p class="rule">${esc(n.rule)}</p>${n.trap ? `<p class="trap"><b>Осторожно.</b> ${esc(n.trap)}</p>` : ''}`;
       btn('Понятно').onclick = pass; Voice.say(n.ex[0][0]);
     },
     card(e) {
       const w = word(e); if (!S.w[w.key]) S.w[w.key] = [0, day() + 1, 0];
-      body.innerHTML = `<p class="ask">Новое слово</p><div class="wcard">${w.icon ? `<i>${esc(w.icon)}</i>` : ''}<b lang="en">${esc(w.en)}</b>${audio(w.en)}<span>${esc(w.ru)}</span></div>`; btn('Запомню').onclick = pass; Voice.say(w.en);
+      body.innerHTML = `<p class="ask">${w.letter ? 'Новая буква' : 'Новое слово'}</p><div class="wcard${w.letter ? ' abc' : ''}">${w.icon ? `<i>${esc(w.icon)}</i>` : ''}<b lang="${COURSE.code}">${esc(w.en)}</b>${audio(w.en)}${pron(w.en, w.node)}<span>${esc(w.ru)}</span></div>`; btn('Запомню').onclick = pass; Voice.say(w.en);
     },
     choose(e) {
-      const w = word(e), ru = e.dir === 'ru'; body.innerHTML = `<p class="ask">${ru ? 'Как это по-английски?' : 'Что это значит?'}</p><div class="q">${ru ? `<b>${esc(w.ru)}</b>` : `<b lang="en">${esc(w.en)}</b>${audio(w.en)}`}</div>${opts(e.o, ru)}`;
+      const w = word(e), ru = e.dir === 'ru'; body.innerHTML = `<p class="ask">${w.letter ? ru ? 'Какая это буква?' : 'Какой это звук?' : ru ? `Как это ${COURSE.by}?` : 'Что это значит?'}</p><div class="q">${ru ? `<b>${esc(w.ru)}</b>` : `<b lang="${COURSE.code}">${esc(w.en)}</b>${audio(w.en)}`}</div>${opts(e.o, ru)}`;
       const a = ru ? w.en : w.ru; bindOpts(e.o, a, x => answer(x === a, { right: w.en, ru: w.ru, say: w.en })); if (!ru) Voice.say(w.en);
     },
     hear(e) {
@@ -73,14 +77,30 @@ const Play = (() => {
       bindOpts(e.o, w.ru, x => answer(x === w.ru, { right: w.en, ru: w.ru, say: w.en, show: true })); noEar(); Voice.say(w.en);
     },
     gap(e) {
-      const g = node(e).gaps[e.i], [l, r] = g.t.split('___'); body.innerHTML = `<p class="ask">Что подходит?</p><div class="bub lead"><span class="en" lang="en" data-en="${esc(g.t)}">${words(l)}<u></u>${words(r)}</span></div>${opts(e.o, true)}`;
+      const g = node(e).gaps[e.i], [l, r] = g.t.split('___'); body.innerHTML = `<p class="ask">Что подходит?</p><div class="bub lead"><span class="en" lang="${COURSE.code}" data-en="${esc(Course.show(g.t))}">${words(l)}<u></u>${words(r)}</span></div>${opts(e.o, true)}`;
       const full = g.t.replace('___', g.a); bindOpts(e.o, g.a, x => { body.querySelector('u').textContent = g.a; answer(x === g.a, { right: full, why: g.why, say: full }); });
     },
-    build(e) { line(e, `<p class="ask">Скажите это по-английски</p><p class="ru">${esc(phrase(e).ru)}</p>`); },
+    /* Хангыль: прочитать, узнать на слух, собрать из букв или слогов */
+    sound(e) {
+      const x = node(e).reads[e.i]; body.innerHTML = `<p class="ask">Как это читается?</p><div class="q"><b class="hg" lang="ko">${esc(x.en)}</b></div>${opts(e.o, false, Hangul.pron)}`;
+      bindOpts(e.o, x.en, v => answer(v === x.en, { right: x.en, ru: `${Hangul.pron(x.en)} — ${x.ru}`, say: x.en, show: true }));
+    },
+    ear(e) {
+      const x = node(e).reads[e.i]; body.innerHTML = `<p class="ask">Что вы услышали?</p><div class="ear">${audio(x.en, 'xl')}</div>${opts(e.o, true)}<button class="link" id="no-ear">Сейчас не могу слушать</button>`;
+      bindOpts(e.o, x.en, v => answer(v === x.en, { right: x.en, ru: `${Hangul.pron(x.en)} — ${x.ru}`, say: x.en, show: true })); noEar(); Voice.say(x.en);
+    },
+    spell(e) {
+      const x = e.word ? word(e) : node(e).reads[e.i], abc = e.tiles.some(Hangul.isLetter), put = [], made = () => { const l = put.map(i => e.tiles[i]); return abc ? Hangul.compose(l) : l.join(''); }, want = x.en.replace(/[^가-힣]/g, '');
+      body.innerHTML = `<p class="ask">Соберите слово ${abc ? 'из букв' : 'из слогов'}</p><p class="ru">${e.word ? esc(x.ru) : `${esc(Hangul.pron(x.en))}<small>${esc(x.ru)}</small>`}</p><div class="made" id="line" lang="ko" aria-live="polite"></div><div class="bank" id="bank">${e.tiles.map((t, i) => `<button data-t="${i}" lang="ko">${esc(t)}</button>`).join('')}</div><button class="link" id="undo">Стереть последнюю</button>`;
+      const b = btn('Проверить', 'pl-check', true), draw = () => { $('line').textContent = made(); $('bank').querySelectorAll('[data-t]').forEach(t => { const on = put.includes(+t.dataset.t); t.classList.toggle('gone', on); t.disabled = answered || on; }); b.disabled = !put.length; $('undo').disabled = answered || !put.length; };
+      $('bank').onclick = ev => { const t = ev.target.closest('[data-t]'); if (!t || t.disabled || answered) return; put.push(+t.dataset.t); draw(); }; $('undo').onclick = () => { put.pop(); draw(); }; draw();
+      b.onclick = () => { const said = made(), ok = said === want || !!e.word && Study.sameWord(B, said, e.word) === 'ok'; $('line').classList.add(ok ? 'good' : 'miss'); answer(ok, { right: x.en, ru: e.word ? '' : `${Hangul.pron(x.en)} — ${x.ru}`, show: ok && said !== want, say: x.en }); draw(); };
+    },
+    build(e) { line(e, `<p class="ask">Скажите это ${COURSE.by}</p><p class="ru">${esc(phrase(e).ru)}</p>`); },
     listen(e) { line(e, `<p class="ask">Соберите то, что слышите</p><div class="ear">${audio(phrase(e).en, 'xl')}</div>`, '<button class="link" id="no-ear">Сейчас не могу слушать</button>'); noEar(); Voice.say(phrase(e).en); },
     pairs(e) {
       const ws = e.words.map(k => B.words.get(k)), left = Study.mix(ws, Math.random), right = Study.mix(ws, Math.random), miss = new Set(); let a = null, n = 0;
-      body.innerHTML = `<p class="ask">Найдите пары</p><div class="pairs"><div>${left.map(w => `<button data-l="${esc(w.key)}" lang="en">${esc(w.en)}</button>`).join('')}</div><div>${right.map(w => `<button data-r="${esc(w.key)}">${esc(w.ru)}</button>`).join('')}</div></div>`;
+      body.innerHTML = `<p class="ask">Найдите пары</p><div class="pairs"><div>${left.map(w => `<button data-l="${esc(w.key)}" lang="${COURSE.code}">${esc(w.en)}</button>`).join('')}</div><div>${right.map(w => `<button data-r="${esc(w.key)}">${esc(w.ru)}</button>`).join('')}</div></div>`;
       body.querySelector('.pairs').onclick = ev => {
         const b = ev.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.l) Voice.say(b.textContent);
         if (!a || !!a.dataset.l === !!b.dataset.l) { a?.classList.remove('on'); a = a === b ? null : b; a?.classList.add('on'); return; }
@@ -90,12 +110,12 @@ const Play = (() => {
       };
     },
     type(e) {
-      const w = e.word && word(e), p = e.word ? { en: w.en, ru: w.ru, alt: [] } : phrase(e); body.innerHTML = `<p class="ask">Напишите по-английски</p><p class="ru">${esc(p.ru)}</p><input id="inp" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ответ по-английски" enterkeyhint="done"><button class="link" id="idk">Не помню</button>`;
+      const w = e.word && word(e), p = e.word ? { en: w.en, ru: w.ru, alt: [] } : phrase(e); body.innerHTML = `<p class="ask">Напишите ${COURSE.by}</p><p class="ru">${esc(p.ru)}</p><input id="inp" lang="${COURSE.code}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ответ ${COURSE.by}" enterkeyhint="done"><button class="link" id="idk">Не помню</button>`;
       const b = btn('Проверить', 'pl-check', true), inp = $('inp'), go = () => { if (answered || !inp.value.trim()) return; const r = w ? Study.sameWord(B, inp.value, w.key) : Study.same(B, inp.value, p); inp.disabled = true; answer(r !== 'no', { right: p.en, show: r === 'typo' || r === 'ok' && w && Course.tokens(inp.value).join() !== Course.tokens(p.en).join(), note: r === 'typo' ? 'Верно, только с опиской' : '', say: p.en }); };
       inp.oninput = () => { b.disabled = !inp.value.trim(); }; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); go(); } }; b.onclick = go; $('idk').onclick = () => { inp.disabled = true; answer(false, { right: p.en, say: p.en }); }; inp.focus({ preventScroll: true });
     },
     say(e) {
-      const p = phrase(e); body.innerHTML = `<p class="ask">Повторите вслух</p><div class="bub lead">${en(p.en)}${audio(p.en)}<small>${esc(p.ru)}</small></div><button class="link" id="no-say">Сейчас не могу говорить</button>`;
+      const p = phrase(e); body.innerHTML = `<p class="ask">Повторите вслух</p><div class="bub lead">${en(p.en)}${audio(p.en)}${pron(p.en, e.node)}<small>${esc(p.ru)}</small></div><button class="link" id="no-say">Сейчас не могу говорить</button>`;
       btn('Сказал вслух').onclick = pass; $('no-say').onclick = () => { noSay = true; pass(); }; Voice.say(p.en);
     },
     dialog(e) {
@@ -118,17 +138,17 @@ const Play = (() => {
       }; btn('К вопросам', 'pl-d').onclick = ask;
     },
     write(e) {
-      const n = node(e); body.innerHTML = `<h2>${esc(n.title)}</h2><p class="rule">${esc(n.task)}</p><textarea id="txt" lang="en" rows="6" maxlength="800" autocomplete="off" spellcheck="false" aria-label="Ваш текст">${esc(S.wr[n.id] || '')}</textarea><div id="w-s"></div>`;
-      const hold = () => { const v = $('txt').value.trim(); if (v) S.wr[n.id] = v; }; btn('Сравнить с образцом', 'pl-d').onclick = () => { hold(); save(); $('w-s').innerHTML = `<p class="ask">Как можно написать</p><div class="bub">${en(n.sample)}${audio(n.sample)}</div><p class="soft">Ваш текст может быть другим. Проверьте: есть ли глагол в каждом предложении и точки в конце.</p>`; $('w-s').scrollIntoView({ block: 'end' }); btn('Готово').onclick = () => { hold(); P.ok++; pass(); }; };
+      const n = node(e); body.innerHTML = `<h2>${esc(n.title)}</h2><p class="rule">${esc(n.task)}</p><textarea id="txt" lang="${COURSE.code}" rows="6" maxlength="800" autocomplete="off" spellcheck="false" aria-label="Ваш текст"${ko() ? ' placeholder="Нет корейской клавиатуры? Напишите на бумаге или скажите вслух"' : ''}>${esc(S.wr[n.id] || '')}</textarea><div id="w-s"></div>`;
+      const hold = () => { const v = $('txt').value.trim(); if (v) S.wr[n.id] = v; }; btn('Сравнить с образцом', 'pl-d').onclick = () => { hold(); save(); $('w-s').innerHTML = `<p class="ask">Как можно написать</p><div class="bub">${en(n.sample)}${audio(n.sample)}</div><p class="soft">Ваш текст может быть другим. ${COURSE.write}</p>`; $('w-s').scrollIntoView({ block: 'end' }); btn('Готово').onclick = () => { hold(); P.ok++; pass(); }; };
     }
   };
-  const opts = (o, eng) => `<div class="opts">${o.map((x, i) => `<button data-o="${i}"${eng ? ' lang="en"' : ''}><kbd>${i + 1}</kbd>${esc(x)}</button>`).join('')}</div>`;
+  const opts = (o, eng, name = Course.show) => `<div class="opts">${o.map((x, i) => `<button data-o="${i}"${eng ? ` lang="${COURSE.code}"` : ''}><kbd>${i + 1}</kbd>${esc(name(x))}</button>`).join('')}</div>`;
   function bindOpts(o, right, cb) { const all = body.querySelectorAll('.opts [data-o]'); all.forEach(b => b.onclick = () => { if (answered) return; all.forEach(x => { x.disabled = true; if (o[+x.dataset.o] === right) x.classList.add('good'); }); if (o[+b.dataset.o] !== right) b.classList.add('miss'); cb(o[+b.dataset.o]); }); }
   const noEar = () => { $('no-ear').onclick = () => { mute = true; const e = adapt(E); Voice.stop(); E = e; body.className = 'k-' + e.t; DRAW[e.t](e); note('До конца урока — без заданий на слух'); }; };
   /** Сборка фразы из слов. Слово ставится касанием, снимается касанием. */
   function line(e, head, tail = '') {
-    const p = phrase(e), put = []; body.innerHTML = `${head}<div class="line" id="line" aria-label="Ваш ответ"></div><div class="bank" id="bank">${e.tiles.map((t, i) => `<button data-t="${i}" lang="en">${esc(t)}</button>`).join('')}</div>${tail}`;
-    const b = btn('Проверить', 'pl-check', true), draw = () => { $('line').innerHTML = put.map(i => `<button data-u="${i}" lang="en">${esc(e.tiles[i])}</button>`).join(''); $('bank').querySelectorAll('[data-t]').forEach(x => { x.classList.toggle('gone', put.includes(+x.dataset.t)); x.disabled = answered || put.includes(+x.dataset.t); }); b.disabled = !put.length; };
+    const p = phrase(e), put = []; body.innerHTML = `${head}<div class="line" id="line" aria-label="Ваш ответ"></div><div class="bank" id="bank">${e.tiles.map((t, i) => `<button data-t="${i}" lang="${COURSE.code}">${esc(t)}</button>`).join('')}</div>${tail}`;
+    const b = btn('Проверить', 'pl-check', true), draw = () => { $('line').innerHTML = put.map(i => `<button data-u="${i}" lang="${COURSE.code}">${esc(e.tiles[i])}</button>`).join(''); $('bank').querySelectorAll('[data-t]').forEach(x => { x.classList.toggle('gone', put.includes(+x.dataset.t)); x.disabled = answered || put.includes(+x.dataset.t); }); b.disabled = !put.length; };
     $('bank').onclick = ev => { const x = ev.target.closest('[data-t]'); if (!x || x.disabled || answered) return; put.push(+x.dataset.t); draw(); if (e.t === 'build') Voice.say(e.tiles[+x.dataset.t]); }; $('line').onclick = ev => { const x = ev.target.closest('[data-u]'); if (!x || answered) return; put.splice(put.indexOf(+x.dataset.u), 1); draw(); };
     b.onclick = () => { const said = put.map(i => e.tiles[i]).join(' '), ok = Study.same(B, said, e.t === 'listen' ? { en: p.en } : p) === 'ok'; $('line').classList.add(ok ? 'good' : 'miss'); answer(ok, { right: p.en, ru: e.t === 'listen' ? p.ru : '', show: ok && Course.tokens(said).join() !== Course.tokens(p.en).join(), say: p.en }); draw(); };
   }
@@ -142,12 +162,12 @@ const Play = (() => {
     store.del(LS_NOW); if (P.mode === 'quiz') return P.over(P);
     if (P.est) Study.pace(S, P.est, P.used); studied(); const news = P.news.map(id => B.byId.get(id)), ws = news.flatMap(n => n.words || []), units = [...new Set(news.map(n => n.unit))].map(id => B.unit.get(id)).filter(unitDone), m = Math.max(1, Math.round(P.used / 60)); save(); P.done = true;
     if (units.length) { KuArcade.confetti?.(); }
-    result(`<div class="fin"><i>${units.length ? '🏅' : '✓'}</i><h1>${units.length ? 'Урок пройден целиком' : 'На сегодня готово'}</h1>${units.map(u => `<p class="can"><i>✓</i>${esc(u.can)}</p>`).join('')}<div class="nums"><div><b>${m}</b><small>${many(m, 'минута', 'минуты', 'минут').replace(/^\d+ /, '')}</small></div><div><b>${ws.length}</b><small>новых слов</small></div><div><b>${P.ok + P.bad ? Math.round(100 * P.ok / (P.ok + P.bad)) : 100}%</b><small>с первого раза</small></div></div>${ws.length ? `<p class="wl">${ws.slice(0, 12).map(w => `<b lang="en">${esc(w.en)}</b> ${esc(w.ru)}`).join('<br>')}</p>` : ''}<p class="soft">${ws.length ? 'Завтра эти слова вернутся ненадолго, чтобы закрепиться.' : 'Повторённое вернётся тогда, когда начнёт забываться.'}</p></div>`,
+    result(`<div class="fin"><i>${units.length ? '🏅' : '✓'}</i><h1>${units.length ? 'Урок пройден целиком' : 'На сегодня готово'}</h1>${units.map(u => `<p class="can"><i>✓</i>${esc(u.can)}</p>`).join('')}<div class="nums"><div><b>${m}</b><small>${many(m, 'минута', 'минуты', 'минут').replace(/^\d+ /, '')}</small></div><div><b>${ws.length}</b><small>новых слов</small></div><div><b>${P.ok + P.bad ? Math.round(100 * P.ok / (P.ok + P.bad)) : 100}%</b><small>с первого раза</small></div></div>${ws.length ? `<p class="wl">${ws.slice(0, 12).map(w => `<b lang="${COURSE.code}">${esc(w.en)}</b> ${esc(w.ru)}`).join('<br>')}</p>` : ''}<p class="soft">${ws.length ? 'Завтра эти слова вернутся ненадолго, чтобы закрепиться.' : 'Повторённое вернётся тогда, когда начнёт забываться.'}</p></div>`,
       [['Готово', () => close()], ['Ещё 3 минуты', () => { const L = Study.lesson(S, B, 3, day(), Math.random); shut(); lesson(L); }]]);
   }
   function placed() {
     const c = core(), n = askTest.at, u = c[Math.min(n, c.length - 1)], full = n >= c.length;
-    result(`<div class="fin"><i>🎯</i><h1>${n ? full ? 'Уровень A1 вы уже знаете' : 'Начнём с урока «' + esc(u.title) + '»' : 'Начнём с самого начала'}</h1><p>${n ? `Пропустим ${many(n, 'урок', 'урока', 'уроков')}: они вам знакомы. Слова из них ненадолго появятся в повторении — на всякий случай.` : 'Первые уроки короткие и простые, вы быстро пойдёте дальше.'}</p></div>`,
+    result(`<div class="fin"><i>🎯</i><h1>${n ? full ? COURSE.known : 'Начнём с урока «' + esc(u.title) + '»' : 'Начнём с самого начала'}</h1><p>${n ? `Пропустим ${many(n, 'урок', 'урока', 'уроков')}: они вам знакомы. Слова из них ненадолго появятся в повторении — на всякий случай.` : 'Первые уроки короткие и простые, вы быстро пойдёте дальше.'}</p></div>`,
       [[n ? 'Согласен' : 'Начать', () => { const to = full ? B.units.length : B.units.indexOf(u); Study.skip(S, B, B.units.slice(0, to).map(x => x.id), day()); began(); }], ...(n ? [['Всё равно с нуля', () => began()]] : [])]);
   }
   function began() { S.on = true; if (!S.start) S.start = day(); save(); close(); }
@@ -157,7 +177,7 @@ const Play = (() => {
   function check(l) {
     const us = unitsOf(l).filter(u => Study.level(u.id));
     open({ mode: 'quiz', list: Study.quiz(B, us.map(u => u.id), 20, Math.random), over(p) { const pc = Math.round(100 * p.ok / p.list.length), ok = pc >= 80; S.lvl[l] = Math.max(S.lvl[l] || 0, pc); const weak = [...new Set(Object.keys(p.miss).map(id => B.byId.get(id).unit))].map(id => B.unit.get(id)); for (const id of Object.keys(p.miss)) if (id in S.done) S.g[id] = [1, day()]; studied(); save(); if (ok) KuArcade.confetti?.();
-      result(`<div class="fin"><i>${ok ? '🏅' : '🧭'}</i><h1>${ok ? `Уровень ${l.toUpperCase()} подтверждён` : 'Пока рановато'}</h1><p>Верно ${p.ok} из ${p.list.length}. ${ok ? 'Можно идти дальше.' : 'Нужно 16. Ничего страшного: проверку можно пройти ещё раз.'}</p>${weak.length ? `<p class="soft">Что повторить:</p><p class="wl">${weak.map(u => esc(u.icon + ' ' + u.title)).join('<br>')}</p>` : ''}</div>`, [['Готово', () => close('path')]]); } });
+      result(`<div class="fin"><i>${ok ? '🏅' : '🧭'}</i><h1>${ok ? `${COURSE.levels[l].tag}: подтверждено` : 'Пока рановато'}</h1><p>Верно ${p.ok} из ${p.list.length}. ${ok ? 'Можно идти дальше.' : 'Нужно 16. Ничего страшного: проверку можно пройти ещё раз.'}</p>${weak.length ? `<p class="soft">Что повторить:</p><p class="wl">${weak.map(u => esc(u.icon + ' ' + u.title)).join('<br>')}</p>` : ''}</div>`, [['Готово', () => close('path')]]); } });
   }
   function skip(u) {
     open({ mode: 'quiz', list: Study.quiz(B, [u.id], 6, Math.random), over(p) { const ok = p.ok >= Math.min(5, p.list.length); if (ok) { Study.skip(S, B, [u.id], day()); save(); }
@@ -165,7 +185,7 @@ const Play = (() => {
   }
   function place() { askTest = Study.placement(B, core(), Math.random); open({ mode: 'place', list: [] }); }
   /** Выйти: урок сохранён после последнего ответа и продолжится с того же места. */
-  function leave() { if (!P) return; const p = P, was = p.mode === 'lesson' && !p.done && p.i > 0; if (E && !answered) spend(); if (was && p.used > 60) studied(); save(); shut(); if (!S.on) { Start.show(); return; } go('today'); if (was) note('Урок сохранён: продолжите, когда захотите'); }
+  function leave() { if (!P) return; const p = P, was = p.mode === 'lesson' && !p.done && p.i > 0; if (E && !answered) spend(); if (was && p.used > 60) studied(); save(); shut(); if (!S.on) { Start.show(3); return; } go('today'); if (was) note('Урок сохранён: продолжите, когда захотите'); }
   function menu() {
     openSheet(`<h2>Урок</h2>${E ? '<button class="row" id="m-bad"><i>🚩</i><span><b>Здесь ошибка</b><small>Перевод, правило или ответ неверны</small></span></button>' : ''}<button class="row" id="m-ear"><i>🔇</i><span><b>${mute ? 'Вернуть задания на слух' : 'Сейчас не могу слушать'}</b><small>До конца этого урока</small></span></button><button class="row" id="m-end"><i>⏸️</i><span><b>Прерваться</b><small>Продолжите с этого же места</small></span></button>`, b => {
       if (b.querySelector('#m-bad')) b.querySelector('#m-bad').onclick = report; b.querySelector('#m-ear').onclick = () => { mute = !mute; closeSheet(); note(mute ? 'Без заданий на слух' : 'Задания на слух вернулись'); if (mute && E && !answered && ['hear', 'listen'].includes(E.t)) { E = adapt(E); body.className = 'k-' + E.t; DRAW[E.t](E); } }; b.querySelector('#m-end').onclick = () => { closeSheet(); leave(); };

@@ -6,10 +6,13 @@ from browser_battle import shot
 
 # выполнить задание на экране; wrong — ответить неверно
 SOLVE = """(wrong) => { const ev = window.__ev, q = s => document.querySelector(s), e = ev('Play.E'), B = ev('B');
-  if (e.t === 'build' || e.t === 'listen') { const used = new Set(), strip = w => w.replace(/^[^\\w'’]+|[^\\w'’]+$/g, '').toLowerCase(); let ws = B.byId.get(e.node).phrases[e.i].en.split(/\\s+/).map(strip).filter(Boolean); if (wrong) ws = ws.slice(-1);
+  if (e.t === 'build' || e.t === 'listen') { const used = new Set(); let ws = ev('Course').pieces(B.byId.get(e.node).phrases[e.i].en).map(w => w.toLowerCase()); if (wrong) ws = ws.slice(-1);
     for (const w of ws) { const k = e.tiles.findIndex((x, i) => !used.has(i) && x.toLowerCase() === w); if (k < 0) throw new Error('нет плитки ' + w + ' среди ' + e.tiles); used.add(k); q(`[data-t="${k}"]`).click(); } q('#pl-check').click(); }
   else if (e.t === 'pairs') { const f = (a, k) => [...document.querySelectorAll(`[data-${a}]`)].find(x => x.dataset[a] === k).click(); for (const k of e.words) { f('l', k); f('r', k); } }
   else if (['choose', 'hear', 'gap'].includes(e.t)) { const w = B.words.get(e.word), a = e.t === 'gap' ? B.byId.get(e.node).gaps[e.i].a : e.dir === 'ru' ? w.en : w.ru, i = e.o.indexOf(a); q(`.opts [data-o="${wrong ? (i + 1) % e.o.length : i}"]`).click(); }
+  else if (e.t === 'sound' || e.t === 'ear') { const i = e.o.indexOf(B.byId.get(e.node).reads[e.i].en); q(`.opts [data-o="${wrong ? (i + 1) % e.o.length : i}"]`).click(); }
+  else if (e.t === 'spell') { const H = ev('Hangul'), w = (e.word ? B.words.get(e.word) : B.byId.get(e.node).reads[e.i]).en.replace(/[^가-힣]/g, ''), used = new Set(); let l = e.tiles.some(H.isLetter) ? H.letters(w) : [...w]; if (wrong) l = l.slice(0, 1);
+    for (const x of l) { const k = e.tiles.findIndex((t, i) => !used.has(i) && t === x); used.add(k); q(`[data-t="${k}"]`).click(); } q('#pl-check').click(); }
   else if (e.t === 'type') { q('#inp').value = wrong ? 'zzz' : e.word ? B.words.get(e.word).en : B.byId.get(e.node).phrases[e.i].en; q('#inp').dispatchEvent(new Event('input')); q('#pl-check').click(); }
   else if (e.t === 'dialog') { const n = B.byId.get(e.node); for (let g = 0; g < 60 && !q('#pl-next'); g++) { const o = [...document.querySelectorAll('#d-opt [data-o]')]; if (o.length) { const i = document.querySelectorAll('#talk .bub').length; o.find(b => e.o[i][+b.dataset.o] === n.lines[i].en).click(); } else q('#pl-d').click(); } }
   else if (e.t === 'read') { const n = B.byId.get(e.node); let i = 0; q('#pl-d').click(); while (!q('#pl-next')) { [...document.querySelectorAll('#r-q [data-o]')].find(b => e.o[i][+b.dataset.o] === n.qs[i].a).click(); i++; q('#pl-d').click(); } }
@@ -37,7 +40,7 @@ async def t_studio(b):
     for w, h in SIZES:
         if only and str(w) != only: continue
         tag = f'Студия {w}: '; c = await T.context(b, (w, h)); pg = await T.home(c); login = await T.register(pg, 'Ученик')
-        f = await T.launch(pg, 'dictionary'); await f.wait_for_selector('[data-goal]'); ev = lambda s: f.evaluate('s => __ev(s)', s)
+        f = await T.launch(pg, 'dictionary'); await f.wait_for_selector('[data-lang]'); ev = lambda s: f.evaluate('s => __ev(s)', s)
         async def fit(name): T.check(not (bad := await f.evaluate(FIT)), tag + name + ' — помещается', bad[:6]); await shot(pg, f"studio-{name.replace(' ', '_')}-{w}")
         async def fresh(**k):                                                     # чистое состояние: знакомство пройдено
             await f.evaluate("k => { localStorage.removeItem('lang_now'); __ev('(k) => { S = Object.assign(Study.fresh(), { on: true, start: today() }, k); save(); plan = null; }')(k); }", k); await ev("Play.P && Play.close(); go('today')")
@@ -45,7 +48,7 @@ async def t_studio(b):
             t = await f.evaluate(SOLVE, wrong); n = f.locator('#pl-next'); await n.wait_for(timeout=4000); return t
 
         # знакомство: три шага, «Назад» возвращает на шаг
-        await fit('зачем'); await f.click('[data-goal=travel]'); await f.wait_for_selector('[data-min="5"]'); await fit('минуты'); T.check(await f.evaluate('kuBack()') and await f.locator('[data-goal]').count() == 5, tag + '«Назад» к целям'); await f.click('[data-goal=travel]'); await f.click('.times [data-min="5"]'); await fit('начало'); await f.click('#f-zero')
+        await fit('язык'); await f.click('[data-lang=en]'); await f.wait_for_selector('[data-goal]'); await fit('зачем'); await f.click('[data-goal=travel]'); await f.wait_for_selector('[data-min="5"]'); await fit('минуты'); T.check(await f.evaluate('kuBack()') and await f.locator('[data-goal]').count() == 5, tag + '«Назад» к целям'); await f.click('[data-goal=travel]'); await f.click('.times [data-min="5"]'); await fit('начало'); await f.click('#f-zero')
         await f.wait_for_selector('#play:not([hidden])'); T.check(await ev('Play.E.t') == 'intro' and await ev('S.goal') == 'travel' and await ev('S.min') == 5, tag + 'с нуля — сразу первый урок')
 
         # первый урок: ошибка возвращается позже, прервались — продолжили с того же места
@@ -116,4 +119,56 @@ async def t_studio(b):
             for t in ('path', 'words', 'more', 'today'): await ev(f"go('{t}')"); low += await f.evaluate(CONTRAST); await shot(pg, f'studio-{th}-{t}-{w}')
             await f.evaluate(one, {'t': 'choose', 'word': 'yes', 'dir': 'en', 'o': ['да', 'нет', 'привет']}); low += await f.evaluate(CONTRAST); await solve(True); low += await f.evaluate(CONTRAST); await shot(pg, f'studio-{th}-miss-{w}'); await ev('Play.leave()')
             await f.evaluate(one, {'t': 'intro', 'node': 'a0-02.1'}); low += await f.evaluate(CONTRAST); await shot(pg, f'studio-{th}-intro-{w}'); await ev('Play.leave()'); T.check(not low, tag + f'тема {th}: всё читается', low[:6])
+        T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
+
+
+async def t_korean(b):
+    """Корейский: выбор языка, хангыль, сборка слов, чтение русскими буквами, отдельный прогресс, переключение, голос."""
+    only = os.environ.get('SCREEN')
+    for w, h in SIZES:
+        if only and str(w) != only: continue
+        tag = f'Корейский {w}: '; c = await T.context(b, (w, h)); await c.add_init_script("(() => { const v = [{ lang: 'ko-KR', name: 'Тест', voiceURI: 'ko' }, { lang: 'en-GB', name: 'Test', voiceURI: 'en' }], sy = window.speechSynthesis; if (!sy) return; window.__said = []; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; sy.getVoices = () => window.__v || v; sy.speak = u => { __said.push([u.lang, u.text]); setTimeout(() => u.onend?.(), 5); }; })()")
+        pg = await T.home(c); await T.register(pg, 'Ученик'); f = await T.launch(pg, 'dictionary'); await f.wait_for_selector('[data-lang]'); ev = lambda s: f.evaluate('s => __ev(s)', s)
+        async def fit(name): T.check(not (bad := await f.evaluate(FIT)), tag + name + ' — помещается', bad[:6]); await shot(pg, f"korean-{name.replace(' ', '_')}-{w}")
+        async def solve(wrong=False): t = await f.evaluate(SOLVE, wrong); await f.locator('#pl-next').wait_for(timeout=4000); return t
+        async def start(goal): await f.wait_for_selector(f'[data-goal={goal}]'); await f.click(f'[data-goal={goal}]'); await f.click('.times [data-min="5"]'); await f.click('#f-zero'); await f.wait_for_selector('#play:not([hidden])')
+
+        await f.click('[data-lang=ko]'); await f.wait_for_selector('[data-goal]'); T.check('корейский' in await f.inner_text('h1') and await f.evaluate('kuBack()') and await f.locator('[data-lang]').count() == 2, tag + 'выбран язык, «Назад» к выбору'); await f.click('[data-lang=ko]'); await start('talk')
+        T.check(await ev('Play.E.node') == 'k0-01.1', tag + 'первая тема — буквы'); seen = set(); i = 0
+        while await ev('!!Play.E'):
+            t = await ev('Play.E.t')
+            if t not in seen: seen.add(t); await fit('урок ' + t); await solve(t in ('sound', 'spell')); await fit('ответ ' + t)
+            else: await solve()
+            await f.click('#pl-next'); i += 1
+            if i > 90: T.check(False, tag + 'урок не кончается'); break
+        T.check({'intro', 'card', 'choose', 'sound', 'spell'} <= seen, tag + 'задания хангыля', sorted(seen)); T.check(await f.evaluate("__said.length > 5 && __said.every(x => x[0] === 'ko-KR')"), tag + 'голос корейский'); await f.click('#r-0'); T.check(await ev("Object.keys(JSON.parse(localStorage.getItem('lang_ko')).done).length") >= 1 and not await ev("JSON.parse(localStorage.getItem('lang_en') || '{}').on"), tag + 'прогресс корейского отдельно')
+
+        # разделы и задания первого уровня
+        for t in ('today', 'path', 'words', 'more'): await f.click(f'[data-tab={t}]'); await pg.wait_for_timeout(120); await fit('раздел ' + t)
+        await f.click('[data-tab=path]'); T.check(await f.locator('.path li').count() == 40 and 'Хангыль' in await f.inner_text('#view'), tag + 'путь: 34 урока, 4 по цели и 2 проверки', await f.locator('.path li').count())
+        one = "e => { __ev('Play').lesson({ min: 5, day: 1, nodes: [], sec: 9, list: [e] }); }"; nid = await ev("B.nodes.find(n => n.unit === 'k1-02' && n.kind === 'step').id")
+        for t in ('intro', 'say', 'build', 'gap'):
+            await f.evaluate("([t, id]) => { const T = __ev('Study'), B = __ev('B'), n = B.byId.get(id), p = n.phrases[0]; __ev('Play').lesson({ min: 5, day: 1, nodes: [], sec: 9, list: [{ t, node: id, i: 0, tiles: t === 'build' ? [...__ev('Course').pieces(p.en), '은'] : undefined, o: t === 'gap' ? [n.gaps[0].a, ...n.gaps[0].o] : undefined }] }); }", [t, nid]); await fit('задание ' + t); T.check('·' not in await f.inner_text('#pl-body'), tag + t + ': точек частиц не видно')
+            if t in ('intro', 'say'): T.check(await f.locator('#pl-body .pron').count() > 0, tag + t + ': чтение русскими буквами'); await f.locator('#pl-body .w').first.click(); T.check(await f.locator('#tip .pron').count() == 1 and len(await f.inner_text('#tip')) > 5, tag + t + ': подсказка по касанию', await f.inner_text('#tip')); await ev('Play.leave()')
+            else: await solve(); T.check('·' not in await f.inner_text('#play'), tag + t + ': разбор без точек'); await ev('Play.leave()')
+        for kind in ('dialog', 'read', 'write'):
+            await f.evaluate("k => { const B = __ev('B'), n = B.nodes.find(n => n.kind === k); __ev('Play').lesson({ min: 5, day: 1, nodes: [n.id], sec: 60, list: [{ t: k, node: n.id, of: n.id, o: k === 'dialog' ? n.lines.map(l => l.who === 'B' ? [l.en, ...l.o] : null) : (n.qs || []).map(q => [q.a, ...q.o]) }] }); }", kind); await fit('задание ' + kind); await solve(); T.check('·' not in await f.inner_text('#play'), tag + kind + ': точек не видно'); await fit('задание ' + kind + ' конец'); await f.click('#pl-next'); await f.click('#r-0')
+
+        # клавиатура по желанию, замечание, буквы вслух
+        ty = "() => { const B = __ev('B'), w = [...B.words.values()].find(w => w.key.length > 2 && !w.key.includes(' ') && !w.letter); __ev('Play').lesson({ min: 5, day: 1, nodes: [], sec: 9, list: [{ t: 'type', word: w.key, tiles: [...w.en, '가'] }] }); }"
+        await f.evaluate(ty); T.check(await ev('Play.E.t') == 'spell', tag + 'без клавиатуры слово собирается из слогов'); await fit('слоги'); await solve(); T.check(await f.locator('#pl-foot.good').count() == 1, tag + 'слово собрано'); await ev('Play.leave()'); await ev('S.set.keys = true'); await f.evaluate(ty); T.check(await f.locator('#inp').count() == 1, tag + 'с клавиатурой — ввод'); await solve()
+        await f.click('#pl-menu') if await f.locator('#pl-menu').is_visible() else None; await f.click('#m-bad'); await f.fill('#rp', 'проверка ко'); await f.click('#rp-ok'); await f.wait_for_selector('#sheet', state='hidden'); r = T.sql("select item from private.lang_reports where note = 'проверка ко' order by id desc limit 1"); T.check(bool(r) and r[0].startswith('ko:k1-'), tag + 'замечание с пометкой языка', r); await ev('Play.leave()')
+        await f.evaluate("() => __ev('Voice').say('ㅓ')"); T.check(await f.evaluate('__said.at(-1)[1]') == '어', tag + 'буква звучит в слоге')
+
+        await f.evaluate("() => __ev('Play').lesson({ min: 5, day: 1, nodes: [], sec: 9, list: [{ t: 'hear', dir: 'en', word: 'ㅐ', o: [__ev(\"B.words.get('ㅐ').ru\"), 'а', 'и'] }] })"); T.check(await ev('Play.E.t') == 'choose', tag + 'неразличимое на слух не спрашиваем на слух'); await ev('Play.leave()')
+        # второй язык рядом: прогресс не смешивается, выбор переживает закрытие
+        await f.click('[data-tab=today]'); n = await ev('Object.keys(S.done).length'); await f.click('#b-lang'); await fit('смена языка'); await f.click('#sheet [data-lang=en]'); await start('it'); T.check(await ev('Play.E.node') == 'a0-01.1', tag + 'английский начинается с начала'); await ev('Play.leave()')
+        await f.click('[data-tab=more]'); await f.click('[data-lang=ko]'); await f.wait_for_function("__ev('COURSE.code') === 'ko' && !!document.querySelector('#b-go')"); T.check(await ev('Object.keys(S.done).length') == n and await ev('S.goal') == 'talk', tag + 'корейский на месте')
+        await pg.evaluate('closeApp()'); f = await T.launch(pg, 'dictionary'); await f.wait_for_selector('#b-go'); T.check(await ev('COURSE.code') == 'ko', tag + 'язык запомнен')
+        await f.evaluate("() => { window.__v = [{ lang: 'ru-RU', name: 'Р', voiceURI: 'r' }]; __ev('Voice').reload(); __ev('go')('today'); }"); await f.click('#b-voice'); await fit('нет голоса'); T.check(await f.evaluate('kuBack()'), tag + 'как добавить голос')
+        for th in ('light', 'dark', 'warm', 'neon'):
+            await f.evaluate('t => KuTheme.set(t)', th); low = []
+            for t in ('more', 'today'): await ev(f"go('{t}')"); low += await f.evaluate(CONTRAST)
+            await f.evaluate(one, {'t': 'intro', 'node': nid}); low += await f.evaluate(CONTRAST); await shot(pg, f'korean-{th}-intro-{w}'); await ev('Play.leave()')
+            await f.evaluate(one, {'t': 'sound', 'node': 'k0-02.1', 'i': 0, 'o': ['고기', '거기', '코기']}); await shot(pg, f'korean-{th}-sound-{w}'); await solve(True); low += await f.evaluate(CONTRAST); await ev('Play.leave()'); T.check(not low, tag + f'тема {th}: всё читается', low[:6])
         T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()

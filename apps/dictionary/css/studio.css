@@ -129,3 +129,13 @@ kbd{display:none;font:inherit;font-size:.82rem;color:var(--muted);width:24px;hei
   #pl-top{min-height:52px;padding-top:2px}#pl-foot{padding:6px 16px 8px}.big{min-height:46px;padding:8px}.wcard{padding:14px;gap:6px}.wcard>i{font-size:2.2rem}.bank{min-height:50px}.opts{display:grid;grid-template-columns:1fr 1fr}.pairs button{min-height:46px}.times{display:grid;grid-template-columns:1fr 1fr}.fb{padding-bottom:8px;max-height:44dvh}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ── Языки и хангыль ── */
+:lang(ko){font-family:'Rubik','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',system-ui,sans-serif;word-break:keep-all}
+.head{display:flex;align-items:center;gap:12px;min-height:44px}.head h1{flex:1;min-width:0}.in-platform .head{padding-left:56px}
+#b-lang{flex:none;width:48px;height:44px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:1.4rem;text-align:center}
+.langs{display:flex;flex-direction:column;gap:8px}.langs button{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}.langs i{font-size:1.8rem}.langs b{display:block;font-weight:600}.langs small{display:block;color:var(--muted);font-size:.88rem}.langs .on{box-shadow:inset 0 0 0 2px var(--accent)}#sheet .langs{margin-top:14px}
+.pron{color:var(--muted);font-style:normal}small.pron{display:block}.q .hg{font-size:3.2rem;line-height:1.2}.ru small{display:block;font-size:.9rem;font-weight:400;color:var(--muted)}
+.made{min-height:84px;display:grid;place-items:center;font-size:2.8rem;line-height:1.2;font-weight:600;border-radius:16px;border:2px dashed var(--line)}.made.good{border:2px solid var(--good)}.made.miss{border:2px solid var(--bad)}#undo:disabled{opacity:.4}.wcard.abc>b{font-size:4rem;line-height:1.15}
+@media (max-height:460px) and (orientation:landscape){.in-platform .head{padding-left:0}.made{min-height:60px;font-size:2rem}.q .hg{font-size:2.2rem}.langs{display:grid;grid-template-columns:1fr 1fr}}
+@media (min-width:900px){.in-platform .head{padding-left:0}}
