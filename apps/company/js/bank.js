@@ -56,20 +56,23 @@ const CoBank = (() => {
   /* ── Память: как похожие строки разнесены раньше ── */
   const words = s => new Set(low(s).replace(/[0-9a-f]{8}-[0-9a-f-]{20,}/g, ' ').replace(/\d[\d.:*\-/]*/g, ' ').replace(/[^a-zа-яңөү]+/g, ' ').split(' ').filter(w => w.length > 2));
   const alike = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (const w of a) if (b.has(w)) n++; return n / (a.size + b.size - n); };
-  const lead = (r, w) => `${w}|${r.t}|${low(r.who).replace(/\d+/g, '').trim()}`;
+  /** Оплата картой: банк пишет один и тот же длинный текст, а магазин — в самом конце. Сравниваем только магазин, без кодов вида «5AB2C». */
+  const shop = s => { const x = /торговая точка(?: другого банка)?\s+(\S.*)$/.exec(low(s)); return x ? x[1].split(/[^a-z0-9а-яңөү]+/).filter((q, i, l) => q && q !== 'purchase' && (q === l.find(Boolean) || !/\d/.test(q))) : []; };
+  const about = s => { const q = shop(s); return q.length ? new Set(q) : words(s); };
+  const lead = (r, w) => `${w}|${r.t}|${low(r.who).replace(/\d+/g, '').trim()}|${shop(r.det)[0] || ''}`;
   function memory(D) {
-    const m = new Map(); for (const x of D.ops) if (x.src && CoCore.MONEY(x) && (x.art || x.p)) { const k = lead(x, x.w), l = m.get(k) || m.set(k, []).get(k); l.push({ x, w: words(x.det) }); }
+    const m = new Map(); for (const x of D.ops) if (x.src && CoCore.MONEY(x) && (x.art || x.p)) { const k = lead(x, x.w), l = m.get(k) || m.set(k, []).get(k); l.push({ x, w: about(x.det) }); }
     return m;
   }
   /** Подсказка: самая похожая прежняя запись. Один и тот же получатель с разными статьями — только если описание очень похоже. */
   function guess(m, r, w) {
-    const l = m.get(lead(r, w)); if (!l) return null; const me = words(r.det); let best = null, top = 0;
+    const l = m.get(lead(r, w)); if (!l) return null; const me = about(r.det); let best = null, top = 0;
     for (let i = l.length - 1; i >= 0; i--) { const s = me.size || l[i].w.size ? alike(me, l[i].w) : 1; if (s > top + 1e-9) { top = s; best = l[i].x; } }
     if (!best) return null; const one = l.length > 1 && l.every(q => q.x.art === best.art && q.x.p === best.p);
     return top >= .6 || one && top >= .25 ? { art: best.art, p: best.p, pr: best.pr } : null;
   }
   /** Похожие строки одной загрузки — чтобы выбрать статью сразу всем. */
-  const likeness = (r, w) => lead(r, w) + '|' + [...words(r.det)].slice(0, 8).join(' ');
+  const likeness = (r, w) => lead(r, w) + '|' + [...about(r.det)].slice(0, 8).join(' ');
 
   const mins = (a, b) => a.at && b.at ? Math.abs(Date.parse(a.at.replace(' ', 'T') + 'Z') - Date.parse(b.at.replace(' ', 'T') + 'Z')) / 6e4 : Math.abs(Date.parse(a.d) - Date.parse(b.d)) / 6e4;
   /** list — выписки, map — номер счёта → id кошелька. → { items: [{ key, st new|done|join, op, id, r, like, st0 }], checks }.

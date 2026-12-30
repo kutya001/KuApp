@@ -73,6 +73,16 @@ test('остатки, курсы, прибыль и движение денег'
 test('без курса сумма не выдумывается, а валюта названа', () => {
   const D = C.build([...REF.filter(x => x.k !== 'rate'), ...OPS]), miss = new Set(); C.total(D, C.balances(D), '2026-12-31', miss); assert.deepEqual([...miss], ['USD']); assert.ok(C.profit(D, ['2026-01']).miss.has('USD'));
 });
+test('оплаты картой различаются по магазину, а не по общему тексту банка', () => {
+  const pay = (n, shop) => [`${10 + n}.05.2026`, '10:00:00', String(100 + n), 0, 10 + n, `Банк ${TECH}`, `2026-05-0${n} 12:00:00 Оплата товаров и услуг. Карта VISA 111122******3333 Торговая точка другого банка ${shop}`];
+  const book = (...shops) => read(bakai(A2, 5000, shops.map((s, i) => pay(i + 1, s)))), R = [...W, row('group', 'g', { n: 'Прочее' }), ...['ads', 'soft', 'food'].map(i => row('art', i, { n: i, t: 'out', g: 'g' }))];
+  const was = load(R, book('MUSICBOX.EXAMPLE/BILL', 'ADSHOP *5AB2CUS4', 'ADSHOP* 7XK9QUS4 PURCHASE', 'KIOSK24 GOROD', 'MUSICBOX.EXAMPLE/BILL PURCHASE')), like = was.items.map(i => i.like);
+  assert.ok(was.items.every(i => !i.op.art)); assert.equal(like[1], like[2]); assert.equal(like[0], like[4]); assert.equal(new Set(like).size, 3);
+  ['soft', 'ads', 'ads', 'food', 'soft'].forEach((a, i) => { was.items[i].op.art = a; });
+  const next = B.plan(read(bakai(A2, 5000, ['ADSHOP *9ZZ1AUS4 PURCHASE', 'MUSICBOX.EXAMPLE/BILL', 'KIOSK24 GOROD', 'KIOSK77 GOROD', 'NEWSHOP.EXAMPLE'].map((s, i) => pay(i + 11, s)))), C.build(save(R, was.items)), MAP);
+  assert.deepEqual(next.map(i => i.op.art), ['ads', 'soft', 'food', undefined, undefined]);
+});
+
 test('отбор: статья, без статьи, период, слова и сумма', () => {
   const D = C.build([...REF, ...OPS]), f = o => C.filter(D, o).map(x => x.id).join(''); assert.deepEqual([f({ art: '-' }), f({ art: 'rent' }), f({ m: '2026-02' }), f({ m: '2026-01', by: 'm', t: 'out' }), f({ t: 'tech' }), f({ q: 'ПЕРВЫЙ' }), f({ q: '300' }), f({ g: 'g1' })], ['8', '3', '345678', '3', '56', '17', '3', '2']);
 });
