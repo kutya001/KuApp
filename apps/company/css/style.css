@@ -44,4 +44,5 @@
 .desk .nar .sheet{width:min(560px,100%)}
 #f-type .seg button,#o .seg button,#per .seg button{min-height:44px}
 .card-head .link{min-width:44px}
+.card.nav-row{gap:12px}
 .nav-row>span b{display:block}
