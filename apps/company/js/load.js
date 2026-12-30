@@ -15,7 +15,11 @@ $('file').onchange = async e => {
     if (!list.length && !tables.length) throw why; if (list.length && tables.length) throw new Error('Свою таблицу и выписки загружайте по отдельности');
     if (tables.length) { Load = { table: CoBank.table({ sheets: tables }, Store.D), unread: bad, done: 0 }; go('load'); return; }
     Load = { list, accs: {}, pick: {}, fix: {}, say: {}, unread: bad };
-    for (const s of list) if (!Load.accs[s.acc]) { const w = [...Store.D.wallet.values()].find(x => x.acc === s.acc); Load.accs[s.acc] = w ? { w: w.id } : { w: FinCore.newId(), fresh: { n: s.acc === 'finik' ? 'Finik' : `${s.bank.replace(/ /g, '\u00a0')}\u00a0${s.acc.slice(-4)}`, cur: s.cur, acc: s.acc, open: [...list].filter(q => q.acc === s.acc).sort((a, b) => a.from < b.from ? -1 : 1)[0].open || 0 } }; }
+    for (const s of list) if (!Load.accs[s.acc]) {
+      const flat = t => CoCore.low(t).replace(/\s+/g, ' ').trim(), all = [...Store.D.wallet.values()], w = all.find(x => x.acc === s.acc), n = s.acc === 'finik' ? 'Finik' : `${s.bank.replace(/ /g, '\u00a0')}\u00a0${s.acc.slice(-4)}`;
+      const fresh = { n, cur: s.cur, acc: s.acc, open: [...list].filter(q => q.acc === s.acc).sort((a, b) => a.from < b.from ? -1 : 1)[0].open || 0 }, same = all.find(x => !x.acc && x.cur === s.cur && flat(x.n) === flat(n));      // кошелёк из своей таблицы: номера счёта у него ещё нет
+      Load.accs[s.acc] = w ? { w: w.id } : same ? { w: same.id, acc: s.acc, keep: fresh } : { w: FinCore.newId(), fresh };
+    }
     replan(); go('load');
   }, 'Читаем файл…');
 };

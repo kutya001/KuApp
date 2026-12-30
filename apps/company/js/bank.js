@@ -139,7 +139,7 @@ const CoBank = (() => {
   function checks(list, items, D, map) {
     const after = [...D.ops.filter(x => !items.some(i => i.st === 'join' && i.id === x.id)), ...items.filter(i => i.op && !i.skip).map(i => i.op)];
     return list.map(S => {
-      const w = map[S.acc], W = D.wallet.get(w); let bal = W?.open ?? S.open ?? 0;
+      const w = map[S.acc], W = D.wallet.get(w); let bal = (W ? W.open : S.open) || 0;      // кошелёк уже есть, а начального остатка нет — значит, ноль, а не остаток из выписки
       for (const x of after) if (!S.to || x.d <= S.to) { if (x.w === w) bal += x.t === 'in' ? x.a : -x.a; if (x.t === 'move' && x.w2 === w) bal += x.a2 ?? x.a; }
       const early = D.ops.some(x => (x.w === w || x.w2 === w) && x.d < S.from);
       return { S, w, bal, close: S.close, diff: S.close === null ? null : S.close - bal, early };

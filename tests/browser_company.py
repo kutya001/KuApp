@@ -106,6 +106,9 @@ async def t_company(b):
 
         # таблица туда и обратно
         n = await ev('Store.D.ops.length'); text = await ev('CoCore.toCsv(Store.D)'); await ev("KuCloud.rpc('company_create', { p_name: 'Копия', p_items: null }).then(id => Store.lists(id))"); await go('load'); await f.set_input_files('#file', [{'name': 'x.csv', 'mimeType': 'text/csv', 'buffer': text.encode()}]); await f.wait_for_selector('[data-act=tableSave]'); await fit('таблица'); await f.click('[data-act=tableSave]'); await said(f'Записано: {n}'); T.check(await ev('Store.D.ops.length') == n and len(list(csv.reader(io.StringIO(text), delimiter=';'))) == n + 1, tag + 'таблица загрузилась в другую компанию')
+        # кошелёк из таблицы номера счёта не знает: выписка находит его по названию, второго такого же не заводит
+        purses = await ev('Store.D.wallet.size'); await go('load'); await f.set_input_files('#file', files(('a.xlsx', bakai(A1, 100, MAIN)))); await f.wait_for_selector('.save-bar'); T.check(await ev(f"Load.items.every(i => i.st === 'done') && Load.accs['{A1}'].w === [...Store.D.wallet.values()].find(w => w.n.endsWith('4444')).id"), tag + 'выписка после таблицы: тот же кошелёк, строки не задвоились')
+        await f.click('[data-act=loadFix]'); await f.click('[data-act=loadSave]'); await f.wait_for_function("!document.querySelector('.save-bar')"); T.check(await ev('Store.D.wallet.size') == purses and await ev(f"[...Store.D.wallet.values()].filter(w => w.acc === '{A1}').length") == 1, tag + 'номер счёта записан в тот же кошелёк')
         await go('home'); await f.click('[data-act=companies]'); await fit('компании'); await f.locator('[data-c]', has_text='Ромашка').click(); await f.wait_for_function("__ev('Store.name').includes('Ромашка') && document.querySelector('.hero')"); await go('more'); await fit('ещё')
 
         # темы, код на вход

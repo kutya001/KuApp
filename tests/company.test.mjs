@@ -59,6 +59,9 @@ const REF = [row('group', 'g1', { n: 'Продажи' }), row('art', 'sale', { n
 const op = (i, d) => row('op', i, { m: d.d.slice(0, 7), ...d });
 const OPS = [op('1', { t: 'in', d: '2026-01-15', a: 100000, w: 'k', art: 'inv', p: 'p1' }), op('2', { t: 'in', d: '2026-01-20', a: 10000, w: 'u', art: 'sale', p: 'p2' }), op('3', { t: 'out', d: '2026-02-01', m: '2026-01', a: 30000, w: 'k', art: 'rent', p: 'p2' }), op('4', { t: 'move', d: '2026-02-10', a: 8800, w: 'u', w2: 'k', a2: 770000 }),
   op('5', { t: 'in', d: '2026-02-11', a: 500, w: 'k', tech: 1 }), op('6', { t: 'out', d: '2026-02-11', a: 500, w: 'k', tech: 1 }), op('7', { t: 'out', d: '2026-02-20', a: 20000, w: 'k', art: 'back', p: 'p1' }), op('8', { t: 'out', d: '2026-02-25', a: 700, w: 'k' })];
+test('у кошелька нет начального остатка: сверка не верит выписке на слово', () => {
+  const D = C.build([row('wallet', 'w1', { n: 'Счёт', cur: 'KGS', acc: A1 }), ...W.slice(1)]), S = read(bakai(A1, 100, [['04.05.2026', '12:00:00', '3', 0, 40, 'Кафе', 'Оплата по QR']])); assert.equal(B.checks(S, B.plan(S, D, MAP), D, MAP)[0].diff, 10000);
+});
 test('остатки, курсы, прибыль и движение денег', () => {
   const D = C.build([...REF, ...OPS]), b = C.balances(D); assert.deepEqual([b.get('k'), b.get('u')], [1000 + 100000 - 30000 + 770000 - 20000 - 700, 1200]);
   assert.deepEqual(['2026-01-01', '2026-02-28', '2026-03-01', '2027-01-01'].map(d => C.rate(D, 'USD', d)), [87.5, 87.5, 88, 88]); assert.equal(C.rate(D, 'EUR', '2026-01-01'), null);
