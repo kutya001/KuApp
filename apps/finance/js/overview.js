@@ -15,7 +15,7 @@ function homeParts() {
   const spent = new Map(byKind.map(k => [k.id, k.a])), lim = D.ref.kinds.filter(k => k.b > 0), alarms = autoAlarms(), trend = FinCore.balanceLine(D, cm).slice(-13), was = trend.at(-2)?.a;
   // свет за островами: слева приход, справа расход — чем больше сумма в этом месяце, тем он сильнее
   const all = mt.inc + mt.exp; document.body.style.setProperty('--inc-a', all ? (.08 + .2 * mt.inc / all).toFixed(3) : .18); document.body.style.setProperty('--exp-a', all ? (.08 + .2 * mt.exp / all).toFixed(3) : .18);
-  return { list, cloud: Cloud.island(),
+  return { list, cloud: Cloud.island(), plans: plansCard(),
     alarms: alarms.length ? `<button type="button" class="card row nav-row" data-act="go" data-page="auto">${ic('bell')}<span><b>${esc(alarms[0].n)}</b><small>${alarms.length > 1 ? `и ещё ${alarms.length - 1} по пробегу` : 'пора по пробегу'}</small></span>${ic('next')}</button>` : '',
     hero: `<button type="button" class="hero" data-act="go" data-page="rep" data-arg="line"><span class="lbl">Всего в кошельках</span><span class="big">${fmt(total)} <small>${esc(cur())}</small></span>${was !== undefined ? `<small>${total >= was ? '+' : ''}${fmtShort(round(total - was))} с начала месяца</small>` : ''}${Chart.spark(trend.map(r => r.a), 'net')}</button>`,
     month: `<section class="card"><div class="card-head">${stepper('homeMonth', monthName(m), m < cm)}</div>
@@ -33,7 +33,7 @@ Pages.home = {
     main.innerHTML = `<div class="cols"><div>${P.cloud}${P.alarms}
       ${P.hero}
       <div class="pairs wallets">${P.list.map(([id, a]) => `<button type="button" class="card" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><small>${esc(walletName(id))}</small><b class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</b></button>`).join('')}</div>
-      ${P.month}${P.limits}
+      ${P.month}${P.plans}${P.limits}
       </div><div>
       ${P.top}
       <section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все</button></div>

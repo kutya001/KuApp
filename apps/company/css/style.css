@@ -9,16 +9,16 @@
 .tag.wait{background:rgba(var(--y-rgb),.2)}
 .tag.tech{background:rgba(var(--b-rgb),.16)}
 /* широкая таблица прибыли: название статьи остаётся на месте */
-.wide-t{overflow-x:auto;margin:0 calc(-1*var(--pad));padding:0 var(--pad) 4px 0}
-.wide-t table{width:auto;min-width:100%}
-.wide-t td,.wide-t th{white-space:nowrap;padding-left:16px}
-.wide-t th:first-child{position:sticky;left:0;z-index:1;background:var(--sheet-bg);padding:7px 8px 7px var(--pad);min-width:118px;max-width:46vw;white-space:normal;overflow-wrap:break-word;hyphens:auto}
-.wide-t td,.wide-t th{vertical-align:middle}
-.wide-t tr.g th,.wide-t tr.g td{font-weight:500}
-.wide-t tr.s th,.wide-t tr.s td{font-weight:600;border-top:1px solid var(--border-hi)}
-.wide-t tr.a th:first-child{padding-left:calc(var(--pad) + 14px);color:var(--text-soft)}
-.wide-t .link{min-height:28px;padding:0;text-align:left;color:inherit;font-weight:inherit}
-.wide-t .link:hover{color:var(--accent)}
+.wide-t:not(.cross){overflow-x:auto;margin:0 calc(-1*var(--pad));padding:0 var(--pad) 4px 0}
+.wide-t:not(.cross) table{width:auto;min-width:100%}
+.wide-t:not(.cross) td,.wide-t:not(.cross) th{white-space:nowrap;padding-left:16px}
+.wide-t:not(.cross) th:first-child{position:sticky;left:0;z-index:1;background:var(--sheet-bg);padding:7px 8px 7px var(--pad);min-width:118px;max-width:46vw;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+.wide-t:not(.cross) td,.wide-t:not(.cross) th{vertical-align:middle}
+.wide-t:not(.cross) tr.g th,.wide-t:not(.cross) tr.g td{font-weight:500}
+.wide-t:not(.cross) tr.s th,.wide-t:not(.cross) tr.s td{font-weight:600;border-top:1px solid var(--border-hi)}
+.wide-t:not(.cross) tr.a th:first-child{padding-left:calc(var(--pad) + 14px);color:var(--text-soft)}
+.wide-t:not(.cross) .link{min-height:28px;padding:0;text-align:left;color:inherit;font-weight:inherit}
+.wide-t:not(.cross) .link:hover{color:var(--accent)}
 .form .fld{margin-top:0}
 .form .field-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .form .field-btn.none span{color:var(--muted)}
@@ -38,7 +38,7 @@
 #dock:has(.save-bar){max-width:none}.desk #dock:has(.save-bar){flex:0 0 330px;background:none;border:0;box-shadow:none;backdrop-filter:none}
 .hist pre{white-space:pre-wrap;margin:4px 0 0;font:inherit;font-size:13px;color:var(--text-soft)}
 .act{min-height:44px;display:inline-flex;align-items:center}
-@media (min-width:760px){.wide-t th:first-child{max-width:300px}}
+@media (min-width:760px){.wide-t:not(.cross) th:first-child{max-width:300px}}
 .desk .form-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .form-2{display:grid;gap:14px}
 .desk .nar .sheet{width:min(560px,100%)}

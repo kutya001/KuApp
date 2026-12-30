@@ -115,8 +115,9 @@ function saveEntry() {
   if (bad) { toast(bad); if (!a) En.sheet.$('#en-sum').focus(); return; }
   const x = { id: En.edit || FinCore.newId(), t: En.t, d: En.d, a: En.neg ? -a : a, w: 'ah'.includes(En.t) && !En.edit ? '' : En.w, w2: En.t === 'm' ? En.w2 : '', k: En.t === 'e' ? En.k : '', i: En.t === 'm' ? '' : En.i, p: En.t === 'm' ? '' : En.p, n: En.n.trim(), m: 'iah'.includes(En.t) ? En.m || En.d.slice(0, 7) : '' };
   const ts = En.edit ? En.ts : FinCore.nowStamp(); if (ts) x.ts = ts;
+  const plan = !En.edit && En.plan && (x.t === 'e' || x.t === 'i') ? En.plan : null;      // запись из календаря закрывает платёж
   const old = En.edit && Store.data.tx.find(y => y.id === En.edit);
-  const put = (from, to) => Store.change(D => { const i = from ? D.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return; if (from && to) D.tx[i] = to; else if (from) D.tx.splice(i, 1); else D.tx.push(to); });
+  const put = (from, to) => Store.change(D => { if (plan && to && !from) D.plans = D.plans.map(r => r.id === plan.id ? { ...r, ['x' + plan.ym]: to.id } : r); const i = from ? D.tx.findIndex(y => y.id === from.id) : -1; if (from && i < 0) return; if (from && to) D.tx[i] = to; else if (from) D.tx.splice(i, 1); else D.tx.push(to); });
   if (!put(old || null, x)) return;
   En.sheet.close(); refresh();
   toast(`${old ? 'Изменено' : 'Записано'}: ${itemName(x).toLowerCase()}, ${fmtShort(x.a)}`, 'Отменить', () => { if (put(x, old || null)) { refresh(); toast('Отменено'); } });

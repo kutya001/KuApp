@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const js = n => fs.readFileSync(new URL('../apps/' + n, import.meta.url), 'utf8');
-const { F, C, B } = new Function(['finance/js/engine.js', 'company/js/core.js', 'company/js/bank.js'].map(js).join('\n') + '; return { F: FinCore, C: CoCore, B: CoBank };')();
+const { F, C, B } = new Function(['finance/js/engine.js', 'finance/js/plan-core.js', 'company/js/core.js', 'company/js/bank.js'].map(js).join('\n') + '; return { F: FinCore, C: CoCore, B: CoBank };')();
 const sheet = (name, ...rows) => ({ name, rows: rows.map((c, i) => ({ r: i + 1, c })) }), row = (k, i, d, r = 1) => ({ k, i, r, d });
 const A1 = '1111222233334444', A2 = '5555666677778888', TECH = '9999000011112222', FIRM = 'ОсОО Ромашка';
 /** Выписка Бакай Банка: строки [дата, время, док, приход, расход, от кого, детали]. */

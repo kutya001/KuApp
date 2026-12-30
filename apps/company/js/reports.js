@@ -1,6 +1,7 @@
 'use strict';
 /* Отчёты: движение денег, прибыль, статьи, контрагенты, проекты, кошельки, вложения. Только то, что было на самом деле: планов здесь нет. */
 const REPORTS = {
+  cross: { n: 'Сводная таблица', ic: 'layers', per: '', sub: 'Все доходы и расходы по годам и месяцам', draw: repCross },
   profit: { n: 'Прибыль по месяцам', ic: 'chart', per: 'ya', sub: 'Доходы и расходы по месяцу начисления', draw: repProfit }, flow: { n: 'Движение денег', ic: 'line', per: 'ya', sub: 'Было, пришло, ушло, стало', draw: repFlow },
   arts: { n: 'По статьям', ic: 'tag', per: 'mya', sub: 'На что ушло и откуда пришло', draw: (b, p) => repBy(b, p, 'art') }, parties: { n: 'По контрагентам', ic: 'people', per: 'mya', sub: 'Кому платили и от кого получали', draw: (b, p) => repBy(b, p, 'p') },
   projects: { n: 'По проектам', ic: 'goal', per: 'mya', sub: 'Доход и расход каждого проекта', draw: (b, p) => repBy(b, p, 'pr') }, wallets: { n: 'Кошельки', ic: 'wallet', per: 'mya', sub: 'Остатки и обороты', draw: repWallets }, invest: { n: 'Вложения', ic: 'income', per: 'ya', sub: 'Кто, когда и сколько вложил', draw: repInvest }
@@ -16,7 +17,7 @@ Pages.reports = {
 const repPer = () => { const r = REPORTS[pageArg]; if (!r.per.includes(Per.scope[0])) return Per.scope === 'month' ? Per.m.slice(0, 4) : ''; return Per.p; };
 Pages.rep = {
   title: k => REPORTS[k].n, tab: 'reports', up: 'reports',
-  dock() { const r = REPORTS[pageArg]; if (!r.per.includes(Per.scope[0])) Per.scope = 'year'; return perDock(r.per); },
+  dock() { const r = REPORTS[pageArg]; if (!r.per) return ''; if (!r.per.includes(Per.scope[0])) Per.scope = 'year'; return perDock(r.per); },
   draw(main, k) { main.innerHTML = '<div class="report" id="rep"></div>'; if (!Store.D.ops.length) { $('rep').innerHTML = '<section class="card"><p class="empty">Операций пока нет</p></section>'; return; } REPORTS[k].draw($('rep'), repPer()); }
 };
 

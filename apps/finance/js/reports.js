@@ -1,5 +1,5 @@
 'use strict';
-/* Отчёты: список с живыми цифрами и десять отчётов. Период выбирается внизу, рядом с «+», — под большим пальцем. */
+/* Отчёты: список с живыми цифрами и все отчёты. Период выбирается внизу, рядом с «+», — под большим пальцем. */
 const Rep = { scope: 'month', m: '', kind: 'e', open: new Set(), focus: '', day: '', wallet: '', all: false };
 const thisMonth = () => FinCore.today().slice(0, 7);
 const curShort = () => esc(cur());
@@ -15,6 +15,7 @@ const legend = list => `<p class="legend">${list.map(([c, n]) => `<span><i class
 /* per: какие периоды понимает отчёт — m месяц, y год, a всё время */
 const REPORTS = {
   sum: { n: 'Сводка', per: 'my', draw: repSum },
+  cross: { n: 'Сводная таблица', tab: 'Таблица', ic: 'layers', per: '', draw: repCross, mini: () => 'Доходы и расходы по годам и месяцам' },
   kinds: { n: 'По статьям', ic: 'tag', per: 'mya', draw: repKinds, mini: c => { const k = FinCore.byKind(c.tx, c.m)[0]; return k ? `${nameOf('kinds', k.id) || 'Без вида'} — ${share(k.a, c.s.exp)}` : 'Трат пока нет'; } },
   days: { n: 'По дням', ic: 'calendar', per: 'm', draw: repDays, mini: c => c.s.days ? `${fmtShort(round(c.s.exp / c.s.days))} в день` : 'Календарь трат' },
   months: { n: 'По месяцам', ic: 'chart', per: 'y', draw: repMonths, mini: c => { const y = c.m.slice(0, 4), s = FinCore.summary(c.tx, y, c.now); return `${y}: ${s.inc - s.exp > 0 ? '+' : ''}${fmtShort(round(s.inc - s.exp))}`; } },
@@ -24,7 +25,7 @@ const REPORTS = {
   who: { n: 'Контрагенты', ic: 'people', per: 'mya', draw: repWho, mini: c => { const p = FinCore.byParty(c.tx, c.m, 'e').find(r => r.id); return p ? nameOf('parties', p.id) : 'Кому и от кого'; } },
   top: { n: 'Крупные суммы', ic: 'up', per: 'mya', draw: repTop, mini: c => c.s.big ? `${fmtShort(round(c.s.big.a))} — ${itemName(c.s.big)}` : 'Самые большие траты' },
   fuel: { n: 'Топливо', ic: 'car', per: 'mya', draw: repFuel, mini: c => { const f = FinCore.fuel(Store.data, c.m.slice(0, 4)); return f.l ? `${litres(f.l)} за ${c.m.slice(0, 4)} год` : 'Литры, цена, расход на 100 км'; } },
-  settle: { n: 'Расчёты по доходам', ic: 'income', per: 'ya', draw: repSettle, mini: c => { const d = FinCore.settle(c.tx).filter(r => r.acc || r.hold).reduce((s, r) => s + r.debt, 0); return d > 0 ? `Вам должны ${fmtShort(round(d))}` : d < 0 ? `Выплачено вперёд ${fmtShort(round(-d))}` : 'Расчёт закрыт'; } }
+  settle: { n: 'Расчёты по доходам', tab: 'Расчёты', ic: 'income', per: 'ya', draw: repSettle, mini: c => { const d = FinCore.settle(c.tx).filter(r => r.acc || r.hold).reduce((s, r) => s + r.debt, 0); return d > 0 ? `Вам должны ${fmtShort(round(d))}` : d < 0 ? `Выплачено вперёд ${fmtShort(round(-d))}` : 'Расчёт закрыт'; } }
 };
 Pages.reports = {
   title: 'Отчёты',

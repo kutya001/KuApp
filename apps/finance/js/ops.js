@@ -12,7 +12,7 @@ const searchText = (() => {
   };
 })();
 /* Доход — это три вида записей: выплата, начисление, удержание */
-const OPS_INC = [['inc', 'Все'], ['pay', 'Выплаты'], ['acc', 'Начисления'], ['hold', 'Удержания']], TYPE_TAB = { e: 'exp', i: 'pay', a: 'acc', h: 'hold' }, opsTab = () => OPS_INC.some(o => o[0] === Ops.f.type) ? 'inc' : Ops.f.type || '';
+const OPS_INC = [['inc', 'Все'], ['pay', 'Выплаты'], ['acc', 'Начисления'], ['hold', 'Удержания']], TYPE_TAB = { e: 'exp', i: 'pay', a: 'acc', h: 'hold' }, opsTab = () => OPS_INC.some(o => o[0] === Ops.f.type) || Ops.f.type === 'calc' ? 'inc' : Ops.f.type || '';
 const opsTabs = () => seg('opsType', [['', 'Все'], ['exp', 'Расходы'], ['inc', 'Доходы'], ['mov', 'Переводы']], opsTab(), 'Вид операций'), opsSub = () => opsTab() === 'inc' ? seg('opsType', OPS_INC, Ops.f.type, 'Вид дохода') : '';
 const PERIODS = { '': 'За всё время', month: 'Этот месяц', prev: 'Прошлый месяц', year: 'Этот год', own: 'Свой период' };
 function periodOf(kind) {
@@ -33,8 +33,8 @@ Pages.ops = {
   }
 };
 /** Что отобрано, кроме вида и поиска: [[подпись, поле]]. */
-const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && nameOf('kinds', f.k), 'k'], [f.i && (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n, 'i'], [f.p && nameOf('parties', f.p), 'p'], [f.ps && f.pn, 'ps'],
-  [(f.from || f.to) && (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
+const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && (f.k === '-' ? 'Без вида' : nameOf('kinds', f.k)), 'k'], [f.i && (f.i === '-' ? 'Без статьи' : (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n), 'i'], [f.p && (f.p === '-' ? 'Без контрагента' : nameOf('parties', f.p)), 'p'], [f.ps && f.pn, 'ps'],
+  [(f.from || f.to) && (f.by === 'm' ? 'начислено: ' : '') + (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
 function drawOps() {
   if (Desk.on) return refresh();
   const f = Ops.f, D = Store.data; Ops.list = FinCore.filter(D.tx, f, searchText);
@@ -60,12 +60,12 @@ function moreOps() {
 }
 /** Открыть ленту с отбором: { t, w, k, i, l — список статьи, p, m — месяц или год }. */
 Acts.openOps = d => {
-  Ops.f = { type: d.t || '', q: '', w: d.w || '', k: d.k || '', i: d.i || '', il: d.l || (d.k || d.t === 'exp' ? 'items' : d.t && d.t !== 'mov' ? 'srcs' : ''), p: d.p || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
+  Ops.f = { type: d.t || '', q: '', w: d.w || '', k: d.k || '', i: d.i || '', il: d.l || (d.k || d.t === 'exp' ? 'items' : d.t && d.t !== 'mov' ? 'srcs' : ''), p: d.p || '', by: d.by || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
   Grid.reset('ops'); go('ops');
 };
 tabSwipe({ tabs: ['', 'exp', 'inc', 'mov'], now: opsTab, on: () => pageNow() === Pages.ops, pick: v => Acts.opsType({ v }) });
-Acts.opsType = d => { const was = opsTab(); Ops.f.type = d.v; if (was === 'inc' && opsTab() !== 'inc') { Ops.f.ps = ''; if (Ops.f.il === 'srcs') Ops.f.i = ''; if (Desk.on) Ops.f.p = ''; } const t = $('ops-tabs'), on = t?.contains(document.activeElement); if (t) t.innerHTML = opsTabs() + opsSub(); if (on) [...t.querySelectorAll('button')].filter(b => b.dataset.v === d.v).at(-1)?.focus({ preventScroll: true }); drawOps(); drawFab(); };
-Acts.opsDrop = d => { Ops.f[d.k] = ''; if (d.k === 'from') Ops.f.to = ''; drawOps(); };
+Acts.opsType = d => { const was = opsTab(); Ops.f.type = d.v; if (was === 'inc' && opsTab() !== 'inc') Ops.f.by = ''; if (was === 'inc' && opsTab() !== 'inc') { Ops.f.ps = ''; if (Ops.f.il === 'srcs') Ops.f.i = ''; if (Desk.on) Ops.f.p = ''; } const t = $('ops-tabs'), on = t?.contains(document.activeElement); if (t) t.innerHTML = opsTabs() + opsSub(); if (on) [...t.querySelectorAll('button')].filter(b => b.dataset.v === d.v).at(-1)?.focus({ preventScroll: true }); drawOps(); drawFab(); };
+Acts.opsDrop = d => { Ops.f[d.k] = ''; if (d.k === 'from') Ops.f.to = Ops.f.by = ''; drawOps(); };
 Acts.opsReset = () => { Ops.f = { type: Ops.f.type, q: Ops.f.q }; drawOps(); };
 Acts.opsFilter = () => {
   const f = { ...Ops.f }, opts = (list, sel, all) => `<option value="">${all}</option>` + visible(list, sel).map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.n)}</option>`).join('');
@@ -84,8 +84,8 @@ Acts.opsFilter = () => {
   s.$('#f-per').onchange = e => { s.$('#f-own').hidden = e.target.value !== 'own'; };
   s.$('#f-clear').onclick = () => { s.close(); Acts.opsReset(); };
   s.$('#f-ok').onclick = () => {
-    const per = s.$('#f-per').value; [f.from, f.to] = per === 'own' ? [s.$('#f-from').value, s.$('#f-to').value] : periodOf(per);
-    if (f.from && f.to && f.from > f.to) [f.from, f.to] = [f.to, f.from];
+    const per = s.$('#f-per').value, was = f.from + f.to; [f.from, f.to] = per === 'own' ? [s.$('#f-from').value, s.$('#f-to').value] : periodOf(per);
+    if (f.from && f.to && f.from > f.to) [f.from, f.to] = [f.to, f.from]; if (f.from + f.to !== was) f.by = '';
     for (const k of ['w', 'k', 'p']) f[k] = s.$('#f-' + k).value; const it = s.$('#f-i').value, n = it.indexOf('/'); f.i = it.slice(n + 1); f.il = it.slice(0, Math.max(0, n));
     Ops.f = f; s.close(); drawOps();
   };

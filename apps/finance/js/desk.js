@@ -37,7 +37,7 @@
   const total = (l, tab) => tab === 'inc' ? pay(l) : tab ? sumOf(l, x => x.a) : sumOf(l, x => x.t === 'i' ? x.a : x.t === 'e' ? -x.a : 0);
   const split = (l, f) => { const m = new Map(); for (const x of l) { const k = f(x); if (m.has(k)) m.get(k).push(x); else m.set(k, [x]); } return m; };
   function treeNodes(tab) {
-    const f = Ops.f, tx = FinCore.filter(D().tx, tab === 'inc' ? { type: 'inc', w: f.w, from: f.from, to: f.to } : { ...f, q: '', from: '', to: '' }, searchText), az = (a, b) => a.n.localeCompare(b.n, 'ru');
+    const f = Ops.f, tx = FinCore.filter(D().tx, tab === 'inc' ? { type: 'inc', w: f.w, from: f.from, to: f.to, by: f.by } : { ...f, q: '', from: '', to: '' }, searchText), az = (a, b) => a.n.localeCompare(b.n, 'ru');
     if (tab !== 'inc') { const span = p => ({ from: p + (p.length === 4 ? '-01-01' : '-01'), to: p + (p.length === 4 ? '-12-31' : '-31') });
       return { all: { from: '', to: '' }, tx, list: [...split(tx, x => x.d.slice(0, 4))].map(([y, l], i) => ({ id: y, n: y, l, on: !i, f: span(y), sub: [...split(l, x => x.d.slice(0, 7))].map(([m, q]) => ({ id: m, n: FinCore.MONTHS[+m.slice(5) - 1], l: q, f: span(m) })) })) }; }
     const none = { type: 'inc', p: '', ps: '', pn: '', i: '', il: '' }, COL = { i: 'paid', a: 'acc', h: 'hold' };
@@ -79,7 +79,7 @@
       blank: blankTx, first: tab === 'mov' ? 'w' : 'i', stop: 'a', check: checkTx, save: putTx, said: (x, y) => `${x ? 'Изменено' : 'Записано'}: ${itemName(y).toLowerCase()}, ${fmtShort(y.a)}`,
       open: x => Acts.openTx({ id: x.id }), copy: x => ({ ...x, id: FinCore.newId(), d: FinCore.today(), m: x.m ? FinCore.today().slice(0, 7) : '', w: one('wallets', x.w)?.off ? defWallet() : x.w, ts: undefined }), del: x => Acts.delTx({ id: x.id })
     });
-    $('ops-per').onchange = e => { if (e.target.value !== 'own') [Ops.f.from, Ops.f.to] = periodOf(e.target.value); refresh(); };
+    $('ops-per').onchange = e => { if (e.target.value !== 'own') { [Ops.f.from, Ops.f.to] = periodOf(e.target.value); Ops.f.by = ''; } refresh(); };
   });
   toRow('addTx', 'ops', d => d.t ? blankTx({ t: d.t }) : {});
 
@@ -221,7 +221,7 @@
     main.innerHTML = `<div class="board"><div class="wide-c"><div class="pair-c"><section class="card">${P.hero}</section>${P.month}</div>
         <section class="card"><h3>Доходы и расходы за год</h3>${legend([['inc', 'Доходы'], ['exp', 'Расходы']])}${all.size ? `<div class="chart" data-h="${innerHeight > 900 ? 270 : 210}"></div><p class="hint read" aria-live="polite"></p>` : '<p class="empty">График появится после первой операции</p>'}</section>
         <section class="card flat"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все операции</button></div><div id="g-last"></div></section></div>
-      <div class="side-c">${P.cloud}${P.alarms}<section class="card"><h3>Кошельки</h3><div class="rows">${P.list.map(([id, a]) => `<button type="button" class="row" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><span>${esc(walletName(id))}</span><span class="sum ${a < 0 ? 'bad' : ''}"><b>${fmt(a)}</b></span></button>`).join('')}</div></section>${P.limits}${P.top}</div></div>`;
+      <div class="side-c">${P.cloud}${P.alarms}<section class="card"><h3>Кошельки</h3><div class="rows">${P.list.map(([id, a]) => `<button type="button" class="row" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><span>${esc(walletName(id))}</span><span class="sum ${a < 0 ? 'bad' : ''}"><b>${fmt(a)}</b></span></button>`).join('')}</div></section>${P.plans}${P.limits}${P.top}</div></div>`;
     if (all.size) Chart.bars(main.querySelector('.chart'), ms.map(r => ({ key: r.m, name: r.m, tick: FinCore.monthShort(r.m), v: [r.inc, r.exp] })), { cls: ['inc', 'exp'], label: 'Доходы и расходы за 12 месяцев', on: cm, read: r => pairRead(monthName(r.key), ms.find(x => x.m === r.key)), open: m => Acts.repMonth({ m }) });
     Grid.mount($('g-last'), { id: 'last', label: 'Последние операции', bare: 1, tap: 1, cols: ['d', 'i', 'k', 'w', 'p', 'n', 'a'].map(k => k === 'i' ? { ...OPS.find(c => c.k === k), show: itemName } : OPS.find(c => c.k === k)), rows: () => D().tx.slice(-12).reverse(), open: x => Acts.openTx({ id: x.id }), none: 'Пока пусто', actW: 40 });
   });
@@ -236,7 +236,7 @@
   /* ── Отчёты: переключатель сверху, острова рядом, списки — таблицами ── */
   const WIDE = new Set(['kinds', 'flow', 'who', 'top']);
   { const was = Pages.rep.draw; Pages.rep.draw = main => { if (!Desk.on) return was(main);
-    main.innerHTML = `<div class="tabs">${seg('repTab', Object.entries(REPORTS).map(([id, r]) => [id, r.n]), pageArg, 'Отчёт')}</div><div class="report r-${pageArg}" id="rep"></div>`; if (WIDE.has(pageArg)) main.className = 'full'; REPORTS[pageArg].draw($('rep'), repPeriod()); }; }
+    main.innerHTML = `<div class="tabs">${seg('repTab', Object.entries(REPORTS).map(([id, r]) => [id, r.tab || r.n]), pageArg, 'Отчёт')}</div><div class="report r-${pageArg}" id="rep"></div>`; if (WIDE.has(pageArg)) main.className = 'full'; REPORTS[pageArg].draw($('rep'), repPeriod()); }; }
   Acts.repTab = d => go('rep', d.v);
   const rep = (id, draw) => { const was = REPORTS[id].draw; REPORTS[id].draw = (box, p) => Desk.on ? draw(box, p) : was(box, p); };
   const pct = (a, all) => ({ k: 'pc', n: 'Доля', t: 'num', get: x => all > 0 ? x.a / all : 0, show: x => share(x.a, all) }), money = (k, n, u, e) => ({ k, n, u, t: 'money', get: x => x[k], ...e }), num = (k, n) => ({ k, n, t: 'num', get: x => x[k] }), diff = { k: 'df', n: 'Изменение', t: 'money', get: x => x.a - x.b, show: x => (x.a > x.b ? '+' : '') + fmtShort(x.a - x.b) };

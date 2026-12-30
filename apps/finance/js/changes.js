@@ -4,13 +4,13 @@
  *
  * Изменение: { l — список, id, a — было (null — не было), b — стало (null — удалено) }. Списки: tx, buys, log, cars, ev, dead и справочники. */
 const FinChanges = (() => {
-  const C = FinCore, REFS = C.ALL, LISTS = [...REFS, 'cars', 'log', 'ev', 'buys', 'tx'];
+  const C = FinCore, REFS = C.ALL, LISTS = [...REFS, 'cars', 'log', 'ev', 'buys', 'plans', 'tx'], TOP = ['tx', 'buys', 'plans'];
   /** В каком порядке отменять: сначала записи, потом справочники, на которые они ссылаются. */
-  const BACK = ['dead', 'tx', 'buys', 'ev', 'log', 'cars', 'items', 'kinds', 'srcs', 'parties', 'pkinds', 'ikinds', 'wallets', 'prods', 'pcats'];
+  const BACK = ['dead', 'tx', 'buys', 'plans', 'ev', 'log', 'cars', 'items', 'kinds', 'srcs', 'parties', 'pkinds', 'ikinds', 'wallets', 'prods', 'pcats'];
   /** Ключи хранилища, которыми владеет учёт. */
-  const own = k => k === 'finance_ref' || k === 'finance_auto' || k === 'finance_extra' || k.startsWith(C.VIEWS) || k.startsWith(C.PFX);
-  const get = (D, l) => l === 'tx' || l === 'buys' ? D[l] : REFS.includes(l) ? D.ref[l] : D.auto[l];
-  const set = (D, l, v) => { if (l === 'tx' || l === 'buys') D[l] = v; else if (REFS.includes(l)) D.ref[l] = v; else D.auto[l] = v; };
+  const own = k => k === 'finance_ref' || k === 'finance_auto' || k === 'finance_extra' || k === 'finance_plan' || k.startsWith(C.VIEWS) || k.startsWith(C.PFX);
+  const get = (D, l) => TOP.includes(l) ? D[l] : REFS.includes(l) ? D.ref[l] : D.auto[l];
+  const set = (D, l, v) => { if (TOP.includes(l)) D[l] = v; else if (REFS.includes(l)) D.ref[l] = v; else D.auto[l] = v; };
   /** Запись → строка для сравнения: порядок полей и пустые поля не важны. */
   const print = x => x ? JSON.stringify(Object.keys(x).sort().filter(k => x[k]).map(k => [k, x[k]])) : '';
   const same = (a, b) => a === b || print(a) === print(b);
@@ -37,6 +37,7 @@ const FinChanges = (() => {
     const s = new Set(), add = (l, id) => { if (id) s.add(l + '|' + id); };
     for (const x of D.tx) { add('wallets', x.w); add('wallets', x.w2); add('kinds', x.k); add(x.t === 'e' ? 'items' : 'srcs', x.i); add('parties', x.p); }
     for (const x of D.buys) add('prods', x.p);
+    for (const x of D.plans) { add('wallets', x.w); add('kinds', x.k); add(x.t === 'in' ? 'srcs' : 'items', x.i); add('parties', x.p); }
     for (const x of [...D.auto.log, ...D.auto.ev]) add('cars', x.c);
     for (const x of D.ref.items) add('kinds', x.k); for (const x of D.ref.prods) add('pcats', x.k); for (const x of D.ref.parties) add('pkinds', x.k);
     return s;

@@ -4,6 +4,8 @@ const now = () => FinCore.today();
 /** Поле-кнопка, которая открывает список. */
 const pickBtn = (k, label, text, none) => `<div class="fld"><span class="lbl" id="l-${k}">${label}</span><button type="button" class="field-btn ${text ? '' : 'none'}" data-pick="${k}" aria-labelledby="l-${k} v-${k}"><span id="v-${k}">${esc(text || none)}</span>${ic('down')}</button></div>`;
 const listOf = (k, sel) => [{ head: null, list: visible(k, sel) }];
+/** Платежи календаря того же вида, что и операция. */
+const repOf = (t, sel) => visible('repeat', sel).filter(r => PlanCore.side(r) === t);
 /** Статьи нужного вида, разложенные по видам операций. */
 function artGroups(t, sel) {
   const arts = visible('art', sel).filter(a => a.t === t), known = visible('group').filter(g => arts.some(a => a.g === g.id)), rest = arts.filter(a => !known.some(g => g.id === a.g));
@@ -54,29 +56,29 @@ function opForm(x, fresh = !x.id, done) {
       <div class="pair"><label>Дата оплаты<input type="date" id="f-d" value="${esc(F.d)}"></label>${mv ? '' : `<label>Месяц начисления<select id="f-m">${months.map(m => `<option value="${m}" ${m === F.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>`}</div>
       ${mv ? '' : `<div class="form-2">${pickBtn('p', art?.inv ? 'Инвестор' : 'Контрагент', nameOf('party', F.p), 'Не указан')}${pickBtn('pr', 'Проект', nameOf('project', F.pr), 'Без проекта')}</div>`}
       <label>Примечание<textarea id="f-n" maxlength="500" rows="2">${esc(F.n || '')}</textarea></label>
-      <details ${F.link || F.rep || F.tech ? 'open' : ''}><summary>Ещё</summary><div class="form">${F.t === 'out' && Store.D.repeat.size ? pickBtn('rep', 'Это постоянный платёж', F.rep ? `${nameOf('repeat', F.rep)}, ${monthName(F.per || F.d.slice(0, 7)).toLowerCase()}` : '', 'Определится само') : ''}<label>Ссылка на документ<input id="f-link" type="url" inputmode="url" maxlength="500" placeholder="https://…" value="${esc(F.link || '')}"></label>${mv ? '' : `<label class="check"><input type="checkbox" id="f-tech" ${F.tech ? 'checked' : ''}><span>Техническая сумма банка<small>меняет остаток, но не доход и не расход</small></span></label>`}</div></details>
+      <details ${F.link || F.rep || F.tech ? 'open' : ''}><summary>Ещё</summary><div class="form">${F.t !== 'move' && repOf(F.t, F.rep).length ? pickBtn('rep', 'Это платёж из календаря', F.rep ? `${nameOf('repeat', F.rep)}, ${monthName(F.per || F.d.slice(0, 7)).toLowerCase()}` : '', 'Определится само') : ''}<label>Ссылка на документ<input id="f-link" type="url" inputmode="url" maxlength="500" placeholder="https://…" value="${esc(F.link || '')}"></label>${mv ? '' : `<label class="check"><input type="checkbox" id="f-tech" ${F.tech ? 'checked' : ''}><span>Техническая сумма банка<small>меняет остаток, но не доход и не расход</small></span></label>`}</div></details>
       ${F.src ? `<p class="hint">Из выписки: ${esc([F.who, F.det].filter(Boolean).join('. '))}</p>` : ''}`;
     s.$('#f-d').onchange = () => { const v = val('d'); if (v && !mTouched && s.$('#f-m')) { F.m = v.slice(0, 7); if ([...s.$('#f-m').options].some(o => o.value === F.m)) s.$('#f-m').value = F.m; else { read(); F.m = v.slice(0, 7); draw(); } } };
     if (s.$('#f-m')) s.$('#f-m').onchange = () => { mTouched = true; };
   }
   s.el.addEventListener('click', e => {
     const t = e.target.closest('[data-act=fType]'), b = e.target.closest('[data-pick]');
-    if (t) { e.stopPropagation(); read(); if (t.dataset.v === F.t) return; F.t = t.dataset.v; F.art = ''; if (F.t !== 'move') F.w2 = F.a2 = F.sum2 = ''; else F.tech = 0; if (F.t !== 'out') F.rep = F.per = ''; draw(); return; }
+    if (t) { e.stopPropagation(); read(); if (t.dataset.v === F.t) return; F.t = t.dataset.v; F.art = ''; if (F.t !== 'move') F.w2 = F.a2 = F.sum2 = ''; else F.tech = 0; F.rep = F.per = ''; draw(); return; }
     if (!b) return; read(); const k = b.dataset.pick, set = v => { F[k] = v; draw(); s.$(`[data-pick="${k}"]`)?.focus({ preventScroll: true }); };
     if (k === 'art') openPicker({ title: 'Статья', groups: artGroups(F.t, F.art), sel: F.art, none: 'Без статьи', onPick: set, onNew: n => quickNew('art', n, { t: F.t }, set) });
     else if (k === 'w' || k === 'w2') openPicker({ title: 'Кошелёк', groups: listOf('wallet', F[k]), sel: F[k], onPick: set, onNew: () => editRef('wallet', null, null, set) });
     else if (k === 'p') openPicker({ title: 'Контрагент', groups: listOf('party', F.p), sel: F.p, none: 'Не указан', onPick: set, onNew: n => quickNew('party', n, {}, set) });
     else if (k === 'pr') openPicker({ title: 'Проект', groups: listOf('project', F.pr), sel: F.pr, none: 'Без проекта', onPick: set, onNew: n => quickNew('project', n, {}, set) });
-    else if (k === 'rep') openPicker({ title: 'Постоянный платёж', groups: listOf('repeat', F.rep), sel: F.rep, none: 'Определится само', onPick: id => { F.per = ''; set(id); if (id) perChoice(id); } });
+    else if (k === 'rep') openPicker({ title: 'Платёж из календаря', groups: [{ head: null, list: repOf(F.t, F.rep) }], sel: F.rep, none: 'Определится само', onPick: id => { F.per = ''; set(id); if (id) perChoice(id); } });
   }, true);
   /** За какой месяц этот платёж: предлагаем неоплаченные. */
-  const perChoice = id => { const r = Store.D.repeat.get(id), at = F.d.slice(0, 7), l = CoCore.span(FinCore.addMonths(at, -6), FinCore.addMonths(at, 3)).filter(m => CoCore.isDue(r, m) && !CoCore.paid(Store.D, r, m)); if (l.length < 2) { F.per = l[0] || at; return draw(); } openPicker({ title: 'За какой месяц?', groups: [{ head: null, list: l.map(m => ({ id: m, n: monthName(m) })) }], sel: at, onPick: m => { F.per = m; draw(); } }); };
+  const perChoice = id => { const r = Store.D.repeat.get(id), at = F.d.slice(0, 7); if (!r.ev) { F.per = r.m; return draw(); } const l = CoCore.span(FinCore.addMonths(at, -6), FinCore.addMonths(at, 3)).filter(m => CoCore.isDue(r, m) && !CoCore.paid(Store.D, r, m)); if (l.length < 2) { F.per = l[0] || at; return draw(); } openPicker({ title: 'За какой месяц?', groups: [{ head: null, list: l.map(m => ({ id: m, n: monthName(m) })) }], sel: at, onPick: m => { F.per = m; draw(); } }); };
   draw(); before = state();
   s.$('#f-ok').onclick = async () => {
     read(); const a = readSum(F.sum), c = CoCore.curOf(Store.D, F.w), two = F.t === 'move' && c !== CoCore.curOf(Store.D, F.w2), b = two ? readSum(F.sum2) : 0, bad = (t, q) => { toast(t); s.$(q)?.focus(); };
     if (!a) return bad(a === null ? 'Сумма не читается' : 'Впишите сумму', '#f-sum'); if (!FinCore.isDate(F.d)) return bad('Проверьте дату', '#f-d'); if (!F.w) return bad('Выберите кошелёк', '[data-pick=w]');
     if (F.t === 'move' && (!F.w2 || F.w2 === F.w)) return bad('Выберите, куда переводите', '[data-pick=w2]'); if (two && !b) return bad('Впишите, сколько пришло', '#f-sum2'); if (F.link && !/^https?:\/\//i.test(F.link)) return bad('Ссылка должна начинаться с https://', '#f-link');
-    const { sum, sum2, ...o } = F, d = clean({ ...o, a, a2: two ? b : 0, m: F.t === 'move' || F.tech ? F.d.slice(0, 7) : F.m, ...(F.t === 'move' ? { art: '', p: '', pr: '', w2: F.w2 } : { w2: '' }), ...(F.tech ? { art: '', rep: '', per: '' } : {}), ...(F.rep && F.t === 'out' ? { per: F.per || F.d.slice(0, 7) } : { rep: '', per: '' }) });
+    const { sum, sum2, ...o } = F, d = clean({ ...o, a, a2: two ? b : 0, m: F.t === 'move' || F.tech ? F.d.slice(0, 7) : F.m, ...(F.t === 'move' ? { art: '', p: '', pr: '', w2: F.w2 } : { w2: '' }), ...(F.tech ? { art: '', rep: '', per: '' } : {}), ...(F.rep && F.t !== 'move' && !F.tech ? { per: F.per || F.d.slice(0, 7) } : { rep: '', per: '' }) });
     const was = x.id && clean(x);
     if (await put([{ k: 'op', i, d, ...(x.id ? { r: x.r } : {}) }], fresh ? 'Записано' : 'Сохранено', '', () => [{ k: 'op', i, d: was || null }])) { before = state(); s.close(); done?.(i); }
   };
@@ -116,35 +118,6 @@ function editRef(k, x, more, done) {
   if (x) s.$('#r-del').onclick = async () => { if (await KuArcade.confirm('Удалить можно, только если записей с ней нет. Иначе её можно скрыть.', { title: `Удалить «${x.n}»?`, ok: 'Удалить', danger: true }) && await put([{ k, i: x.id, r: x.r, d: null }], 'Удалено', '')) s.close(); };
 }
 Acts.editRef = ({ k, id }) => Store.edit && editRef(k, id ? Store.D[k].get(id) : null);
-
-/* ── Постоянный платёж ── */
-function editRepeat(x, done) {
-  const last = Store.D.ops.findLast?.(o => o.t === 'out')?.w, F = { day: 1, ev: 1, m: now().slice(0, 7), w: last || visible('wallet')[0]?.id || '', ...x };
-  const i = x?.id || FinCore.newId(); if (!Store.D.wallet.size) return toast('Сначала заведите кошелёк');
-  const s = openSheet({ title: x?.id ? 'Постоянный платёж' : 'Новый постоянный платёж', cls: 'nar', focus: '#p-n', guard: () => unsaved(() => { read(); return F; }, before), body: '<div class="form" id="p"></div>', foot: `${x?.id ? `<button type="button" class="btn danger" aria-label="Удалить" id="p-del">${ic('trash')}</button>` : ''}<button type="button" class="btn main" id="p-ok">${x?.id ? 'Сохранить' : 'Добавить'}</button>` }), q = i => s.$('#p-' + i);
-  const read = () => { if (q('n')) Object.assign(F, { n: q('n').value.trim(), sum: q('a').value, day: +q('day').value, ev: +q('ev').value, m: q('m').value, quiet: q('bell').checked ? 0 : 1, off: q('off')?.checked ? 1 : 0 }); };
-  const draw = () => {
-    const c = CoCore.curOf(Store.D, F.w), months = []; for (let i = 3; i > -24; i--) months.push(FinCore.addMonths(now().slice(0, 7), i)); if (!months.includes(F.m)) months.push(F.m);
-    s.$('#p').innerHTML = `<label>За что<input id="p-n" maxlength="200" autocomplete="off" placeholder="Например, аренда офиса" value="${esc(F.n || '')}"></label><label>Сумма, ${esc(sign(c))}<input id="p-a" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(F.sum ?? sumText(F.a))}"></label>
-      <div class="form-2">${pickBtn('p', 'Кому', nameOf('party', F.p), 'Не указан')}${pickBtn('art', 'Статья', nameOf('art', F.art), 'Любая')}</div>${pickBtn('w', 'Из кошелька', nameOf('wallet', F.w), 'Выберите')}
-      <div class="pair"><label>Как часто<select id="p-ev">${Object.entries(CoCore.EVERY).map(([v, n]) => `<option value="${v}" ${+v === F.ev ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>День месяца<select id="p-day">${Array.from({ length: 31 }, (_, i) => `<option ${i + 1 === F.day ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label></div>
-      <label>Начиная с<select id="p-m">${months.map(m => `<option value="${m}" ${m === F.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>
-      <label class="check"><input type="checkbox" id="p-bell" ${F.quiet ? '' : 'checked'}><span>Напоминать в Telegram<small>в 9 утра в день оплаты, если ещё не оплачено</small></span></label>${x?.id ? `<label class="check"><input type="checkbox" id="p-off" ${F.off ? 'checked' : ''}><span>Больше не платим<small>останется в прошлых записях</small></span></label>` : ''}
-      <p class="hint">Платёж отметится сам, когда появится расход этому же получателю${F.art ? ' по этой статье' : ''} в этом месяце.</p>`;
-  };
-  s.el.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; read(); const f = b.dataset.pick, set = v => { F[f] = v; draw(); };
-    if (f === 'art') openPicker({ title: 'Статья', groups: artGroups('out', F.art), sel: F.art, none: 'Любая', onPick: set, onNew: n => quickNew('art', n, { t: 'out' }, set) }); else openPicker({ title: f === 'p' ? 'Кому' : 'Кошелёк', groups: listOf(f === 'p' ? 'party' : 'wallet', F[f]), sel: F[f], none: f === 'p' ? 'Не указан' : '', onPick: set, onNew: n => f === 'p' ? quickNew('party', n, {}, set) : editRef('wallet', null, null, set) }); });
-  draw(); read(); const before = JSON.stringify(clean(F));
-  s.$('#p-ok').onclick = async () => {
-    read(); const a = readSum(F.sum ?? sumText(F.a)); if (!F.n) { toast('Впишите, за что платите'); return q('n').focus(); } if (!a) { toast('Впишите сумму'); return q('a').focus(); } if (!F.w) return toast('Выберите кошелёк');
-    const { sum, ...o } = F; if (await put([{ k: 'repeat', i, d: clean({ ...o, a }), ...(x?.id ? { r: x.r } : {}) }], x?.id ? 'Сохранено' : 'Добавлено', '')) { s.close(); done?.(i); }
-  };
-  if (x?.id) s.$('#p-del').onclick = async () => { if (await KuArcade.confirm('Записи об оплате останутся.', { title: `Удалить «${x.n}»?`, ok: 'Удалить', danger: true }) && await put([{ k: 'repeat', i: x.id, r: x.r, d: null }], 'Удалено', '')) s.close(); };
-}
-Acts.editRepeat = ({ id }) => Store.edit && editRepeat(id ? Store.D.repeat.get(id) : null);
-/** Оплатить: готовая запись, остаётся проверить сумму и дату. */
-Acts.payDue = ({ id, m }) => { const r = Store.D.repeat.get(id); if (r) opForm({ t: 'out', d: now(), m, a: r.a, w: r.w, art: r.art, p: r.p, rep: id, per: m, n: '' }, true); };
-Acts.skipDue = async ({ id, m }) => { const r = Store.D.repeat.get(id); if (r) await put([{ k: 'repeat', i: id, r: r.r, d: clean({ ...r, skip: [...(r.skip || []), m] }) }], `${monthName(m)} пропущен`, '', () => [{ k: 'repeat', i: id, d: clean(r) }]); };
 
 /* ── Курс ── */
 Acts.newRate = () => {

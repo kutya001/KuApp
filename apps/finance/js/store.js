@@ -66,5 +66,5 @@ const Store = (() => {
   return { load, save, change, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
     /** Память совпадает с хранилищем: перечитывать нечего. */
     get fresh() { try { const now = read(), k = Object.keys(now); return k.length === Object.keys(raw).length && k.every(x => now[x] === raw[x]); } catch { return true; } },
-    get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
+    get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.plans, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
 })();

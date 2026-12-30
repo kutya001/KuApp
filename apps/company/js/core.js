@@ -6,7 +6,7 @@
 const CoCore = (() => {
   const KINDS = ['wallet', 'group', 'art', 'ptype', 'party', 'project', 'repeat', 'op'], BASE = 'KGS';
   const CUR = { KGS: 'сом', USD: '$', EUR: '€', RUB: '₽', KZT: '₸', CNY: '¥', TRY: '₺', AED: 'AED', UZS: 'UZS' };
-  const TYPES = { in: 'Приход', out: 'Расход', move: 'Перевод' }, EVERY = { 1: 'каждый месяц', 3: 'раз в квартал', 12: 'раз в год' };
+  const TYPES = { in: 'Приход', out: 'Расход', move: 'Перевод' }, { EVERY, span, lastDay, dueDay, isDue, side } = PlanCore;
   const empty = () => { const D = { base: BASE, rates: {}, ops: [] }; for (const k of KINDS) D[k] = new Map(); return D; };
   /** Строки с сервера → данные. Удалённых здесь уже нет. */
   function build(rows) {
@@ -86,8 +86,6 @@ const CoCore = (() => {
   }
 
   /* ── Отчёты ── */
-  /** Месяцы от a до b подряд. */
-  const span = (a, b) => { const l = []; for (let m = a; m <= b && l.length < 600; m = FinCore.addMonths(m, 1)) l.push(m); return l; };
   /** Движение денег по датам оплаты: было, пришло, ушло, стало. tech — технические суммы банка, diff — переоценка валют. */
   function flow(D, months) {
     const miss = new Set(), per = new Map(months.map(m => [m, { m, in: 0, out: 0, tech: 0 }]));
@@ -95,7 +93,6 @@ const CoCore = (() => {
     const rows = months.map(m => { const r = per.get(m), a = m + '-01', z = lastDay(m); r.was = total(D, balances(D, a, { before: true }), FinCore.addDays(a, -1), miss); r.now = total(D, balances(D, z), z, miss); r.diff = r.now - r.was - r.in + r.out - r.tech; return r; });
     return { rows, miss };
   }
-  const lastDay = ym => FinCore.addDays(FinCore.addMonths(ym, 1) + '-01', -1);
   /** Кошельки за период: было, пришло, ушло, переводы, стало — в валюте кошелька. */
   function wallets(D, p) {
     const a = p ? (p.length === 4 ? p + '-01-01' : p + '-01') : '', z = p ? (p.length === 4 ? p + '-12-31' : lastDay(p)) : '9999', was = a ? balances(D, a, { before: true }) : new Map([...D.wallet.values()].map(w => [w.id, w.open || 0])), now = balances(D, z);
@@ -129,18 +126,31 @@ const CoCore = (() => {
     return { rows: [...m.values()].sort((a, b) => (b.in - b.out) - (a.in - a.out)), ops, miss };
   }
 
-  /* ── Постоянные платежи. Правило «оплачен» — то же, что в private.co_paid на сервере ── */
-  const paidBy = (D, r, ym) => D.ops.find(x => x.t === 'out' && x.rep === r.id && (x.per || x.d.slice(0, 7)) === ym) || D.ops.find(x => x.t === 'out' && !x.rep && r.p && x.p === r.p && (!r.art || x.art === r.art) && x.d.startsWith(ym)) || null;
+  /* ── Платежи и поступления. Правило «оплачен» — то же, что в private.co_paid на сервере ── */
+  /** Операция, закрывшая платёж: привязанная к нему, а иначе — с тем же контрагентом (и статьёй). У разового без привязки должна совпасть и сумма. */
+  const own = (D, r) => D.ops.find(x => x.t === side(r) && x.rep === r.id && (x.per || x.d.slice(0, 7)) >= r.m), ONCE = new WeakMap();
+  function once(D) {
+    if (!ONCE.has(D)) ONCE.set(D, PlanCore.onceBy([...D.repeat.values()].filter(r => r.p && !r.skip?.includes(r.m) && !own(D, r)), D.ops, (r, x) => x.t === side(r) && !x.rep && x.p === r.p && (!r.art || x.art === r.art) && x.a === r.a && x.d >= r.m + '-01'));
+    return ONCE.get(D);
+  }
+  function paidBy(D, r, ym) {
+    const t = side(r), like = x => x.t === t && !x.rep && r.p && x.p === r.p && (!r.art || x.art === r.art);
+    if (!r.ev) return own(D, r) || once(D).get(r.id) || null;
+    return D.ops.find(x => x.t === t && x.rep === r.id && (x.per || x.d.slice(0, 7)) === ym) || D.ops.find(x => like(x) && x.d.startsWith(ym)) || null;
+  }
   const paid = (D, r, ym) => !!r.skip?.includes(ym) || !!paidBy(D, r, ym);
-  const dueDay = (r, ym) => { const z = lastDay(ym); return ym + '-' + String(Math.min(r.day, +z.slice(8))).padStart(2, '0'); };
-  const isDue = (r, ym) => ym >= r.m && ((+ym.slice(0, 4) - +r.m.slice(0, 4)) * 12 + +ym.slice(5) - +r.m.slice(5)) % r.ev === 0;
-  /** Что платить: неоплаченное за прошедшие месяцы (не дальше полугода) и ближайший платёж впереди. */
+  /** Для календаря: true — пропущен, операция — оплачен, null — ждёт. */
+  const paidFor = D => (r, ym) => r.skip?.includes(ym) || paidBy(D, r, ym);
+  /** Что ждёт оплаты: просроченное (постоянные — не дальше полугода) и ближайший срок каждого платежа впереди. */
   function dues(D, now, back = 6) {
-    const cur = now.slice(0, 7), list = [];
-    for (const r of D.repeat.values()) if (!r.off) {
-      for (const ym of span(FinCore.addMonths(cur, -back), FinCore.addMonths(cur, 12))) if (isDue(r, ym) && !paid(D, r, ym)) { const d = dueDay(r, ym); list.push({ r, ym, d, late: d < now }); if (d >= now) break; }
-    }
-    return list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    const next = new Set();
+    return PlanCore.agenda([...D.repeat.values()], { now, to: lastDay(FinCore.addMonths(now.slice(0, 7), 12)), paid: paidFor(D), back }).filter(e => !e.paid && (e.late || !next.has(e.r.id) && next.add(e.r.id)));
+  }
+  /** Для сводной таблицы: все доходы и расходы по дате оплаты (d) или месяцу начисления (m). Записи без статьи — вид '', статьи без вида — «~». */
+  function crossData(D, by, now) {
+    const miss = new Set(), items = [], seen = new Set([now.slice(0, 7)]);
+    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7); seen.add(m); if (MONEY(x)) items.push({ t: x.t, g: x.art ? artOf(D, x)?.g || '~' : '', i: x.art, m, a: val(D, x, miss) }); }
+    const months = FinCore.monthsOf(seen); return { items, months, rows: by === 'd' ? flow(D, months).rows : null, miss };
   }
 
   /* ── Начальные справочники новой компании: названия общие, их можно переименовать ── */
@@ -170,6 +180,6 @@ const CoCore = (() => {
     const n = (k, id) => D[k].get(id)?.n || '';
     return '\ufeff' + [HEAD, ...ops.map(x => [x.d, x.tech ? (x.t === 'in' ? 'Технический приход' : 'Технический расход') : TYPES[x.t], dec(x.a), curOf(D, x.w), n('wallet', x.w), n('wallet', x.w2), x.a2 ? dec(x.a2) : '', x.w2 ? curOf(D, x.w2) : '', x.m, n('group', artOf(D, x)?.g), n('art', x.art), n('party', x.p), n('project', x.pr), x.n || '', x.link || '', (x.src || []).join(' | '), x.who || '', x.det || '', (x.at || '').slice(11)])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, dueDay, isDue, dues, seed, toCsv, low };
+  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, paidFor, crossData, dueDay, isDue, dues, seed, toCsv, low };
 })();
 globalThis.CoCore = CoCore;

@@ -124,7 +124,7 @@ const FinCore = (() => {
    * views — просмотры резюме как есть: { cols, rows }, ячейки строки идут по cols. */
   const LISTS = ['wallets', 'kinds', 'items', 'srcs', 'parties', 'pkinds', 'ikinds'], ALL = [...LISTS, 'pcats', 'prods'], NEST = { items: 'kinds', prods: 'pcats' };
   const emptyRef = () => ({ wallets: [], kinds: [], items: [], srcs: [], parties: [], pkinds: [], ikinds: [], pcats: [], prods: [], dead: [], cur: 'сом' });
-  const emptyData = () => ({ ref: emptyRef(), tx: [], auto: { cars: [], log: [], ev: [] }, buys: [], views: { cols: [], rows: [] } });
+  const emptyData = () => ({ ref: emptyRef(), tx: [], auto: { cars: [], log: [], ev: [] }, buys: [], plans: [], views: { cols: [], rows: [] } });
   let seq = 0;
   const newId = () => 'L' + Date.now().toString(36) + (seq++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
   const starter = () => {
@@ -141,6 +141,7 @@ const FinCore = (() => {
   /* ── Хранение ──
    * finance_ref  {v, ref}; finance_auto {v, cars, log}; finance_tx_2026 (и finance_tx_2026_2, если год не поместился) {v, y, r, t}:
    * finance_extra {v, pcats, prods, buys, ev}; finance_views (и _2, …) {v, cols, r, t} — r значения, t строки из их номеров.
+   * finance_plan {v, plans} — платежи и поступления календаря (js/plan-core.js); отдельный ключ, чтобы прежние версии приложения его не затёрли.
    *   r — встреченные в файле ID справочников, t — строки [вид, id, ММДД, сумма, w, w2|k, i, p, примечание, ГГГГММ, ts];
    *   ссылка — номер в r, начиная с 1 (0 — нет); пустой хвост строки отброшен; месяц пишется, только если не совпал с датой. */
   function packYear(y, list) {
@@ -205,6 +206,7 @@ const FinCore = (() => {
     const { pcats, prods, ...ref } = data.ref, { buys, views } = data, { ev } = data.auto;
     const out = { finance_ref: JSON.stringify({ v: VERSION, ref }) }, years = new Map(), put = (key, json) => json.forEach((s, i) => { out[key + (i ? '_' + (i + 1) : '')] = s; });
     if (pcats.length || prods.length || buys.length || ev.length) out.finance_extra = JSON.stringify({ v: VERSION, pcats, prods, buys, ev });
+    if (data.plans.length) out.finance_plan = JSON.stringify({ v: VERSION, plans: data.plans });
     if (views.rows.length) put(VIEWS, split(views.rows, rows => packViews(views.cols, rows)));
     if (data.auto.cars.length || data.auto.log.length) out.finance_auto = JSON.stringify({ v: VERSION, cars: data.auto.cars, log: data.auto.log });
     for (const x of data.tx) { const y = x.d.slice(0, 4); if (!years.has(y)) years.set(y, []); years.get(y).push(x); }
@@ -227,6 +229,11 @@ const FinCore = (() => {
       || !o.buys.every(x => x && typeof x.id === 'string' && isDate(x.d) && Number.isFinite(x.q) && Number.isSafeInteger(x.a))) throw unpackErr('Незнакомый формат');
     return o;
   }
+  function checkPlans(o) {
+    if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
+    if (!Array.isArray(o.plans) || o.plans.some(x => !x || typeof x.id !== 'string' || typeof x.n !== 'string' || !isMonth(x.m) || !(x.day >= 1 && x.day <= 31) || !Number.isSafeInteger(x.a) || ![0, 1, 3, 12].includes(x.ev || 0))) throw unpackErr('Незнакомый формат');
+    return o.plans;
+  }
   function unpackViews(o) {
     if (!o || o.v > VERSION) throw unpackErr('Данные записаны более новой версией приложения');
     if (![o.cols, o.r, o.t].every(Array.isArray) || !o.t.every(Array.isArray)) throw unpackErr('Незнакомый формат');
@@ -241,6 +248,7 @@ const FinCore = (() => {
         if (key === 'finance_ref') { const { pcats, prods } = data.ref; data.ref = Object.assign(checkRef(o), { pcats, prods }); }
         else if (key === 'finance_auto') Object.assign(data.auto, checkAuto(o));
         else if (key === 'finance_extra') { const x = checkExtra(o); data.ref.pcats = x.pcats; data.ref.prods = x.prods; data.buys = x.buys; data.auto.ev = x.ev; }
+        else if (key === 'finance_plan') data.plans = checkPlans(o);
         else if (key.startsWith(VIEWS)) { const rows = unpackViews(o); addViews(data.views, o.cols, rows); }
         else if (key.startsWith(PFX)) for (const x of unpackYear(o)) if (!seen.has(x.id)) { seen.add(x.id); data.tx.push(x); }
       } catch (e) { bad[key] = e.code === 'BAD_DATA' ? e.message : 'Запись повреждена'; }
@@ -285,19 +293,36 @@ const FinCore = (() => {
     }
     return [...m.values()].map(r => ({ ...r, months: [...r.months.values()].sort((a, b) => a.m < b.m ? 1 : -1) })).sort((a, b) => b.acc - a.acc || b.paid - a.paid);
   }
-  /** Отбор ленты, новые сверху. f: { type, w, k, i, il, p, ps — список контрагентов, from, to, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
+  /** Отбор ленты, новые сверху. В k, i и p «-» — не указано. f: { type, w, k, i, il, p, ps — список контрагентов, from, to, by: 'm' — период по месяцу начисления, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
   function filter(tx, f, text) {
     const T = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
     for (let n = tx.length - 1; n >= 0; n--) {
       const x = tx[n];
-      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || x.k !== f.k) || f.i && (x.i !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && x.p !== f.p || f.ps && !f.ps.includes(x.p)) continue;
-      if (f.from && x.d < f.from || f.to && x.d > f.to) continue;
+      if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || (x.k || '-') !== f.k) || f.i && ((x.i || '-') !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && (x.p || '-') !== f.p || f.ps && !f.ps.includes(x.p)) continue;
+      const d = f.by === 'm' && x.m ? x.m + '-15' : x.d; if (f.from && d < f.from || f.to && d > f.to) continue;
       if (words.length) { const s = text(x); if (!words.every(w => s.includes(w))) continue; }
       out.push(x);
     }
     return out;
   }
   /* ── Отчёты. period везде: «ГГГГ-ММ», «ГГГГ» или пусто — за всё время ── */
+  /** Столбцы сводной таблицы: месяцы подряд; если из-за ошибки в дате их сотни — только те, где есть записи. */
+  function monthsOf(set) {
+    const l = [...set].sort(), out = []; for (let m = l[0]; m <= l.at(-1); m = addMonths(m, 1)) { if (out.length === 240) return l; out.push(m); }
+    return out;
+  }
+  /** Для сводной таблицы (PlanCore.cross). by «d» — выплаченное по дате оплаты; «m» — доход по месяцу начисления: начислено минус удержано, а где начислений не ведут — выплаченное. */
+  function crossData(data, by, now) {
+    const calc = new Set(), items = [], seen = new Set([now.slice(0, 7)]); if (by === 'm') for (const x of data.tx) if (x.t === 'a' || x.t === 'h') calc.add(x.p || '');
+    for (const x of data.tx) {
+      const m = by === 'm' && x.m || x.d.slice(0, 7); if (by === 'd') seen.add(m);
+      if (x.t === 'm' || (by === 'd' ? x.t === 'a' || x.t === 'h' : x.t === 'i' && calc.has(x.p || ''))) continue;
+      seen.add(m); items.push(x.t === 'e' ? { t: 'out', g: x.k, i: x.i, m, a: x.a } : { t: 'in', g: x.p, i: x.i, m, a: x.t === 'h' ? -x.a : x.a });
+    }
+    const months = monthsOf(seen);
+    let rows = null; if (by === 'd') { let was = data.ref.wallets.reduce((s, w) => s + (w.open || 0), 0); const at = new Map(months.map(m => [m, 0])); for (const x of data.tx) flow(x, (w, v) => { const m = x.d.slice(0, 7); at.set(m, at.get(m) + v); }); rows = months.map(m => { const r = { m, was, now: was + at.get(m) }; was = r.now; return r; }); }
+    return { items, months, rows, calc };
+  }
   const lastDay = ym => ym + '-' + daysIn(ym.slice(0, 4), ym.slice(5, 7));
   /** Дни месяца по порядку: [{ d, exp, inc, c }]. */
   function days(tx, ym) {
@@ -429,6 +454,6 @@ const FinCore = (() => {
   }
 
   return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
-    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
+    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, monthsOf, crossData, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();
 globalThis.FinCore = FinCore;                          // для сервера: там файл подключается как модуль

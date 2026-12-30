@@ -80,7 +80,7 @@ Acts.wipe = async () => {
 };
 /** Сколько чего хранится — теми же словами, что в окне переноса: удобно сверить с таблицей. */
 const kept = () => { const D = Store.data, t = s => D.tx.filter(x => s.includes(x.t)).length, T = FinImport.TITLE;
-  return [[T.exp, t('e')], [T.inc, t('iah')], [T.mov, t('m')], [T.buys, D.buys.length], ['Продукты и категории', D.ref.prods.length + D.ref.pcats.length], [T.odo, D.auto.log.length], [T.ev, D.auto.ev.length], [T.views, D.views.rows.length]].filter(r => r[1]); };
+  return [[T.exp, t('e')], [T.inc, t('iah')], [T.mov, t('m')], [T.buys, D.buys.length], ['Платежи календаря', D.plans.length], ['Продукты и категории', D.ref.prods.length + D.ref.pcats.length], [T.odo, D.auto.log.length], [T.ev, D.auto.ev.length], [T.views, D.views.rows.length]].filter(r => r[1]); };
 Pages.data = {
   title: 'Данные', tab: 'more', up: 'more', add: () => [],
   draw(main) {

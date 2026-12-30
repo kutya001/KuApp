@@ -120,7 +120,7 @@ function render() {
   document.body.classList.toggle('fresh', Store.empty);
   const bad = Object.keys(Store.bad);
   $('alert').innerHTML = bad.length && start !== 'data' ? `<button type="button" data-act="go" data-page="data" class="warn-bar">Часть записей не читается (${bad.length}). Они сохранены и не изменяются — посмотреть</button>` : '';
-  Grid.clear(); $('main').className = ''; p.draw($('main')); drawFab();
+  Grid.clear(); $('main').className = ''; p.draw($('main')); drawFab(); PlanBell.soon();
 }
 /** Перерисовать, не сбивая прокрутку. */
 function refresh() { const y = $('main').scrollTop, was = Desk.on && $('main').contains(document.activeElement) && document.activeElement.id; render(); $('main').scrollTop = y; if (was) $(was)?.focus({ preventScroll: true }); for (const s of [...sheets]) s.draw?.(); }

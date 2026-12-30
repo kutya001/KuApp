@@ -59,7 +59,7 @@ const FinImport = (() => {
 
   function plan(book, cur, mode) {
     const merge = mode === 'merge', next = C.emptyData();
-    if (merge) { for (const l of C.ALL) next.ref[l] = cur.ref[l].map(x => ({ ...x })); next.ref.dead = cur.ref.dead.slice(); next.tx = cur.tx.slice(); next.buys = cur.buys.slice(); next.views = { cols: cur.views.cols.slice(), rows: cur.views.rows.slice() };
+    if (merge) { for (const l of C.ALL) next.ref[l] = cur.ref[l].map(x => ({ ...x })); next.ref.dead = cur.ref.dead.slice(); next.tx = cur.tx.slice(); next.buys = cur.buys.slice(); next.plans = cur.plans.slice(); next.views = { cols: cur.views.cols.slice(), rows: cur.views.rows.slice() };
       next.auto = { cars: cur.auto.cars.map(x => ({ ...x })), log: cur.auto.log.slice(), ev: cur.auto.ev.slice() }; }
     next.ref.cur = cur.ref.cur;
     const res = { mode, next, counts: {}, period: null, skipped: [], warnings: [], notMoved: [], left: [], kassa: null, added: 0, more: 0, dup: 0, changed: 0, removed: 0, found: false };
@@ -278,6 +278,8 @@ const FinImport = (() => {
     }
 
     if (src.kassa) res.kassa = checkKassa(src.kassa, next, tables.wallets, D, freshWallets, note);
+    // в таблице платежей календаря нет: при замене они остаются, а ссылки на исчезнувшие записи снимаются
+    if (!merge) next.plans = cur.plans.map(x => { const y = { ...x }; for (const [f, l] of [['w', 'wallets'], ['k', 'kinds'], ['i', x.t === 'in' ? 'srcs' : 'items'], ['p', 'parties']]) if (y[f] && !next.ref[l].some(r => r.id === y[f])) delete y[f]; return y; });
     return res;
   }
 
