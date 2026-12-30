@@ -30,6 +30,7 @@ async def t_kitpuzzle(b):
                     await t('touchStart', pts[0])
                     for p, q in zip(pts, pts[1:]):                         # с живой скоростью: после мгновенного скачка Chrome глотает следующее нажатие
                         for k in (1, 2, 3): await t('touchMove', (p[0] + (q[0] - p[0]) * k / 3, p[1] + (q[1] - p[1]) * k / 3)); await wait(12)
+                    await wait(90); await t('touchMove', pts[-1]); await wait(30)      # палец остановился: поднятый на ходу Chrome считает броском и тоже глотает следующее нажатие
                     await t('touchEnd', None)
                 else:
                     await pg.mouse.move(*pts[0]); await pg.mouse.down()
