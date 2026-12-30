@@ -101,7 +101,7 @@ async function clearGames() {
 async function resetAll() {
   if (!await ask({ title: 'Сбросить всё?', text: 'С этого устройства удалятся вход, сохранения игр, миры КуКрафта и настройки. Прогресс в облаке останется.', ok: 'Сбросить', danger: true })) return;
   if (await kucraftWorldCount()) await deleteKucraftWorlds();
-  try { indexedDB.deleteDatabase('finance_undo'); indexedDB.deleteDatabase('kuapp_base'); indexedDB.deleteDatabase('kuapp_diary'); } catch {}
+  try { indexedDB.deleteDatabase('finance_undo'); indexedDB.deleteDatabase('kuapp_base'); indexedDB.deleteDatabase('kuapp_diary'); indexedDB.deleteDatabase('kuapp_company'); } catch {}
   await KuCloud.logout();
   for (const k of store.keys()) store.del(k);
   await dropCaches(); location.reload();

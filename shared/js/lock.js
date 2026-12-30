@@ -1,15 +1,15 @@
-/* KuLock — код из четырёх цифр на вход в личные приложения («Мой дневник», «Мой учёт»). Подключается в <head> сразу после темы.
+/* KuLock — код из четырёх цифр на вход в личные приложения («Мой дневник», «Мой учёт», «Учёт компаний»). Подключается в <head> сразу после темы.
  *
  *   KuLock.on            — экран закрыт: приложение не должно ничего делать (window.kuBack возвращает false)
  *   KuLock.settings()    — окно «Код на вход»: включить, сменить, выбрать приложения, выключить
  *   KuLock.active()      — просит ли код это приложение
  *
- * Код один на оба приложения. Хранится отпечатком в kuapp_lock и вместе с сохранениями попадает на другие устройства владельца.
+ * Код один на все отмеченные приложения. Хранится отпечатком в kuapp_lock и вместе с сохранениями попадает на другие устройства владельца.
  * Это шторка от того, кто взял телефон в руки, а не шифрование: сами данные защищает вход в аккаунт. Забытый код снимает пароль аккаунта. */
 (function () {
   'use strict';
   var KEY = 'kuapp_lock', AWAY = 5 * 60000, TRIES = 5, PAUSE = 30000, root = document.documentElement;
-  var APPS = [['diary', 'Мой дневник'], ['finance', 'Мой учёт']], app = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1] || '';
+  var APPS = [['diary', 'Мой дневник'], ['finance', 'Мой учёт'], ['company', 'Учёт компаний']], app = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1] || '';
   var box = null, left = 0, fails = 0, until = 0;
   function read() { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v.hash === 'string' && typeof v.salt === 'string' && v.apps ? v : null; } catch (e) { return null; } }
   function write(v) { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); return true; } catch (e) { return false; } }
@@ -87,7 +87,7 @@
     ask();
   }
   function settings() {
-    var v = read(), c = cloud(), apps = v ? v.apps : { diary: 1, finance: 1 }; if (box) box.remove();
+    var v = read(), c = cloud(), apps = v ? v.apps : { diary: 1, finance: 1, company: 1 }; if (box) box.remove();
     box = document.createElement('div'); box.id = 'ku-lock'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Код на вход');
     var can = !!(v || c && c.user);
     box.innerHTML = '<div class="kl-form"><h2>Код на вход</h2><p class="kl-text" role="status">' + (can ? 'Четыре цифры, которые приложение спрашивает при открытии и после пяти минут в стороне. Один код на всё отмеченное. Claude код не нужен.' : 'Сначала войдите в аккаунт KuApp: забытый код снимается только паролем от аккаунта.') + '</p>' +

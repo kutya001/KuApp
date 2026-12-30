@@ -1,0 +1,149 @@
+/* «Учёт компаний» без браузера и базы: расчёты, разбор выписок, соединение переводов, своя таблица. Все данные выдуманные. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const js = n => fs.readFileSync(new URL('../apps/' + n, import.meta.url), 'utf8');
+const { F, C, B } = new Function(['finance/js/engine.js', 'company/js/core.js', 'company/js/bank.js'].map(js).join('\n') + '; return { F: FinCore, C: CoCore, B: CoBank };')();
+const sheet = (name, ...rows) => ({ name, rows: rows.map((c, i) => ({ r: i + 1, c })) }), row = (k, i, d, r = 1) => ({ k, i, r, d });
+const A1 = '1111222233334444', A2 = '5555666677778888', TECH = '9999000011112222', FIRM = 'ОсОО Ромашка';
+/** Выписка Бакай Банка: строки [дата, время, док, приход, расход, от кого, детали]. */
+function bakai(acc, open, list, { spoil } = {}) {
+  let bal = open; const rows = list.map(([d, t, doc, a, b, who, det], i) => { bal += (a || 0) - (b || 0); return [d, doc, who, a || null, b || null, spoil === i ? bal + 1 : bal, det, `${d} ${t}`]; });
+  return sheet('Лист', ['Выписка по счету'], [`KGS ${acc}`], ['с 01.05.2026 по 31.05.2026'], [`Клиент: ${FIRM}`], [`Входящий остаток: ${open}`], ['Дата операции', '№ док.', 'Отправитель/получатель', 'Пополнение', 'Списание', 'Остаток', 'Детализация', 'Дата исполнения'], ...rows, [`Исходящий остаток: ${bal}`]);
+}
+const finik = (...rows) => sheet('Finik', ['Отчёт за период с 01.05.2026 по 31.05.2026'], ['Дата', 'Сумма', 'Тип транзакции', 'Статус', 'Отправитель', 'Получатель', 'Название', 'Услуга', 'Комментарий', 'ID'], ...rows);
+const W = [row('wallet', 'w1', { n: 'Счёт', cur: 'KGS', acc: A1, open: 10000 }), row('wallet', 'w2', { n: 'Карта', cur: 'KGS', acc: A2 }), row('wallet', 'fk', { n: 'Finik', cur: 'KGS', acc: 'finik' })], MAP = { [A1]: 'w1', [A2]: 'w2', finik: 'fk' };
+const main = () => bakai(A1, 100, [['02.05.2026', '10:00:00', '1', 50000, 0, 'Иванов Иван', 'Взнос по договору займа'], ['03.05.2026', '11:00:00', '2', 0, 20000, `${FIRM} ${A2}`, 'Перевод между своими счетами'], ['04.05.2026', '12:00:00', '3', 0, 1500, 'Кафе Пример', 'Оплата по QR'], ['05.05.2026', '09:00:00', '4', 3000, 0, 'QUICKPAY', 'Quickpay вывод средств']]);
+const card = () => bakai(A2, 0, [['03.05.2026', '11:02:00', '9', 20000, 0, `${FIRM} ${A1}`, 'Перевод между своими счетами'], ['06.05.2026', '08:00:00', '10', 700, 0, `Банк ${TECH}`, 'Техническое превышение остатка'], ['06.05.2026', '08:01:00', '11', 0, 700, `Банк ${TECH}`, 'Погашение технического превышения'], ['07.05.2026', '08:00:00', '12', 0, 450.5, 'SERVICE.EXAMPLE', 'Торговая точка SERVICE.EXAMPLE']]);
+const fin = () => finik(['05.05.2026 08:55:00', 3000, 'Списание', 'Успешно', '', 'Счёт', 'Вывод средств', '', A1, 'f3'], ['04.05.2026 10:00:00', 40, 'Комиссия', 'Успешно', '', '', 'Абонентская плата', '', '', 'f2'], ['04.05.2026 10:00:00', 4000, 'Пополнение', 'Успешно', 'Клиент Один', '', 'Абонентская плата', '', '', 'f1'], ['04.05.2026 09:00:00', 99, 'Пополнение', 'Отклонено', 'Клиент Два', '', 'Абонентская плата', '', '', 'f0']);
+const read = (...s) => B.parse({ sheets: s });
+/** Записать план в строки, как это сделает база. */
+let seq = 0;
+function save(rows, items) { let r = [...rows]; for (const i of items) if (i.op) { const id = i.id || 'o' + ++seq; r = r.filter(x => x.i !== id); r.push(row('op', id, JSON.parse(JSON.stringify(i.op)), 2)); } return r; }
+const load = (rows, list) => { const D = C.build(rows), items = B.plan(list, D, MAP); return { D, items, next: save(rows, items), checks: B.checks(list, items, D, MAP) }; };
+const sums = D => ({ in: D.ops.filter(x => C.MONEY(x) && x.t === 'in').reduce((s, x) => s + x.a, 0), out: D.ops.filter(x => C.MONEY(x) && x.t === 'out').reduce((s, x) => s + x.a, 0), move: D.ops.filter(x => x.t === 'move').length, tech: D.ops.filter(x => x.tech).length });
+
+test('выписка банка: счёт, период, остатки, суммы, пропавшая строка заметна', () => {
+  const [S] = read(main()); assert.deepEqual([S.bank, S.acc, S.cur, S.from, S.to, S.open, S.close, S.rows.length, S.broken], ['Бакай Банк', A1, 'KGS', '2026-05-01', '2026-05-31', 10000, 3160000, 4, 0]);
+  assert.deepEqual([S.rows[0].t, S.rows[0].a, S.rows[0].d, S.rows[0].at], ['in', 5000000, '2026-05-02', '2026-05-02 10:00:00']);
+  assert.ok(read(bakai(A1, 100, [['02.05.2026', '10:00:00', '1', 5, 0, 'Кто', 'Что'], ['02.05.2026', '10:01:00', '2', 5, 0, 'Кто', 'Что']], { spoil: 0 }))[0].broken > 0);
+  const [K] = read(fin()); assert.deepEqual([K.bank, K.rows.length, K.skipped, K.close], ['Finik', 3, 1, null]); assert.throws(() => read(sheet('x', ['а', 'б'])), /не похоже на выписку/);
+});
+test('выписки вместе и по одной в любом порядке дают одно и то же', () => {
+  const S = [read(main())[0], read(card())[0], read(fin())[0]], want = { in: 5400000, out: 150000 + 45050 + 4000, move: 2, tech: 2 };
+  for (const order of [[[0, 1, 2]], [[0], [1], [2]], [[2], [1], [0]], [[1], [0], [2]], [[2], [0], [1]], [[1, 2], [0]]]) {
+    let rows = W; for (const part of order) rows = load(rows, part.map(i => S[i])).next; const D = C.build(rows), b = C.balances(D);
+    assert.deepEqual(sums(D), want, JSON.stringify(order)); assert.deepEqual([b.get('w1'), b.get('w2'), b.get('fk')], [3160000, 1954950, 96000], JSON.stringify(order));
+    assert.ok(D.ops.filter(x => x.t === 'move').every(x => x.src.length === 2), 'обе строки перевода — в одной записи');
+    const again = load(rows, S); assert.ok(again.items.every(i => i.st === 'done'), 'повторная загрузка ничего не добавляет'); assert.deepEqual(again.checks.map(c => c.diff), [0, 0, null]);
+  }
+});
+test('оплата по QR со своим счётом в описании — расход, а не техническая сумма', () => {
+  const [S] = read(bakai(A1, 100, [['02.05.2026', '10:00:00', '1', 0, 50, `${FIRM} ${A1}`, 'Оплата по QR MBank'], ['03.05.2026', '10:00:00', '2', 0, 10, `${FIRM}`, 'Оплата услуг']])), { items } = load(W, [S]); assert.ok(items.every(i => i.op.t === 'out' && !i.op.tech));
+});
+test('две одинаковые строки за день не теряются', () => {
+  const [S] = read(bakai(A1, 100, [['02.05.2026', '10:00:00', '7', 50, 0, 'Кто', 'Что'], ['02.05.2026', '10:00:00', '7', 50, 0, 'Кто', 'Что']])), r = load(W, [S]); assert.equal(r.items.length, 2); assert.equal(new Set(r.items.map(i => i.key)).size, 2); assert.equal(r.checks[0].diff, 0);
+});
+test('статья подставляется по прошлым записям того же получателя, чужая — нет', () => {
+  const [S] = read(main()), first = load([...W, row('art', 'food', { n: 'Питание', t: 'out' }), row('party', 'cafe', { n: 'Кафе' })], [S]); const op = first.next.find(x => x.d.who === 'Кафе Пример'); op.d.art = 'food'; op.d.p = 'cafe';
+  const more = read(bakai(A1, 100, [['20.05.2026', '12:00:00', '30', 0, 900, 'Кафе Пример', 'Оплата по QR'], ['21.05.2026', '12:00:00', '31', 0, 900, 'Магазин Пример', 'Оплата по QR'], ['22.05.2026', '12:00:00', '32', 900, 0, 'Кафе Пример', 'Оплата по QR']])), l = load(first.next, more).items;
+  assert.deepEqual(l.map(i => [i.op.art, i.op.p]), [['food', 'cafe'], [undefined, undefined], [undefined, undefined]]);
+});
+test('не сходится с банком: разница видна', () => {
+  const [S] = read(main()), rows = [row('wallet', 'w1', { n: 'Счёт', cur: 'KGS', acc: A1, open: 0 }), ...W.slice(1)]; assert.equal(load(rows, [S]).checks[0].diff, 10000);
+});
+
+const REF = [row('group', 'g1', { n: 'Продажи' }), row('art', 'sale', { n: 'Оплата', t: 'in', g: 'g1' }), row('art', 'rent', { n: 'Аренда', t: 'out' }), row('art', 'inv', { n: 'Взнос', t: 'in', np: 1, inv: 1 }), row('art', 'back', { n: 'Возврат взноса', t: 'out', np: 1, inv: 1 }), row('party', 'p1', { n: 'Первый' }), row('party', 'p2', { n: 'Второй' }),
+  row('wallet', 'k', { n: 'Касса', cur: 'KGS', open: 1000 }), row('wallet', 'u', { n: 'Доллары', cur: 'USD' }), row('rate', 'USD:2026-01-10', { c: 'USD', d: '2026-01-10', v: 87.5 }), row('rate', 'USD:2026-03-01', { c: 'USD', d: '2026-03-01', v: 88 })];
+const op = (i, d) => row('op', i, { m: d.d.slice(0, 7), ...d });
+const OPS = [op('1', { t: 'in', d: '2026-01-15', a: 100000, w: 'k', art: 'inv', p: 'p1' }), op('2', { t: 'in', d: '2026-01-20', a: 10000, w: 'u', art: 'sale', p: 'p2' }), op('3', { t: 'out', d: '2026-02-01', m: '2026-01', a: 30000, w: 'k', art: 'rent', p: 'p2' }), op('4', { t: 'move', d: '2026-02-10', a: 8800, w: 'u', w2: 'k', a2: 770000 }),
+  op('5', { t: 'in', d: '2026-02-11', a: 500, w: 'k', tech: 1 }), op('6', { t: 'out', d: '2026-02-11', a: 500, w: 'k', tech: 1 }), op('7', { t: 'out', d: '2026-02-20', a: 20000, w: 'k', art: 'back', p: 'p1' }), op('8', { t: 'out', d: '2026-02-25', a: 700, w: 'k' })];
+test('остатки, курсы, прибыль и движение денег', () => {
+  const D = C.build([...REF, ...OPS]), b = C.balances(D); assert.deepEqual([b.get('k'), b.get('u')], [1000 + 100000 - 30000 + 770000 - 20000 - 700, 1200]);
+  assert.deepEqual(['2026-01-01', '2026-02-28', '2026-03-01', '2027-01-01'].map(d => C.rate(D, 'USD', d)), [87.5, 87.5, 88, 88]); assert.equal(C.rate(D, 'EUR', '2026-01-01'), null);
+  const P = C.profit(D, ['2026-01', '2026-02']); assert.deepEqual([P.in.sum, P.out.sum, P.net], [[875000, 0], [30000, 700], [845000, -700]], 'по месяцу начисления; вложения и перевод не доход'); assert.deepEqual([P.rest.in, P.rest.out], [[100000, 0], [0, 20000]]);
+  const { rows } = C.flow(D, ['2026-01', '2026-02', '2026-03']); for (const r of rows) assert.equal(r.was + r.in - r.out + r.tech + r.diff, r.now); assert.deepEqual([rows[0].was, rows[0].in, rows[1].out, rows[1].tech], [1000, 975000, 50700, 0]); assert.equal(rows[0].now, rows[1].was); assert.equal(rows[2].now, C.total(D, C.balances(D), '2026-03-31'));
+  const w = C.wallets(D, '2026-02').find(r => r.w.id === 'k'); assert.equal(w.was + w.in - w.out + w.move + w.tech, w.now);
+  assert.deepEqual(C.invest(D).rows.map(r => [r.id, r.in, r.out, r.n]), [['p1', 100000, 20000, 2]]); assert.equal(C.by(D, 'p', '2026').rows.find(r => r.id === 'p2').in, 875000);
+});
+test('без курса сумма не выдумывается, а валюта названа', () => {
+  const D = C.build([...REF.filter(x => x.k !== 'rate'), ...OPS]), miss = new Set(); C.total(D, C.balances(D), '2026-12-31', miss); assert.deepEqual([...miss], ['USD']); assert.ok(C.profit(D, ['2026-01']).miss.has('USD'));
+});
+test('отбор: статья, без статьи, период, слова и сумма', () => {
+  const D = C.build([...REF, ...OPS]), f = o => C.filter(D, o).map(x => x.id).join(''); assert.deepEqual([f({ art: '-' }), f({ art: 'rent' }), f({ m: '2026-02' }), f({ m: '2026-01', by: 'm', t: 'out' }), f({ t: 'tech' }), f({ q: 'ПЕРВЫЙ' }), f({ q: '300' }), f({ g: 'g1' })], ['8', '3', '345678', '3', '56', '17', '3', '2']);
+});
+test('постоянные платежи: когда платить, когда оплачено, пропуск, короткий месяц', () => {
+  const rep = d => C.build([...REF, ...OPS, row('repeat', 'r', { n: 'Аренда', a: 30000, day: 31, ev: 1, m: '2026-01', w: 'k', p: 'p2', art: 'rent', ...d })]), months = (D, now) => C.dues(D, now).map(x => x.d);
+  assert.deepEqual(months(rep(), '2026-03-05'), ['2026-01-31', '2026-03-31'], 'оплата 1 февраля засчиталась февралю'); assert.deepEqual(months(rep({ skip: ['2026-01'] }), '2026-03-05'), ['2026-03-31']); assert.deepEqual(months(rep({ ev: 3 }), '2026-02-05'), ['2026-01-31', '2026-04-30']); assert.deepEqual(months(rep({ off: 1 }), '2026-03-05'), []);
+  const D = C.build([...REF, op('9', { t: 'out', d: '2026-02-03', per: '2026-01', rep: 'r', a: 5, w: 'k' }), row('repeat', 'r', { n: 'Аренда', a: 30000, day: 28, ev: 1, m: '2026-01', w: 'k' })]); assert.deepEqual(months(D, '2026-02-05'), ['2026-02-28'], 'указан месяц — засчитан ему');
+});
+test('таблица: выгрузили и загрузили в пустую компанию — то же самое, повтор ничего не добавляет', () => {
+  const first = load([...W, ...REF.filter(x => x.k !== 'wallet')], [read(main())[0], read(card())[0], read(fin())[0]]).next; first.push(op('m', { t: 'out', d: '2026-06-01', m: '2026-05', a: 12345, w: 'w1', art: 'rent', p: 'p1', n: '=2+2; "кавычки"\nстрока', link: 'https://example.com/a' }), row('project', 'pj', { n: 'Проект' })); first.at(-2).d.pr = 'pj';
+  const D = C.build(first), csv = C.toCsv(D); assert.ok(csv.includes(`"'=2+2; ""кавычки""`), 'формула не выполнится'); const book = { sheets: [{ name: 'csv', rows: csvRows(csv) }] }; assert.ok(B.isTable(book));
+  const R = B.table(book, C.empty()); assert.deepEqual(R.bad, []); assert.equal(R.n, D.ops.length); const E = C.build(R.items.map(x => ({ ...x, r: 1 })));
+  const plain = d => d.ops.map(x => [x.d, x.t, x.a, x.m, d.wallet.get(x.w).n, d.wallet.get(x.w2)?.n, d.art.get(x.art)?.n, d.party.get(x.p)?.n, d.project.get(x.pr)?.n, x.tech, (x.n || '').replace(/\s+/g, ' '), x.link, x.src, x.who, x.det, x.at]); assert.deepEqual(plain(E).sort(), plain(D).sort());
+  assert.deepEqual([B.table(book, E).n, B.table(book, E).same], [0, D.ops.length], 'ничего не задваивается: ни строки выписок, ни записи без них');
+});
+test('таблица: плохие строки названы, курсы читаются', () => {
+  const R = B.table({ sheets: [sheet('Операции', ['Дата', 'Тип', 'Сумма', 'Кошелёк', 'Статья'], ['2026-01-02', 'Расход', '1 200,50', 'Касса', 'Аренда'], ['', 'Расход', 5, 'Касса'], ['02.01.2026', 'Что-то', 5, 'Касса'], ['02.01.2026', 'Приход', 0, 'Касса'], ['02.01.2026', 'Перевод', 5, 'Касса']), sheet('Курсы', ['Дата', 'Валюта', 'Курс'], ['02.01.2026', 'USD', '87,45'], ['02.01.2026', 'доллар', 5])] }, C.build(REF));
+  assert.deepEqual(R.bad.map(b => b[0]), [3, 4, 5, 6, 3]); assert.equal(R.made, 0, '«Касса» и «Аренда» уже есть'); assert.deepEqual(R.items.map(x => [x.k, x.d.a ?? x.d.v]), [['op', 120050], ['rate', 87.45]]);
+});
+test('номер документа повторился в другой день, одинаковый и пустой ID в Finik — строки на месте', () => {
+  const one = (d) => bakai(A1, 100, [[d, '10:00:00', '1', 0, 5, 'Кто', 'Что']]), S = read(one('02.05.2026'), one('03.05.2026')); let r = load(W, S); assert.equal(r.items.filter(i => i.op).length, 2); r = load(load(W, [S[0]]).next, [S[1]]); assert.deepEqual(r.items.map(i => i.st), ['new']);
+  const f = (id, a, type = 'Пополнение') => ['04.05.2026 10:00:00', a, type, 'Успешно', 'Клиент', '', 'Плата', '', '', id], K = read(finik(f('t1', 4000), f('t1', 40, 'Комиссия'), f('', 7), f('', 7))); r = load(W, K); assert.equal(r.items.filter(i => i.op).length, 4); assert.ok(load(r.next, K).items.every(i => i.st === 'done'));
+});
+test('перевод дошёл на следующий день — одна запись, вместе и по одной выписке', () => {
+  const a = read(finik(['05.05.2026 18:00:00', 3000, 'Списание', 'Успешно', '', 'Счёт', 'Вывод средств', '', A1, 'f3']))[0], b = read(bakai(A1, 100, [['06.05.2026', '09:00:00', '4', 3000, 0, 'QUICKPAY', 'Quickpay вывод средств']]))[0];
+  for (const parts of [[[a, b]], [[a], [b]], [[b], [a]]]) { let rows = W; for (const p of parts) rows = load(rows, p).next; const D = C.build(rows); assert.deepEqual([D.ops.length, D.ops[0].t, D.ops[0].src.length, C.balances(D).get('fk')], [1, 'move', 2, -300000]); }
+});
+test('покупка не занимает место перевода, приход от клиента не становится переводом молча', () => {
+  const half = load(W, read(bakai(A2, 0, [['03.05.2026', '10:10:00', '9', 500, 0, `${FIRM} ${A1}`, 'Перевод между своими счетами']]))).next, two = read(bakai(A1, 100, [['03.05.2026', '10:05:00', '1', 0, 500, 'Кафе', 'Оплата по QR'], ['03.05.2026', '10:10:00', '2', 0, 500, `${FIRM} ${A2}`, 'Перевод между своими счетами']]));
+  let D = C.build(load(half, two).next); assert.deepEqual([D.ops.length, D.ops.filter(x => x.t === 'move').length, D.ops.find(x => x.t === 'out').who], [2, 1, 'Кафе']);
+  const sale = [...W, ...REF.filter(x => x.i !== 'k'), row('op', 'c', { t: 'in', d: '2026-05-03', m: '2026-05', at: '2026-05-03 11:30:00', a: 50000, w: 'w2', art: 'sale', p: 'p2', src: ['x:1'], who: 'Клиент', det: 'Оплата' })], r = load(sale, read(bakai(A1, 100, [['03.05.2026', '11:00:00', '2', 0, 500, `${FIRM} ${A2}`, 'Перевод между своими счетами']])));
+  assert.equal(r.items[0].ask.def, 'other'); D = C.build(r.next); assert.equal(D.op.get('c').art, 'sale'); assert.equal(D.ops.length, 2);
+});
+test('перевод между валютами: суммы свои у каждой стороны, без второй стороны ничего не выдумываем', () => {
+  const U = [row('wallet', 'w1', { n: 'Счёт', cur: 'USD', acc: A1, open: 1000000 }), ...W.slice(1)], usd = bakai(A1, 100, [['03.05.2026', '10:00:00', '1', 0, 1000, `${FIRM} ${A2}`, 'Перевод между своими счетами']]); usd.rows[1].c = [`USD ${A1}`];
+  const S = [read(usd)[0], read(bakai(A2, 0, [['03.05.2026', '10:02:00', '9', 87000, 0, `${FIRM} ${A1}`, 'Перевод между своими счетами']]))[0]];
+  for (const parts of [[S], [[S[0]], [S[1]]], [[S[1]], [S[0]]]]) { let rows = U; for (const p of parts) rows = load(rows, p).next; const D = C.build(rows), b = C.balances(D); assert.deepEqual([D.ops.length, b.get('w1'), b.get('w2')], [1, 900000, 8700000]); }
+  const D = C.build(load(U, [S[0]]).next); assert.deepEqual([D.ops[0].tech, C.balances(D).get('w2')], [1, 0]);
+});
+test('записано руками и пришло в выписке: в тот же день — то же, рядом — спросить, ответ человека важнее', () => {
+  const by = d => [...W, row('op', 'h', { t: 'out', d, m: '2026-05', a: 150000, w: 'w1', n: 'Обед' })], [S] = read(bakai(A1, 100, [['04.05.2026', '12:00:00', '3', 0, 1500, 'Кафе', 'Оплата по QR']])), go = (d, say) => { const D = C.build(by(d)), l = B.plan([S], D, MAP, say); return [l[0].ask?.def, C.build(save(by(d), l)).ops.length]; };
+  assert.deepEqual([go('2026-05-04'), go('2026-05-06'), go('2026-05-10'), go('2026-05-04', { [S.rows[0].key]: 'other' }), go('2026-05-06', { [S.rows[0].key]: 'same' })], [['same', 1], ['other', 2], [undefined, 2], ['same', 2], ['other', 1]]);
+});
+test('чужая фирма с похожим названием — доход, а не техническая сумма', () => {
+  const l = load(W, read(bakai(A1, 100, [['03.05.2026', '10:00:00', '1', 500, 0, `${FIRM} Плюс`, 'Перевод по договору'], ['04.05.2026', '10:00:00', '2', 500, 0, `${FIRM} 1234567812345678`, 'Перевод средств']]))).items; assert.deepEqual(l.map(i => i.op.tech), [undefined, 1]);
+});
+test('таблица: чужая валюта и непонятный месяц не проходят молча, валюты кошельков возвращаются', () => {
+  const H = ['Дата', 'Тип', 'Сумма', 'Валюта', 'Кошелёк', 'Кошелёк на', 'Пришло', 'Месяц начисления'], go = (...r) => B.table({ sheets: [sheet('x', H, ...r)] }, C.build(REF));
+  const R = go(['02.01.2026', 'Расход', 5, 'USD', 'Касса', '', '', ''], ['02.01.2026', 'Расход', 5, '', 'Касса', '', '', 'Май 2026'], ['02.01.2026', 'Расход', 5, '', 'Касса', '', '', 'когда-то'], ['02.01.2026', 'Перевод', 5, 'USD', 'Доллары', 'Касса', '', '']); assert.deepEqual(R.bad.map(b => b[0]), [2, 4, 5]); assert.equal(R.items[0].d.m, '2026-05');
+  const D = C.build([...REF, op('4', { t: 'move', d: '2026-02-10', a: 770000, a2: 8800, w: 'k', w2: 'u' })]), E = B.table({ sheets: [{ name: 'c', rows: csvRows(C.toCsv(D)) }] }, C.empty()); assert.deepEqual(E.items.filter(x => x.k === 'wallet').map(x => [x.d.n, x.d.cur]), [['Касса', 'KGS'], ['Доллары', 'USD']]);
+});
+
+/* ── Хранилище: сервер и устройство — заглушки ── */
+function shop(rpc) {
+  const cloud = { configured: true, user: { playerId: 'я' }, rpc }, q = (fn) => { const r = {}; queueMicrotask(() => { r.result = fn(); r.onsuccess?.(); }); return r; }, disk = new Map();
+  const db = { transaction: () => ({ objectStore: () => ({ get: k => q(() => disk.get(k)), put: (v, k) => q(() => { disk.set(k, v); }), delete: k => q(() => { disk.delete(k); }), clear: () => q(() => { disk.clear(); }), getAllKeys: () => q(() => [...disk.keys()]) }) }) };
+  const S = new Function('FinCore', 'CoCore', 'KuCloud', 'indexedDB', 'window', 'localStorage', 'Event', js('company/js/store.js') + '; return Store;')(F, C, cloud, { open: () => q(() => db) }, { dispatchEvent() {} }, { getItem: () => '', setItem() {} }, class {}); return { S, cloud, disk };
+}
+const later = (ms, v) => new Promise(ok => setTimeout(ok, ms, v)), lost = Object.assign(new Error('нет'), { code: 'NO_COMPANY' }), answer = (id, role = 'owner') => ({ rev: 1, more: false, name: id, role, rows: [{ k: 'wallet', i: id, r: 1, d: { n: id, cur: 'KGS' } }] });
+test('доступ к одной из компаний забрали: открывается другая, ничего не зависает', { timeout: 5000 }, async () => {
+  let list = [{ id: 'a', name: 'a', role: 'owner' }, { id: 'b', name: 'b', role: 'view' }]; const { S, disk } = shop(async (fn, p) => { if (fn === 'company_list') return list; if (!list.some(c => c.id === p.p_company)) throw lost; return answer(p.p_company); });
+  await S.start(); assert.equal(S.id, 'a'); list = list.slice(1); await S.pull(); assert.deepEqual([S.id, S.state, S.D.wallet.size], ['b', 'ok', 1]); await S.pull(); assert.deepEqual([...disk.keys()].sort(), ['b', 'list']);
+});
+test('другую компанию открыли, пока обновлялась первая: данные второй загружаются сразу', { timeout: 5000 }, async () => {
+  const { S } = shop(async (fn, p) => fn === 'company_list' ? [{ id: 'a', name: 'a', role: 'owner' }, { id: 'b', name: 'b', role: 'view' }] : later(30, answer(p.p_company))); await S.start(); const slow = S.pull(); await S.open('b'); await slow; assert.deepEqual([S.id, S.state, [...S.D.wallet.keys()]], ['b', 'ok', ['b']]);
+});
+test('вышли из аккаунта посреди загрузки: данных нет ни на экране, ни на устройстве', { timeout: 5000 }, async () => {
+  const { S, cloud, disk } = shop((fn, p) => later(30, fn === 'company_list' ? [{ id: 'a', name: 'a', role: 'owner' }] : answer(p.p_company))); for (const ms of [5, 40]) { cloud.user = { playerId: 'я' }; const go = S.start(); await later(ms); cloud.user = null; await S.start(); await go; await later(80); assert.deepEqual([S.state, S.id, S.D.wallet.size, disk.size], ['guest', '', 0, 0]); }
+});
+test('приложение закрыли в «Доступе»: пустой компании на экране нет', async () => {
+  let shut = false; const { S, disk } = shop(async (fn, p) => { if (shut) throw Object.assign(new Error('Закрыто'), { code: 'NO_ACCESS' }); return fn === 'company_list' ? [{ id: 'a', name: 'a', role: 'owner' }] : answer(p.p_company); }); await S.start(); shut = true; await S.pull(); await later(5); assert.deepEqual([S.state, S.id, S.error, disk.size], ['error', '', 'Закрыто', 0]);
+});
+test('начальные справочники: ссылки целы, вложения не в прибыли', () => {
+  const l = C.seed(), id = new Set(l.map(x => x.i)); assert.equal(id.size, l.length); assert.ok(l.filter(x => x.k === 'art').every(x => id.has(x.d.g))); assert.ok(l.filter(x => x.d.inv).every(x => x.d.np)); assert.equal(new Set(l.filter(x => x.k === 'art').map(x => x.d.t + x.d.n)).size, l.filter(x => x.k === 'art').length);
+});
+/** Разбор CSV для проверки. */
+function csvRows(s) { const rows = [], q = s.replace(/^\ufeff/, ''); let r = [], c = '', on = false; for (let i = 0; i < q.length; i++) { const x = q[i]; if (on) { if (x === '"') { if (q[i + 1] === '"') { c += '"'; i++; } else on = false; } else c += x; } else if (x === '"') on = true; else if (x === ';') { r.push(c); c = ''; } else if (x === '\n') { r.push(c); rows.push(r); r = []; c = ''; } else if (x !== '\r') c += x; } r.push(c); rows.push(r); return rows.map((c, i) => ({ r: i + 1, c })); }

@@ -1,0 +1,149 @@
+'use strict';
+/* Расчёты «Учёта компаний»: ничего не знает об экране и сети, проверяется отдельно (tests/company.test.mjs).
+ * Данные D: { base, wallet, group, art, ptype, party, project, repeat, op } — в каждом Map номер → запись, и rates: валюта → [[дата, курс]] по порядку дат.
+ * Операция: t in | out | move; d — дата оплаты, m — месяц начисления; a — сумма в сотых долях валюты кошелька w; у перевода w2 и, если валюты разные, a2.
+ * tech — деньги банка на минуту (временное превышение остатка): остаток меняют, но это не доход и не расход. */
+const CoCore = (() => {
+  const KINDS = ['wallet', 'group', 'art', 'ptype', 'party', 'project', 'repeat', 'op'], BASE = 'KGS';
+  const CUR = { KGS: 'сом', USD: '$', EUR: '€', RUB: '₽', KZT: '₸', CNY: '¥', TRY: '₺', AED: 'AED', UZS: 'UZS' };
+  const TYPES = { in: 'Приход', out: 'Расход', move: 'Перевод' }, EVERY = { 1: 'каждый месяц', 3: 'раз в квартал', 12: 'раз в год' };
+  const empty = () => { const D = { base: BASE, rates: {}, ops: [] }; for (const k of KINDS) D[k] = new Map(); return D; };
+  /** Строки с сервера → данные. Удалённых здесь уже нет. */
+  function build(rows) {
+    const D = empty();
+    for (const { k, i, r, d } of rows) if (k === 'rate') (D.rates[d.c] ||= []).push([d.d, d.v]); else D[k]?.set(i, { ...d, id: i, r });
+    for (const c in D.rates) D.rates[c].sort((a, b) => a[0] < b[0] ? -1 : 1);
+    D.ops = [...D.op.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.at || '') < (b.at || '') ? -1 : (a.at || '') > (b.at || '') ? 1 : a.r - b.r || (a.id < b.id ? -1 : 1));
+    return D;
+  }
+
+  /* ── Валюты ── */
+  /** Курс на день: последний известный к этому дню, а если раньше ничего нет — первый. null — курса нет совсем. */
+  function rate(D, c, d) {
+    if (c === D.base) return 1; const l = D.rates[c]; if (!l?.length) return null;
+    let a = 0, b = l.length; while (a < b) { const m = a + b >> 1; if (l[m][0] <= d) a = m + 1; else b = m; }
+    return l[Math.max(0, a - 1)][1];
+  }
+  const toBase = (D, a, c, d) => { const r = rate(D, c, d); return r === null ? null : Math.round(a * r); };
+  const fromBase = (D, a, c, d) => { const r = rate(D, c, d); return r === null ? null : Math.round(a / r); };
+  const curOf = (D, w) => D.wallet.get(w)?.cur || D.base;
+  /** Сумма операции в основной валюте; без курса — 0, а валюта попадает в miss: отчёт обязан об этом сказать. */
+  const val = (D, x, miss) => { const c = curOf(D, x.w), v = toBase(D, x.a, c, x.d); if (v === null) { miss?.add(c); return 0; } return v; };
+
+  /* ── Остатки ── */
+  function balances(D, upto = '9999', { before = false } = {}) {
+    const m = new Map([...D.wallet.values()].map(w => [w.id, w.open || 0])), add = (w, a) => { if (m.has(w)) m.set(w, m.get(w) + a); };
+    for (const x of D.ops) { if (before ? x.d >= upto : x.d > upto) break; if (x.t === 'in') add(x.w, x.a); else add(x.w, -x.a); if (x.t === 'move') add(x.w2, x.a2 ?? x.a); }
+    return m;
+  }
+  function total(D, bal, d, miss) { let s = 0; for (const [w, a] of bal) { const c = curOf(D, w), v = toBase(D, a, c, d); if (v === null) { if (a) miss?.add(c); } else s += v; } return s; }
+
+  /* ── Отбор ── */
+  const MONEY = x => x.t !== 'move' && !x.tech;                       // настоящий доход или расход
+  const inPeriod = (s, p) => !p || s.startsWith(p);
+  const artOf = (D, x) => D.art.get(x.art);
+  /** Входит ли в прибыль: без статьи — да, иначе расход потерялся бы. */
+  const inProfit = (D, x) => MONEY(x) && !artOf(D, x)?.np;
+  const low = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е');
+  /** f: { t, w, art ('-' без статьи), g, p, pr, m период, by 'd'|'m', q текст, tech } */
+  function filter(D, f = {}) {
+    const words = low(f.q).split(/\s+/).filter(Boolean), sum = f.q && FinCore.parseMoney(f.q);
+    return D.ops.filter(x => {
+      if (f.t && (f.t === 'tech' ? !x.tech : x.t !== f.t || x.tech)) return false;
+      if (f.w && x.w !== f.w && x.w2 !== f.w || f.p && (f.p === '-' ? x.p || !MONEY(x) : x.p !== f.p) || f.pr && (f.pr === '-' ? x.pr || !MONEY(x) : x.pr !== f.pr)) return false;
+      if (f.art && (f.art === '-' ? x.art || !MONEY(x) : x.art !== f.art) || f.g && (artOf(D, x)?.g || '') !== (f.g === '-' ? '' : f.g)) return false;
+      if (f.m && !inPeriod(f.by === 'm' ? x.m : x.d, f.m)) return false;
+      if (!words.length || sum && x.a === sum) return true;
+      const hay = low([x.n, x.who, x.det, artOf(D, x)?.n, D.party.get(x.p)?.n, D.project.get(x.pr)?.n, D.wallet.get(x.w)?.n, D.wallet.get(x.w2)?.n].join(' '));
+      return words.every(w => hay.includes(w));
+    });
+  }
+
+  /* ── Отчёты ── */
+  /** Месяцы от a до b подряд. */
+  const span = (a, b) => { const l = []; for (let m = a; m <= b && l.length < 600; m = FinCore.addMonths(m, 1)) l.push(m); return l; };
+  /** Движение денег по датам оплаты: было, пришло, ушло, стало. tech — технические суммы банка, diff — переоценка валют. */
+  function flow(D, months) {
+    const miss = new Set(), per = new Map(months.map(m => [m, { m, in: 0, out: 0, tech: 0 }]));
+    for (const x of D.ops) { const r = per.get(x.d.slice(0, 7)); if (!r || x.t === 'move') continue; const v = val(D, x, miss); if (x.tech) r.tech += x.t === 'in' ? v : -v; else r[x.t] += v; }
+    const rows = months.map(m => { const r = per.get(m), a = m + '-01', z = lastDay(m); r.was = total(D, balances(D, a, { before: true }), FinCore.addDays(a, -1), miss); r.now = total(D, balances(D, z), z, miss); r.diff = r.now - r.was - r.in + r.out - r.tech; return r; });
+    return { rows, miss };
+  }
+  const lastDay = ym => FinCore.addDays(FinCore.addMonths(ym, 1) + '-01', -1);
+  /** Кошельки за период: было, пришло, ушло, переводы, стало — в валюте кошелька. */
+  function wallets(D, p) {
+    const a = p ? (p.length === 4 ? p + '-01-01' : p + '-01') : '', z = p ? (p.length === 4 ? p + '-12-31' : lastDay(p)) : '9999', was = a ? balances(D, a, { before: true }) : new Map([...D.wallet.values()].map(w => [w.id, w.open || 0])), now = balances(D, z);
+    const m = new Map([...D.wallet.values()].map(w => [w.id, { w, was: was.get(w.id), in: 0, out: 0, move: 0, tech: 0, now: now.get(w.id) }]));
+    for (const x of D.ops) if (inPeriod(x.d, p)) { const r = m.get(x.w), q = m.get(x.w2); if (x.t === 'move') { if (r) r.move -= x.a; if (q) q.move += x.a2 ?? x.a; } else if (r) { if (x.tech) r.tech += x.t === 'in' ? x.a : -x.a; else r[x.t] += x.a; } }
+    return [...m.values()].filter(r => !r.w.off || r.was || r.now || r.in || r.out || r.move);
+  }
+  /** Прибыль по месяцам начисления: доходы и расходы по видам и статьям. out — чего в прибыли нет (вложения, крупные покупки). */
+  function profit(D, months) {
+    const miss = new Set(), at = new Map(months.map((m, i) => [m, i])), zero = () => months.map(() => 0), side = () => ({ sum: zero(), groups: new Map() }), R = { months, in: side(), out: side(), net: zero(), rest: { in: zero(), out: zero() }, miss };
+    for (const x of D.ops) {
+      const i = at.get(x.m); if (i === undefined || !MONEY(x)) continue; const v = val(D, x, miss);
+      if (!inProfit(D, x)) { R.rest[x.t][i] += v; continue; }
+      const s = R[x.t], art = artOf(D, x), g = art?.g || '', G = s.groups.get(g) || s.groups.set(g, { id: g, sum: zero(), arts: new Map() }).get(g), A = G.arts.get(art?.id || '') || G.arts.set(art?.id || '', { id: art?.id || '', sum: zero() }).get(art?.id || '');
+      s.sum[i] += v; G.sum[i] += v; A.sum[i] += v; R.net[i] += x.t === 'in' ? v : -v;
+    }
+    const big = l => l.reduce((a, b) => a + b, 0), sort = l => l.sort((a, b) => big(b.sum) - big(a.sum));
+    for (const s of [R.in, R.out]) s.groups = sort([...s.groups.values()]).map(g => ({ ...g, arts: sort([...g.arts.values()]) }));
+    return R;
+  }
+  /** Сумма по полю f (art, p, pr) за период: [{ id, in, out, n }] — крупные сверху. by — по какой дате. */
+  function by(D, f, p, date = 'd') {
+    const m = new Map(), miss = new Set();
+    for (const x of D.ops) if (MONEY(x) && inPeriod(x[date], p)) { const k = x[f] || '', r = m.get(k) || m.set(k, { id: k, in: 0, out: 0, n: 0 }).get(k); r[x.t] += val(D, x, miss); r.n++; }
+    return { rows: [...m.values()].sort((a, b) => (b.in + b.out) - (a.in + a.out)), miss };
+  }
+  /** Вложения: операции по статьям с отметкой inv. Инвестор — контрагент записи. Возврат уменьшает. */
+  function invest(D, p = '') {
+    const m = new Map(), miss = new Set(), ops = [];
+    for (const x of D.ops) if (MONEY(x) && artOf(D, x)?.inv && inPeriod(x.d, p)) { const v = val(D, x, miss), r = m.get(x.p || '') || m.set(x.p || '', { id: x.p || '', in: 0, out: 0, n: 0, first: x.d, last: x.d }).get(x.p || ''); r[x.t] += v; r.n++; r.last = x.d; ops.push({ ...x, v }); }
+    return { rows: [...m.values()].sort((a, b) => (b.in - b.out) - (a.in - a.out)), ops, miss };
+  }
+
+  /* ── Постоянные платежи. Правило «оплачен» — то же, что в private.co_paid на сервере ── */
+  const paidBy = (D, r, ym) => D.ops.find(x => x.t === 'out' && x.rep === r.id && (x.per || x.d.slice(0, 7)) === ym) || D.ops.find(x => x.t === 'out' && !x.rep && r.p && x.p === r.p && (!r.art || x.art === r.art) && x.d.startsWith(ym)) || null;
+  const paid = (D, r, ym) => !!r.skip?.includes(ym) || !!paidBy(D, r, ym);
+  const dueDay = (r, ym) => { const z = lastDay(ym); return ym + '-' + String(Math.min(r.day, +z.slice(8))).padStart(2, '0'); };
+  const isDue = (r, ym) => ym >= r.m && ((+ym.slice(0, 4) - +r.m.slice(0, 4)) * 12 + +ym.slice(5) - +r.m.slice(5)) % r.ev === 0;
+  /** Что платить: неоплаченное за прошедшие месяцы (не дальше полугода) и ближайший платёж впереди. */
+  function dues(D, now, back = 6) {
+    const cur = now.slice(0, 7), list = [];
+    for (const r of D.repeat.values()) if (!r.off) {
+      for (const ym of span(FinCore.addMonths(cur, -back), FinCore.addMonths(cur, 12))) if (isDue(r, ym) && !paid(D, r, ym)) { const d = dueDay(r, ym); list.push({ r, ym, d, late: d < now }); if (d >= now) break; }
+    }
+    return list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  }
+
+  /* ── Начальные справочники новой компании: названия общие, их можно переименовать ── */
+  function seed(id = FinCore.newId) {
+    const items = [], add = (k, d) => { const i = id(); items.push({ k, i, r: 0, d }); return i; };
+    const G = (n, t, arts) => { const g = add('group', { n }); for (const a of arts) { const [name, f] = Array.isArray(a) ? a : [a, {}]; add('art', { n: name, t, g, ...f }); } };
+    G('Продажи', 'in', ['Оплата от клиентов', 'Абонентская плата', 'Услуги']);
+    G('Прочие доходы', 'in', ['Проценты банка', 'Возврат от поставщика', 'Прочий доход']);
+    G('Вложения', 'in', [['Вложения инвестора', { np: 1, inv: 1 }], ['Займ получен', { np: 1 }]]);
+    G('Себестоимость', 'out', ['Подрядчики', 'Материалы и товар', 'Серверы и сервисы', 'Комиссия с оплат']);
+    G('Зарплата', 'out', ['Зарплата', 'Премии', 'Взносы и налоги с зарплаты']);
+    G('Маркетинг', 'out', ['Реклама', 'Продвижение']);
+    G('Административные', 'out', ['Бухгалтерия', 'Аренда', 'Связь и интернет', 'Канцелярия и офис', 'Юридические услуги', 'Прочие расходы']);
+    G('Банк и налоги', 'out', ['Комиссия банка', 'Налоги']);
+    G('Крупные покупки', 'out', [['Оборудование', { np: 1 }], ['Разработка продукта', { np: 1 }]]);
+    G('Возвраты и выплаты', 'out', [['Возврат вложений', { np: 1, inv: 1 }], ['Дивиденды', { np: 1 }], ['Возврат займа', { np: 1 }]]);
+    for (const n of ['Клиент', 'Поставщик', 'Подрядчик', 'Инвестор', 'Сотрудник', 'Госорган']) add('ptype', { n });
+    add('wallet', { n: 'Касса', cur: BASE });
+    return items;
+  }
+
+  /* ── Таблица для Excel и обратно: одни и те же столбцы ── */
+  const HEAD = ['Дата', 'Тип', 'Сумма', 'Валюта', 'Кошелёк', 'Кошелёк на', 'Пришло', 'Валюта пришло', 'Месяц начисления', 'Вид операции', 'Статья', 'Контрагент', 'Проект', 'Примечание', 'Документ', 'Строка выписки', 'Кто в выписке', 'Описание банка', 'Время'];
+  const dec = a => (a / 100).toFixed(2).replace('.', ',');
+  const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?\d+(,\d+)?$/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };      // текст, похожий на формулу, Excel не выполнит
+  function toCsv(D, ops = D.ops) {
+    const n = (k, id) => D[k].get(id)?.n || '';
+    return '\ufeff' + [HEAD, ...ops.map(x => [x.d, x.tech ? (x.t === 'in' ? 'Технический приход' : 'Технический расход') : TYPES[x.t], dec(x.a), curOf(D, x.w), n('wallet', x.w), n('wallet', x.w2), x.a2 ? dec(x.a2) : '', x.w2 ? curOf(D, x.w2) : '', x.m, n('group', artOf(D, x)?.g), n('art', x.art), n('party', x.p), n('project', x.pr), x.n || '', x.link || '', (x.src || []).join(' | '), x.who || '', x.det || '', (x.at || '').slice(11)])].map(r => r.map(cell).join(';')).join('\r\n');
+  }
+  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, filter, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, dueDay, isDue, dues, seed, toCsv, low };
+})();
+globalThis.CoCore = CoCore;

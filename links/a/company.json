@@ -1,0 +1,27 @@
+{
+ "id": "/a/company/",
+ "name": "Учёт компаний",
+ "short_name": "Учёт компаний",
+ "description": "Деньги компании: выписки банка, прибыль, вложения, проекты и постоянные платежи. С доступом для бухгалтера и учредителей.",
+ "lang": "ru",
+ "start_url": "/a/company/",
+ "scope": "/a/company/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../company-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../company-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

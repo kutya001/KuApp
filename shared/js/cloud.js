@@ -75,7 +75,10 @@
   }
   function rpc(name, args) { return query(function (c) { return c.rpc(name, args || {}); }); }
 
+  /** Копии личных приложений для чтения без сети живут, только пока владелец вошёл. */
+  function dropCopies() { try { indexedDB.deleteDatabase('kuapp_diary'); indexedDB.deleteDatabase('kuapp_company'); } catch (e) {} }
   function setUser(u) {
+    if (!u && api.user) dropCopies();
     api.user = u || null;
     lsSet(LS_USER, u ? JSON.stringify(u) : null);
     listeners.slice().forEach(function (fn) { try { fn(api.user); } catch (e) { console.error(e); } });
@@ -122,7 +125,7 @@
   }
   function dropSession() { return client().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).catch(function () {}); }
   function logout() {
-    setUser(null); try { indexedDB.deleteDatabase('kuapp_diary'); } catch (e) {}      // копия дневника для чтения без сети — только пока владелец вошёл
+    dropCopies(); setUser(null);
     return api.configured ? rpc('online_leave').catch(function () {}).then(dropSession) : Promise.resolve();
   }
   /** Свежие роль, имя и XP. Нет связи — остаёмся с тем, что было; сервер не знает сессию — выходим. */
