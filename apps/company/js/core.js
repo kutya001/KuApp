@@ -45,18 +45,44 @@ const CoCore = (() => {
   /** Входит ли в прибыль: без статьи — да, иначе расход потерялся бы. */
   const inProfit = (D, x) => MONEY(x) && !artOf(D, x)?.np;
   const low = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е');
-  /** f: { t, w, art ('-' без статьи), g, p, pr, m период, by 'd'|'m', q текст, tech } */
+  const text = (D, x) => low([x.n, x.who, x.det, artOf(D, x)?.n, D.party.get(x.p)?.n, D.project.get(x.pr)?.n, D.wallet.get(x.w)?.n, D.wallet.get(x.w2)?.n].join(' '));
+  /** f: { t, w, art ('-' без статьи), g ('-' статья без вида), p, ty вид контрагента, pr, m период, by 'd'|'m', q текст } */
   function filter(D, f = {}) {
     const words = low(f.q).split(/\s+/).filter(Boolean), sum = f.q && FinCore.parseMoney(f.q);
     return D.ops.filter(x => {
       if (f.t && (f.t === 'tech' ? !x.tech : x.t !== f.t || x.tech)) return false;
       if (f.w && x.w !== f.w && x.w2 !== f.w || f.p && (f.p === '-' ? x.p || !MONEY(x) : x.p !== f.p) || f.pr && (f.pr === '-' ? x.pr || !MONEY(x) : x.pr !== f.pr)) return false;
-      if (f.art && (f.art === '-' ? x.art || !MONEY(x) : x.art !== f.art) || f.g && (artOf(D, x)?.g || '') !== (f.g === '-' ? '' : f.g)) return false;
+      if (f.art && (f.art === '-' ? x.art || !MONEY(x) : x.art !== f.art) || f.g && (!MONEY(x) || !x.art || (artOf(D, x)?.g || '-') !== f.g) || f.ty && (!MONEY(x) || !x.p || (D.party.get(x.p)?.ty || '-') !== f.ty)) return false;
       if (f.m && !inPeriod(f.by === 'm' ? x.m : x.d, f.m)) return false;
       if (!words.length || sum && x.a === sum) return true;
-      const hay = low([x.n, x.who, x.det, artOf(D, x)?.n, D.party.get(x.p)?.n, D.project.get(x.pr)?.n, D.wallet.get(x.w)?.n, D.wallet.get(x.w2)?.n].join(' '));
+      const hay = text(D, x);
       return words.every(w => hay.includes(w));
     });
+  }
+
+  /* ── Срезы ── */
+  /** Сумма списка в основной валюте: t — вкладка (in, out, move), без неё — приход минус расход; w — на сколько изменился этот кошелёк. */
+  function sum(D, list, t, w, miss) {
+    let s = 0; for (const x of list) {
+      if (w && x.t === 'move') { const to = x.w2 === w, v = to ? toBase(D, x.a2 ?? x.a, curOf(D, w), x.d) : val(D, x, miss); if (v === null) miss?.add(curOf(D, w)); else s += to ? v : -v; }
+      else if (t === 'move' || t === 'tech' ? true : w || MONEY(x)) s += t ? val(D, x, miss) : x.t === 'in' ? val(D, x, miss) : -val(D, x, miss);
+    } return s;
+  }
+  const SLICES = { d: 'По дням', m: 'По месяцам', art: 'По статьям', p: 'По контрагентам', pr: 'По проектам', w: 'По кошелькам' };
+  /** Какие поля отбора занимает срез: выбор в нём заменяет только их, остальной отбор остаётся. */
+  const SLICE_F = { d: ['m', 'by'], m: ['m', 'by'], art: ['g', 'art'], p: ['ty', 'p'], pr: ['pr'], w: ['w'] };
+  /** Список → дерево среза: [{ id, n название, f отбор, rows, w?, sub? }]. Крупные сверху, месяцы — новые сверху. Каждая запись попадает в один узел; только перевод виден у обоих кошельков. */
+  function slice(D, list, by) {
+    const split = (l, f) => { const m = new Map(); for (const x of l) { const k = f(x); if (m.has(k)) m.get(k).push(x); else m.set(k, [x]); } return m; }, all = l => l.reduce((s, x) => s + val(D, x), 0);
+    const size = l => l.map(e => [all(e.rows), e]).sort((a, b) => (a[1].id.endsWith(':-') - b[1].id.endsWith(':-')) || b[0] - a[0]).map(e => e[1]), name = (k, id) => D[k].get(id)?.n ?? 'Не найдено';
+    if (by === 'd' || by === 'm') return [...split(list, x => x.d.slice(0, 4))].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([y, l]) => ({ id: 'm:' + y, n: y, f: { m: y }, rows: l, sub: [...split(l, x => x.d.slice(0, 7))].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([m, q]) => ({ id: 'm:' + m, n: FinCore.MONTHS[+m.slice(5) - 1], f: { m }, rows: q })) }));
+    if (by === 'w') { const m = new Map(); for (const x of list) for (const w of new Set([x.w, x.w2])) if (w) m.set(w, [...m.get(w) || [], x]); return size([...m].map(([w, l]) => ({ id: 'w:' + w, n: name('wallet', w), f: { w }, rows: l, w }))); }
+    const money = list.filter(MONEY), rest = [['move', 'Переводы'], ['tech', 'Технические']].map(([t, n]) => ({ id: 't:' + t, n, f: { t }, rows: list.filter(x => t === 'tech' ? x.tech : x.t === 'move') })).filter(e => e.rows.length);
+    const flat = (l, key, k, none) => size([...split(l, x => x[key] || '')].map(([i, q]) => ({ id: key + ':' + (i || '-'), n: i ? name(k, i) : none, f: { [key]: i || '-' }, rows: q })));
+    const deep = (key, k, up, upKey, upK, none, noUp) => { const l = money.filter(x => x[key]), no = money.filter(x => !x[key]); return size([...split(l, x => D[k].get(x[key])?.[up] || '')].map(([g, q]) => ({ id: upKey + ':' + (g || '-'), n: g ? name(upK, g) : noUp, f: { [upKey]: g || '-' }, rows: q, sub: flat(q, key, k, none) }))).concat(flat(no, key, k, none)); };
+    if (by === 'pr') return [...flat(money, 'pr', 'project', 'Без проекта'), ...rest];
+    if (by === 'art') return [...deep('art', 'art', 'g', 'g', 'group', 'Без статьи', 'Без вида'), ...rest];
+    return [...(money.some(x => D.party.get(x.p)?.ty) ? deep('p', 'party', 'ty', 'ty', 'ptype', 'Без контрагента', 'Вид не указан') : flat(money, 'p', 'party', 'Без контрагента')), ...rest];
   }
 
   /* ── Отчёты ── */
@@ -144,6 +170,6 @@ const CoCore = (() => {
     const n = (k, id) => D[k].get(id)?.n || '';
     return '\ufeff' + [HEAD, ...ops.map(x => [x.d, x.tech ? (x.t === 'in' ? 'Технический приход' : 'Технический расход') : TYPES[x.t], dec(x.a), curOf(D, x.w), n('wallet', x.w), n('wallet', x.w2), x.a2 ? dec(x.a2) : '', x.w2 ? curOf(D, x.w2) : '', x.m, n('group', artOf(D, x)?.g), n('art', x.art), n('party', x.p), n('project', x.pr), x.n || '', x.link || '', (x.src || []).join(' | '), x.who || '', x.det || '', (x.at || '').slice(11)])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, filter, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, dueDay, isDue, dues, seed, toCsv, low };
+  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, dueDay, isDue, dues, seed, toCsv, low };
 })();
 globalThis.CoCore = CoCore;

@@ -155,6 +155,20 @@ test('вышли из аккаунта посреди загрузки: данн
 test('приложение закрыли в «Доступе»: пустой компании на экране нет', async () => {
   let shut = false; const { S, disk } = shop(async (fn, p) => { if (shut) throw Object.assign(new Error('Закрыто'), { code: 'NO_ACCESS' }); return fn === 'company_list' ? [{ id: 'a', name: 'a', role: 'owner' }] : answer(p.p_company); }); await S.start(); shut = true; await S.pull(); await later(5); assert.deepEqual([S.state, S.id, S.error, disk.size], ['error', '', 'Закрыто', 0]);
 });
+test('срезы: каждая запись в одном узле, узел — это готовый отбор, суммы сходятся', () => {
+  const op = (i, d) => row('op', i, { d: '2026-05-02', m: d.d?.slice(0, 7) || '2026-05', w: 'w1', a: 100, ...d }), D = C.build([...W, row('group', 'g1', { n: 'Обычные' }), row('group', 'g2', { n: 'Налоги' }), row('art', 'a1', { n: 'Аренда', t: 'out', g: 'g1' }), row('art', 'a2', { n: 'Связь', t: 'out', g: 'g1' }), row('art', 'a3', { n: 'Без группы', t: 'out' }), row('art', 'a4', { n: 'Оплата', t: 'in', g: 'g2' }),
+    row('ptype', 't1', { n: 'Клиенты' }), row('party', 'p1', { n: 'Клиент', ty: 't1' }), row('party', 'p2', { n: 'Сосед' }), row('project', 'r1', { n: 'Сайт' }),
+    op('1', { t: 'out', art: 'a1', p: 'p2', a: 500 }), op('2', { t: 'out', art: 'a2', d: '2026-06-01', a: 300 }), op('3', { t: 'out', art: 'a3', pr: 'r1' }), op('4', { t: 'out' }), op('5', { t: 'in', art: 'a4', p: 'p1', a: 2000, d: '2025-12-31' }), op('6', { t: 'move', w2: 'w2', a: 700 }), op('7', { t: 'in', tech: 1, a: 50, w: 'w2' }), op('8', { t: 'out', art: 'нет', p: 'нет' })]);
+  const leaves = l => l.flatMap(x => x.sub ? leaves(x.sub) : [x]), ids = l => l.map(x => x.id).sort().join();
+  for (const t of ['', 'out', 'in', 'move', 'tech']) for (const by of Object.keys(C.SLICES)) {
+    const list = C.filter(D, { t }), N = C.slice(D, list, by); if (by !== 'w') assert.equal(ids(leaves(N).flatMap(x => x.rows)), ids(list), `${by} ${t}: ничего не потеряно и не задвоено`);
+    const walk = l => l.forEach(x => { assert.equal(ids(C.filter(D, { t, ...x.f })), ids(x.rows), `${by} ${t}: ${x.n}`); if (x.sub) { assert.equal(x.sub.reduce((s, q) => s + C.sum(D, q.rows, t), 0), C.sum(D, x.rows, t)); walk(x.sub); } }); walk(N);
+    assert.equal(new Set(N.map(x => x.id)).size, N.length); for (const x of leaves(N)) assert.ok(Object.keys(x.f).every(k => k === 't' || C.SLICE_F[by].includes(k)), 'срез знает свои поля');
+  }
+  const art = C.slice(D, D.ops, 'art'); assert.deepEqual(art.map(x => x.n), ['Налоги', 'Обычные', 'Без вида', 'Без статьи', 'Переводы', 'Технические']); assert.deepEqual(art[1].sub.map(x => [x.n, C.sum(D, x.rows, 'out')]), [['Аренда', 500], ['Связь', 300]]);
+  assert.deepEqual(C.slice(D, D.ops, 'm').map(x => [x.n, x.sub.map(q => q.n)]), [['2026', ['Июнь', 'Май']], ['2025', ['Декабрь']]]);
+  assert.equal(C.sum(D, D.ops, ''), 2000 - 500 - 300 - 300); assert.deepEqual(['w1', 'w2'].map(w => C.sum(D, C.filter(D, { w }), '', w)), [2000 - 1100 - 700, 700 + 50], 'у кошелька — насколько изменился остаток');
+});
 test('начальные справочники: ссылки целы, вложения не в прибыли', () => {
   const l = C.seed(), id = new Set(l.map(x => x.i)); assert.equal(id.size, l.length); assert.ok(l.filter(x => x.k === 'art').every(x => id.has(x.d.g))); assert.ok(l.filter(x => x.d.inv).every(x => x.d.np)); assert.equal(new Set(l.filter(x => x.k === 'art').map(x => x.d.t + x.d.n)).size, l.filter(x => x.k === 'art').length);
 });

@@ -7,7 +7,7 @@ from browser_studio import FIT, CONTRAST
 
 ROOT = "(document.querySelector('#ku-lock') ? '#ku-lock' : document.querySelector('.sheet-bg:last-of-type .sheet') ? '.sheet-bg:last-of-type .sheet' : '#app')"
 FIT2 = FIT[:FIT.index("top = !")] + "top = " + ROOT + FIT[FIT.index(", root = document"):]
-FIT2 = FIT2.replace("top !== '#sheet-box'", "top === '#app'").replace("e.closest('#view, #pl-body')", "e.closest('#main')").replace("e.closest('.bub, .para')", "e.closest('.bub, .para, .wide-t, .grid, .link')").replace("if (e.tagName === 'BUTTON' && (r.width", "if (e.tagName === 'BUTTON' && !e.closest('.wide-t, .grid') && !(e.matches('.link, .chip, .icon-btn') && innerWidth > 1000) && (r.width").replace("if (r.left < -1", "if (e.closest('.wide-t, .grid')) continue; if (r.left < -1")
+FIT2 = FIT2.replace("top !== '#sheet-box'", "top === '#app'").replace("e.closest('#view, #pl-body')", "e.closest('#main')").replace("e.closest('.bub, .para')", "e.closest('.bub, .para, .wide-t, .grid, .link')").replace("if (e.tagName === 'BUTTON' && (r.width", "if (e.tagName === 'BUTTON' && !e.closest('.wide-t, .grid') && !(e.matches('.link, .chip, .icon-btn, .t-name, .t-arr') && innerWidth > 1000) && (r.width").replace("if (r.left < -1", "if (e.closest('.wide-t, .grid')) continue; if (r.left < -1")
 CON2 = CONTRAST[:CONTRAST.index("document.querySelector(!document")] + "document.querySelector(" + ROOT + CONTRAST[CONTRAST.index(");\n  for (const e of root"):]
 A1, A2, FIRM = '1111222233334444', '5555666677778888', 'ОсОО Ромашка'
 
@@ -73,7 +73,7 @@ async def t_company(b):
         T.check('чужой.xlsx' in await f.inner_text('#main') and await f.locator('[data-act=loadSay][data-v=same]').get_attribute('aria-pressed') == 'true' and await ev("Load.items[0].id") == new, tag + 'похожее на ручную запись — та же операция, непрочитанный файл назван'); await f.click('[data-act=loadSay][data-v=other]'); T.check(await ev("Load.items[0].st") == 'new' and await f.locator('[data-act=loadSay][data-v=other]').get_attribute('aria-pressed') == 'true', tag + 'можно сказать, что это разные'); await f.click('[data-act=loadSay][data-v=same]'); await f.click('[data-act=loadSave]'); await said('Записано: 1')
         T.check(await ev(f"Store.D.op.get('{new}').src?.length === 1 && Store.D.op.get('{new}').p") and await ev("Store.D.ops.filter(x => x.a === 150050).length") == 1, tag + 'строка выписки присоединилась, контрагент цел'); await go('home')
         await add('Расход'); await f.fill('#f-sum', '5'); T.check(await f.evaluate('kuBack()') and await f.locator('.ku-dialog').count(), tag + '«Назад» с введённым спрашивает'); await ok(); await f.wait_for_function("!document.querySelector('.sheet-bg')"); await go('ops')
-        if not wide: await f.fill('#ops-q', 'хозяин'); await f.wait_for_function("document.querySelectorAll('.tx').length === 1"); await f.fill('#ops-q', ''); await f.click('[data-act=opsFilter]'); await fit('отбор'); await f.click('.seg [data-v=in]'); await f.click('#o-ok'); T.check(await f.locator('.tx').count() == 2, tag + 'отбор прихода'); await ev('Acts.opsClear({})')
+        if not wide: await f.fill('#ops-q', 'хозяин'); await f.wait_for_function("document.querySelectorAll('.tx').length === 1"); await f.fill('#ops-q', ''); await f.click('[data-act=opsFilter]'); await fit('отбор'); await f.click('.sheet .seg [data-v=in]'); await f.click('#o-ok'); T.check(await f.locator('.tx').count() == 2, tag + 'отбор прихода'); await ev('Acts.opsClear({})')
 
         # курс, отчёты
         await go('rates'); await add('Курс'); await fit('новый курс'); await f.fill('#k-v', '87,45'); await f.fill('#k-d', '2026-01-01'); await f.click('#k-ok'); await said('Курс записан'); await fit('курсы'); await go('home'); T.check('$' in await f.inner_text('.hero'), tag + 'рядом доллары')
@@ -82,6 +82,33 @@ async def t_company(b):
         T.check('50\u00a0000' in (await f.inner_text('#rep .big')).replace('\u202f', '\u00a0').replace(' ', '\u00a0') and 'Иванов Иван' in await f.inner_text('#rep'), tag + 'вложения: кто и сколько', await f.inner_text('#rep .big')); P = await ev("CoCore.profit(Store.D, ['2026-05'])"); T.check(P['net'] == [1200000 - 275050 - 45050], tag + 'вложения не в прибыли', P['net'])
         await ev("Per.m = '2024-12'"); await go('rep', 'flow'); T.check(await f.locator('#rep .big').count() == 1, tag + 'год без записей: отчёт не падает'); await ev("Per.m = '2026-12'")
         await go('rep', 'profit'); await f.locator('.wide-t .link', has_text='Прочие расходы').click(); await quiet(); T.check(await ev('page') == 'ops' and await ev("CoCore.filter(Store.D, Ops.f).length") == 2, tag + 'из отчёта — к операциям'); await ev('Acts.opsClear({})')
+
+        # срезы: вкладки, период, группы с суммами
+        await go('ops'); n = lambda flt: ev("CoCore.filter(Store.D, { %s }).length" % flt); text = lambda q: f.locator(q).inner_text(); word = lambda k: f"{k} операц"
+        async def cut(name): await f.click('#ops-by'); await pick(name); await quiet()
+        await f.click('[data-act=opsTab][data-v=out]'); await quiet(); T.check(word(await n("t: 'out'")) in await text('#main') and await ev("document.activeElement.dataset.v") == 'out', tag + 'вкладка «Расходы»'); await f.click('#ops-per'); await fit('выбор периода'); await pick('Май 2026'); await quiet()
+        T.check(await ev('Ops.f.m') == '2026-05' and word(await n("t: 'out', m: '2026-05'")) in await text('#main') and 'Май 2026' in await text('#ops-per'), tag + 'период выбран'); await f.click('#ops-per'); await f.locator('.sheet-bg.pick').last.locator('.opt', has_text='Всё время').click(); await f.click('[data-act=opsTab][data-v=""]'); await quiet()
+        for name in ('По месяцам', 'По контрагентам', 'По проектам', 'По кошелькам', 'По статьям'): await cut(name); await fit('срез ' + name)
+        T.check(await ev("Grid.look('co-ops').by") == 'art', tag + 'срез запомнен')
+        if wide:
+            tree = f.locator('#ops-tree .t-name'); T.check(await f.locator('.g-band').count() > 2 and await tree.count() > 2, tag + 'слева узлы, в таблице группы', await text('#ops-tree'))
+            arr = f.locator('#ops-tree .t-arr[aria-expanded=false]'); q = await tree.count()
+            while await arr.count(): await arr.first.click()
+            T.check(await tree.count() > q, tag + 'узлы раскрылись')
+            await tree.filter(has_text='Прочие расходы').first.click(); await quiet(); T.check(await ev("CoCore.filter(Store.D, Ops.f).length") == 2 and await f.locator('.grid tbody tr.g-band').count() == 2 and await tree.count() > 2, tag + 'выбран узел: внутри по дням, остальные узлы на месте'); await fit('выбран узел')
+            await tree.first.click(); await f.click('#ops-side'); await quiet(); T.check(await f.locator('#ops-tree').count() == 0, tag + 'список слева убран'); await fit('без списка'); await f.click('#ops-side')
+        else:
+            gid = await ev("'g:' + Store.D.art.get(Store.D.ops.find(x => x.p && nameOf('art', x.art) === 'Прочие расходы').art).g"); g = f.locator(f'[id="cut-{gid}"]'); await g.click(); T.check(await g.get_attribute('aria-expanded') == 'true' and await f.locator('.cuts-l > .kind > .sub').count() == 1, tag + 'группа раскрылась'); await f.locator('.cuts-l .sub .meter', has_text='Прочие расходы').click(); T.check(await f.locator('.cuts-l .tx', has_text='Кафе').count() == 2, tag + 'внутри статьи — операции'); await fit('срез раскрыт')
+            await f.locator('.cuts-l .tx').first.click(); await f.click('.sheet header button'); T.check(await f.locator('.cuts-l .tx').count() >= 2, tag + 'после записи группа осталась открытой')
+            cdp = await c.new_cdp_session(pg); box = await (await f.frame_element()).bounding_box()
+            async def drag(dx, x0):
+                y = box['y'] + h * .8
+                for i in range(9): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': x0 + dx * i / 8, 'y': y}]}); await pg.wait_for_timeout(16)
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await quiet()
+            await drag(-150, w * .7); a = await ev("Ops.f.t || ''"); await drag(150, w * .3); T.check([a, await ev("Ops.f.t || ''")] == ['out', ''], tag + 'свайп листает вкладки', a); await drag(150, w * .3); T.check(await ev("Ops.f.t || ''") == '' and not await ev('sheets.length'), tag + 'у крайней вкладки упёрся')
+        await cut('По дням'); await go('reports'); await ev("Per.scope = 'year'; Per.m = '2026-12'"); await go('rep', 'arts'); await quiet(); k0 = f.locator('#rep [data-act=repOpen]').first; await k0.click(); T.check(await k0.get_attribute('aria-expanded') == 'true' and await f.locator('#rep .sub:not([hidden]) .meter').count() > 0, tag + 'отчёт: вид раскрылся в статьи'); await fit('отчёт раскрыт')
+        await ev("Store.D.ops.unshift({ ...Store.D.ops.find(x => nameOf('art', x.art) === 'Прочие расходы'), id: 'проба', d: '2026-04-10', a: 100000 }), Per.scope = 'month', Per.m = '2026-05', refresh()"); t = (await text('#rep')).replace('\u202f', ' ').replace('\u00a0', ' '); T.check('Месяцем раньше — 1 000' in t and '+1 751 к прошлому' in t, tag + 'отчёт: разница с прошлым месяцем', t[:300]); await ev("Store.D.ops.shift(), Per.scope = 'year', Per.m = '2026-12', refresh()")
+        await f.locator('#rep .meter', has_text='Прочие расходы').last.click(); await quiet(); T.check(await ev('page') == 'ops' and await ev("CoCore.filter(Store.D, Ops.f).length") == 2, tag + 'статья ведёт к своим операциям'); await ev('Acts.opsClear({})')
 
         # постоянный платёж
         await go('repeats'); await fit('платежи пусто'); await f.click('#main [data-act=editRepeat]'); await fit('новый платёж'); await f.fill('#p-n', 'Аренда офиса'); await f.fill('#p-a', '9000'); await f.click('[data-pick=p]'); await pick('Хозяин офиса'); await f.select_option('#p-day', '31'); await f.click('#p-ok'); await said('Добавлено'); await fit('платежи')

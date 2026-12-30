@@ -1,5 +1,5 @@
 'use strict';
-/* Экраны: начало, обзор, операции, постоянные платежи, справочники, курсы, «Ещё». */
+/* Экраны: начало, обзор, постоянные платежи, справочники, курсы, «Ещё». */
 const fold = (n, v) => `<span>${esc(n)}: <b>${v}</b></span>`;
 Pages.start = {
   title: 'Учёт компаний',
@@ -31,43 +31,6 @@ Acts.dueOpen = ({ id, m }) => {
   const s = openSheet({ title: r.n, cls: 'small', focus: '.btn.main', body: `<div class="big mid">${fmtShort(r.a)} <small>${esc(sign(CoCore.curOf(Store.D, r.w)))}</small></div><p class="what">${dateRu(CoCore.dueDay(r, m))}${r.p ? ', ' + esc(nameOf('party', r.p)) : ''}</p><p class="hint">Если заплатили через банк, платёж отметится сам после загрузки выписки.</p><div class="btns"><button type="button" class="btn main" id="d-pay">Записать оплату</button><button type="button" class="btn" id="d-skip">Пропустить ${monthName(m).toLowerCase()}</button><button type="button" class="btn" id="d-edit">Изменить платёж</button></div>` });
   s.$('#d-pay').onclick = () => { s.close(); Acts.payDue({ id, m }); }; s.$('#d-skip').onclick = () => { s.close(); Acts.skipDue({ id, m }); }; s.$('#d-edit').onclick = () => { s.close(); editRepeat(r); };
 };
-
-/* ── Операции ── */
-const Ops = { f: {}, show: 100 };
-const FNAMES = { t: v => ({ in: 'Приход', out: 'Расход', move: 'Переводы', tech: 'Технические' })[v], w: v => nameOf('wallet', v), art: v => v === '-' ? 'Без статьи' : nameOf('art', v), g: v => v === '-' ? 'Без вида' : nameOf('group', v), p: v => v === '-' ? 'Без контрагента' : nameOf('party', v), pr: v => v === '-' ? 'Без проекта' : nameOf('project', v), m: v => (Ops.f.by === 'm' ? 'начислено за ' : '') + perName(v) };
-Acts.opsBy = d => { Ops.f = Object.fromEntries(['t', 'w', 'art', 'g', 'p', 'pr', 'm', 'by'].filter(k => d[k]).map(k => [k, d[k]])); Ops.show = 100; go('ops'); };
-Acts.opsClear = d => { if (d.k) { delete Ops.f[d.k]; if (d.k === 'm') delete Ops.f.by; } else Ops.f = {}; Ops.show = 100; refresh(); };
-Acts.opsMore = () => { Ops.show += 200; refresh(); };
-Acts.opsFilter = () => {
-  const s = openSheet({ title: 'Отбор', cls: 'nar', body: '<div class="form" id="o"></div>', foot: '<button type="button" class="btn" id="o-no">Сбросить</button><button type="button" class="btn main" id="o-ok">Показать</button>' }), F = { ...Ops.f };
-  const draw = () => { s.$('#o').innerHTML = seg('x', [['', 'Все'], ['out', 'Расход'], ['in', 'Приход'], ['move', 'Перевод']], F.t || '', 'Вид операций') + [['m', 'Период', 'Всё время'], ['w', 'Кошелёк', 'Любой'], ['art', 'Статья', 'Любая'], ['g', 'Вид операций', 'Любой'], ['p', 'Контрагент', 'Любой'], ['pr', 'Проект', 'Любой']].map(([k, n, z]) => pickBtn(k, n, F[k] ? FNAMES[k](F[k]) : '', z)).join(''); };
-  draw(); s.$('#o-no').onclick = () => { s.close(); Acts.opsClear({}); }; s.$('#o-ok').onclick = () => { F.q = $('ops-q')?.value.trim() ?? F.q; Ops.f = F; for (const k in F) if (!F[k]) delete F[k]; Ops.show = 100; s.close(); refresh(); };
-  s.$('#o').onclick = e => { const v = e.target.closest('[data-v]'), b = e.target.closest('[data-pick]'); if (v) { F.t = v.dataset.v; return draw(); } if (!b) return; const k = b.dataset.pick, set = x => { F[k] = x; if (k === 'm') delete F.by; draw(); };
-    const months = [], a = firstMonth(), z = now().slice(0, 7); for (let m = z; m >= a; m = FinCore.addMonths(m, -1)) months.push(m); const none = { id: '-', n: FNAMES[k]?.('-') };
-    openPicker({ title: b.previousElementSibling.textContent, sel: F[k], none: 'Любой', onPick: set, groups: k === 'm' ? [{ head: { n: 'Год' }, list: [...new Set(months.map(m => m.slice(0, 4)))].map(y => ({ id: y, n: y + ' год' })) }, { head: { n: 'Месяц' }, list: months.map(m => ({ id: m, n: monthName(m) })) }] : k === 'art' ? [{ head: null, list: [none] }, ...artGroups('in', F.art), ...artGroups('out', F.art)] : [{ head: null, list: [...(k === 'w' ? [] : [none]), ...visible({ w: 'wallet', g: 'group', p: 'party', pr: 'project' }[k], F[k])] }] }); };
-};
-const opsHead = () => `<div class="tools-row"><label class="search">${ic('search')}<input type="search" id="ops-q" placeholder="Сумма, слово, получатель" aria-label="Найти операцию" autocomplete="off" value="${esc(Ops.f.q || '')}"></label><button type="button" class="icon-btn boxed" data-act="opsFilter" aria-label="Отбор">${ic('filter')}</button></div>${Object.keys(Ops.f).some(k => FNAMES[k]) ? `<div class="chips">${Object.keys(Ops.f).filter(k => FNAMES[k]).map(k => `<button type="button" class="chip on" data-act="opsClear" data-k="${k}" aria-label="Убрать отбор: ${esc(FNAMES[k](Ops.f[k]))}">${esc(FNAMES[k](Ops.f[k]))}${ic('close')}</button>`).join('')}</div>` : ''}`;
-const opsSums = l => { const miss = new Set(), r = { in: 0, out: 0 }; for (const x of l) if (CoCore.MONEY(x)) r[x.t] += CoCore.val(Store.D, x, miss); return { ...r, miss }; };
-const opCols = () => [{ k: 'd', n: 'Дата', t: 'date', get: x => x.d }, { k: 't', n: 'Вид', t: 'text', get: x => x.tech ? 'Техническая' : CoCore.TYPES[x.t] }, { k: 'a', n: 'Сумма, ' + cur(), t: 'money', get: x => (x.t === 'out' ? -1 : 1) * CoCore.val(Store.D, x), html: x => amount(x) }, { k: 'g', n: 'Вид операции', t: 'text', get: x => nameOf('group', CoCore.artOf(Store.D, x)?.g) }, { k: 'art', n: 'Статья', t: 'text', get: x => CoCore.MONEY(x) ? nameOf('art', x.art) || 'Без статьи' : '' }, { k: 'p', n: 'Контрагент', t: 'text', get: x => nameOf('party', x.p) }, { k: 'w', n: 'Кошелёк', t: 'text', get: x => x.t === 'move' ? `${nameOf('wallet', x.w)} → ${nameOf('wallet', x.w2)}` : nameOf('wallet', x.w) }, { k: 'pr', n: 'Проект', t: 'text', get: x => nameOf('project', x.pr) }, { k: 'm', n: 'Начислено', t: 'month', get: x => CoCore.MONEY(x) ? x.m : '' }, { k: 'n', n: 'Примечание', t: 'text', get: x => x.n || x.det || '' }];
-Pages.ops = {
-  title: 'Операции', add: () => QUICK,
-  draw(main) {
-    const l = CoCore.filter(Store.D, Ops.f).reverse(), sum = opsSums(l);
-    if (Desk.on) {
-      main.className = 'full'; main.innerHTML = `<div class="fill card flat" id="ops-grid"></div>`;
-      Grid.mount($('ops-grid'), { id: 'co-ops', title: 'Операции', label: 'Операции', none: 'Операций нет', tap: 1, actW: 40, rows: () => l, cols: opCols(), open: x => Acts.openOp({ id: x.id }), chips: () => Object.keys(Ops.f).filter(k => FNAMES[k]).map(k => `<button type="button" class="chip on" data-act="opsClear" data-k="${k}">${esc(FNAMES[k](Ops.f[k]))}${ic('close')}</button>`).join(''), slot: `<button type="button" class="link" data-act="saveCsv">Выгрузить в Excel</button>`,
-        foot: q => { const s = opsSums(q); return [opsWord(q.length), fold('Приход', fmtShort(s.in)), fold('Расход', fmtShort(s.out)), fold('Разница', fmtShort(s.in - s.out))]; } });
-      return;
-    }
-    main.innerHTML = `<div class="ops"><div class="tools isle">${opsHead()}</div><div id="ops-list"></div></div>`; opsList(l, sum);
-    const q = $('ops-q'); let t = 0; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { Ops.f.q = q.value.trim(); if (!Ops.f.q) delete Ops.f.q; Ops.show = 100; const f = CoCore.filter(Store.D, Ops.f).reverse(); opsList(f, opsSums(f)); }, 150); };
-  }
-};
-function opsList(l, sum) {
-  const days = []; for (const x of l.slice(0, Ops.show)) if (days.at(-1)?.[0].d === x.d) days.at(-1).push(x); else days.push([x]);
-  $('ops-list').innerHTML = l.length ? `<p class="hint" id="ops-sum">${opsWord(l.length)}${sum.in ? ` · пришло ${fmtShort(sum.in)}` : ''}${sum.out ? ` · ушло ${fmtShort(sum.out)}` : ''}</p>${noRate(sum.miss)}${days.map(g => `<div class="day"><h3><span>${FinCore.dayName(g[0].d, now())}</span></h3><div class="isle">${g.map(x => txRow(x)).join('')}</div></div>`).join('')}${l.length > Ops.show ? `<button type="button" class="btn wide" data-act="opsMore">Показать ещё</button>` : ''}` : `<p class="empty">${Store.D.ops.length ? 'Ничего не нашлось' : 'Операций пока нет'}</p>`;
-}
-Acts.saveCsv = () => { const l = CoCore.filter(Store.D, Ops.f); if (!l.length) return toast('Выгружать нечего'); download(`${Store.name.replace(/[\\/:*?"<>|]/g, ' ').trim()} ${now()}.csv`, CoCore.toCsv(Store.D, l), 'text/csv;charset=utf-8'); toast(`В файле ${opsWord(l.length)}`); };
 
 /* ── Постоянные платежи ── */
 Pages.repeats = {

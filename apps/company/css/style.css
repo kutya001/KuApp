@@ -46,3 +46,14 @@
 .card-head .link{min-width:44px}
 .card.nav-row{gap:12px}
 .nav-row>span b{display:block}
+/* срезы операций */
+.cuts{display:flex;gap:8px}.cuts .cut{flex:1}
+.cut{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:44px;padding:6px 12px;font-size:14px}
+.cut span{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cut .ic{flex:none;width:16px;height:16px;color:var(--muted)}
+.desk .cut>.ic:last-child{display:none}.desk .g-tools .boxed{width:36px;height:36px}
+.desk .cut{flex:none;min-height:34px;border-radius:10px;padding:4px 10px;max-width:230px}
+.cuts-l{padding:2px var(--pad) 6px}.cuts-l .meter{min-height:52px}
+.cuts-l .sub .tx+.tx{border-top:1px solid var(--line)}
+.kind>.sub>.link{min-height:44px}
+.ops .seg button{min-height:44px}
+#ops-grid .pill span,#ops-tree .pill span{color:inherit}
