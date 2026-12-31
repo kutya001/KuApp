@@ -136,7 +136,7 @@ const K = KuGame({
   save() { if (!S || S.dead || S.hops < 3) return null; const { ev, ...s } = S; return s; },
   step(dt) { if (!S || S.dead) return; Sky.step(S, dt, steer(), K.rnd); if (S.ev.length || Sky.metres(S) !== K.pts) events(); },
   layout, draw,
-  down(x, y, id) { taps.set(id, { x, y, t: performance.now() }); if (!pad && K.opt.ctl !== 'tilt' || !pad && !tilt.on) pad = { id, x, ax: x, k: Math.max(18, Math.min(24, A.w * .052)) }; },
+  down(x, y, id) { taps.set(id, { x, y, t: performance.now() }); if (!pad && K.opt.ctl !== 'tilt' || !pad && !tilt.on) pad = { id, x, ax: x, k: 19 }; },
   move(x, y, id) { const q = taps.get(id); if (q && Math.hypot(x - q.x, y - q.y) > 12) q.far = true; if (!pad || pad.id !== id) return; pad.x = x; const d = x - pad.ax; if (Math.abs(d) > pad.k) pad.ax = x - Math.sign(d) * pad.k; },      // точка отсчёта едет за пальцем: назад козлёнок поворачивает сразу
   up(x, y, id, cancel) { const q = taps.get(id); taps.delete(id); if (pad && pad.id === id) pad = null; if (q && !q.far && !cancel && performance.now() - q.t < 260) gust(); },
   key(code, e) { if (code === 'ArrowLeft' || code === 'KeyA') return keys.l = true; if (code === 'ArrowRight' || code === 'KeyD') return keys.r = true; if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW' || code === 'Enter') { if (!e.repeat) gust(); return true; } return false; },
