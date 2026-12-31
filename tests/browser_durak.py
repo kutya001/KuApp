@@ -102,7 +102,7 @@ async def t_duraklook(b):
         c, pg, f = await opened(b, size); ev = lambda s: f.evaluate('s => __ev(s)', s)
         for art in ('original', 'neon'):
             for t in ('neon', 'light', 'dark', 'warm'):
-                tag = f'Дурак {label}, {art}, {t}: '; await f.evaluate('([a, t]) => { KuTheme.setArt(a); KuTheme.set(t); }', [art, t]); await ev('toMenu()'); await pg.wait_for_timeout(200); bad = await f.evaluate(CONTRAST)
+                tag = f'Дурак {label}, {art}, {t}: '; await f.evaluate('([a, t]) => { KuTheme.setArt(a); KuTheme.set(t); }', [art, t]); await ev('toMenu()'); await pg.wait_for_timeout(200); await f.wait_for_function("() => !document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')", timeout=8000); bad = await f.evaluate(CONTRAST)
                 await ev('startAI()'); await ev(f'({DEAL})([[28, 10, 0, 6, 15], [1, 20, 21, 22, 23], [4, 13, 24, 8, 17]], {{ tr: true, deck: 6, att: 2, def: 0, turn: 0, tbl: [[19, null]] }})'); await f.wait_for_function(READY, timeout=8000); await pg.wait_for_timeout(450); bad += await f.evaluate(CONTRAST); await shot(pg, f'durak-look-{size[0]}-{art}-{t}')
                 await f.click('#btn-pause'); await pg.wait_for_timeout(300); bad += await f.evaluate(CONTRAST); T.check(not bad, tag + 'текст контрастный', bad)
         T.check(not pg.errs, f'Дурак {label}, вид: без ошибок', pg.errs[:3]); await c.close()
