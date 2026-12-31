@@ -102,6 +102,19 @@
           "orient": "portrait"
         },
         {
+          "id": "skyhop",
+          "name": "Выше облаков",
+          "icon": "🐐",
+          "desc": "Козлёнок-улак скачет по уступам Тянь-Шаня к звёздам: лёд, осыпи, юрты, змей и грозы. Каждый день — новая тропа.",
+          "file": "skyhop/index.html",
+          "color": "#3aa38f",
+          "tags": [
+            "online",
+            "daily"
+          ],
+          "orient": "portrait"
+        },
+        {
           "id": "sand",
           "name": "Сыпучий песок",
           "icon": "⏳",

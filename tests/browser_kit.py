@@ -78,7 +78,7 @@ async def t_kitrace(b):
     check(not p1.errs and not p2.errs, tag + 'без ошибок', [p1.errs[:2], p2.errs[:2]]); await c1.close(); await c2.close()
 
 
-KIT = ('flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
+KIT = ('flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop')
 
 
 async def t_kitall(b):

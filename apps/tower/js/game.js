@@ -60,7 +60,7 @@ const K = KuGame({
   },
   save: () => T && T.b.length > 1 ? { b: T.b.map(q => ({ x: +q.x.toFixed(4), z: +q.z.toFixed(4), w: +q.w.toFixed(4), d: +q.d.toFixed(4) })), combo: T.combo, exact: T.exact } : null,
   step(dt) { const c = T.cur; if (c) { const p = T.b[T.b.length - 1]; c[c.ax] += c.dir * speed(T.b.length) * dt; if (Math.abs(c[c.ax] - p[c.ax]) > SWING) c.dir = -Math.sign(c[c.ax] - p[c.ax]); } },
-  layout, down: drop, key: code => code === 'Space' || code === 'Enter' ? (drop(), true) : false,
+  layout, down: drop, key: (code, e) => code === 'Space' || code === 'Enter' ? (e.repeat || drop(), true) : false,
   draw(g, t) {
     const dt = Math.min(.05, Math.max(0, t - (T.t || t))); T.t = t; cam += (T.b.length - 1 - cam) * Math.min(1, dt * 5); shake = Math.max(0, shake - dt);
     for (const c of T.chips) { c.vy -= 26 * dt; c.y += c.vy * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.a += dt * 1.1; } T.chips = T.chips.filter(c => c.a < 1); for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < .6);

@@ -93,7 +93,7 @@ const K = KuGame({
   },
   save() { if (!S || S.dead || !S.got) return null; const { ev, last: l, ...s } = S; return { ...s, last: l }; },
   step(dt) { if (wait || !S) return; ease = Math.min(1, ease + dt / .8); acc += ease; if (acc < 1) return; acc -= 1; Flap.step(S, dt, K.rnd); events(); },          // после паузы время разгоняется плавно
-  layout, down: flap, key: c => c === 'Space' || c === 'ArrowUp' || c === 'Enter' || c === 'KeyW' ? (flap(), true) : false, draw,
+  layout, down: flap, key: (c, e) => c === 'Space' || c === 'ArrowUp' || c === 'Enter' || c === 'KeyW' ? (e.repeat || flap(), true) : false, draw,
   hero(g, w, h, t, Z) {
     const keep = [U, GY, BX, cam], P = look(), hd = document.querySelector('.m-head'); if (hd && hd.dataset.c !== P.text) { hd.dataset.c = P.text; hd.style.setProperty('--h-text', P.text); hd.querySelectorAll('h1, p').forEach(e => { e.style.textShadow = 'none'; }); }
     const k = Math.max(.55, Math.min(2.1, Math.min(Z.w / 330, Z.h / 230))); GY = Math.min(h, Z.y + Z.h * (Z.h > 200 ? .98 : 1) + 20); scene(g, w, h, t * 40, P, 5 * k, true);

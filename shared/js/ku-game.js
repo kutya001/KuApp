@@ -13,7 +13,7 @@
  *   start(mode, o),                                 — начать партию. o: { n } — уровень, { seed } — гонка, { load } — сохранённая партия, { seat } — по сети
  *   step(dt), draw(g, t), layout(A),                — шаг 1/120 с (не идёт на паузе); кадр; A = { x, y, w, h, W, H, m: 'p'|'l'|'d' } — место под поле, между шапкой и кнопками
  *   down(x, y, id), move(x, y, id), up(x, y, id), swipe(dx, dy), key(code, e) → true, если клавиша использована,
- *   tools: [{ id, icon, title, on() }],             — кнопки под полем (на телефоне лёжа — справа)
+ *   tools: [{ id, icon, title, on(), bare, hold(v) }], — кнопки под полем (на телефоне лёжа — справа); bare — один значок без подписи; hold — кнопку держат (true) и отпустили (false), тогда on — только для клавиатуры
  *   save() → объект или null,                       — что сохранить, чтобы «Продолжить» вернуло партию; приходит в start(mode, { load })
  *   duel: { secs, goal, sub, retry },               — гонка по сети: у обоих одно зерно, зовётся start('duel', { seed }); goal — счёт, на котором гонка кончается сразу; retry — после проигрыша попытка начинается заново, засчитывается лучшая
  *   net: { … }                                      — игра по сети по очереди, см. ниже
@@ -63,7 +63,7 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
 <section class="kg-s" id="kg-game"><canvas id="cv" tabindex="0" role="application" aria-label="${esc(o.title)}"></canvas>
   <header class="g-top"><div class="g-pill" id="p-main" role="status"><small id="p-s"></small><b id="p-b"></b></div><span class="g-sp"></span><div class="g-pill g-foe off" id="p-foe"><small id="f-s"></small><b id="f-b"></b></div><div class="g-pill off" id="p-time" role="timer"><small>время</small><b id="t-b"></b></div>
   <button class="ku-btn icon" id="btn-pause" aria-label="Пауза">${svg('pause')}</button></header>
-  <div class="g-tools">${(o.tools || []).map(t => `<button class="ku-btn" id="tool-${t.id}" title="${esc(t.title)}">${svg(t.icon)}<span>${esc(t.title)}</span></button>`).join('')}</div><div id="tip" role="status"></div><div id="cnt" aria-live="assertive"></div></section></main><div class="sr" aria-live="polite" id="live"></div>
+  <div class="g-tools">${(o.tools || []).map(t => `<button class="ku-btn" id="tool-${t.id}" title="${esc(t.title)}"${t.bare ? ` aria-label="${esc(t.title)}"` : ''}>${svg(t.icon)}${t.bare ? '' : `<span>${esc(t.title)}</span>`}</button>`).join('')}</div><div id="tip" role="status"></div><div id="cnt" aria-live="assertive"></div></section></main><div class="sr" aria-live="polite" id="live"></div>
 <div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h"><h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
   <button class="ku-btn primary" id="btn-go" data-close>Продолжить</button><button class="ku-btn" id="btn-restart">Начать заново</button>${L ? '<button class="ku-btn" id="btn-to-levels">Уровни</button>' : ''}<button class="ku-btn" data-ku-theme></button><button class="ku-btn" data-open="ov-set">Настройки</button><button class="ku-btn" data-open="ov-rules">Правила</button><button class="ku-btn ghost" id="btn-quit">В меню</button></div></div>
 <div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t"><h2 id="o-t"></h2><div class="o-big" id="o-big"></div><p id="o-s"></p><p class="ku-new-best" id="o-best" hidden>Новый рекорд!</p><div class="o-st" id="o-st"></div>
@@ -236,7 +236,7 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
     K.text = (c, s, x, y, size, color, align, weight) => { c.font = `${weight || 600} ${size}px Rubik,system-ui,sans-serif`; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); };
 
     /* ── Нажатия ── */
-    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, live = () => K.scr === 'game' && K.on && !K.paused(), ptr = new Map();
+    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, live = () => K.scr === 'game' && K.on && !K.paused(), ptr = new Map(), pressed = new Set();
     cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); cv.focus({ preventScroll: true }); if (!live()) return; const p = pt(e); ptr.set(e.pointerId, { x: p[0], y: p[1], t: e.timeStamp }); try { cv.setPointerCapture(e.pointerId); } catch (q) {} if (o.down) o.down(...p, e.pointerId); });
     cv.addEventListener('pointermove', e => { const s = ptr.get(e.pointerId), p = pt(e); if (!s) { if (o.hover && live()) o.hover(...p); return; } if (!live()) return; if (o.move) o.move(...p, e.pointerId); if (o.swipe && !s.used) { const dx = p[0] - s.x, dy = p[1] - s.y; if (Math.hypot(dx, dy) > 22) { s.used = true; Math.abs(dx) > Math.abs(dy) ? o.swipe(Math.sign(dx), 0) : o.swipe(0, Math.sign(dy)); } } });
     const end = e => { if (!ptr.delete(e.pointerId)) return; if (o.up) o.up(...pt(e), e.pointerId, e.type === 'pointercancel'); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
@@ -246,9 +246,10 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
       if (K.scr === 'menu' && arrow && b && b.closest('[data-seg]')) { const l = [...b.parentNode.children], q = l[l.indexOf(b) + arrow]; if (q) { e.preventDefault(); q.click(); q.focus(); } return; }
       if (K.scr === 'levels' && arrow && b) { const l = [...document.querySelectorAll('#lv-list button:not(:disabled)')], c = getComputedStyle($('lv-list')).gridTemplateColumns.split(' ').length, q = l[l.indexOf(b) + (e.key === 'ArrowDown' ? c : e.key === 'ArrowUp' ? -c : arrow)]; if (q) { e.preventDefault(); q.focus(); } return; }
       if (K.scr !== 'game') return; if (e.key === 'Escape' || e.code === 'KeyP') { e.preventDefault(); return pause(); }
-      if (!live() || b && (e.key === 'Enter' || e.key === ' ')) return; if (o.key && o.key(e.code, e)) e.preventDefault();
+      if (!live() || b && (e.key === 'Enter' || e.key === ' ')) return; pressed.add(e.code); if (o.key && o.key(e.code, e)) e.preventDefault();
     });
-    addEventListener('keyup', e => { if (o.keyup && K.scr === 'game') o.keyup(e.code); });
+    /* Отпускание приходит всегда — и на паузе, и в меню, и когда окно потеряло фокус: иначе стрелка «залипает». */
+    const release = c => { if (pressed.delete(c) && o.keyup) o.keyup(c); }; addEventListener('keyup', e => release(e.code)); addEventListener('blur', () => [...pressed].forEach(release));
     document.addEventListener('click', e => {
       const t = e.target, q = s => t.closest(s), op = q('[data-open]'), cl = q('[data-close]'), m = q('[data-mode]'), n = q('[data-n]'), sg = q('[data-seg] button');
       if (op) open(op.dataset.open); else if (cl) close(cl.closest('.ku-overlay').id); else if (t.classList.contains('ku-overlay') && OV.includes(t.id) && t.id !== 'ov-over') close(t.id);
@@ -258,7 +259,10 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
     $('btn-continue').onclick = () => { audio(); K.resume(); }; if (N) $('btn-net').onclick = () => { audio(); lobby(); };
     $('btn-pause').onclick = pause; $('btn-restart').onclick = () => K.play(K.mode, { ...K.args }); $('btn-over-menu').onclick = menu; if (L) $('btn-to-levels').onclick = $('btn-over-levels').onclick = levels;
     const quit = async () => { if ((K.net || K.race) && !K.ended && !await KuArcade.confirm('Соперник останется один, партия не засчитается.', { title: 'Выйти из игры?', ok: 'Выйти', cancel: 'Играть дальше', danger: true })) return; L && K.mode === 'level' ? levels() : menu(); }; $('btn-quit').onclick = quit;
-    for (const t of o.tools || []) $('tool-' + t.id).onclick = () => { if (live()) t.on(); cv.focus({ preventScroll: true }); };
+    for (const t of o.tools || []) {
+      const b = $('tool-' + t.id); b.onclick = e => { if (live() && !(t.hold && e.detail)) t.on(); cv.focus({ preventScroll: true }); }; if (!t.hold) continue;
+      b.style.touchAction = 'none'; b.onpointerdown = e => { if (e.button || !live()) return; try { b.setPointerCapture(e.pointerId); } catch (q) {} t.hold(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => t.hold(false); b.oncontextmenu = e => e.preventDefault();
+    }
     for (const k of ['snd', 'vib', 'calm']) { $('s-' + k).checked = data.set[k]; $('s-' + k).onchange = e => { data.set[k] = e.target.checked; put(); }; }
     /** «Назад» платформы: один шаг. */
     window.kuBack = () => {

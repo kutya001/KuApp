@@ -28,13 +28,13 @@ GROUPS = {
     'kidschool': 'kidschool 4',
     'chess': 'chess 4', 'chesslearn': 'chess 4', 'chessnet': 'chess net', 'chesslook': 'chess', 'durak': 'durak 4', 'duraknet': 'durak net', 'duraklook': 'durak',
     'battleship': 'battleship', 'battlelook': 'battleship', 'battlenet': 'battleship net', 'spider': 'spider 4',
-    'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps', 'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
-    'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps',
-    'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net',
-    'chat': 'tictac net', 'chatfit': 'arrows ballrun battleship billiard checkers chess colorfill dots durak escape flapball helix onefill paintmaze reversi sand sudoku tictac tower wallrush woodblock apps net', 'market': 'marketplace',
-    'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer',
-    'utils': 'tpb trainer apps', 'online': 'tictac net', 'audit3': 'finance company diary trainer tpb marketplace apps',
-    'audit2': 'blockblast mathcross 2048 fifteen sudoku minesweeper watersort memory snakepuzzle tictac reversi battleship chess durak spider wallrush wordle apps net',
+    'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps',
+    'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
+    'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps skyhop', 'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net skyhop', 'chat': 'tictac net',
+    'chatfit': 'arrows ballrun battleship billiard checkers chess colorfill dots durak escape flapball helix onefill paintmaze reversi sand sudoku tictac tower wallrush woodblock apps net', 'market': 'marketplace', 'worlds': 'kucraft',
+    'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps',
+    'online': 'tictac net', 'audit3': 'finance company diary trainer tpb marketplace apps', 'audit2': 'blockblast mathcross 2048 fifteen sudoku minesweeper watersort memory snakepuzzle tictac reversi battleship chess durak spider wallrush wordle apps net',
+    'skyhop': 'skyhop 4',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'audit1': 'tetris snake breakout bounce pacman flappy dino kucraft pong basketball billiard apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',
@@ -56,6 +56,7 @@ NODE = {
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary', 'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess', 'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
     'audit3': 'finance company', 'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
+    'skyhop': 'skyhop',
 }
 # общий файл (начало пути): группы, которые проверяют именно его. Приложения, которые его подключают, проходят ещё и сквозные группы
 SHARED = {
