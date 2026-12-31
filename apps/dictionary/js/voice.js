@@ -9,7 +9,9 @@ const Voice = (() => {
   const best = () => list.find(v => v.voiceURI === S.set.voice) || list.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || list.find(v => v.lang.replace('_', '-') === COURSE.tts) || list.find(v => /en[-_]US/i.test(v.lang)) || list[0];
   /** Точно нет голоса: синтез отсутствует либо голоса есть, но нужного языка среди них нет. */
   const missing = () => { if (!sy) return true; try { return sy.getVoices().length > 0 && !list.length; } catch { return true; } };
+  /** В косвенной речи «"…" → She said …» вслух читаем только то, что после стрелки. */
   function say(text, slow, lang) {
+    text = String(text).split('→').pop().trim();
     if (!sy || !S.set.sound) return Promise.resolve();
     const my = ++now; try { sy.cancel(); } catch {}
     return new Promise(done => {

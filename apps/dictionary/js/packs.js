@@ -64,7 +64,7 @@ const Packs = ((C, HG, T) => {
   /** Неверные формы: ошибка «по правилу», вторая вместо третьей, формы соседей. */
   function form(w, r, k) {
     const a = w.forms[k], ok = new Set([a, ...variants(a)]), out = [], base = w.en.split(/[\s(]/)[0], add = x => { if (x && !ok.has(x) && !variants(a).includes(x) && !out.includes(x)) out.push(x); };
-    if (C.lang === 'ko') { if (/다$/.test(base)) add(base.slice(0, -1) + (k ? '었어요' : '어요')); } else add(/e$/.test(base) ? base + 'd' : base + 'ed'); add(w.forms[1 - k]); if (C.lang !== 'ko') add(w.en);
+    if (C.lang === 'ko') { if (/다$/.test(base)) add(base.slice(0, -1) + (k ? '었어요' : '어요')); } else add(/e$/.test(base) ? base + 'd' : base + 'ed'); add(w.forms[1 - k]); if (C.lang !== 'ko') { add(w.en); if (out.length < 2) add(base.replace(/e$/, '') + 'ing'); }
     for (const x of T.mix((w.sibs || []).filter(x => x !== w && x.sec === w.sec), r)) { if (out.length >= 5) break; add(x.forms[k]); } return { t: 'form', word: w.key, k, o: T.mix([a, ...out.slice(0, 3)], r) };
   }
   /** Одно упражнение на весь раздел: flip — карточки, choose, type, hear, forms. Сначала те, кому пора, потом новые. */
@@ -74,7 +74,7 @@ const Packs = ((C, HG, T) => {
   }
   /** Упражнения темы грамматики: все пропуски и несколько примеров, собранных из слов. */
   function grammar(P, t, r, max = 12) {
-    const gaps = T.mix(t.gaps, r).map(g => ({ t: 'gap', topic: topicKey(P, t), g: { t: g.t, a: g.a, why: g.why }, o: T.mix([g.a, ...g.o], r) })), ex = T.mix([...t.plus, ...t.minus, ...t.ask].filter(e => { const n = C.pieces(e[0]).length; return n > 1 && n < 10 && !/ \/ /.test(e[0]); }), r).slice(0, 4).map(e => ({ t: 'build', topic: topicKey(P, t), x: { en: e[0], ru: e[1], alt: [] }, tiles: T.mix(C.pieces(e[0]), r) })), out = [];
+    const gaps = T.mix(t.gaps, r).map(g => ({ t: 'gap', topic: topicKey(P, t), g: { t: g.t, a: g.a, why: g.why }, o: T.mix([g.a, ...g.o], r) })), ex = T.mix([...t.plus, ...t.minus, ...t.ask].filter(e => { const n = C.pieces(e[0]).length; return !e[0].includes('→') && n > 1 && n < 10 && !/ \/ /.test(e[0]); }), r).slice(0, 4).map(e => ({ t: 'build', topic: topicKey(P, t), x: { en: e[0], ru: e[1], alt: [] }, tiles: T.mix(C.pieces(e[0]), r) })), out = [];
     while ((gaps.length || ex.length) && out.length < max) { for (let i = 0; i < 2 && gaps.length; i++) out.push(gaps.pop()); if (ex.length) out.push(ex.pop()); } return out;
   }
 

@@ -4,8 +4,8 @@
 const $ = id => document.getElementById(id);
 /* Языки. core — уроки, которые есть всегда; остальные файлы называет courses/index.json (его пишет scripts/course-check.mjs --write). mods — названия частей, без названия часть зовут по её урокам. levels: tag — как назвать уровень, end — «до конца …». Всё, что зависит от языка на экране, собрано здесь; разбор слов — в course.js и hangul.js. */
 const COURSES = {
-  en: { code: 'en', flag: '🇬🇧', name: 'Английский', by: 'по-английски', tts: 'en-GB', hello: 'Hello! Nice to meet you.', about: 'Уроки, слова, глаголы, времена, выражения', voice: 'английского голоса', what: 'английский', core: ['a0', 'a1-1', 'a1-2', 'a1-3'],
-    mods: { a0: 'Знакомство с языком', 'a1-1': 'Мой день и мой город', 'a1-2': 'Люди, погода и вчера', 'a1-3': 'Планы, сравнения, здоровье' },
+  en: { code: 'en', flag: '🇬🇧', name: 'Английский', by: 'по-английски', tts: 'en-GB', hello: 'Hello! Nice to meet you.', about: 'От A0 до B2: уроки, слова, времена, выражения', voice: 'английского голоса', what: 'английский', core: ['a0', 'a1-1', 'a1-2', 'a1-3'],
+    mods: { a0: 'Знакомство с языком', 'a1-1': 'Мой день и мой город', 'a1-2': 'Люди, погода и вчера', 'a1-3': 'Планы, сравнения, здоровье', 'a2-1': 'Истории и новости', 'a2-2': 'Дом, покупки, привычки', 'a2-3': 'Работа, техника, праздники', 'b1-1': 'Рассказываю и пересказываю', 'b1-2': 'Деньги, учёба, поездки', 'b1-3': 'Карьера, город, будущее', 'b2-1': 'Точность и оттенки', 'b2-2': 'Переговоры, характер, свой голос' },
     levels: { a0: { tag: 'A0', name: 'Первые шаги', end: 'A0' }, a1: { tag: 'A1', name: 'Простое общение', end: 'A1' }, a2: { tag: 'A2', name: 'Повседневные дела', end: 'A2' }, b1: { tag: 'B1', name: 'Говорю своими словами', end: 'B1' }, b2: { tag: 'B2', name: 'Свободный разговор', end: 'B2' } },
     write: 'Проверьте: есть ли глагол в каждом предложении и точки в конце.', long: 'До уверенного B2 обычно уходит 500–600 часов. При получасе в день — больше трёх лет, при пяти минутах намного дольше.', first: 'Первое слово — через десять секунд' },
   ko: { code: 'ko', flag: '🇰🇷', name: 'Корейский', by: 'по-корейски', tts: 'ko-KR', hello: '안녕하세요! 만나서 반가워요.', about: 'Алфавит, три уровня, слова, счёт, выражения', voice: 'корейского голоса', what: 'корейский', core: ['k0', 'k1-1', 'k1-2', 'k1-3', 'k1-4'],
@@ -26,7 +26,7 @@ let plan = null;
 async function switchLang(code) {
   const was = COURSE.code; if (code === was && B) { S.on ? go('today') : Start.show(1); return; }
   pickLang(code); try { await loadCourse(); store.set(LS_LANG, code); } catch { pickLang(was); await loadCourse().catch(() => {}); note('Нет сети: уроки этого языка ещё не загружены'); return; }
-  if (S.on) { go('today'); Sets.warm(); note(COURSE.name + ': продолжаем'); } else Start.show(1);
+  if (S.on) { go('today'); later(); note(COURSE.name + ': продолжаем'); } else Start.show(1);
 }
 const today = () => Study.dayOf(), minutes = () => S.today?.day === today() ? S.today.min : S.min;
 function save() { if (!store.set(LS_S, Study.dump(S))) note('На устройстве нет места: прогресс не сохранился'); }
@@ -36,14 +36,29 @@ function note(t) { const n = $('note'); clearTimeout(noteT); n.textContent = t; 
 let LIST = null;                                                          // какие файлы уроков есть
 /** Файлы уроков языка: обязательные и те, что появились позже. Нет перечня — занимаемся по обязательным. */
 async function coreFiles() { try { if (!LIST) { const r = await fetch('courses/index.json'); LIST = r.ok ? await r.json() : {}; } } catch { return COURSE.core; } const l = LIST[COURSE.code]; return Array.isArray(l) ? [...COURSE.core, ...l.filter(n => /^[abk]\d(-\d+)?$/.test(n) && !COURSE.core.includes(n))] : COURSE.core; }
-async function loadCourse() {
-  const c = COURSE, dir = `courses/${c.code}/`, files = await coreFiles(), goal = 'goal-' + S.goal;
-  const got = await Promise.all([...files, goal].map(async n => {
-    if (FILES[dir + n]) return n;
-    try { const r = await fetch(dir + n + '.txt'); if (!r.ok) throw new Error(r.status + ' ' + n); FILES[dir + n] = Course.parse(await r.text(), n); return n; } catch (e) { if (c.core.includes(n) || n === goal) throw e; console.warn('Урок пропущен:', e.message); return null; }
-  })), have = files.filter(n => got.includes(n)), extra = B?.lang === c.code ? B.extra : null;
-  B = Study.book(Course.order(have.flatMap(n => FILES[dir + n]), FILES[dir + goal])); B.lang = c.code; B.mod = new Map(have.flatMap(n => FILES[dir + n].map(u => [u.id, n]))); B.files = have; if (extra) B.extra = extra;
+/** Один файл уроков: из памяти или из сети. */
+async function unitFile(n) { const k = `courses/${COURSE.code}/${n}`; if (!FILES[k]) { const r = await fetch(k + '.txt'); if (!r.ok) throw new Error(r.status + ' ' + n); FILES[k] = Course.parse(await r.text(), n); } return FILES[k]; }
+/** Собрать курс из скачанных файлов. Память о словах наборов остаётся. */
+function build(c, files, goal) {
+  const at = n => FILES[`courses/${c.code}/${n}`], have = files.filter(at), extra = B?.lang === c.code ? B.extra : null;
+  B = Study.book(Course.order(have.flatMap(at), at(goal))); B.lang = c.code; B.mod = new Map(have.flatMap(n => at(n).map(u => [u.id, n]))); B.files = have; B.rest = files.filter(n => !at(n)); if (extra) B.extra = extra; plan = null;
 }
+/** На старте — основа и уровни, до которых ученик дошёл. Остальные уровни докачивает loadRest(). */
+async function loadCourse() {
+  const c = COURSE, files = await coreFiles(), goal = 'goal-' + S.goal, order = Object.keys(c.levels), lvl = n => order.indexOf(n.split('-')[0]), top = Math.max(0, ...Object.keys(S.done).map(lvl));
+  await Promise.all([...c.core, goal].map(unitFile)); await Promise.all(files.filter(n => !c.core.includes(n) && lvl(n) <= top).map(n => unitFile(n).catch(e => console.warn('Урок пропущен:', e.message))));
+  if (c !== COURSE) return; build(c, files, goal); if (S.on && B.rest.length && !Study.next(S, B).length) await loadRest();
+}
+let resting = null;
+/** Докачать остальные уровни по одному файлу. Что не скачалось, пропускаем до следующего раза. */
+function loadRest() {
+  if (!B?.rest.length) return Promise.resolve(); if (resting?.c === COURSE) return resting.job; const c = COURSE, me = { c };
+  me.job = (async () => { const files = await coreFiles(); for (const n of B.rest) { if (c !== COURSE) return; try { await unitFile(n); } catch (e) { console.warn('Урок пропущен:', e.message); } } if (c !== COURSE) return; build(c, files, 'goal-' + S.goal); redraw('today', 'path', 'words'); })().finally(() => { if (resting === me) resting = null; }); resting = me; return me.job;
+}
+/** Перерисовать раздел, если на нём ничего не делают. */
+function redraw(...tabs) { const f = document.activeElement; if (S.on && !sub && $('play').hidden && $('arena').hidden && $('sheet').hidden && tabs.includes(tab) && !(f?.matches('input,textarea,select') && $('view').contains(f))) { const y = $('view').scrollTop; TABS[tab](); $('view').scrollTop = y; } }
+/** Фоном после первого экрана: начатые наборы, затем остальные уровни. */
+const later = () => { Sets.warm().finally(() => setTimeout(loadRest, 800)); };
 const core = () => B.units.filter(u => Study.level(u.id)), lvlOf = u => Study.level(u.id) || Study.level(u.after), unitsOf = l => B.units.filter(u => lvlOf(u) === l);
 const levels = () => Object.keys(COURSE.levels).filter(l => unitsOf(l).length);
 const doneIn = u => u.nodes.filter(n => n.id in S.done).length, unitDone = u => doneIn(u) === u.nodes.length;
@@ -163,7 +178,7 @@ function viewMore() {
   $('view').querySelectorAll('[data-min]').forEach(b => b.onclick = () => { S.min = +b.dataset.min; delete S.today; store.del(LS_NOW); save(); const y = $('view').scrollTop; viewMore(); $('view').scrollTop = y; });
   for (const [id, k] of [['t-sound', 'sound'], ['t-slow', 'slow'], ['t-say', 'say'], ['t-pron', 'pron'], ['t-keys', 'keys']]) if ($(id)) $(id).onclick = () => { S.set[k] = !S.set[k]; save(); $(id).setAttribute('aria-checked', S.set[k]); if (k === 'slow' || k === 'sound') Voice.say(COURSE.hello); };
   if ($('voice')) $('voice').onchange = e => { S.set.voice = e.target.value; save(); Voice.say(COURSE.hello); };
-  $('b-place').onclick = () => Play.place(); $('b-how').onclick = howSheet; $('b-src').onclick = srcSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
+  $('b-place').onclick = Play.place; $('b-how').onclick = howSheet; $('b-src').onclick = srcSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
   $('b-reset').onclick = async () => { if (await KuArcade.confirm(`Сотрутся уроки, слова, дни занятий и успехи: ${COURSE.name.toLowerCase()}. Вернуть их будет нельзя.`, { title: 'Начать заново?', ok: 'Стереть', cancel: 'Отмена', danger: true })) { S = Study.fresh(); store.del(LS_NOW); save(); plan = null; Start.show(1); } };
   remind();
 }

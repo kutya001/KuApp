@@ -222,7 +222,8 @@ const Play = (() => {
     open({ mode: 'quiz', list: Study.quiz(B, [u.id], 6, Math.random), over(p) { const ok = p.ok >= Math.min(5, p.list.length); if (ok) { Study.skip(S, B, [u.id], day()); save(); }
       result(`<div class="fin"><i>${ok ? '✓' : '✦'}</i><h1>${ok ? 'Да, вы это знаете' : 'Лучше пройти этот урок'}</h1><p>Верно ${p.ok} из ${p.list.length}. ${ok ? 'Урок отмечен, идём дальше.' : 'Знакомое пролетит быстро, а пробелы закроются.'}</p></div>`, [['Готово', () => close('path')]]); } });
   }
-  function place() { askTest = Study.placement(B, core(), Math.random); open({ mode: 'place', list: [] }); }
+  /** Тест на уровень спрашивает по всем урокам: сначала докачиваем их. */
+  async function place() { if (B.rest.length) { note('Загружаю уроки всех уровней…'); const c = COURSE; await loadRest(); if (c !== COURSE || !$('play').hidden) return; } askTest = Study.placement(B, core(), Math.random); open({ mode: 'place', list: [] }); }
   /** Выйти: урок сохранён после последнего ответа и продолжится с того же места. */
   function leave() { if (!P) return; const p = P, was = p.mode === 'lesson' && !p.done && p.i > 0; if (E && !answered) spend(); if (was && p.used > 60) studied(); save(); shut(); if (!S.on) { Start.show(3); return; } if (p.mode === 'drill') { (p.back || (() => go('sets')))(); return; } go('today'); if (was) note('Урок сохранён: продолжите, когда захотите'); }
   function menu() {

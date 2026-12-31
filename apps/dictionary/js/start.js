@@ -19,7 +19,7 @@ const Start = (() => {
   }
   function from() {
     frame(3, 'С чего начнём?', 'Если уже что-то знаете, короткий тест найдёт ваше место.', `<div class="from"><button class="row" id="f-zero"><i>🌱</i><span><b>С нуля</b><small>${COURSE.first}</small></span></button><button class="row" id="f-test"><i>🎯</i><span><b>Что-то уже знаю</b><small>До двадцати вопросов, три-четыре минуты</small></span></button></div>`);
-    $('f-zero').onclick = () => { S.on = true; S.start = today(); save(); go('today'); Play.lesson(Study.lesson(S, B, S.min, today(), Math.random)); }; $('f-test').onclick = () => Play.place();
+    $('f-zero').onclick = () => { S.on = true; S.start = today(); save(); go('today'); later(); Play.lesson(Study.lesson(S, B, S.min, today(), Math.random)); }; $('f-test').onclick = Play.place;
   }
   const back = () => { if (S.on || !step) return false; show(step - 1); return true; };
   return { show, back };
@@ -30,5 +30,5 @@ pickLang(store.get(LS_LANG));
   try { await loadCourse(); } catch (e) {
     console.error(e); $('view').innerHTML = '<div class="page hello"><h1>Уроки не загрузились</h1><p class="soft">Нужна сеть, чтобы скачать их в первый раз. Дальше они работают и без неё.</p><button class="big" id="again">Попробовать ещё раз</button></div>'; $('again').onclick = () => { $('view').innerHTML = ''; boot(); }; return;
   }
-  if (S.on) { go('today'); Sets.warm(); } else Start.show(store.get(LS_LANG) ? 1 : 0);
+  if (S.on) { go('today'); later(); } else Start.show(store.get(LS_LANG) ? 1 : 0);
 })();

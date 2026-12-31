@@ -21,13 +21,13 @@ const Plan = (() => {
   const unitRow = (u, cur) => { const n = doneIn(u), all = u.nodes.length; return `<li><button data-unit="${u.id}" class="${n === all ? 'full' : u === cur ? 'cur' : ''}"><i style="--p:${n / all}"><span>${esc(u.icon)}</span></i><span><b>${esc(u.title)}</b><small>${esc(u.can)}</small></span><em>${u.after ? GOALS[S.goal][1] : n === all ? '✓' : `${n}/${all}`}</em></button></li>`; };
 
   function view() {
-    const ls = levels(), all = B.units, p = pct(all), nx = Study.next(S, B)[0], u = current(), soon = Object.keys(COURSE.levels).filter(l => !ls.includes(l));
+    if (B.rest.length) loadRest(); const ls = levels(), all = B.units, p = pct(all), nx = Study.next(S, B)[0], u = current(), soon = Object.keys(COURSE.levels).filter(l => !ls.includes(l));
     $('view').innerHTML = `<div class="page"><h1>Курс</h1>
       <section class="card sum"><div><b>${p} %</b><span>${many(all.filter(unitDone).length, 'урок', 'урока', 'уроков')} из ${all.length}, ${many(Object.keys(S.done).filter(k => B.byId.has(k)).length, 'тема', 'темы', 'тем')} из ${B.nodes.length}</span></div>${bar(p)}<p class="soft">${goalLine()}</p>
         ${nx ? `<button class="big" id="b-next">Дальше: ${esc(nx.title)}</button>` : ''}</section>
       ${seg([['list', 'План'], ['map', 'Карта']], mode, 'pm')}
       ${mode === 'list' ? `<input id="p-q" type="search" value="${esc(find)}" placeholder="Найти тему, правило или слово" aria-label="Поиск по курсу"><div id="p-body"></div>` : '<div id="p-body"></div>'}
-      ${soon.length ? `<p class="soft">Готовятся: ${soon.map(l => COURSE.levels[l].tag).join(', ')}.</p>` : ''}</div>`;
+      ${soon.length ? `<p class="soft">${B.rest.length ? 'Загружаются' : 'Готовятся'}: ${soon.map(l => COURSE.levels[l].tag).join(', ')}.</p>` : ''}</div>`;
     $('view').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { mode = b.dataset.pm; view(); });
     if (nx) $('b-next').onclick = () => start(nx.id); if ($('p-q')) $('p-q').oninput = e => { find = e.target.value; body(u); };
     body(u);

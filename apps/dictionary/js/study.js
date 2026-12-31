@@ -45,8 +45,8 @@ const Study = ((C, HG, LS, G) => {
     const lexicon = new Set(hint.keys()); nodes.forEach(n => (n.ex || []).forEach(e => C.tokens(e[0]).forEach(t => lexicon.add(t))));
     if (C.lang === 'ko') {      // имена и части составных выражений: 안녕히 → «안녕히 가세요 — до свидания»
       C.NAMES_KO.forEach((n, i) => hint.has(n) || hint.set(n, 'Минсу|Чиын|Юна|Чунхо|Анна|Алекс|Мария|Корея|Сеул|Пусан|Россия|Бишкек|Кыргызстан|кафе|вежливо, после имени'.split('|')[i]));
-      for (const [k, ru] of [...[...words].map(([k, w]) => [k, w.ru]), ...gloss]) if (k.includes(' ')) C.tokens(k).forEach(t => hint.has(t) || hint.set(t, `${C.show(k)} — ${ru}`));
     }
+    for (const [k, ru] of [...[...words].map(([k, w]) => [k, w.ru]), ...gloss]) if (k.includes(' ')) C.tokens(k).forEach(t => hint.has(t) || hint.set(t, `${C.show(k)} — ${ru}`));      // слово живёт только внутри выражения
     return { units, nodes, extra: new Map(), at: new Map(nodes.map((n, i) => [n.id, i])), byId, unit, words, gloss, hint, lexicon, multi: [...words.values()].filter(w => w.key.includes(' ')) };
   }
   /** Слово по ключу: из уроков или из загруженных наборов. */

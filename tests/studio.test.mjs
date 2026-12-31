@@ -2,16 +2,16 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url), C = req('../apps/dictionary/js/course.js'), T = req('../apps/dictionary/js/study.js');
 const DIR = new URL('../apps/dictionary/courses/en/', import.meta.url), read = (n) => C.parse(fs.readFileSync(new URL(n + '.txt', DIR), 'utf8'), n);
-const core = ['a0', 'a1-1', 'a1-2', 'a1-3'].flatMap(read), GOALS = ['talk', 'travel', 'work', 'it', 'study'], goal = Object.fromEntries(GOALS.map((g) => [g, read('goal-' + g)]));
+const FILES = ['a0', ...['a1', 'a2', 'b1'].flatMap((l) => [1, 2, 3].map((n) => l + '-' + n)), 'b2-1', 'b2-2'], COUNT = { a0: 10, a1: 24, a2: 18, b1: 18, b2: 12 }, core = FILES.flatMap(read), N = core.length, GOALS = ['talk', 'travel', 'work', 'it', 'study'], goal = Object.fromEntries(GOALS.map((g) => [g, read('goal-' + g)]));
 const rnd = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const book = (g = 'talk') => T.book(C.order(core, goal[g]));
 
-test('курс: 34 урока основы по порядку, замечаний к содержанию нет', () => {
-  assert.deepEqual(core.map((u) => u.id), [...Array.from({ length: 10 }, (_, i) => 'a0-' + String(i + 1).padStart(2, '0')), ...Array.from({ length: 24 }, (_, i) => 'a1-' + String(i + 1).padStart(2, '0'))]);
+test('курс: 82 урока от A0 до B2 по порядку, замечаний к содержанию нет', () => {
+  assert.deepEqual(core.map((u) => u.id), Object.entries(COUNT).flatMap(([l, n]) => Array.from({ length: n }, (_, i) => l + '-' + String(i + 1).padStart(2, '0'))));
   assert.deepEqual(C.check(core).out, []);
 });
 for (const g of GOALS) test(`курс, цель ${g}: четыре вставки на своих местах, слова знакомы`, () => {
-  const ids = new Set(goal[g].map((u) => u.id)), all = C.order(core, goal[g]); assert.equal(goal[g].length, 4); assert.equal(all.length, 38);
+  const ids = new Set(goal[g].map((u) => u.id)), all = C.order(core, goal[g]); assert.equal(goal[g].length, 4); assert.equal(all.length, N + 4);
   assert.deepEqual(C.check(all).out.filter((s) => ids.has(s.split(' ')[0])), []);
 });
 test('курс: непонятная строка и строка не на месте — ошибка с номером', () => {
@@ -59,7 +59,7 @@ test('подсказки: у слов фраз есть перевод', () => {
   const B = book(); let miss = new Set(), all = 0; for (const n of B.nodes) for (const p of n.phrases || []) for (const t of C.tokens(p.en)) { all++; if (!B.hint.has(t) && !/^\d/.test(t)) miss.add(t); } assert.ok(miss.size < 120, [...miss].join(' '));
 });
 test('входной тест: находит место новичка, знатока и человека посередине', () => {
-  const B = book(); for (const level of [0, 5, 17, 34]) { const P = T.placement(B, core, rnd(level + 2)); let e, n = 0; while ((e = P.ask())) { P.put(core.findIndex((u) => u.id === B.byId.get(e.node).unit) < level); assert.ok(++n < 25); } assert.equal(P.at, level); }
+  const B = book(); for (const level of [0, 5, 17, 34, 60, N]) { const P = T.placement(B, core, rnd(level + 2)); let e, n = 0; while ((e = P.ask())) { P.put(core.findIndex((u) => u.id === B.byId.get(e.node).unit) < level); assert.ok(++n < 25); } assert.equal(P.at, level); }
   const S = T.fresh(); T.skip(S, B, B.units.slice(0, 5).map((u) => u.id), 50); assert.equal(B.unit.get(T.next(S, B)[0].unit).id, 'a0-06'); const due = Object.values(S.w).map((w) => w[1]); assert.ok(Math.min(...due) > 50 && Math.max(...due) <= 72); assert.equal(T.dueWords(S, B, 50).length, 0);
 });
 test('проверка уровня: 20 разных вопросов по разным урокам', () => { const B = book(), q = T.quiz(B, core.slice(10).map((u) => u.id), 20, rnd(9)); assert.equal(q.length, 20); assert.equal(new Set(q.map((e) => e.t + e.node + e.i)).size, 20); assert.ok(new Set(q.map((e) => B.byId.get(e.node).unit)).size >= 18); });

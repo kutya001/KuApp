@@ -13,7 +13,7 @@ const Sets = (() => {
     if (B?.lang === code) for (const w of FILES[k].items) if (!B.extra.has(w.key)) B.extra.set(w.key, w); return FILES[k];
   }
   /** Начатые наборы — в фоне, после первого экрана: их слова участвуют в повторении. Чего нет, пропускаем. */
-  async function warm() { const code = COURSE.code; try { await index(); } catch { return; } const have = new Set(cards().map(c => c.id)), n = B.extra.size; for (const id of Object.keys(S.pk)) if (have.has(id)) { try { await load(id); } catch {} if (COURSE.code !== code) return; } if (B.extra.size !== n || cards().length) { plan = null; if (S.on && !sub && $('play').hidden && $('sheet').hidden && ['today', 'sets'].includes(tab)) { const y = $('view').scrollTop; TABS[tab](); $('view').scrollTop = y; } } }
+  async function warm() { const code = COURSE.code; try { await index(); } catch { return; } const have = new Set(cards().map(c => c.id)), n = B.extra.size; for (const id of Object.keys(S.pk)) if (have.has(id)) { try { await load(id); } catch {} if (COURSE.code !== code) return; } if (B.extra.size !== n || cards().length) { plan = null; redraw('today', 'sets'); } }
   /** Набор, которым занимались последним: строка на «Сегодня». */
   function current() {
     const id = Object.entries(S.pk).sort((a, b) => b[1] - a[1])[0]?.[0], P = id && get(id); if (!P) { const c = cards()[0]; return c && Object.keys(S.done).length ? { icon: c.icon, title: c.title, text: 'Набор слов к урокам: по семь за раз', open: () => { go('sets'); pack(c.id); } } : null; }
