@@ -7,8 +7,10 @@ SIZES = ((360, 640), (390, 844), (844, 390), (1280, 800))
 EVIL = '<img src=x onerror="top.__x=1"><b>жирный</b> https://example.com'
 FIT = """() => { const f = document.querySelector('.kc-fab'); if (!f || f.hidden) return ['кнопки нет']; const a = f.getBoundingClientRect(), out = [];
   if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) out.push('за краем'); if (a.left < 60 && a.top < 60) out.push('под стрелкой'); if (a.width < 44 || a.height < 44) out.push('мелкая');
-  const vis = e => { const r = e.getBoundingClientRect(); if (!r.width || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false; const x = r.x + r.width / 2, y = r.y + r.height / 2, at = document.elementsFromPoint(x, y).find(q => q !== f && !f.contains(q)); return !!at && (e === at || e.contains(at)); };
-  for (const e of document.querySelectorAll('button,a,input,select,[role=button],[onclick]')) { if (e.closest('.kc-fab') || !vis(e)) continue; const r = e.getBoundingClientRect(); if (Math.min(a.right, r.right) - Math.max(a.left, r.left) > 3 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 3) out.push('закрыла ' + (e.id || e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 20)); }
+  const ov = [...document.querySelectorAll('.ku-overlay.open')].pop() || document.body, vis = e => !e.closest('.kc-fab') && e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const hit = r => r.width > 2 && r.height > 2 && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 2 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 2;
+  for (const e of ov.querySelectorAll('button,a,input,select,[role=button],[onclick]')) if (vis(e) && hit(e.getBoundingClientRect())) out.push('закрыла ' + (e.id || e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 20));
+  const w = document.createTreeWalker(ov, NodeFilter.SHOW_TEXT), g = document.createRange(); for (let n; n = w.nextNode();) { if (!n.nodeValue.trim() || /SCRIPT|STYLE/.test(n.parentElement.tagName) || !vis(n.parentElement)) continue; g.selectNodeContents(n); if (hit(g.getBoundingClientRect())) out.push('закрыла надпись ' + n.nodeValue.trim().slice(0, 20)); }
   return out; }"""
 
 
@@ -31,9 +33,14 @@ async def seen(where, text, ms=9000):
 async def say(where, text): await where.fill('.kc-inp', text); await where.press('.kc-inp', 'Enter')
 
 
+async def quick(pg, app):
+    await pg.evaluate("a => launchApp(a, { quick: true })", app)
+    if app == 'chess': f = await frame(pg, app); await f.click('text=Найти соперника', timeout=9000); await f.click('.kn-box >> text=Быстрая игра', timeout=9000)      # у шахмат сначала своё окно: цвет и часы
+
+
 async def pair(p1, p2, app):
     """Оба жмут «Быстрая игра»: первый открывает комнату, второй попадает к нему."""
-    T.sql('delete from private.rooms where true'); await p1.evaluate("a => launchApp(a, { quick: true })", app); room = []
+    T.sql('delete from private.rooms where true'); await quick(p1, app); room = []
     for _ in range(75):
         room = T.sql("select id from private.rooms")
         if room: break
@@ -78,7 +85,7 @@ async def t_chat(b):
     c3 = await T.context(b, (360, 640)); p3 = await T.home(c3); await T.login_admin(p3);
     T.sql("update private.telegram set status = 'on', ok_at = now(), bot = 'x', url = '', site = 'https://kuapp.test'; update public.players set tg_ok = true where true; insert into private.tg_links (player_id, user_id, name) select id, row_number() over (), name from public.players where auth_uid is not null")
     await p3.evaluate('Chat.open()'); await p3.wait_for_selector('.kc-tell:not([hidden])'); check(not await p3.is_checked('.kc-tell input'), 'Меню: «Уведомить» выключено, пока не попросят'); await p3.check('.kc-tell input'); await shot(p3, 'admin'); await say(p3, 'Сегодня турнир'); await p3.wait_for_selector('.kc-note >> text=отправлено: 2'); check(T.sql("select count(*) from private.tg_outbox where kind = 'chat'") == ['2'], 'Уведомление: двое в очереди'); check(not await p3.is_checked('.kc-tell input'), 'Уведомление: после отправки снова выключено')
-    await p3.click('.kc-link >> text=Уведомления включены'); await p3.wait_for_selector('.kc-link >> text=Уведомления выключены'); check(T.sql("select count(*) from private.tg_people where 'chat' = any (off)") == ['1'], 'Уведомления себе выключаются')
+    await p3.click('.kc-link >> text=Уведомления: да'); await p3.wait_for_selector('.kc-link >> text=Уведомления: нет'); check(T.sql("select count(*) from private.tg_people where 'chat' = any (off)") == ['1'], 'Уведомления себе выключаются')
     await p3.click('.kc-m:not(.me) .kc-b >> nth=0'); await p3.click('.kc-act >> text=Запретить писать'); await shot(p3, 'mute'); await p3.click('.kc-act >> text=На час'); await p3.wait_for_selector('.kc-note >> text=писать запрещено'); await p1.evaluate('Chat.open()'); await p1.wait_for_selector('.kc-note >> text=Администратор запретил вам писать'); check(await p1.is_disabled('.kc-inp'), 'Запрет: поле закрыто'); await shot(p1, 'muted')
     await p3.click('.kc-link >> text=Запреты'); await p3.wait_for_selector('.kc-mute'); await shot(p3, 'list'); await p3.click('.kc-act >> text=Разрешить'); await p3.wait_for_selector('.kc-empty'); check(T.sql('select count(*) from private.chat_people where muted_until > now()') == ['0'], 'Запрет снят')
     # четыре темы и ссылка из Telegram
@@ -93,7 +100,7 @@ async def t_chatfit(b):
     for app in T.pick.apps_of('chatfit'):
         if not T.want(app): continue
         try:
-            await p1.set_viewport_size({'width': 360, 'height': 640}); f1, room = await pair(p1, p2, app); await p2.evaluate("a => launchApp(a, { quick: true })", app)
+            await p1.set_viewport_size({'width': 360, 'height': 640}); f1, room = await pair(p1, p2, app); await quick(p2, app)
             if app == 'durak': await f1.wait_for_function("KuChat?.feed?.loaded", timeout=15000); await p2.wait_for_timeout(1500); await f1.evaluate("__ev(\"document.querySelector('#btn-room-start, #r-start')?.click()\")")
             await f1.wait_for_selector('.kc-fab:not([hidden])', timeout=20000); await p1.wait_for_timeout(1500)
         except Exception as e: check(False, f'{app}: кнопка чата появилась', repr(e)[:200]); await shot(p1, app + '-bad'); await p1.evaluate('closeApp()'); await p2.evaluate('closeApp()'); continue

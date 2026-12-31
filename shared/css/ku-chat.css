@@ -5,13 +5,13 @@
 .kc button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;box-shadow:none}
 .kc button:disabled{opacity:.5;cursor:default}
 .kc :focus-visible,.kc-fab:focus-visible{outline:2px solid var(--accent,#00e5ff);outline-offset:1px}
-.kc-head{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;padding:6px 6px 6px 14px;flex:none;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}
+.kc-head{display:flex;align-items:center;gap:2px 6px;padding:6px 6px 6px 14px;flex:none;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}
 .kc-tabs{display:flex;gap:4px;align-items:center;min-width:0}
 .kc b.kc-tab{font-size:18px;font-weight:600;min-height:44px;display:flex;align-items:center}
 .kc button.kc-tab{min-height:44px;padding:0 12px;border-radius:12px;font-weight:500;color:var(--muted,#8f9ac2);display:flex;align-items:center;gap:6px}
 .kc button.kc-tab.on{color:var(--text,#eef2ff);background:rgba(var(--hi-rgb,255,255,255),.09)}
-.kc-tools{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-.kc button.kc-link{min-height:44px;padding:0 8px;font-size:13px;color:var(--accent,#00e5ff);border-radius:10px}
+.kc-tools{display:flex;gap:2px;margin-left:auto;min-width:0}
+.kc button.kc-link{min-height:44px;padding:0 6px;font-size:13px;white-space:nowrap;color:var(--accent,#00e5ff);border-radius:10px}
 .kc button.kc-x{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted,#8f9ac2);flex:none}
 .kc-x svg,.kc-send svg,.kc-fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .kc-n{font:600 11px/18px var(--font-body,"Rubik",system-ui,sans-serif);font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad,#ff5d7d);color:var(--surface,#fff);text-align:center}

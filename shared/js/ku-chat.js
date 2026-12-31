@@ -152,8 +152,8 @@
       msg.textContent = text; msg.hidden = !text; msg.classList.toggle('bad', bad); if (inp.disabled !== off) { inp.disabled = off; size(); }
       tell.hidden = !(o.notify && !cur[2].room && u && u.tg && !off);
       tools.textContent = ''; if (!o.notify || !u) return;
-      if (u.tg && u.linked) { var b = el('button', 'kc-link', u.notify ? 'Уведомления включены' : 'Уведомления выключены'); b.setAttribute('aria-pressed', u.notify); b.title = 'Присылать ли вам в Telegram сообщения чата'; b.onclick = function () { b.disabled = true; cloud().rpc('chat_prefs', { p_notify: !u.notify }).then(function () { u.notify = !u.notify; status(); }, function (er) { tellUser(er.message, true); }); }; tools.appendChild(b); }
-      if (u.admin) { var a = el('button', 'kc-link', admin ? 'К сообщениям' : 'Запреты'); a.onclick = function () { if (admin) { admin = null; draw(false, true); } else mutes(); }; tools.appendChild(a); }
+      if (u.tg && u.linked) { var b = el('button', 'kc-link', u.notify ? 'Уведомления: да' : 'Уведомления: нет'); b.setAttribute('aria-pressed', u.notify); b.title = 'Присылать ли вам в Telegram сообщения чата'; b.onclick = function () { b.disabled = true; cloud().rpc('chat_prefs', { p_notify: !u.notify }).then(function () { u.notify = !u.notify; status(); }, function (er) { tellUser(er.message, true); }); }; tools.appendChild(b); }
+      if (u.admin) { var a = el('button', 'kc-link', admin ? 'Сообщения' : 'Запреты'); a.onclick = function () { if (admin) { admin = null; draw(false, true); } else mutes(); }; tools.appendChild(a); }
     }
     /** Администратор: кому запрещено писать. */
     function mutes() { cloud().rpc('chat_muted').then(function (rows) { admin = rows; draw(); }, function (e) { tellUser(e.message, true); }); }
@@ -224,30 +224,39 @@
   }
   function count() { var n = feed ? feed.n || 0 : 0; if (num) { num.textContent = many(n); num.hidden = !n; fab.setAttribute('aria-label', n ? 'Чат, новых: ' + n : 'Чат'); } buttons = buttons.filter(function (b) { return b.isConnected; }); buttons.forEach(function (b) { b.textContent = 'Чат' + (n ? ' · ' + many(n) : ''); }); }
 
-  /** Насколько плохо поставить кнопку сюда: закроет кнопку игры, надпись или часть поля. */
-  function cost(x, y) {
-    var s = 0, seen = [];
-    for (var i = 0; i < 9; i++) {
-      var px = x + 1 + (i % 3) * (SIZE - 2) / 2, py = y + 1 + Math.floor(i / 3) * (SIZE - 2) / 2, stack = document.elementsFromPoint(px, py), e = null;
-      for (var k = 0; k < stack.length; k++) if (!stack[k].closest('.kc-fab,.kc-peek')) { e = stack[k]; break; }
-      if (!e || seen.indexOf(e) >= 0 && e.tagName !== 'CANVAS') continue; seen.push(e); if (e === document.body || e === document.documentElement) continue;
-      if (e.closest('button,a,input,select,textarea,label,[role=button],[onclick]') || getComputedStyle(e).cursor === 'pointer') s += 100;
-      else if (e.tagName === 'CANVAS') s += 2; else if (e.closest('svg') || e.tagName === 'IMG' || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) s += 10;
+  /** Что сейчас на экране игры: кнопки — и выключенные тоже, — надписи и поля. Открыто окно — смотрим только в него. */
+  function things() {
+    var ov = document.querySelectorAll('.ku-overlay.open'), top = ov.length ? ov[ov.length - 1] : document.body, out = [], w, n, range = document.createRange(), area = innerWidth * innerHeight;
+    function add(r, c) { if (r.width > 2 && r.height > 2 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight) out.push([r.left, r.top, r.right, r.bottom, c]); }
+    var seen = function (e) { return !e.closest('.kc-fab,.kc-peek,.kn-ov') && (!e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true })); };
+    top.querySelectorAll('button,a,input,select,textarea,label,[role=button],[role=slider],[onclick],canvas').forEach(function (e) { if (!seen(e)) return; var r = e.getBoundingClientRect(), field = e.tagName === 'CANVAS'; if (!field) add(r, 100); else if (APP !== 'billiard' && r.width * r.height < area * .8 && getComputedStyle(e).pointerEvents !== 'none') add(r, 40); });
+    w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) { if (!n.nodeValue.trim() || !n.parentElement || /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) || !seen(n.parentElement)) continue; range.selectNodeContents(n); add(range.getBoundingClientRect(), 12); }
+    return out;
+  }
+  /** Насколько плохо поставить кнопку сюда. Клетки поля бывают просто блоками: их выдаёт указатель-рука. */
+  function cost(x, y, list) {
+    var s = 0, i, e, stack; list.forEach(function (r) { if (Math.min(r[2], x + SIZE) - Math.max(r[0], x) > 1 && Math.min(r[3], y + SIZE) - Math.max(r[1], y) > 1) s += r[4]; });
+    if (s < 100) for (i = 0; i < 9; i++) {
+      stack = document.elementsFromPoint(x + 1 + (i % 3) * (SIZE - 2) / 2, y + 1 + Math.floor(i / 3) * (SIZE - 2) / 2).filter(function (q) { return !q.closest('.kc-fab,.kc-peek'); }); e = stack[0]; if (!e || e === document.body || e === document.documentElement) continue;
+      if (e.tagName !== 'CANVAS' && getComputedStyle(e).cursor === 'pointer') { s += 100; break; } if (e.closest('svg') || e.tagName === 'IMG') s += 4; else if (e.tagName === 'CANVAS') s += 1;
     }
     return s;
   }
+  // эти игры пишут и рисуют поле прямо на холсте, там кнопка его не распознает: место на узком экране подобрано вручную. У бильярда стол занимает весь экран, борт закрыть можно (отрицательное — от правого и нижнего края, меньше единицы — доля высоты)
+  var PLACE = { sand: [-0.5, 66], checkers: [-112, 8], woodblock: [8, -8], billiard: [3, .24] }, APP = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1];
   function put(x, y) { fab.style.left = Math.round(x) + 'px'; fab.style.top = Math.round(y) + 'px'; }
   function saved() { try { var p = JSON.parse(localStorage.getItem(POS)); p = p && p[innerWidth > innerHeight ? 'l' : 'p']; return p && isFinite(p[0]) && isFinite(p[1]) ? p : null; } catch (e) { return null; } }
   function clamp(x, y) { var g = 6; x = Math.max(g, Math.min(innerWidth - SIZE - g, x)); y = Math.max(g, Math.min(innerHeight - SIZE - g, y)); if (x < 66 && y < 66) y = 66; return [x, y]; }      // слева вверху — «←» платформы
   function place() {
     if (!fab || fab.hidden) return; var p = saved(); if (p) { p = clamp(p[0] * innerWidth, p[1] * innerHeight); put(p[0], p[1]); return; }
-    var W = innerWidth, H = innerHeight, L = 8, R = W - SIZE - 8, best = null, y;
-    function tryAt(x, top) { if (best && !best[2]) return; var c = cost(x, top); if (!best || c < best[2]) best = [x, top, c]; }
+    var W = innerWidth, H = innerHeight, L = 8, R = W - SIZE - 8, best = null, y, list = things(), q = W < H && W < 700 && PLACE[APP];
+    function tryAt(x, top) { if (best && !best[2]) return; var c = cost(x, top, list); if (c < 10) c = 0; if (!best || c < best[2]) best = [x, top, c]; }
+    if (q) tryAt(q[0] === -0.5 ? (W - SIZE) / 2 : q[0] < 0 ? W + q[0] : q[0], q[1] < 0 ? H - SIZE + q[1] : q[1] < 1 ? H * q[1] : q[1]);
     tryAt(L, 68); for (y = 68; y <= H - SIZE - 6; y += 24) { tryAt(R, y); tryAt(L, y); } for (var x = 70; x < R; x += 24) { tryAt(x, 8); tryAt(x, H - SIZE - 8); } put(best[0], best[1]); bad = 0;
   }
   function watch() {      // экран игры сменился, и кнопка что-то закрыла — переехать; одной случайной встречи (подсказка, фишка в полёте) мало
     if (!fab) return; var lobby = !!document.querySelector('.kn-ov'), hide = lobby || !!panel; if (fab.hidden !== hide) { fab.hidden = hide; if (!hide) place(); }
-    if (S && !S.room) { detach(S); return; } if (hide || document.hidden || fab.drag || saved()) return; var r = fab.getBoundingClientRect(); bad = cost(r.left, r.top) >= 10 ? bad + 1 : 0; if (bad > 1) place();
+    if (S && !S.room) { detach(S); return; } if (hide || document.hidden || fab.drag || saved()) return; var r = fab.getBoundingClientRect(); bad = cost(r.left, r.top, things()) >= 10 ? bad + 1 : 0; if (bad > 1) place();
   }
   function makeFab() {
     fab = el('button', 'kc-fab'); fab.appendChild(svg(BUBBLE)); num = el('i', 'kc-n'); num.hidden = true; fab.appendChild(num); fab.title = 'Чат. Кнопку можно передвинуть'; fab.hidden = !!document.querySelector('.kn-ov'); document.body.appendChild(fab);
@@ -257,7 +266,7 @@
     var end = function (e) { if (!d) return; var went = d.go; d = null; fab.drag = false; if (went) { fab.moved = Date.now(); var r = fab.getBoundingClientRect(), all = {}; try { all = JSON.parse(localStorage.getItem(POS)) || {}; } catch (x) {} all[innerWidth > innerHeight ? 'l' : 'p'] = [r.left / innerWidth, r.top / innerHeight]; try { localStorage.setItem(POS, JSON.stringify(all)); } catch (x) {} } e.stopPropagation(); };
     fab.addEventListener('pointerup', end); fab.addEventListener('pointercancel', end);
     fab.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() - (fab.moved || 0) < 400) return; openPanel(); });
-    place(); timer = setInterval(watch, 700); window.addEventListener('resize', place);
+    place(); timer = setInterval(watch, 900); window.addEventListener('resize', place);
   }
   function attach(sess) {
     if (!cloud() || !cloud().user || !sess.room || !sess.token) return; S = sess; if (feed && feed.room === sess.room.id && feed.token === sess.token) return;
