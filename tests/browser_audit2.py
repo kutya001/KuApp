@@ -1,6 +1,6 @@
 """Группа audit2: ошибки, найденные при общей проверке логических игр.
    Сеть: ход принят, а ответ потерялся; ход до сервера не дошёл. Плюс итог партии, если игру закрыли прямо в окне итога."""
-import json
+import json, os, random
 import __main__ as T
 
 # игра: (по чьей очереди ходить, позиция строкой, один ход)
@@ -111,8 +111,69 @@ async def closed_on_result(b):
     T.check(not pg.errs, 'Закрыли на итогах: без ошибок', pg.errs[:2]); await c.close()
 
 
+# чем начинается партия
+START = {
+    'blockblast': "start('classic', 0, true)", 'mathcross': "start('classic', 1, 2, true)", '2048': "startGame(4, 'classic')", 'fifteen': "startGame(3, 'num')", 'sudoku': "startNormal('classic', 0, false)",
+    'minesweeper': "startGame('easy')", 'watersort': 'startLevel(1, true)', 'memory': "beginGame(E.newGame({ mode: 'classic', pairs: 6, set: settings.set, rnd: Math.random }))", 'snakepuzzle': 'startLevel(0, false)',
+    'tictac': "enterGame('c3', 'ai', 'easy')", 'reversi': "startLocal('ai', {})", 'battleship': None, 'chess': "settings.color = 'w'; begin('ai')", 'durak': 'startAI()', 'spider': 'play(Spider.start(1, Spider.shuffle()), 0)',
+    'wallrush': "mode = '1p'; hide('menu-main'); newGame()", 'wordle': 'startFree(5, true)',
+}
+KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'Space', 'z', 'u', 'h', 'p', 'Backspace', '1', '5', 'r', 'f', 'd', 'Escape']
+
+
+async def bot(b, app, seed):
+    """Случайные нажатия, клавиши, поворот, сворачивание, «Назад»; потом то же с испорченными сохранениями."""
+    rnd = random.Random(f'{app}{seed}'); tag = f'Бот {app}: '; c = await T.context(b, (390, 844)); pg = await T.home(c); mouse = pg.mouse; T.sql('select 1')
+
+    async def opened():
+        f = await T.launch(pg, app); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000); await pg.wait_for_timeout(350); return f
+
+    async def play(f, n):
+        if START[app]: await f.evaluate('c => { __ev(c); }', START[app]); await pg.wait_for_timeout(500)
+        for i in range(n):
+            w = pg.viewport_size; x, y, k = rnd.uniform(70, w['width'] - 8), rnd.uniform(70, w['height'] - 8), rnd.random()
+            if k < .45: await pg.touchscreen.tap(x, y)
+            elif k < .55: await pg.touchscreen.tap(x, y); await pg.touchscreen.tap(x, y)
+            elif k < .72: await mouse.move(x, y); await mouse.down(); await mouse.move(rnd.uniform(70, w['width'] - 8), rnd.uniform(70, w['height'] - 8), steps=4); await mouse.up()
+            elif k < .94: await pg.keyboard.press(rnd.choice(KEYS))
+            elif k < .97: await pg.set_viewport_size({'width': w['height'], 'height': w['width']})
+            else: await f.evaluate("() => { for (const h of [true, false]) { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); } }")
+            if not await pg.evaluate('appOpen()'): f = await opened()
+            if i % 12 == 0: await pg.wait_for_timeout(120)
+        return f
+    try:
+        f = await opened(); f = await play(f, 70); await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(300)
+        T.check(not pg.errs, tag + 'случайная игра без ошибок', pg.errs[:3]); pg.errs.clear()
+        T.check(await f.evaluate('document.documentElement.scrollWidth - innerWidth') <= 1, tag + 'после поворотов не шире экрана')
+        for _ in range(8):
+            if not await pg.evaluate('appOpen()'): break
+            await pg.go_back(); await pg.wait_for_timeout(350)
+        T.check(not await pg.evaluate('appOpen()'), tag + '«Назад» выводит из игры, где бы она ни была')
+        if await pg.evaluate('appOpen()'): await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+        good = await pg.evaluate("id => Object.fromEntries(Object.entries(localStorage).filter(([k]) => SAVE_KEYS[id]?.some(p => k.startsWith(p))))", app); T.check(good, tag + 'сохранение есть')
+        for how in ('обрыв', 'пусто', 'не те типы', 'старое'):
+            await pg.evaluate("""([all, how]) => { const bad = (v, d) => v === null ? 1 : Array.isArray(v) ? (d > 1 ? {} : v.map(x => bad(x, d + 1))) : typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bad(x, d + 1)])) : typeof v === 'number' ? 'x' : typeof v === 'string' ? -5 : null;
+                for (const [k, v] of Object.entries(all)) { let o; try { o = JSON.parse(v); } catch (e) { o = v; }
+                    localStorage.setItem(k, how === 'обрыв' ? v.slice(0, v.length >> 1) : how === 'пусто' ? 'null' : how === 'старое' ? '{"v":0}' : JSON.stringify(bad(o, 0))); } }""", [good, how])
+            f = await opened(); alive = await f.evaluate("(document.body.innerText || '').trim().length"); f = await play(f, 8)
+            T.check(alive > 5 and not pg.errs, f'{tag}сохранение испорчено ({how}) — игра открывается и идёт', pg.errs[:3]); pg.errs.clear(); await pg.set_viewport_size({'width': 390, 'height': 844})
+            if await pg.evaluate('appOpen()'): await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    except Exception as e: T.check(False, tag + 'прерван', repr(e)[:400])
+    await c.close()
+
+
+def guides():
+    """Инструкция есть у каждой игры и устроена, как договорились."""
+    for app in filter(T.want, START):
+        try: d = json.loads((T.ROOT / f'shared/guides/{app}.json').read_text('utf-8'))
+        except Exception as e: T.check(False, f'Инструкция {app}: читается', repr(e)); continue
+        ok = set(d) <= {'about', 'steps', 'tips'} and d['about'] and 3 <= len(d['steps']) <= 6 and len(d['tips']) <= 4 and all(set(s) <= {'icon', 'title', 'text', 'pc'} and s['icon'] and s['title'] and s['text'] for s in d['steps'])
+        T.check(ok, f'Инструкция {app}: 3–6 шагов, до 4 советов')
+
+
 async def t_audit2(b):
-    T.open_new()
+    T.open_new(); guides()
+    for app in filter(T.want, START): await bot(b, app, os.environ.get('SEED', '1'))
     if T.want('2048', 'durak'): await closed_on_result(b)
     for app in filter(T.want, NETS): await net_case(b, app)
     if T.want('wallrush'): await wall_end(b)
