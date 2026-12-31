@@ -22,7 +22,7 @@ function herdOf(o) {
 }
 const nearC = (c, R) => { for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if (walkFree(x, z)) return [x, z]; } return c; };
 function syncAgents() {
-  dog.rec = S.pets.dog; cat.rec = S.pets.cat; steed.rec = S.pets.horse; const keep = farmer.ride ? [] : [farmer]; keep.push(dog, cat, ...npcAgents()); if (S.pets.horse) keep.push(steed); if (wolf) keep.push(wolf); syncWild(); keep.push(...wilds, ...(Mini.actors || []), ...(Intro.actors || []));
+  dog.rec = S.pets.dog; cat.rec = S.pets.cat; steed.rec = S.pets.horse; const keep = farmer.ride ? [] : [farmer]; keep.push(dog, cat, ...npcAgents()); if (S.pets.horse) keep.push(steed); if (wolf) keep.push(wolf); syncWild(); keep.push(...wilds, ...raidAgents(), ...(Mini.actors || []), ...(Intro.actors || []));
   for (const o of S.objs) if (o.n) { const [k, R, v] = AK[KINDS[o.k].pen], recs = F.herd(o), mine = agents.filter(a => a.o === o); for (let i = 0; i < o.n; i++) { let a = mine.find(a => a.i === i); if (!a) { a = { id: o.id + '.' + i, i, o, k, v: k === 'horse' ? (o.id + i) % 4 : i === 1 && k !== 'cow' ? 1 : k === 'cow' ? (o.id + i) % 2 : 0, R, sp: v, f: 0, ry: Math.random() * 6, wait: Math.random() * 3, s: 1, eat: true, pose: 'eat', ph: Math.random() * 4, way: [] }; [a.x, a.z] = grazing(o) ? nearC(herdOf(o).c, 3) : spotOf(o, .5 + Math.random() * 2, 1.6 + Math.random() * .8); a.out = grazing(o); } a.rec = recs[i]; a.baby = F.young(a.rec) ? 1 : 0; a.R = a.baby ? R * .6 : R; keep.push(a); } }
   agents = keep;
 }
@@ -41,6 +41,7 @@ function penStep(a, dt) {
 
 /* ── Тайган: идёт за хозяином, сторожит загоны, пасёт стадо, гонит волка, приносит палку ── */
 function dogStep(dt) {
+  if (raidDog()) { dog.pose = ''; return; }
   const r = S.pets.dog, d = away_(dog, farmer); dog.run = false; if (d > 34) { dog.x = farmer.x - 5; dog.z = farmer.z + 4; }
   if (wolf && wolf.st !== 'flee' && (F.love(r) > 0 || away_(dog, wolf) < 9)) { dog.t = (dog.t || 0) + dt; if (away_(dog, wolf) > 1.5) { dog.run = true; dog.pose = ''; walk(dog, wolf.x, wolf.z, 6, dt); } else { dog.move = false; dog.pose = 'alert'; turnTo(dog, wolf.x, wolf.z, dt); if (dog.t > .7) { dog.t = 0; cry('dog'); dog.brave = (dog.brave || 0) + 1; if (F.love(r) > 2 && dog.brave > 3) chaseWolf(false); } } return; } dog.brave = 0;
   if (stick) { const q = stick; dog.pose = ''; if (q.st < 1) { dog.run = true; if (walk(dog, q.x, q.z, 6.5, dt)) { q.st = 1; dog.wait = .4; dog.pose = 'eat'; } } else if ((dog.wait -= dt) > 0) dog.move = false; else { dog.run = true; q.x = dog.x; q.z = dog.z; if (d < 1.1) { stick = null; dog.hold = dog.joy = tNow + 4; if (F.canCare(r, 'pet')) doCare(dog, 'pet'); else { cry('dog'); fx.push({ x: dog.x, z: dog.z, y: .9, it: null, txt: '♥', col: '#ff7d95', t: 0 }); } } else walk(dog, farmer.x, farmer.z, 5.5, dt); } return; }
@@ -97,7 +98,7 @@ function doCare(a, how, it) {
   cry(kindOf(a)); if (r.up) { snd('level'); toast(`${a.rec.n}: привязанность ${'♥'.repeat(r.h)}`, 'gold'); } else if (how === 'treat') toast(r.like ? a.rec.n + ' в восторге!' : a.rec.n + ' съел, но любит другое'); changed(); return r;
 }
 /** Животное, волк или находка под пальцем. В загоне — только вблизи: издалека нажатие открывает загон. */
-function beastAt(px, py) { let best = null, bd = 1; for (const a of agents) { if (!a.rec && a.k !== 'wild' && a.k !== 'wolf') continue; if (a.o && !a.out && !cam.walk && (cam.mode === '3d' ? cam.dist > 13 : cam.zoom < 1.6)) continue; const y = a.y || 0, p = project(a.x, y + a.R * .9, a.z), q = project(a.x, y + a.R * 2.6, a.z); if (!p || !q) continue; const r = Math.max(a.o ? 13 : 19, Math.min(60, (p[1] - q[1]) * .95)), d = Math.hypot(p[0] - px, p[1] - py) / r; if (d < bd) { bd = d; best = a; } } return best; }
+function beastAt(px, py) { let best = null, bd = 1; for (const a of agents) { if (!a.rec && !a.foe && a.k !== 'wild' && a.k !== 'wolf' || a.foe && a.h <= 0) continue; if (a.o && !a.out && !cam.walk && (cam.mode === '3d' ? cam.dist > 13 : cam.zoom < 1.6)) continue; const y = a.y || 0, p = project(a.x, y + a.R * .9, a.z), q = project(a.x, y + a.R * 2.6, a.z); if (!p || !q) continue; const r = Math.max(a.o ? 13 : 19, Math.min(60, (p[1] - q[1]) * .95)), d = Math.hypot(p[0] - px, p[1] - py) / r; if (d < bd) { bd = d; best = a; } } return best; }
 
 function stepAgents(dt) {
   if (Intro.on) { Intro.step(dt); return; }

@@ -23,7 +23,9 @@ const Talk = (() => {
   function end() { clearInterval(tm); tm = 0; T.on = false; $('talk').hidden = true; cineOff(); if (back) camFly(back, .9); const f = cb; cb = null; if (f) f(); if (cam.walk) veil(); }
   /** «Назад»: договорить до конца — к ответам, если их ждут, иначе разговор закрыт. */
   function skip() { if (!T.on) return; if (i < L.length - 1) { i = L.length - 1; line(); if (pick && !ans) { full(); return; } } end(); }
-  return Object.assign(T, { open, next, choose, end, skip });
+  /** Нажали мимо разговора: договорить сразу; true — закончен, и нажатие можно выполнить. */
+  function leave() { if (!T.on) return true; if (pick && !ans) { if (i < L.length - 1) { i = L.length - 1; line(); } full(); return false; } T.back = back; back = null; end(); return !T.on; }
+  return Object.assign(T, { open, next, choose, end, skip, leave });
 })();
 
 /* ── Ход сказания ── */
@@ -113,12 +115,14 @@ const TA = {
 function wireStory() {
   $('tale-b').onclick = () => { audio(); snd('click'); panel && panel.t === 'tale' ? close() : open({ t: 'tale' }); $('tale-b').blur(); }; $('btn-map').onclick = () => { audio(); snd('click'); panel && panel.t === 'map' ? close() : open({ t: 'map' }); $('btn-map').blur(); }; $('btn-ride').onclick = () => { ride(); $('btn-ride').blur(); };
   $('coach-x').onclick = () => { snd('click'); hideCoach(); }; $('coach-go').onclick = () => { snd('click'); const g = coach && coach.go && coach.go(); hideCoach(); showGoal(g); };
-  $('talk').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) Talk.choose(+b.dataset.k); else Talk.next(); }); $('tale-ok').onclick = () => { $('ov-tale').classList.remove('open'); events(); }; $('mini-x').onclick = () => { snd('click'); Mini.quit(); }; $('cine').addEventListener('click', () => Intro.skip());
+  $('talk').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) Talk.choose(+b.dataset.k); else if (e.target.closest('.box') || !e.detail) Talk.next(); else through(e); }); $('tale-ok').onclick = () => { $('ov-tale').classList.remove('open'); events(); }; $('mini-x').onclick = () => { snd('click'); Mini.quit(); }; $('cine').addEventListener('click', () => Intro.skip());
   $('name-i').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('name-ok').click(); } });
 }
+/** Нажатие мимо разговора: разговор закончен, то же место нажато уже на ферме. Камера остаётся там, где игрок нажал. */
+function through(e) { if (!Talk.leave() || !playing || busyScene()) return; if (cam.mode !== '2d') setCamera(); if (anyOv()) return; setMouse(e.pointerType === 'mouse'); const b = Talk.back; tap(e.clientX, e.clientY); if (b && !camGo) camFly(b, .9); }
 /** Клавиши во время сцен; true — нажатие обработано. */
 function sceneKey(e, up) {
   if (Intro.on) { if (!up && !e.repeat && !e.ctrlKey && !e.metaKey) { e.preventDefault(); Intro.skip(); } return true; }
-  if (Talk.on) { if (!up && !e.repeat) { if (e.key === 'Escape') { if (!$('talk-go').hidden) Talk.next(); } else if (e.code === 'Space' || e.key === 'Enter') { const b = document.activeElement; if (b && b.dataset && b.dataset.k !== undefined) return true; e.preventDefault(); Talk.next(); } } return true; }
+  if (Talk.on) { if (!up && !e.repeat) { if (e.key === 'Escape') { if (!$('talk-go').hidden) Talk.next(); } else if (e.code === 'Space' || e.key === 'Enter') { const b = document.activeElement; if (b && b.dataset && b.dataset.k !== undefined) return true; e.preventDefault(); Talk.next(); } else if (WINS[e.code] && !e.ctrlKey && !e.metaKey && Talk.leave() && !anyOv()) { if (Talk.back) camFly(Talk.back, .9); window_(WINS[e.code]); } } return true; }
   if (Mini.on) { if (e.key === 'Escape') { if (!up) Mini.quit(); } else if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') { e.preventDefault(); if (up) Mini.up(); else if (!e.repeat) Mini.down(Mini.px, Mini.py); } else if (!up && Mini.on === 'jamby' && /^Arrow|^Key[ASD]$/.test(e.code)) { Mini.px += ({ ArrowLeft: -14, KeyA: -14, ArrowRight: 14, KeyD: 14 })[e.code] || 0; Mini.py += ({ ArrowDown: 14, KeyS: 14 })[e.code] || 0; } return true; } return false;
 }

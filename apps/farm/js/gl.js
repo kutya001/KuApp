@@ -120,7 +120,7 @@ float m=uW.y*exp(-max(vW.y+.3,0.)*.85)*(1.-exp(-ds*.03))*(.72+.4*vW.w);o=mix(o,u
 return vec4(o,g);}
 // солнце тёплое, тень от неба холодная, снизу подсвечивает освещённая земля
 vec4 done(vec3 c,vec3 n,vec3 V,float sh,float wrap,float sp,float pw,float refl,float gl,vec3 em){
-sh*=1.-.42*vW.w*uP.x;float up=smoothstep(.55,.95,n.y);c*=1.-uW.x*.24*up;sp+=uW.x*.45*up;refl+=uW.x*.18*up;
+sh*=1.-.42*vW.w*uP.x;float up=smoothstep(.55,.95,n.y);if(uW.w<0.)c=mix(c,vec3(max(c.r,c.g*1.12),c.g*.82,c.b*.62),-uW.w*smoothstep(.0,.12,c.g-max(c.r,c.b)*.96));else c=mix(c,vec3(.86,.91,.98),uW.w*.82*smoothstep(.62,.94,n.y));c*=1.-uW.x*.24*up;sp+=uW.x*.45*up;refl+=uW.x*.18*up;
 float d=dot(n,uD),h=n.y*.5+.5;d=mix(max(d,0.),d*.5+.5,wrap);vec3 l=uAmb*mix(vec3(.6,.56,.46),vec3(.97,1.07,1.2),h)+uSun*(d*1.02*sh+(1.-h)*(1.-h)*vec3(.24,.22,.1)*(.35+.65*sh));
 #ifdef LAMPS
 if(uLn>.5)for(int i=0;i<6;i++){vec3 q=uLm[i].xyz-vW.xyz;float r=dot(q,q);l+=vec3(1.,.66,.32)*uLm[i].w*(max(dot(n,q)/sqrt(r+.01),0.)*.85+.2)/(1.+r*.95);}
@@ -397,7 +397,7 @@ function initGL() {
 
 /* ── Куски мира ── */
 const dirty = new Set(); let landDirty = true;
-function touch(o) { if (o) { const c = chunkOf(o.x, o.z); dirty.add(c); if (o.k === 'fence') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(o.x + a, o.z + b)) dirty.add(chunkOf(o.x + a, o.z + b)); } else { landDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); } }
+function touch(o) { if (o) { const c = chunkOf(o.x, o.z); dirty.add(c); if (o.k === 'fence' || o.k === 'stake' || o.k === 'tower') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(o.x + a, o.z + b)) dirty.add(chunkOf(o.x + a, o.z + b)); } else { landDirty = true; for (let i = 0; i < 16; i++) dirty.add(i); } }
 const wildAt = (o, q, y = 0) => ({ p: packOf(o.k, { id: o.id }, o.k + o.id, 0, q), x: o.x, y, z: o.z, r: o.r, s: o.s });
 /** Участок 6×6: постройки, грядки, лес на некупленном — в двух видах, подробном и простом (вдали). */
 function buildChunk(c) {
