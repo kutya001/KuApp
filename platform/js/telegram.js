@@ -190,7 +190,7 @@ window.KuTelegram = (() => {
       + `<div class="btns">${s.request === 'ok' ? btn('new', 'Привязать новый Telegram', 'primary') : btn('change', 'Сменить Telegram')}</div>`);
   }, act => { if (act === 'link') linkSelf('Привязать Telegram', '<p class="muted">Один раз откройте бота и подтвердите, что это вы.</p>', 'Telegram привязан'); if (act === 'new') newLink(); if (act === 'change') change(); });
 
-  const APPS = [['diary', '📔', 'Мой дневник', 'Задачи: только название и срок'], ['finance', '💰', 'Мой учёт', 'Обслуживание машины по пробегу'], ['net', '', 'Игры по сети', 'Приглашения в игру'], ['visits', '👀', 'Просмотры резюме и визитки', 'Каждый визит. Заявки приходят всегда']];
+  const APPS = [['diary', '📔', 'Мой дневник', 'Задачи: только название и срок'], ['finance', '💰', 'Мой учёт', 'Обслуживание машины по пробегу'], ['net', '', 'Игры по сети', 'Приглашения в игру'], ['chat', '', 'Чат', 'Только сообщения, отправленные с уведомлением'], ['visits', '👀', 'Просмотры резюме и визитки', 'Каждый визит. Заявки приходят всегда']];
   const sw = (act, ic, t, s, on, off) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" data-t="${act}" ${off ? 'disabled' : ''}><em>${ic}</em><span><b>${t}</b><small>${s}</small></span><i></i></button>`;
   const hours = (id, v) => `<select data-hour="${id}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === v ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>`;
   api.notifyBlock = host => {
@@ -200,7 +200,7 @@ window.KuTelegram = (() => {
     };
     const html = s => !s.linked ? (s.on ? `<div class="panel"><h3>Сообщения в Telegram</h3><p class="muted">Привяжите Telegram в профиле, и здесь можно будет выбрать, что присылать.</p></div>` : '')
       : `${s.stopped ? note(`<b>Напоминания выключены командой /stop.</b> Коды для пароля приходят всё равно.<br>${btn('start', 'Включить снова', 'sm')}`, '', 'bell') : ''}
-      <div class="panel"><h3>Что присылать в Telegram</h3><div>${APPS.filter(a => a[0] === 'visits' ? isAdmin() : a[0] === 'net' || canPlay(a[0])).map(a => sw('app:' + a[0], a[1] || icon('net'), a[2], a[3], !s.off.includes(a[0]) && !s.stopped, s.stopped)).join('')}</div></div>
+      <div class="panel"><h3>Что присылать в Telegram</h3><div>${APPS.filter(a => a[0] === 'visits' ? isAdmin() : ['net', 'chat'].includes(a[0]) || canPlay(a[0])).map(a => sw('app:' + a[0], a[1] || icon(a[0]), a[2], a[3], !s.off.includes(a[0]) && !s.stopped, s.stopped)).join('')}</div></div>
       <div class="panel"><h3>Тихие часы</h3><div>${sw('quiet', icon('clock'), 'Не беспокоить ночью', 'Напоминания придут одним сообщением утром', s.quiet)}</div>${s.quiet ? `<div class="times"><label class="field"><span>С</span>${hours('from', s.from)}</label><label class="field"><span>До</span>${hours('to', s.to)}</label></div>` : ''}
         <p class="muted small">Время Бишкека. Приглашения в тихие часы не отправляем. Задача, которой вы сами назначили время, приходит всегда, и коды для пароля тоже.</p></div>`;
     block(host, html, (act, b) => {

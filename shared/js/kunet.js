@@ -74,6 +74,22 @@
     return c.rpc(a[0], a[1](params || {}));
   }
 
+  /* ───────────────────────── Чат ───────────────────────── */
+
+  // Общий чат и чат комнаты (ku-chat.js) — у каждой сетевой игры: кнопка появляется, пока игрок в комнате. Самой игре подключать ничего не нужно
+  var me = document.currentScript, chatWait = [], CHAT = me ? me.src.replace(/kunet\.js.*$/, 'ku-chat.js') : '';
+  function chat(fn) {
+    if (window.KuChat) { try { fn(window.KuChat); } catch (e) { console.warn('Чат:', e && e.message); } return; }
+    if (!CHAT || !isLoggedIn()) return;
+    chatWait.push(fn); if (chatWait.length > 1) return;
+    var s = document.createElement('script'); s.src = CHAT;
+    s.onload = function () { var w = chatWait; chatWait = []; w.forEach(chat); };
+    s.onerror = function () { s.remove(); chatWait = []; };                       // нет связи: игра идёт и без чата
+    document.head.appendChild(s);
+  }
+  // раньше обработчиков игры: текст, набранный в чате, не должен ходить фигурами
+  ['keydown', 'keyup', 'keypress'].forEach(function (t) { window.addEventListener(t, function (e) { if (window.KuChat && window.KuChat.key(e)) e.stopImmediatePropagation(); }, true); });
+
   /* ───────────────────────── Session ───────────────────────── */
 
   function Session(game) {
@@ -129,7 +145,8 @@
     return done;
   };
   Session.prototype._unlisten = function () {
-    this._topic = null; this.live = false;
+    var self = this; this._topic = null; this.live = false;
+    if (window.KuChat) chat(function (c) { c.detach(self); });
     if (this._off) { try { this._off(); } catch (e) {} this._off = null; }
   };
 
@@ -247,6 +264,7 @@
     this.stopPolling();
     this.polling = true;
     this._listen();
+    chat(function (c) { if (self.polling && self.room) c.attach(self); });
     var tick = function () {
       if (!self.polling) return;
       var p = (self.busy || !self.room) ? Promise.resolve(null) : self.refresh();
@@ -281,7 +299,7 @@
     '.kn-btn:active{transform:scale(.96)}',
     '.kn-btn.p{background:linear-gradient(135deg,var(--accent,#00e5ff),#7fa6ff);color:#041018;border:none}',
     '.kn-btn.dim{background:transparent;color:var(--muted,#8f9ac2)}',
-    '.kn-btn:disabled{opacity:.45;cursor:default;transform:none}',
+    '.kn-btn:disabled{opacity:.45;cursor:default;transform:none}.kn-btn[hidden]{display:none}',
     '.kn-row{display:flex;gap:8px;margin:10px 0 0}',
     '.kn-inp{flex:1;min-width:0;padding:11px 12px;border-radius:14px;border:1px solid var(--panel-border,rgba(255,255,255,.13));background:rgba(255,255,255,.05);color:var(--text,#eef2ff);font-family:var(--font-display,"Russo One",sans-serif);font-size:18px;letter-spacing:.3em;text-transform:uppercase;text-align:center;outline:none;transition:border-color .2s,box-shadow .2s}',
     '.kn-inp::placeholder{color:var(--muted,#8f9ac2);opacity:.6}',
@@ -372,6 +390,7 @@
       box.appendChild(el('div', 'kn-lbl', 'Открытые комнаты'));
       var list = el('div', 'kn-list'); box.appendChild(list);
       var err = el('div', 'kn-err'); box.appendChild(err);
+      var btnChat = el('button', 'kn-btn'); btnChat.hidden = true; box.appendChild(btnChat); chat(function (c) { c.button(btnChat); });
       var btnBack = el('button', 'kn-btn dim', 'Назад'); box.appendChild(btnBack);
 
       function setErr(e) { err.textContent = e ? (e.message || String(e)) : ''; }
@@ -449,6 +468,7 @@
       var err = el('div', 'kn-err'); box.appendChild(err);
       box.appendChild(el('div', 'kn-lbl', 'Сейчас на сайте'));
       var list = el('div', 'kn-list'); list.appendChild(el('div', 'kn-empty', 'Загрузка…')); box.appendChild(list);
+      var btnChat = el('button', 'kn-btn'); btnChat.hidden = true; box.appendChild(btnChat); chat(function (c) { c.button(btnChat); });
       var btnCancel = el('button', 'kn-btn dim', 'Отменить'); box.appendChild(btnCancel);
       var sent = {}, here = function () { return !closed && sess.room && sess.room.id === room.id; };
       btnCancel.onclick = function () { target = null; if (waitTimer) clearTimeout(waitTimer); if (listTimer) clearTimeout(listTimer); sess.leave(); renderMain(); };
