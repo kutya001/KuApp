@@ -44,7 +44,7 @@ CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
 SHELL = [g for g, v in GROUPS.items() if not v]
 # тест без браузера: приложения
 NODE = {
-    'project': '', 'supabase': '', 'telegram': '', 'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company', 'company-db': 'company',
+    'project': '', 'supabase': '', 'telegram': '', 'chat': 'tictac net', 'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company', 'company-db': 'company',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary', 'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess', 'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
     'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
