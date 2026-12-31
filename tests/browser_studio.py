@@ -103,6 +103,7 @@ async def t_studio(b):
         while await ev('!!Play.E') and n < 30: await solve(int((await ev('Play.E.node')).split('.')[0][3:]) > 5 or (await ev('Play.E.node')).startswith('a1')); n += 1; await f.click('#pl-next')
         await fit('место'); await f.click('#r-0'); T.check(await ev('current().id') == 'a0-06' and n <= 18, tag + 'тест нашёл место: знает пять уроков', [await ev('current().id'), n])
 
+        await f.click('[data-tab=more]'); await f.click('#b-src'); T.check('CC BY-SA 4.0' in await f.inner_text('#sheet'), tag + 'источники названы'); await f.evaluate('kuBack()')
         # «Назад» с раздела — на «Сегодня», с него — выход
         await f.click('[data-tab=words]'); T.check(await f.locator('iframe').count() == 0 and await f.locator('[data-wt=own]').is_visible(), tag + '«Мои слова» внутри раздела, без окна'); T.check(await f.evaluate('kuBack()') and await ev('tab') == 'today' and not await f.evaluate('kuBack()'), tag + 'с первого раздела — выход')
 

@@ -106,7 +106,9 @@ const Packs = ((C, HG, T) => {
   /** Повторы между частотными наборами. */
   function clash(list) { const out = [], seen = new Map(); for (const P of list) for (const w of P.items) { const was = seen.get(w.key); if (was && was !== P.id) out.push(`${P.id}:${w.line}: «${w.en}» уже есть в ${was}`); else seen.set(w.key, P.id); } return out; }
   /** Строка перечня packs/index.json. */
+  /** Чтение корейского слова русскими буквами. В words-3…5 исключения не отмечены, поэтому без готового чтения там не показываем ничего. */
+  const pron = w => w.pron || (/^words-[345]$/.test(w.pack) || w.own ? '' : HG.pron(w.en));
   const card = P => ({ id: P.id, kind: P.kind, title: P.title, about: P.about, icon: P.icon, n: P.kind === 'grammar' ? P.secs.length : P.items.filter(w => !w.long).length, parts: P.secs.length });
-  return { parse, names, kindOf, POS, NEW, count, progress, nextSec, topicKey, learn, drill, form, variants, grammar, tiles, check, clash, card, mem };
+  return { parse, names, kindOf, POS, NEW, count, progress, nextSec, topicKey, learn, drill, form, variants, grammar, tiles, check, clash, card, mem, pron };
 })(...(typeof module !== 'undefined' ? [require('./course.js'), require('./hangul.js'), require('./study.js')] : [Course, Hangul, Study]));
 if (typeof module !== 'undefined') module.exports = Packs;

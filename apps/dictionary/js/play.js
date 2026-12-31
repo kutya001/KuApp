@@ -16,7 +16,7 @@ const Play = (() => {
   const en = t => `<span class="en" lang="${COURSE.code}" data-en="${esc(Course.show(t))}">${words(t)}</span>`;
 
   /** Чтение русскими буквами — только в первых десяти уроках, потом оно мешает. */
-  const pron = (t, id) => { if (!ko() || !S.set.pron || Hangul.isLetter(t)) return ''; const own = !id && B.extra.get(t.toLowerCase()); if (!id) return `<small class="pron">${esc(own?.pron || Hangul.pron(t))}</small>`; const i = core().findIndex(u => u.id === B.byId.get(id)?.unit); return i >= 0 && i < 10 ? `<small class="pron">${esc(B.words.get(t)?.pron || Hangul.pron(t))}</small>` : ''; };
+  const pron = (t, id) => { if (!ko() || !S.set.pron || Hangul.isLetter(t)) return ''; const own = !id && B.extra.get(t.toLowerCase()); if (!id) { const p = own ? Packs.pron(own) : Hangul.pron(t); return p ? `<small class="pron">${esc(p)}</small>` : ''; } const i = core().findIndex(u => u.id === B.byId.get(id)?.unit); return i >= 0 && i < 10 ? `<small class="pron">${esc(B.words.get(t)?.pron || Hangul.pron(t))}</small>` : ''; };
 
   /* ── Ход урока ── */
   function open(p) {

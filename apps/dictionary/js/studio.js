@@ -65,7 +65,7 @@ function hintOf(k) { if (COURSE.code === 'ko') { const t = Course.tokens(k), x =
 let tipT = 0;
 function tip(el) {
   const t = $('tip'), key = el.dataset.w, multi = B.multi.find(m => (el.closest('[data-en]')?.dataset.en || '').toLowerCase().includes(m.key) && m.key.split(' ').includes(Course.show(key))); clearTimeout(tipT);
-  t.innerHTML = `<b>${esc(multi ? multi.en : Course.show(key))}</b> ${COURSE.code === 'ko' ? `<span class="pron">${esc(Hangul.pron(multi ? multi.en : key))}</span>` : ''} ${esc(multi ? multi.ru : hintOf(key))}`; t.hidden = false; const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  t.innerHTML = `<b>${esc(multi ? multi.en : Course.show(key))}</b> ${COURSE.code === 'ko' ? `<span class="pron">${esc(!multi && B.extra.has(key) && !B.words.has(key) ? Packs.pron(B.extra.get(key)) : Hangul.pron(multi ? multi.en : key))}</span>` : ''} ${esc(multi ? multi.ru : hintOf(key))}`; t.hidden = false; const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
   t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px'; tipT = setTimeout(hideTip, 3500);
 }
 function hideTip() { const t = $('tip'); if (t.hidden) return false; clearTimeout(tipT); t.hidden = true; return true; }
@@ -155,6 +155,7 @@ function viewMore() {
     ${v.length > 1 ? `<label class="field">Голос<select id="voice"><option value="">Выбрать автоматически</option>${v.map(x => `<option value="${esc(x.voiceURI)}"${x.voiceURI === S.set.voice ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
     <h2>Обучение</h2><button class="row" id="b-place"><i>🎯</i><span><b>Определить мой уровень</b><small>Короткий тест найдёт, с какого урока продолжить</small></span></button>
     <button class="row" id="b-how"><i>💡</i><span><b>Как здесь учиться</b><small>Почему слова возвращаются и сколько нужно заниматься</small></span></button>
+    <button class="row" id="b-src"><i>📄</i><span><b>Источники</b><small>Откуда порядок слов в наборах</small></span></button>
     ${KuCloud.isAdmin?.() ? '<button class="row" id="b-reps"><i>🛠️</i><span><b>Замечания к заданиям</b><small>Видит только администратор</small></span></button>' : ''}
     <button class="row bad" id="b-reset"><i>↺</i><span><b>Начать обучение заново</b><small>Сотрёт уроки, наборы и успехи этого языка. Другой язык и «Мои слова» останутся</small></span></button></div>`;
   bindLangs($('view'));
@@ -162,7 +163,7 @@ function viewMore() {
   $('view').querySelectorAll('[data-min]').forEach(b => b.onclick = () => { S.min = +b.dataset.min; delete S.today; store.del(LS_NOW); save(); const y = $('view').scrollTop; viewMore(); $('view').scrollTop = y; });
   for (const [id, k] of [['t-sound', 'sound'], ['t-slow', 'slow'], ['t-say', 'say'], ['t-pron', 'pron'], ['t-keys', 'keys']]) if ($(id)) $(id).onclick = () => { S.set[k] = !S.set[k]; save(); $(id).setAttribute('aria-checked', S.set[k]); if (k === 'slow' || k === 'sound') Voice.say(COURSE.hello); };
   if ($('voice')) $('voice').onchange = e => { S.set.voice = e.target.value; save(); Voice.say(COURSE.hello); };
-  $('b-place').onclick = () => Play.place(); $('b-how').onclick = howSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
+  $('b-place').onclick = () => Play.place(); $('b-how').onclick = howSheet; $('b-src').onclick = srcSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
   $('b-reset').onclick = async () => { if (await KuArcade.confirm(`Сотрутся уроки, слова, дни занятий и успехи: ${COURSE.name.toLowerCase()}. Вернуть их будет нельзя.`, { title: 'Начать заново?', ok: 'Стереть', cancel: 'Отмена', danger: true })) { S = Study.fresh(); store.del(LS_NOW); save(); plan = null; Start.show(1); } };
   remind();
 }
@@ -180,6 +181,9 @@ async function remind(at) {
   $('rem').innerHTML = `${toggle('t-rem', !!r.at, 'Раз в день', 'Если уже позанимались, не придёт')}${r.at ? `<label class="field">Время<input type="time" id="rem-at" value="${esc(r.at)}"></label><p class="soft">Время бишкекское. В тихие часы, выбранные в настройках Telegram, сообщение подождёт утра.</p>` : ''}`;
   $('t-rem').onclick = () => remind(r.at ? '' : '19:30'); if (r.at) $('rem-at').onchange = e => { if (e.target.value) remind(e.target.value).then(() => note('Время сохранено')); };
   if (at) note('Напоминание включено'); if (at === '') note('Напоминание выключено');
+}
+function srcSheet() {
+  openSheet(`<h2>Источники</h2><p>Уроки, переводы, примеры и упражнения написаны для этого приложения.</p><p>Порядок слов в частотных наборах, английских и корейских, составлен по данным <a href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener">FrequencyWords</a> (Hermit Dave). Лицензия данных — <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p><p class="soft">Списки мы сократили, переставили и дополнили.</p>`);
 }
 function howSheet() {
   openSheet(`<h2>Как здесь учиться</h2><p><b>Понемногу, но часто.</b> Пять минут каждый день дают больше, чем час в воскресенье.</p><p><b>Слова возвращаются.</b> Через день, три, неделю, две — как раз когда начинают забываться. Ошиблись — вернутся завтра. Поэтому повторение идёт первым.</p>

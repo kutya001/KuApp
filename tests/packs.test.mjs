@@ -52,3 +52,6 @@ test('очки, уровни, цели, испытание, достижения
   assert.equal(G.goals(S, d + 1, 5).filter((g) => g.done).length, 0); assert.equal(G.weekOf(20800 + 7) - G.weekOf(20800), 1); const ids = new Set(); for (let i = 0; i < 60; i++) { const g = G.goals(S, d + i, 5); assert.equal(g.length, 3); assert.notEqual(g[1].text, g[2].text); ids.add(g[1].text); } assert.equal(ids.size, 8);
   assert.deepEqual(G.record(S, d, 'speed:x', 5), { was: undefined }); assert.equal(G.record(S, d, 'speed:x', 5), null); assert.deepEqual(G.record(S, d, 'speed:x', 8), { was: 5 });
 });
+test('ответ: «;» и «,» делят значения, скобки не обязательны; ненадёжное чтение не показываем', () => {
+  assert.deepEqual(T.senses('кухня (в ресторане); плита, печь'), ['кухня', 'плита', 'печь']); C.use('ko'); assert.equal(P.pron({ pack: 'words-4', en: '국경' }), ''); assert.equal(P.pron({ pack: 'words-4', en: '국경', pron: 'куккён' }), 'куккён'); assert.ok(P.pron({ pack: 'words-1', en: '물' })); C.use('en');
+});
