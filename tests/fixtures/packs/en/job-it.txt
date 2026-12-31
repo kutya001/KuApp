@@ -1,0 +1,13 @@
+# job-it | IT | Образец отрасли | 💻
+## Работа
+* bug | ошибка в программе
+* server | сервер
+* screen | экран
+* password | пароль
+* branch | ветка кода
+* release | выпуск
+## Фразы
+> The server is down. | Сервер не работает.
+> I found a bug. | Я нашёл ошибку.
+> We need a new release. | Нам нужен новый выпуск.
+> Check the screen, please. | Проверьте экран, пожалуйста.

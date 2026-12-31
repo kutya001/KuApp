@@ -2,13 +2,15 @@
 /* ===== КАК УЧИМ: повторение, подбор урока под время, задания =====
  * Без экрана и без хранилища: работает в браузере и в Node (tests/studio.test.mjs).
  * Состояние S: goal, min — цель и минуты; done — пройденные темы {id: день}; w — слова {слово: [сила, день повторения, ошибки]};
- * g — темы на повторении {id: [сила, день]}; days — секунды занятий по дням; pace — темп человека; set — настройки. */
-const Study = ((C, HG) => {
+ * g — темы на повторении {id: [сила, день]}; days — секунды занятий по дням; pace — темп человека; set — настройки.
+ * Наборы: x — слова, которых нет в уроках (в памяти — как w, на диске — строкой, см. save.js); pk — какие наборы начаты {набор: день};
+ * tp — темы грамматики {набор:название: [лучший %, день]}; gm — очки, цели и достижения (game.js). */
+const Study = ((C, HG, LS, G) => {
   const GAP = [0, 1, 3, 7, 16, 35, 80, 160];              // через сколько дней вернуть слово после силы 0…7
   const TIMES = [3, 4, 5, 10, 15, 20, 30], KNOWN = 3;
   const SEC = { intro: 14, card: 5, choose: 6, hear: 7, pairs: 17, build: 13, listen: 14, type: 15, gap: 9, say: 7, sound: 7, ear: 8, spell: 13, dialog: 52, read: 85, write: 80 };
   const dayOf = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
-  const fresh = () => ({ v: 1, on: false, goal: 'talk', min: 5, start: 0, done: {}, w: {}, g: {}, days: {}, lvl: {}, pace: 1, wr: {}, set: { sound: true, say: true, slow: false, keys: false, pron: true, voice: '' } });
+  const fresh = () => ({ v: 1, on: false, goal: 'talk', min: 5, start: 0, done: {}, w: {}, g: {}, days: {}, lvl: {}, pace: 1, wr: {}, x: {}, pk: {}, tp: {}, gm: G.fresh(), set: { sound: true, say: true, slow: false, keys: false, pron: true, voice: '' } });
   /** Сохранение с устройства: чего нет или что испорчено — по умолчанию. */
   function load(raw) {
     const f = fresh(); let s; try { s = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { s = null; }
@@ -23,10 +25,13 @@ const Study = ((C, HG) => {
     for (const [k, v] of Object.entries(obj(s.days))) if (num(v) && v > 0) o.days[k] = v;
     for (const [k, v] of Object.entries(obj(s.lvl))) if (num(v)) o.lvl[k] = v;
     for (const [k, v] of Object.entries(obj(s.wr))) if (typeof v === 'string') o.wr[k] = v;
+    o.x = LS.unpack(s.x); for (const k of Object.keys(o.x)) if (o.w[k]) delete o.x[k]; o.gm = G.load(s.gm);
+    for (const [k, v] of Object.entries(obj(s.pk))) if (num(v)) o.pk[k] = v; for (const [k, v] of Object.entries(obj(s.tp))) if (Array.isArray(v) && num(v[0]) && num(v[1])) o.tp[k] = [v[0], v[1]];
     o.set = { ...f.set }; for (const k of ['sound', 'say', 'slow', 'keys', 'pron']) if (typeof obj(s.set)[k] === 'boolean') o.set[k] = s.set[k]; if (typeof obj(s.set).voice === 'string') o.set.voice = s.set.voice;
     if (obj(s.today).day) o.today = { day: s.today.day, min: TIMES.includes(s.today.min) ? s.today.min : o.min };
     return o;
   }
+  const dump = S => JSON.stringify({ ...S, x: LS.pack(S.x) });
 
   /* ── Курс в удобном виде ── */
   function book(units) {
@@ -40,27 +45,33 @@ const Study = ((C, HG) => {
     const lexicon = new Set(hint.keys()); nodes.forEach(n => (n.ex || []).forEach(e => C.tokens(e[0]).forEach(t => lexicon.add(t))));
     if (C.lang === 'ko') {      // имена и части составных выражений: 안녕히 → «안녕히 가세요 — до свидания»
       C.NAMES_KO.forEach((n, i) => hint.has(n) || hint.set(n, 'Минсу|Чиын|Юна|Чунхо|Анна|Алекс|Мария|Корея|Сеул|Пусан|Россия|Бишкек|Кыргызстан|кафе|вежливо, после имени'.split('|')[i]));
-      for (const [k, ru] of [...[...words].map(([k, w]) => [k, w.ru]), ...gloss]) if (k.includes(' ')) C.tokens(k).forEach(t => hint.has(t) || hint.set(t, `${C.show(k)} — ${ru}`));
     }
-    return { units, nodes, at: new Map(nodes.map((n, i) => [n.id, i])), byId, unit, words, gloss, hint, lexicon, multi: [...words.values()].filter(w => w.key.includes(' ')) };
+    for (const [k, ru] of [...[...words].map(([k, w]) => [k, w.ru]), ...gloss]) if (k.includes(' ')) C.tokens(k).forEach(t => hint.has(t) || hint.set(t, `${C.show(k)} — ${ru}`));      // слово живёт только внутри выражения
+    return { units, nodes, extra: new Map(), at: new Map(nodes.map((n, i) => [n.id, i])), byId, unit, words, gloss, hint, lexicon, multi: [...words.values()].filter(w => w.key.includes(' ')) };
   }
+  /** Слово по ключу: из уроков или из загруженных наборов. */
+  const wordOf = (B, k) => B.words.get(k) || B.extra.get(k);
+  /** Запись о слове; у слова одна память, где бы его ни встретили — в уроке или в наборе. */
+  const mem = (S, k) => S.w[k] || S.x[k];
+  /** Познакомить со словом. Слово из набора, встреченное в уроке, переходит к урокам вместе со своей силой. */
+  function meet(S, B, k, day) { if (B.words.has(k)) { if (!S.w[k]) S.w[k] = S.x[k] || [0, day + 1, 0]; delete S.x[k]; } else if (!mem(S, k)) S.x[k] = [0, day + 1, 0]; return mem(S, k); }
   const level = id => /^[abk]\d/.test(id) ? id.slice(0, 2) : '';
   const next = (S, B) => B.nodes.filter(n => !(n.id in S.done));
 
   /* ── Повторение ── */
   /** Ответ на слово: верно с первого раза — следующий срок дальше, ошибка — вернётся завтра. Срок двигается раз в день. */
   function grade(S, key, ok, day) {
-    const w = S.w[key] || [0, day, 0];
+    const box = !S.w[key] && S.x[key] ? S.x : S.w, w = box[key] || [0, day, 0];
     if (ok) { if (w[1] <= day || w[0] === 0) { w[0] = Math.min(7, w[0] + 1); w[1] = day + GAP[w[0]]; } }
     else { w[0] = Math.max(0, w[0] - 2); w[1] = day + 1; w[2]++; }
-    S.w[key] = w; return w;
+    box[key] = w; return w;
   }
   function gradeNode(S, id, ok, day) {
     const g = S.g[id] || [0, day]; if (ok) { if (g[1] <= day) { g[0] = Math.min(7, g[0] + 1); g[1] = day + GAP[g[0]]; } } else { g[0] = Math.max(1, g[0] - 1); g[1] = day + 1; } S.g[id] = g;
   }
-  const dueWords = (S, B, day) => Object.keys(S.w).filter(k => B.words.has(k) && S.w[k][1] <= day).sort((a, b) => S.w[a][0] - S.w[b][0] || S.w[a][1] - S.w[b][1]);
+  const dueWords = (S, B, day) => [...Object.keys(S.w).filter(k => S.w[k][1] <= day && wordOf(B, k)), ...Object.keys(S.x).filter(k => S.x[k][1] <= day && B.extra.has(k))].sort((a, b) => mem(S, a)[0] - mem(S, b)[0] || mem(S, a)[1] - mem(S, b)[1]);
   const dueNodes = (S, B, day) => Object.keys(S.g).filter(k => B.byId.get(k)?.kind === 'step' && S.g[k][1] <= day).sort((a, b) => S.g[a][1] - S.g[b][1]);
-  const learned = S => Object.values(S.w).filter(w => w[0] >= KNOWN).length;
+  const learned = S => [S.w, S.x].reduce((n, b) => n + Object.values(b).filter(w => w[0] >= KNOWN).length, 0);
 
   /* ── Случай: свой, чтобы проверки повторялись ── */
   const mix = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -71,6 +82,7 @@ const Study = ((C, HG) => {
   /* ── Задания ── */
   /** Неверные варианты: сначала слова той же темы и соседних, без одинаковых переводов. */
   function wrong(B, w, seen, r, n = 3) {
+    if (w.sibs) { const out = [], ok = x => x.key !== w.key && !!x.long === !!w.long && !alike(x, w) && !out.some(o => alike(o, x)), i = w.sibs.findIndex(x => x.key === w.key), near = w.sibs.slice(Math.max(0, i - 30), i + 31); for (const x of [...mix(near.filter(x => x.pos && x.pos === w.pos), r), ...mix(near, r), ...mix(w.sibs.length > 200 ? w.sibs.slice(0, 200) : w.sibs, r)]) { if (out.length >= n) break; if (ok(x)) out.push(x); } return out; }
     const at = B.at.get(w.node), out = [], ok = x => x.key !== w.key && !x.letter === !w.letter && !alike(x, w) && !out.some(o => alike(o, x) || o.key === x.key);
     const some = seen.length > 80 ? mix(seen, r).slice(0, 80) : seen, list = some.map(k => B.words.get(k)).filter(Boolean).map(x => [Math.min(Math.abs(B.at.get(x.node) - at), 12) + r() * 6, x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     for (const x of list) { if (out.length >= n) break; if (ok(x)) out.push(x); }
@@ -108,7 +120,7 @@ const Study = ((C, HG) => {
   /** Задания новой темы. light — короткий урок: главное сейчас, остальное придёт повторением. */
   function stepOf(B, S, n, r, light) {
     const seenNodes = B.nodes.filter(x => x.id in S.done || x === n), seen = [...new Set([...Object.keys(S.w), ...n.words.map(w => w.en.toLowerCase())])], out = [{ t: 'intro', node: n.id }];
-    const ph = mix(n.phrases.map((p, i) => i), r), gp = mix(n.gaps.map((g, i) => i), r), ws = n.words.map(w => B.words.get(w.en.toLowerCase())), fresh = ws.filter(w => !S.w[w.key]), rd = mix(n.reads.map((x, i) => i), r); let d = 0; const drill = () => { if (rd.length) out.push(readTask(B, S, n, rd.pop(), r, DRILL[d++ % 6])); };
+    const ph = mix(n.phrases.map((p, i) => i), r), gp = mix(n.gaps.map((g, i) => i), r), ws = n.words.map(w => B.words.get(w.en.toLowerCase())), fresh = ws.filter(w => !mem(S, w.key)), rd = mix(n.reads.map((x, i) => i), r); let d = 0; const drill = () => { if (rd.length) out.push(readTask(B, S, n, rd.pop(), r, DRILL[d++ % 6])); };
     for (let i = 0; i < fresh.length; i += 3) {
       const part = fresh.slice(i, i + 3); part.forEach(w => out.push({ t: 'card', word: w.key }));
       part.forEach((w, j) => { if (!light || j % 2 === 0 || part.length < 3) out.push(choose(B, w, seen, r, S.set.sound && (i + j) % 3 === 1 ? 'hear' : 'en')); });
@@ -129,8 +141,8 @@ const Study = ((C, HG) => {
   const nodeOf = (B, S, n, r, light) => n.kind === 'step' ? stepOf(B, S, n, r, light) : tag([{ t: n.kind, node: n.id, ...(n.kind === 'dialog' ? { o: n.lines.map(l => l.who === 'B' ? mix([l.en, ...l.o], r) : 0) } : n.kind === 'read' ? { o: n.qs.map(q => mix([q.a, ...q.o], r)) } : {}) }], n);
   /** Повторение слова: чем крепче помним, тем труднее вопрос. */
   function reviewWord(B, S, key, seen, r) {
-    const w = B.words.get(key), s = S.w[key][0];
-    return s <= 1 ? choose(B, w, seen, r, 'en') : s === 2 ? choose(B, w, seen, r, S.set.sound ? 'hear' : 'ru') : s === 3 ? choose(B, w, seen, r, 'ru') : w.letter ? choose(B, w, seen, r, 'ru') : typeWord(w, r);
+    const w = wordOf(B, key), s = mem(S, key)[0];
+    return s <= 1 ? choose(B, w, seen, r, 'en') : s === 2 ? choose(B, w, seen, r, S.set.sound ? 'hear' : 'ru') : s === 3 ? choose(B, w, seen, r, 'ru') : w.letter || w.long ? choose(B, w, seen, r, 'ru') : typeWord(w, r);
   }
   function reviewNode(B, S, id, r) {
     const n = B.byId.get(id), seenNodes = B.nodes.filter(x => x.id in S.done), g = S.g[id][0]; if (n.reads.length && (!n.phrases.length || g % 3 === 0)) return readTask(B, S, n, Math.floor(r() * n.reads.length), r, DRILL[g % 6]);
@@ -188,7 +200,7 @@ const Study = ((C, HG) => {
   }
   /** Пропустить уроки: темы отмечены, слова вернутся на лёгкую проверку в ближайшие три недели. */
   function skip(S, B, ids, day) {
-    let i = 0; for (const id of ids) for (const n of B.unit.get(id).nodes) { if (!(n.id in S.done)) S.done[n.id] = day; (n.words || []).forEach(w => { const k = w.en.toLowerCase(); if (!S.w[k]) S.w[k] = [KNOWN, day + 1 + (i++ % 21), 0]; }); }
+    let i = 0; for (const id of ids) for (const n of B.unit.get(id).nodes) { if (!(n.id in S.done)) S.done[n.id] = day; (n.words || []).forEach(w => { const k = w.en.toLowerCase(); if (!meet(S, B, k, day)[0]) S.w[k] = [KNOWN, day + 1 + (i++ % 21), 0]; }); }
   }
   /** Тема пройдена: в повторение она вернётся завтра. */
   function finish(S, B, id, day) { S.done[id] = S.done[id] ?? day; if (B.byId.get(id)?.kind === 'step' && !S.g[id]) S.g[id] = [1, day + 1]; }
@@ -203,7 +215,7 @@ const Study = ((C, HG) => {
   const pace = (S, est, sec) => { if (est > 30 && sec > 10) S.pace = Math.min(2, Math.max(.6, S.pace * .7 + S.pace * Math.min(3, sec / est) * .3)); };
   const same = (B, said, p) => C.same(said, p.en, p.alt || [], B.lexicon);
   /** Напечатанное слово: годится и другое слово с тем же переводом. */
-  const sameWord = (B, said, key) => { const w = B.words.get(key), alt = [...B.words.values()].filter(x => x.key !== key && alike(x, w)).map(x => x.en); return C.same(said, w.en, alt, B.lexicon); };
-  return { GAP, TIMES, KNOWN, SEC, dayOf, fresh, load, book, level, next, grade, gradeNode, dueWords, dueNodes, learned, lesson, quiz, placement, skip, finish, forecast, pace, cost, repeat, same, sameWord, alike, mix, pick, wrong, near: HG.near };
-})(...(typeof module !== 'undefined' ? [require('./course.js'), require('./hangul.js')] : [Course, Hangul]));
+  const sameWord = (B, said, key) => { const w = wordOf(B, key), alt = [...B.words.values(), ...(w.sibs || [])].filter(x => x.key !== key && alike(x, w)).map(x => x.en); return C.same(said, w.en, alt, B.lexicon); };
+  return { dump, wordOf, mem, meet, choose, typeWord, spellTiles, tiles, senses, readTask, gap, GAP, TIMES, KNOWN, SEC, dayOf, fresh, load, book, level, next, grade, gradeNode, dueWords, dueNodes, learned, lesson, quiz, placement, skip, finish, forecast, pace, cost, repeat, same, sameWord, alike, mix, pick, wrong, near: HG.near };
+})(...(typeof module !== 'undefined' ? [require('./course.js'), require('./hangul.js'), require('./save.js'), require('./game.js')] : [Course, Hangul, LangSave, Game]));
 if (typeof module !== 'undefined') module.exports = Study;

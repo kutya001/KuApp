@@ -1,0 +1,28 @@
+# words-1 | Первые слова | Образец для проверок | 🥇
+// маленький образец: в настоящем наборе 1000 слов
+## 1–12
+* the | тот самый | adj | This word is the. | Это слово — тот самый.
+* be | быть | v | This word is be. | Это слово — быть.
+* water | вода | n | This word is water. | Это слово — вода.
+* house | дом | n | This word is house. | Это слово — дом.
+* work | работать | v | This word is work. | Это слово — работать.
+* small | маленький | adj | This word is small. | Это слово — маленький.
+* river | река | n | This word is river. | Это слово — река.
+* bread | хлеб | n | This word is bread. | Это слово — хлеб.
+* window | окно | n | This word is window. | Это слово — окно.
+* sleep | спать | v | This word is sleep. | Это слово — спать.
+* green | зелёный | adj | This word is green. | Это слово — зелёный.
+* quickly | быстро | adv | This word is quickly. | Это слово — быстро.
+## 13–24
+* table | стол | n | This word is table. | Это слово — стол.
+* write | писать | v | This word is write. | Это слово — писать.
+* morning | утро | n | This word is morning. | Это слово — утро.
+* under | под | prep | This word is under. | Это слово — под.
+* street | улица | n | This word is street. | Это слово — улица.
+* open | открывать | v | This word is open. | Это слово — открывать.
+* cold | холодный | adj | This word is cold. | Это слово — холодный.
+* letter | письмо | n | This word is letter. | Это слово — письмо.
+* horse | лошадь | n | This word is horse. | Это слово — лошадь.
+* drive | вести машину | v | This word is drive. | Это слово — вести машину.
+* early | рано | adv | This word is early. | Это слово — рано.
+* garden | сад | n | This word is garden. | Это слово — сад.
