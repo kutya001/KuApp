@@ -61,10 +61,13 @@ function startAI(s) {
   G = { mode: 'ai', F, lvl: s ? s.lvl : settings.lvl, sec: s ? s.sec : 0, me: 0, names: ['Вы', ...BOTS].slice(0, n), bot: F.hands.map((_, i) => i > 0), off: F.hands.map(() => false), over: false, end: overAI }; show('game'); Save.put(G);
   push({ ...base(), F: Durak.copy(F) }, 500);
 }
-function turn(s, m) { const old = Durak.copy(G.F); if (!Durak.apply(G.F, s, m)) return settle(); if (G.F.ph === 'play') Save.put(G); else Save.drop(); steps(old, Durak.copy(G.F), s, m, base()); }
+function turn(s, m) { const old = Durak.copy(G.F); if (!Durak.apply(G.F, s, m)) return settle(); if (G.F.ph === 'play') Save.put(G); else { Save.drop(); credit(); } steps(old, Durak.copy(G.F), s, m, base()); }
 function aiTurn() { const s = G.F.turn; if (s === G.me) return; later(() => { if (G.F.turn === s && !showing) turn(s, DurakAI.pick(G.F, s, G.lvl)); }, G.F.out.includes(G.me) ? 260 : G.F.turn === G.F.def ? 620 : 480); }
+const outcome = F => F.fool < 0 ? 'draw' : F.fool === G.me ? 'loss' : 'win';
+/** Засчитать партию сразу, не дожидаясь показа последних карт: игру могут закрыть раньше. */
+function credit() { if (G.paid) return; G.paid = true; const F = G.F; KuArcade.finish(outcome(F), { mode: `${G.lvl} ${F.n}${F.tr ? ' переводной' : ''}` }); }
 function overAI() {
-  if (G.over) return; G.over = true; const F = G.F, r = F.fool < 0 ? 'draw' : F.fool === G.me ? 'loss' : 'win'; Save.drop(); KuArcade.finish(r, { mode: `${G.lvl} ${F.n}${F.tr ? ' переводной' : ''}` }); final(r, F, '');
+  if (G.over) return; G.over = true; Save.drop(); credit(); final(outcome(G.F), G.F, '');
 }
 /** Окно итога — общее для компьютера и сети. */
 function final(r, F, why) {

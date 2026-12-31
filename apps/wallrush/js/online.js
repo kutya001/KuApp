@@ -36,9 +36,14 @@ function netApply(room) {
 }
 function netSend(action, finished) {
   const payload = action.t === 'w' ? { t: 'w', o: action.o, r: action.r, c: action.c } : { t: 'm', r: action.r, c: action.c };
-  net.move(serialize(S), S.turn, payload, finished).catch(e => {
-    if (!isNet()) return;
-    toast(/устарело/.test(e.message) ? 'Синхронизация…' : 'Нет связи: ' + e.message);
+  const s = net, round = netRound;
+  s.move(serialize(S), S.turn, payload, finished).then(room => {
+    if (net === s && isNet() && netRound === round && finished) netApply(room);      // итог — только когда сервер принял последний ход
+  }, e => {
+    if (net !== s || !isNet()) return;
+    if (/устарело/.test(e.message)) { toast('Синхронизация…'); return; }            // свежее состояние уже на экране
+    toast('Ход не отправлен: ' + e.message);
+    netApply(net.room);                                                               // возвращаем позицию сервера: ход можно повторить
   });
 }
 function startNet(sess) {
@@ -173,7 +178,7 @@ function commit(n, action) {
 
   const won = action.t === 'm' && isGoal(p, S.pos[p][0], S.pos[p][1]);
   const over = won || S.ply >= MAX_PLY;
-  if (isNet() && p === mySeat) netSend(action, over);
+  if (isNet() && p === mySeat) { netSend(action, over); if (over) { updateHUD(); return; } }
   if (won) return finish(p);
   if (S.ply >= MAX_PLY) return finish(-1);
   updateHUD();

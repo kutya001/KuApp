@@ -192,9 +192,15 @@ function applyRoom(room) {
     if ((room.status === 'finished' || G.board.every(v => v)) && !G.over) duelEnd();
     return;
   }
+  const mover = 1 - D.me;
+  if (D.sent && !sameAsConf(S)) {
+    // мой ход сервер принял, а ответ до нас не дошёл: в комнате этот ход, а может, уже и ответный
+    const was = D.conf; D.conf = D.sent;
+    if (!sameAsConf(S) && duelMoveOf(S, mover) === null) D.conf = was; else D.sent = null;
+  }
   const C = D.conf;
   if (!sameAsConf(S)) {
-    const mover = 1 - D.me, lm = room.state.last, at = duelMoveOf(S, mover);
+    const lm = room.state.last, at = duelMoveOf(S, mover);
     if (at === null || !(room.lastMove && room.lastMove.by === mover) || (room.status === 'playing' && room.turn !== D.me)) { duelBroken(); return; }
     const pts = S.sc[mover] - C.sc[mover];
     duelAccept(S);
@@ -215,12 +221,13 @@ function applyRoom(room) {
 function sendDuel(finished) {
   const D = G.duel;
   D.busy = true;
+  D.sent = { b: Uint8Array.from(G.board), o: Uint8Array.from(D.own), sc: D.sc.slice() };      // ответ может потеряться, а ход — дойти
   afterChange(true);
   const st = duelStateFor(G.packed, Array.from(G.board).join(''), D.sc.slice(), D.last, Array.from(D.own).join(''));
   D.net.move(st, D.turn, D.last, finished)
     .then(room => {
       if (!isDuelNet() || G.duel !== D) return;
-      D.busy = false; D.seenVer = room.ver;
+      D.busy = false; D.seenVer = room.ver; D.sent = null;
       D.conf = { b: Uint8Array.from(G.board), o: Uint8Array.from(D.own), sc: D.sc.slice() };
       afterChange(true);
       if (finished && !G.over) duelEnd();

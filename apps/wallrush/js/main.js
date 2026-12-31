@@ -71,7 +71,7 @@ $('btn-again').onclick = () => {
   if (isNet()) {
     if (net.room.status === 'closed') { toMenu(); return; }
     toast('Новая партия…');
-    net.reset(serialize(newState()), 0).then(r => netApply(r)).catch(e => toast('Ошибка: ' + e.message));
+    net.reset(serialize(newState()), 0).then(r => netApply(r)).catch(e => { if (!isNet()) return; toast('Ошибка: ' + e.message); if (gameOver) showEnd(); });      // не вышло — окно итога с кнопкой возвращается
     return;
   }
   newGame();

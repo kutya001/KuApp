@@ -74,6 +74,10 @@ function finalizeStaleSaves() {
     if (store.raw(KEY.save(slot)) === null) continue;
     const s = readSave(slot);
     if (!s) { store.del(KEY.save(slot)); continue; }
-    if (s.over) { recordGame(summaryOf(s, s.reason || 'over')); store.del(KEY.save(slot)); }
+    if (s.over) {
+      recordGame(summaryOf(s, s.reason || 'over'));
+      if (s.moves >= 10) KuArcade.finish(s.won && !s.practice ? 'win' : 'done', s.practice ? {} : { score: s.score, mode: slot });      // как в finalizeCurrent
+      store.del(KEY.save(slot));
+    }
   }
 }
