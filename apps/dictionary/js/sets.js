@@ -83,7 +83,7 @@ const Sets = (() => {
   function scale(t) {
     const [, k, a, b, , at] = t, X = v => 10 + v * 3, line = (p, q, c = 'on') => `<line class="${c}" x1="${X(p)}" x2="${X(q)}" y1="34" y2="34"/>`, dot = (v, c = 'on') => `<circle class="${c}" cx="${X(v)}" cy="34" r="7"/>`;
     const mark = k === 'd' ? dot(a) : k === 'l' ? line(a, b) + (at ? dot(at, 'at') : '') : k === 'r' ? Array.from({ length: Math.round((b - a) / 11) + 1 }, (_, i) => dot(a + i * (b - a) / Math.round((b - a) / 11))).join('') : k === 'a' ? line(a, b, 'dash') + dot(a) + `<path class="on" d="M${X(b) - 11} 27l9 7-9 7"/>` + (at ? dot(at, 'at') : '') : line(a, b, 'dash') + dot(b);
-    return `<svg class="scale" viewBox="0 0 320 66" role="img" aria-label="${esc(t[4])}"><line x1="8" x2="312" y1="34" y2="34"/><line class="now" x1="${X(60)}" x2="${X(60)}" y1="14" y2="54"/>${mark}<text x="8" y="62">раньше</text><text x="${X(60)}" y="62" text-anchor="middle">сейчас</text><text x="312" y="62" text-anchor="end">потом</text></svg>`;
+    return `<svg class="scale" viewBox="0 0 320 66" role="img" aria-label="${esc(t[4])}"><line x1="8" x2="312" y1="34" y2="34"/><line class="now" x1="${X(60)}" x2="${X(60)}" y1="12" y2="48"/>${mark}<text x="8" y="62">раньше</text><text x="${X(60)}" y="62" text-anchor="middle">сейчас</text><text x="312" y="62" text-anchor="end">потом</text></svg>`;
   }
   const lines = (l, sign) => l.map(e => `<div class="bub"><span class="en" lang="${COURSE.code}" data-en="${esc(Course.show(e[0]))}">${words(e[0])}</span><button class="ear1" data-say="${esc(e[0])}" aria-label="Послушать">🔊</button><small>${sign}${esc(e[1])}</small></div>`).join('');
   function topic(P, t) {
@@ -93,7 +93,7 @@ const Sets = (() => {
       <h2>Примеры</h2><div class="ex">${lines(t.plus, '')}${t.minus.length ? '<p class="ask">Отрицание</p>' + lines(t.minus, '') : ''}${t.ask.length ? '<p class="ask">Вопрос</p>' + lines(t.ask, '') : ''}</div>
       ${t.mark.length ? `<h2>Слова-подсказки</h2><p class="marks">${t.mark.map(m => `<span><b lang="${COURSE.code}">${esc(m[0])}</b> ${esc(m[1])}</span>`).join('')}</p>` : ''}
       ${t.notes.map(n => `<p class="rule">${esc(n)}</p>`).join('')}${t.traps.map(n => `<p class="trap"><b>Осторожно.</b> ${esc(n)}</p>`).join('')}
-      ${T && P.secs.filter(x => tense(x.title)).length > 1 ? '<button class="btn2" id="s-cmp">Сравнить с другим временем</button>' : ''}<button class="big stick" id="s-go">Упражнения${pc ? `: лучший результат ${pc} %` : ''}</button>`, () => show(P), P.title);
+      ${T && P.secs.filter(x => tense(x.title)).length > 1 ? '<button class="btn2" id="s-cmp">Сравнить с другим временем</button>' : ''}<button class="big stick" id="s-go">Упражнения${pc ? `, лучший: ${pc}\u00a0%` : ''}</button>`, () => show(P), P.title);
     const go1 = () => { started(P); Play.drill(Packs.grammar(P, t, Math.random), { title: t.title, back: () => topic(P, t), again: () => { const n = Packs.nextSec(S, P); n && n !== t ? topic(P, n) : topic(P, t); } }); };
     $('s-go').onclick = go1; if ($('s-cmp')) $('s-cmp').onclick = () => compare(P, t); hearAll();
   }

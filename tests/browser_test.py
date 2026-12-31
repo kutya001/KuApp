@@ -243,7 +243,7 @@ async def t_cache(b):
 
 async def own_words(pg):
     """Запасная страница прежнего «Словаря» (words.html): из «Студии» на неё ссылок нет, но она должна работать. Новые «Мои слова» — группа ownwords."""
-    f = await launch(pg, 'dictionary'); await f.wait_for_selector('#app'); await f.evaluate("location.href = 'words.html'")
+    f = await launch(pg, 'dictionary'); await f.wait_for_selector('#app'); await f.evaluate("location.replace('words.html')")
     for _ in range(80):
         o = next((x for x in pg.frames if x.url.endswith('/apps/dictionary/words.html')), None)
         if o and await o.evaluate("typeof navigate === 'function' && document.readyState === 'complete'"): break
