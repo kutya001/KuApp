@@ -1,0 +1,113 @@
+# job-agriculture | Сельское хозяйство | Поле, скот, техника, урожай и погода | 🌾
+## Люди и хозяйство
+* farmer | фермер
+* farm worker | работник фермы
+* shepherd | пастух
+* beekeeper | пчеловод
+* vet | ветеринар
+* agronomist | агроном
+* landowner | землевладелец
+* farm | ферма
+* barn | амбар, сарай
+* stable | конюшня
+* henhouse | курятник
+* greenhouse | теплица
+* orchard | фруктовый сад
+* vineyard | виноградник
+* pasture | пастбище
+* field | поле
+* fence | ограда
+* well | колодец
+## Растения
+* crop | культура, урожай на поле
+* wheat | пшеница
+* barley | ячмень
+* oats | овёс
+* corn | кукуруза
+* rice | рис
+* potato | картофель
+* sugar beet | сахарная свёкла
+* cotton | хлопок
+* sunflower | подсолнечник
+* beans | фасоль, бобы
+* hay | сено
+* straw | солома
+* seed | семя
+* seedling | рассада, саженец
+* weed | сорняк
+* root | корень
+* fruit tree | плодовое дерево
+## Животные
+* livestock | скот
+* cattle | крупный рогатый скот
+* cow | корова
+* bull | бык
+* calf | телёнок
+* sheep | овца
+* lamb | ягнёнок
+* goat | коза
+* pig | свинья
+* horse | лошадь
+* hen | курица-несушка
+* rooster | петух
+* duck | утка
+* goose | гусь
+* turkey | индейка
+* herd | стадо
+* flock | отара, стая
+* beehive | улей
+* animal feed | корм
+* wool | шерсть
+* manure | навоз
+## Работы и техника
+* to plough | пахать
+* to sow | сеять
+* to plant | сажать
+* to water | поливать
+* to weed | полоть
+* to harvest | собирать урожай
+* to milk | доить
+* to feed | кормить
+* to shear | стричь (овец)
+* to graze | пасти(сь)
+* irrigation | орошение
+* tractor | трактор
+* combine harvester | комбайн
+* plough | плуг
+* seeder | сеялка
+* sprayer | опрыскиватель
+* rake | грабли
+* hoe | мотыга, тяпка
+* pitchfork | вилы
+## Земля, погода, сбыт
+* soil | почва
+* fertilizer | удобрение
+* pesticide | средство от вредителей
+* pest | вредитель
+* drought | засуха
+* frost | заморозки
+* hail | град
+* rainfall | количество осадков
+* harvest | урожай
+* yield | урожайность
+* grain | зерно
+* dairy products | молочные продукты
+* storage | хранение
+* subsidy | дотация
+* organic | выращенный без химии
+* growing season | период роста
+## Рабочие фразы
+> The harvest is good this year. | В этом году хороший урожай.
+> When do you plant potatoes? | Когда вы сажаете картофель?
+> We need rain badly. | Нам очень нужен дождь.
+> The soil is too dry. | Почва слишком сухая.
+> The tractor has broken down again. | Трактор опять сломался.
+> How many cows do you have? | Сколько у вас коров?
+> The cows must be milked twice a day. | Коров нужно доить дважды в день.
+> This field needs fertilizer. | Этому полю нужно удобрение.
+> One of the sheep is sick. | Одна овца заболела.
+> Call the vet, please. | Позвоните ветеринару, пожалуйста.
+> What is the price of wheat now? | Какая сейчас цена на пшеницу?
+> We sell our milk to a local factory. | Мы продаём молоко местному заводу.
+> Close the gate or the sheep will get out. | Закрой ворота, иначе овцы разбегутся.
+> The apples are ready to pick. | Яблоки пора собирать.

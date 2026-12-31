@@ -1,0 +1,107 @@
+# job-beauty | Красота и уход | Салон, волосы, ногти, кожа и запись клиентов | 💇
+## Салон и люди
+* beauty salon | салон красоты
+* hairdresser | парикмахер
+* barber | мужской парикмахер
+* stylist | стилист
+* make-up artist | визажист
+* beautician | косметолог
+* nail technician | мастер маникюра
+* massage therapist | массажист
+* client | клиент
+* appointment | запись
+* walk-in | клиент без записи
+* price list | прейскурант
+* waiting area | зона ожидания
+* mirror | зеркало
+* salon chair | кресло мастера
+## Волосы
+* haircut | стрижка
+* trim | подравнивание
+* fringe | чёлка
+* parting | пробор
+* curls | кудри
+* straight hair | прямые волосы
+* split ends | секущиеся кончики
+* dandruff | перхоть
+* root | корень волоса
+* layers | стрижка слоями
+* shade | оттенок
+* hair dye | краска для волос
+* highlights | мелирование
+* blow-dry | укладка феном
+* perm | химическая завивка
+* updo | высокая причёска
+* braid | коса
+* beard trim | стрижка бороды
+* shampoo | шампунь
+* conditioner | кондиционер, бальзам
+* hairspray | лак для волос
+## Инструменты
+* scissors | ножницы
+* comb | расчёска
+* hairbrush | щётка для волос
+* hairdryer | фен
+* clippers | машинка для стрижки
+* razor | бритва
+* curling iron | плойка
+* hair straightener | утюжок для волос
+* hairpin | шпилька
+* cape | накидка
+* tweezers | пинцет
+* nail file | пилочка
+* cotton pad | ватный диск
+* sterilizer | стерилизатор
+* disposable gloves | одноразовые перчатки
+## Ногти и макияж
+* manicure | маникюр
+* pedicure | педикюр
+* nail polish | лак для ногтей
+* gel polish | гель-лак
+* cuticle | кутикула
+* nail extensions | наращивание ногтей
+* make-up | макияж
+* foundation | тональный крем
+* concealer | консилер, маскирующее средство
+* powder | пудра
+* blush | румяна
+* eyeshadow | тени для век
+* eyeliner | подводка для глаз
+* mascara | тушь
+* lipstick | помада
+* eyebrow shaping | коррекция бровей
+* eyelash extensions | наращивание ресниц
+## Кожа и уход
+* skin type | тип кожи
+* dry skin | сухая кожа
+* oily skin | жирная кожа
+* sensitive skin | чувствительная кожа
+* wrinkle | морщина
+* pimple | прыщ
+* pore | пора
+* facial | уход за лицом (процедура)
+* cleansing | очищение
+* scrub | скраб
+* face mask | маска для лица
+* moisturizer | увлажняющий крем
+* sunscreen | солнцезащитный крем
+* waxing | удаление волос воском
+* massage | массаж
+* irritation | раздражение
+* patch test | проба на аллергию
+* fragrance | аромат, духи
+## Рабочие фразы
+> Do you have an appointment? | Вы записаны?
+> How would you like your hair cut? | Как вас подстричь?
+> Just a trim, please. | Только подравнять, пожалуйста.
+> How short would you like it? | Насколько коротко?
+> Is the water too hot? | Вода не слишком горячая?
+> Please tilt your head back. | Наклоните голову назад, пожалуйста.
+> What colour would you like? | Какой цвет вы хотите?
+> Your skin is quite dry. | У вас довольно сухая кожа.
+> Are you allergic to anything? | У вас есть на что-нибудь аллергия?
+> It will take about an hour. | Это займёт около часа.
+> How does it look? | Как вам?
+> I'd recommend this cream. | Я бы посоветовала этот крем.
+> When would you like to come again? | Когда вас записать в следующий раз?
+> Please don't touch your nails for ten minutes. | Не трогайте ногти десять минут, пожалуйста.
