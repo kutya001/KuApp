@@ -139,7 +139,7 @@ textarea.raw{width:100%;min-height:260px;border-radius:12px;padding:12px;border:
 /* ── настройки ── */
 .sett-list{margin:0 0 14px;align-content:start}
 .sett .panel{margin-bottom:14px}
-@media(min-width:960px){.sett{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}.sett-list{position:sticky;top:var(--head);align-self:start}.sett-list .go{display:none}}
+@media(min-width:960px){.sett{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start}.sett-list{position:sticky;top:0;align-self:start}.sett-list .go{display:none}}
 @media(max-width:959px){.sett[data-open="0"] .sett-body,.sett[data-open="1"] .sett-list{display:none}}
 .sett .rows h3{padding:10px 12px 4px}.sett .rows>p{padding:0 12px 10px}
 
