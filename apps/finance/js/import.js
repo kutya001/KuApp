@@ -52,6 +52,8 @@ const FinImport = (() => {
   const isTrue = v => v === true || v === 1 || /^(true|истина|да|1|yes)$/i.test(String(v ?? '').trim());
   const isOff = v => v === false || v === 0 || /^(false|ложь|нет|0|no)$/i.test(String(v ?? '').trim());
   const str = v => v === null || v === undefined ? '' : String(v).trim();
+  /** Выгрузка .csv ставит апостроф перед «=», «+», «-» и «@», чтобы таблица не приняла текст за формулу: при чтении его убираем. */
+  const bare = (v, csv) => csv && typeof v === 'string' ? v.replace(/^'(?=[=+\-@\t])/, '') : v;
   const cap = (s, n) => s.length > n ? s.slice(0, n) : s;
   const looksId = s => /^[0-9a-f]{6,}$/i.test(s) || /^[0-9a-f]{8}-[0-9a-f-]{20,}$/i.test(s) || /^(?=.*\d)[\w-]{8,}$/.test(s);
   const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
@@ -73,7 +75,7 @@ const FinImport = (() => {
       if (!key) { if (sh.rows.length) res.notMoved.push({ name: sh.name, rows: Math.max(0, sh.rows.length - 1) }); continue; }
       const h = header(sh.rows, SHEETS[key]);
       if (!h) { if (sh.rows.length > 1) note('head' + sh.name, `Лист «${sh.name}» пропущен: не найдены нужные столбцы (${SHEETS[key].need.map(f => '«' + SHEETS[key].cols[f][0] + '»').join(', ')})`); continue; }
-      const rows = sh.rows.slice(h.from).map(({ r, c }) => { const o = { r }; for (const f in h.at) o[f] = c[h.at[f]] ?? null; return o; })
+      const rows = sh.rows.slice(h.from).map(({ r, c }) => { const o = { r }; for (const f in h.at) o[f] = bare(c[h.at[f]] ?? null, sh.csv); return o; })
         .filter(o => Object.keys(o).some(f => f !== 'r' && o[f] !== null && o[f] !== '' && !isOff(o[f])));
       if (key === 'views') { const names = sh.rows[h.from - 1].c.map(str); (src.views ||= { name: sh.name, rows: [], parts: [] }).parts.push({ names, rows: sh.rows.slice(h.from) }); src.views.rows.push(...rows); continue; }
       if (key !== 'kassa') {                                           // столбцы, которым в приложении нет места, называем вслух

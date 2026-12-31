@@ -10,7 +10,7 @@ function toast(msg,type){
   const t=document.getElementById('toast');
   t.textContent=msg;t.className=type||'';
   t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2400);
+  clearTimeout(t._hide);t._hide=setTimeout(()=>t.classList.remove('show'),2400);
 }
 function switchTab(tab, addHistory=true){
   if((tab==='chat'||tab==='requests'||tab==='create-request')&&currentUser&&getVerifLevel(currentUser)<2){

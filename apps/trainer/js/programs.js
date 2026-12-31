@@ -3,7 +3,8 @@
 //  ЗАГРУЗКА
 // ═══════════════════════════════════════════════════════════════════
 // Программы: правки администратора из базы (таблица content_docs) важнее файлов сайта. Без сети — последняя копия с сервера.
-const DOCS_KEY = 'trainer_docs';
+const DOCS_KEY = 'trainer_docs', OWN_KEY = 'mcgill_programs';      // OWN_KEY — программы, добавленные файлом на этом устройстве
+const ownPrograms = () => { try { const l = JSON.parse(localStorage.getItem(OWN_KEY)); return Array.isArray(l) ? l.filter(p => p?.name && Array.isArray(p.protocol)) : []; } catch { return []; } };
 let cloudDocs = {};
 async function loadCloudDocs() {
     try { cloudDocs = JSON.parse(localStorage.getItem(DOCS_KEY)) || {}; } catch(e) { cloudDocs = {}; }
@@ -53,6 +54,7 @@ async function fetchWorkouts() {
             }
         });
 
+        workoutsData.push(...ownPrograms());
         if (!workoutsData.length) throw new Error('Нет программ');
         populateSelect();
         loadProgram(0);

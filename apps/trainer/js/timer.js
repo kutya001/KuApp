@@ -15,7 +15,10 @@ function _rafLoop() {
     if (newLeft !== state.timeLeft) {
         state.timeLeft = newLeft;
         if (state.timeLeft <= 0) {
-            rafId = null; state.done++; state.stepIdx++; loadStep(); return;
+            // экран гас или вкладка спала: пройденное за это время тоже считается, лишние секунды переходят в следующий шаг
+            let over = performance.now() - stepStartTs - step.time * 1000;
+            do { state.done++; state.stepIdx++; } while (protocol[state.stepIdx] && over >= protocol[state.stepIdx].time * 1000 && (over -= protocol[state.stepIdx].time * 1000, true));
+            rafId = null; loadStep(over > 1000 ? over : 0); return;
         }
         updateUI();
         if (state.timeLeft <= 3 && step.time > 5) playTone('tick');
@@ -53,6 +56,7 @@ function _hardStop() {
 }
 
 function resetUI() {
+    applyIntensity();                                      // «+5 с» и «−5 с» действуют только на одну тренировку
     const sid = state.sessionId, pidx = state.programIdx;
     Object.assign(state, { stepIdx:0, timeLeft:0, isRunning:false, sessionId:sid, programIdx:pidx });
     btnMain.textContent = 'Старт'; btnMain.style.background = ''; btnNext.disabled = true; btnPrev.disabled = true;
@@ -67,6 +71,7 @@ function resetUI() {
 function startTimer() {
     if (!protocol.length) return;
     initAudio(); requestWakeLock();
+    if (state.stepIdx >= protocol.length) resetUI();      // прошлая тренировка закончена: начинаем новую
     if (state.stepIdx === 0 && state.timeLeft === 0) {
         speak('Инициализация протокола.');
         state.isRunning = true; state.done = 0;
@@ -81,10 +86,10 @@ function startTimer() {
 
 function pauseTimer() { _hardStop(); btnMain.textContent = 'Продолжить'; btnMain.style.background = 'var(--c-work)'; btnNext.disabled = true; btnPrev.disabled = true; }
 
-function loadStep() {
+function loadStep(over = 0) {
     if (state.stepIdx >= protocol.length) { handleFinish(); return; }
     const step = protocol[state.stepIdx];
-    state.timeLeft = step.time; stepStartTs = performance.now();
+    stepStartTs = performance.now() - over; state.timeLeft = Math.max(0, step.time - Math.floor(over / 1000));
     if (step.voiceTxt) speak(step.voiceTxt);
     if (step.toneType) playTone(step.toneType);
     vibrate(step.type); updateUI(); _scheduleRaf();
@@ -116,7 +121,7 @@ function updateUI() {
     uiExTH.textContent = step.ex; uiTime.textContent = state.timeLeft;
     uiLabel.textContent = LABELS[step.type] || 'РАБОТА'; uiCounter.textContent = `${state.stepIdx + 1} / ${protocol.length}`;
     uiSet.textContent = getSetInfo(state.stepIdx) || '';
-    document.body.className = `state-${step.type}`;
+    document.body.className = `state-${LABELS[step.type] ? step.type : 'work'}`;
     let done = 0;
     for (let i = 0; i < state.stepIdx; i++) done += protocol[i].time;
     done += (step.time - state.timeLeft);
@@ -143,10 +148,10 @@ function getSetInfo(idx) {
 
 function buildInfoCard(exName, stepDesc) {
     const d = exDetails[exName] || { goal:'—', start:'—', move:'—' };
-    return `<div class="ic-row"><b>Цель:</b> ${d.goal}</div>
-        ${d.start && d.start !== '—' && d.start !== '-' ? `<div class="ic-row"><b>Исходное положение:</b> ${d.start}</div>` : ''}
-        <div class="ic-row"><b>Движение:</b> ${d.move}</div>
-        <div class="ic-step">${stepDesc || ''}</div>`;
+    return `<div class="ic-row"><b>Цель:</b> ${esc(d.goal)}</div>
+        ${d.start && d.start !== '—' && d.start !== '-' ? `<div class="ic-row"><b>Исходное положение:</b> ${esc(d.start)}</div>` : ''}
+        <div class="ic-row"><b>Движение:</b> ${esc(d.move)}</div>
+        <div class="ic-step">${esc(stepDesc)}</div>`;
 }
 
 function renderTimeline() {
@@ -155,7 +160,7 @@ function renderTimeline() {
     let html = '';
     for (let i = state.stepIdx; i < end; i++) {
         const s = protocol[i];
-        html += `<div class="tl-item${i === state.stepIdx ? ' active' : ''}"><span class="tl-name"><span class="tl-dot"></span>${s.ex} — ${s.phase}</span><span class="tl-time">${s.time}с</span></div>`;
+        html += `<div class="tl-item${i === state.stepIdx ? ' active' : ''}"><span class="tl-name"><span class="tl-dot"></span>${esc(s.ex)} — ${esc(s.phase)}</span><span class="tl-time">${s.time}с</span></div>`;
     }
     timeline.innerHTML = html;
 }

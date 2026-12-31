@@ -30,7 +30,7 @@ GROUPS = {
     'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps', 'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
     'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps',
     'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net',
-    'market': 'marketplace', 'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps', 'online': 'tictac net',
+    'audit3': 'finance trainer tpb marketplace apps', 'market': 'marketplace', 'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps', 'online': 'tictac net',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',
     'farm': 'farm', 'farm3d': 'farm', 'farmplay': 'farm', 'farmqueue': 'farm', 'farmtale': 'farm', 'farmtaleph': 'farm', 'farmlife': 'farm', 'farmlifeph': 'farm', 'farmback': 'farm',
@@ -47,7 +47,7 @@ NODE = {
     'project': '', 'supabase': '', 'telegram': '', 'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company', 'company-db': 'company',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary', 'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess', 'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
-    'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
+    'audit3': 'finance company', 'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
 }
 # общий файл (начало пути): группы, которые проверяют именно его. Приложения, которые его подключают, проходят ещё и сквозные группы
 SHARED = {

@@ -52,13 +52,13 @@ function buildNavigation(){
 
   sb.innerHTML=`
     <div class="side-brand"><span class="ico">🏗️</span>СтройМаркет</div>
-    <div class="side-nav">${sideItems.map(s=>s.sep?'<div class="side-sep"></div>':`<button class="side-item" data-tab="${s.tab}" onclick="switchTab('${s.tab}')"><span class="ico">${s.ico}</span>${s.label}${s.badge?`<span class="badge">${s.badge}</span>`:''}</button>`).join('')}</div>
+    <div class="side-nav">${sideItems.map(s=>s.sep?'<div class="side-sep"></div>':`<button class="side-item${s.tab===currentTab?' active':''}" data-tab="${s.tab}" onclick="switchTab('${s.tab}')"><span class="ico">${s.ico}</span>${s.label}${s.badge?`<span class="badge">${s.badge}</span>`:''}</button>`).join('')}</div>
     <div class="side-footer">
       <div class="side-user">${esc(currentUser.name)}</div>
       <div class="side-role">${isSeller?'Продавец':'Покупатель'} · Ур.${getVerifLevel(currentUser)}</div>
     </div>`;
 
-  bn.innerHTML=bnavItems.map(b=>`<button class="bnav-item" data-tab="${b.tab}" onclick="switchTab('${b.tab}')"><span class="ico">${b.ico}</span>${b.label}</button>`).join('');
+  bn.innerHTML=bnavItems.map(b=>`<button class="bnav-item${b.tab===currentTab?' active':''}" data-tab="${b.tab}" onclick="switchTab('${b.tab}')"><span class="ico">${b.ico}</span>${b.label}</button>`).join('');
 
   // notif dot
   const dot=document.getElementById('notif-dot');
@@ -75,7 +75,7 @@ function getUnreadChatCount(){
   return count;
 }
 
-function esc(s){return s?String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'):''}
+function esc(s){return s||s===0?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'):''}
 
 function getVerifLevel(u){
   if(!u) return 0;

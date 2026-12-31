@@ -37,9 +37,16 @@ const Store = (() => {
     for (const k in bad) if (k && raw[k] !== undefined && out[k] === undefined) out[k] = raw[k];
     put(out); if (next) data = next; rev++;
   }
+  /** Другая вкладка успела записать, а мы об этом ещё не узнали: соединяем обе правки, иначе наша запись стёрла бы чужую. */
+  function join() {
+    let now; try { now = read(); } catch { return; }
+    const all = new Set([...Object.keys(now), ...Object.keys(raw)]); if ([...all].every(k => now[k] === raw[k])) return;
+    const next = FinChanges.mergeRaw(raw, FinCore.serialize(data), now); raw = now; ({ data, bad } = FinCore.deserialize(next || now)); rev++;
+    if (!next) throw new Error('Записи изменились в другой вкладке. Проверьте их и повторите');
+  }
   /** Изменить данные и записать; не вышло — вернуть память к записанному. */
   function change(fn) {
-    try { fn(data); FinCore.sortTx(data.tx); save(); return true; }
+    try { fn(data); FinCore.sortTx(data.tx); join(); save(); return true; }
     catch (e) { ({ data, bad } = FinCore.deserialize(raw)); rev++; KuArcade.alert(e.message, { title: 'Не сохранено' }); return false; }
   }
 

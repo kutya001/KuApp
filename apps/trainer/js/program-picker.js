@@ -34,11 +34,11 @@ function renderProgramsModal() {
         let html = '<div class="wcat-grid">';
         categoriesData.filter(c => usedCats.has(c.id)).forEach(cat => {
             const count = indexed.filter(e => e.category === cat.id).length;
-            html += `<div class="wcat-card" data-cat="${cat.id}" style="--_c:${cat.color||'#5b8cff'};">
-                <div class="wcat-icon">${cat.icon || '📋'}</div>
-                <div class="wcat-title">${cat.title}</div>
-                <div class="wcat-desc">${cat.description || ''}</div>
-                <div class="wcat-count" style="color:${cat.color||'#5b8cff'};border-color:${cat.color||'#5b8cff'}40;">${count} прогр.</div>
+            html += `<div class="wcat-card" data-cat="${esc(cat.id)}" style="--_c:${esc(cat.color||'#5b8cff')};">
+                <div class="wcat-icon">${esc(cat.icon || '📋')}</div>
+                <div class="wcat-title">${esc(cat.title)}</div>
+                <div class="wcat-desc">${esc(cat.description)}</div>
+                <div class="wcat-count" style="color:${esc(cat.color||'#5b8cff')};border-color:${esc(cat.color||'#5b8cff')}40;">${count} прогр.</div>
             </div>`;
         });
         html += '</div>';
@@ -74,11 +74,12 @@ function renderProgramsModal() {
             // Найти мета из index
             const meta = workoutsIndex.find(e => typeof e === 'object' && e.file === prog._file) || {};
             html += `<div class="wprog-item ${isCurrent ? 'wprog-item-active' : ''}" data-idx="${idx}" style="${isCurrent ? 'border-color:var(--c-prep);' : ''}">
-                <div class="wprog-item-title">${prog.name}${isCurrent ? ' ✓' : ''}</div>
-                <div class="wprog-item-desc">${meta.description || prog.description || ''}</div>
+                <div class="wprog-item-title">${esc(prog.name)}${isCurrent ? ' ✓' : ''}</div>
+                <div class="wprog-item-desc">${esc(meta.description || prog.description)}</div>
                 <div class="wprog-item-meta">
-                    ${prog.estimatedTime ? `<span class="wprog-tag">⏱ ${prog.estimatedTime}</span>` : ''}
-                    ${meta.category ? `<span class="wprog-tag">${meta.category}</span>` : ''}
+                    ${prog.estimatedTime ? `<span class="wprog-tag">⏱ ${esc(prog.estimatedTime)}</span>` : ''}
+                    ${meta.category ? `<span class="wprog-tag">${esc(categoriesData.find(c => c.id === meta.category)?.title || meta.category)}</span>` : ''}
+                    ${prog._own ? '<button type="button" class="wprog-tag wprog-del">Убрать</button>' : ''}
                 </div>
             </div>`;
         });
@@ -97,6 +98,7 @@ function renderProgramsModal() {
         });
 
         body.querySelectorAll('.wprog-item[data-idx]').forEach(el => {
+            el.querySelector('.wprog-del')?.addEventListener('click', async e => { e.stopPropagation(); dropOwn(+el.dataset.idx); });
             el.addEventListener('click', async () => {
                 const idx = parseInt(el.dataset.idx);
                 if ((state.isRunning || state.stepIdx > 0) && !await KuArcade.confirm('Сменить программу? Прогресс сбросится.', { ok: 'Сменить' })) return;
@@ -106,6 +108,18 @@ function renderProgramsModal() {
             });
         });
     }
+}
+
+/** Убрать программу, добавленную файлом. */
+async function dropOwn(idx) {
+    const prog = workoutsData[idx], busy = idx === state.programIdx && (state.isRunning || state.stepIdx > 0);
+    if (busy) return showToast('Сначала закончите тренировку');
+    if (!await KuArcade.confirm(`Программа «${prog.name}» исчезнет из списка.`, { title: 'УБРАТЬ ПРОГРАММУ?', ok: 'Убрать', danger: true })) return;
+    const at = workoutsData.slice(0, idx).filter(p => p._own).length, was = state.programIdx;
+    try { localStorage.setItem(OWN_KEY, JSON.stringify(ownPrograms().filter((p, i) => i !== at))); } catch {}
+    workoutsData.splice(idx, 1); populateSelect();
+    if (was === idx) loadProgram(0); else { if (was > idx) state.programIdx--; wSelect.value = state.programIdx; }
+    renderProgramsModal();
 }
 
 // Открытие модала программ — сбрасываем на экран категорий

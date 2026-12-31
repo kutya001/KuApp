@@ -19,8 +19,8 @@ function renderDashboard(){
   const days=[];
   for(let i=6;i>=0;i--){
     const d=new Date();d.setDate(d.getDate()-i);
-    const key=d.toISOString().slice(0,10);
-    const dayReqs=completed.filter(r=>r.createdAt&&r.createdAt.slice(0,10)===key);
+    const key=d.toDateString();      // день по местному времени, как и подпись под столбиком
+    const dayReqs=completed.filter(r=>r.createdAt&&new Date(r.createdAt).toDateString()===key);
     days.push({label:d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}),count:dayReqs.length,rev:dayReqs.reduce((s,r)=>s+r.totalPrice,0)});
   }
   const maxCount=Math.max(...days.map(d=>d.count),1);

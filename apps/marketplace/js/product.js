@@ -61,7 +61,7 @@ function openCreateRequest(pid){
 }
 function crCalc(pid){
   const p=getProduct(pid);if(!p)return;
-  const qty=parseInt(document.getElementById('cr-qty').value)||1;
+  const qty=Math.max(1,parseInt(document.getElementById('cr-qty').value)||1);
   document.getElementById('cr-total').textContent=fmtPrice(p.price*qty)+' сом';
 }
 async function submitRequest(pid){
