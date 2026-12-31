@@ -41,6 +41,7 @@ def open_new(): sql(''.join(f"insert into private.access_rules values ('{a}', tr
 def check(ok, name, extra=''):
     results.append((bool(ok), name))
     if not ok: print('  СБОЙ', name, extra)
+    elif os.environ.get('SAY'): print('  ок', len(results), name)
 
 
 def sql(q):

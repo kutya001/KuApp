@@ -16,7 +16,12 @@ const Store = (() => {
     }).catch(e => { opened = null; throw e; }));
   }
   /** Копия — удобство: если браузер её не даёт, дневник работает без неё. */
-  async function local(mode, fn) { try { const t = (await base()).transaction(['pages', 'meta'], mode); return await fn(t.objectStore('pages'), t.objectStore('meta')); } catch (e) { console.warn('Копия на устройстве:', e); return null; } }
+  async function local(mode, fn) {
+    let end = null; if (mode === 'readwrite') { const p = new Promise(ok => { end = ok; }); busy.add(p); p.then(() => busy.delete(p)); }
+    try { const t = (await base()).transaction(['pages', 'meta'], mode); if (end) t.oncomplete = t.onabort = end; return await fn(t.objectStore('pages'), t.objectStore('meta')); } catch (e) { console.warn('Копия на устройстве:', e); end?.(); return null; }
+  }
+  /* Пока запись не дошла до диска, выгружать дневник нельзя: задача, добавленная без сети, есть только здесь. */
+  const busy = new Set(); window.kuBeforeClose = () => busy.size ? Promise.all(busy) : null;
   const forget = () => local('readwrite', (p, m) => { p.clear(); return wait(m.clear()); });
   const tell = () => window.dispatchEvent(new Event('diary'));
 
