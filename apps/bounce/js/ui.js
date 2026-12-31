@@ -354,7 +354,7 @@ function updateHud(force) {
 }
 
 /* ── Конец уровня ── */
-let starTimers = [];
+let starTimers = [], winLater = null;       // winLater — показать итог сейчас, не дожидаясь паузы после победы
 function levelWon() {
   ended = true; releaseKeys();
   sfx.win(); buzz([30, 40, 30]);
@@ -372,7 +372,12 @@ function levelWon() {
   saveProg();
   if (award > 0) { sent[cur] = Math.max(sent[cur] || 0, score); store.set(KEYS.sent, sent); }
   KuArcade.finish('win', { score, mode: 'уровень ' + (cur + 1) });
-  setTimeout(() => { if (screen === 'game' && ended) showWin({ t, par, stars, score, award, newBest, best: prog.levels[cur].t, replay: !!r, secretNew }); }, 900);
+  const world = W, show = winLater = () => {
+    if (winLater !== show) return;
+    winLater = null;
+    if (screen === 'game' && ended && W === world) showWin({ t, par, stars, score, award, newBest, best: prog.levels[cur].t, replay: !!r, secretNew });
+  };
+  setTimeout(show, 900);
 }
 function showWin(o) {
   const last = cur === LEVELS.length - 1, allDone = LEVELS.every((_, i) => levelDone(i));
@@ -409,7 +414,7 @@ function gameOver() {
 /* ── Пауза ── */
 function pause() {
   if (screen !== 'game' || !W || anyOverlay()) return;
-  if (ended) { open(endOverlay()); return; }          // уровень окончен — снова окно итога
+  if (ended) { if (winLater) winLater(); else open(endOverlay()); return; }          // уровень окончен — снова окно итога
   paused = true; releaseKeys();
   $('pause-level').textContent = lvTitle(cur);
   $('pause-sub').textContent = `${fmtT(W.time)} · кольца ${W.L.rings.length - W.ringsLeft}/${W.L.rings.length}`;

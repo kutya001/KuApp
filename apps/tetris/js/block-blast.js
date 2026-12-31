@@ -210,10 +210,10 @@ document.addEventListener('pointerup',e=>{
     blast.back=null;placePiece(d.idx,d.targetR,d.targetC,{x:(d.vx-q.left)*k,y:(d.vy-q.top)*k});
   }
 });
-document.addEventListener('pointercancel',cancelBlastDrag);
+document.addEventListener('pointercancel',e=>{if(blast.drag&&e.pointerId===blast.drag.pointerId)cancelBlastDrag();});
 $$('#blastTray .tray-slot').forEach(slot=>{
   slot.addEventListener('pointerdown',e=>{
-    if(blast.over||!blast.board||pauseOpen())return;
+    if(blast.over||!blast.board||pauseOpen()||blast.drag)return;   // фигура уже в руке — второй палец её не подменяет
     const i=+slot.dataset.i;const p=blast.pieces[i];
     if(!p||p.used)return;
     e.preventDefault();
