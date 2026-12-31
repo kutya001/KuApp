@@ -37,7 +37,7 @@ GROUPS = {
     # одинаковое для многих приложений: открываются только изменённые
     'launch': '* 4 apps', 'back': '* apps', 'art': '* apps', 'gametheme': 'игры 4 apps', 'finish': 'игры trainer apps', 'realxp': 'игры apps',
     # оболочка: к приложениям не относится
-    **dict.fromkeys(('platform', 'menu', 'access', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'cache', 'offline'), ''),
+    **dict.fromkeys(('platform', 'menu', 'access', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'guide', 'cache', 'offline'), ''),
 }
 MARKS = ('4', 'apps', 'net')
 CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
@@ -52,13 +52,13 @@ NODE = {
 # общий файл (начало пути): группы, которые проверяют именно его. Приложения, которые его подключают, проходят ещё и сквозные группы
 SHARED = {
     'shared/js/ku-game': 'kit kitrace kitall kitnets n:race', 'shared/css/ku-game': 'kit kitall', 'shared/js/kunet': 'online kitrace kitnets battlenet duraknet chessnet back',
-    'shared/js/lock': 'diary finance', 'shared/js/theme': 'themes shell', 'shared/css/themes': 'themes shell', 'shared/js/cloud': 'platform saves access online', 'shared/js/config': 'platform',
+    'shared/js/lock': 'diary finance', 'shared/js/theme': 'themes shell', 'shared/css/themes': 'themes shell', 'shared/js/cloud': 'platform saves access online', 'shared/js/config': 'platform', 'shared/js/ku-guide': 'guide', 'shared/css/ku-guide': 'guide', 'shared/guides/': 'guide n:project',
 }
 # файл оболочки: его группы; остальные файлы оболочки — вся оболочка
 PLATFORM = {
     'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access', 'platform/js/admin.js': 'platform access',
     'platform/js/telegram.js': 'telegram', 'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform', 'platform/js/save-mark.js': 'progress',
-    'platform/js/shortcuts.js': 'links shell', 'platform/js/catalog.js': 'menu shell', 'platform/js/devguide.js': 'platform', 'platform/js/profile.js': 'xp platform', 'platform/js/online.js': 'online back',
+    'platform/js/guides.js': 'guide', 'platform/js/shortcuts.js': 'links shell', 'platform/js/catalog.js': 'menu shell', 'platform/js/devguide.js': 'platform', 'platform/js/profile.js': 'xp platform', 'platform/js/online.js': 'online back',
     'platform/js/account.js': 'platform access telegram', 'platform/js/settings.js': 'shell full platform', 'platform/js/app-frame.js': 'launch back full shell links offline', 'platform/js/back.js': 'back menu links',
 }
 FUNCS = {'account': 'platform access n:supabase', 'finance': 'finchat diarynet n:finance-claude n:diary', 'telegram': 'telegram n:telegram', 'visits': 'visits n:visits'}      # функции сервера

@@ -47,10 +47,12 @@ def sql(q):
     return out.split('\n') if out else []
 
 
-async def context(b, size=(390, 844), sw='block', net=True):
+async def context(b, size=(390, 844), sw='block', net=True, guide=False):
     c = await b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=size[0] < 1000, is_mobile=size[0] < 1000, service_workers=sw, device_scale_factor=float(os.environ.get('DPR', 1)))
     # доступ к внутренностям приложений: скрипты живут в общей области видимости страницы
     await c.add_init_script('window.__ev = c => (0, eval)(c)')
+    # обучение при первом запуске закрыло бы проверяемое приложение; его самого проверяет группа guide (guide=True)
+    if not guide: await c.add_init_script("try { localStorage.kuapp_noguide ??= '1' } catch {}")
     if sw == 'block':
         async def route(r):
             u = r.request.url
@@ -60,10 +62,15 @@ async def context(b, size=(390, 844), sw='block', net=True):
     return c
 
 
+async def ready(pg):
+    """Меню на экране и догружены скрипты, которым на первом экране нечего делать (Later в core.js)."""
+    await pg.wait_for_selector('.last, .blank'); await pg.wait_for_function('Later.done')
+
+
 async def home(c):
     pg = await c.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
-    await pg.goto(URL); await pg.wait_for_selector('.last, .blank')
+    await pg.goto(URL); await ready(pg)
     return pg
 
 
@@ -533,7 +540,7 @@ async def t_news(b):
         check(await pg.evaluate("CHANGELOG.filter(r => versionNewer(r.v, '4.1')).length === document.querySelectorAll('.ver[open]').length && versionNewer('4.10', '4.9')"), n + 'раскрыты непросмотренные версии')
         await pg.locator('.ver').last.locator('summary').click(); check(await pg.locator('.ver').last.evaluate('e => e.open'), n + 'старая версия раскрывается')
         await pg.click('[data-news-close]'); await pg.wait_for_timeout(200); check(await pg.evaluate("!document.querySelector('.news') && !$('btn-news').classList.contains('dot')"), n + 'закрылось, точка пропала')
-        await pg.reload(); await pg.wait_for_selector('.last, .blank'); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка не возвращается')
+        await pg.reload(); await ready(pg); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), n + 'точка не возвращается')
         await pg.click('#btn-news'); await pg.locator('[data-news-app=farm]').first.scroll_into_view_if_needed() if await pg.locator('.ver[open] [data-news-app=farm]').count() else await pg.locator('.ver').nth(await pg.evaluate("CHANGELOG.findIndex(r => r.v === '4.2')")).locator('summary').click()
         await pg.locator('.ver[open] [data-news-app=farm]').first.click(); await pg.wait_for_timeout(200); check(await pg.evaluate("appOpen() && !document.querySelector('.news')"), n + 'игра открывается из новостей'); check(not pg.errs, n + 'без ошибок', pg.errs); await c.close()
     c = await context(b); pg = await home(c); check(not await pg.evaluate("$('btn-news').classList.contains('dot')"), 'Новости: у нового игрока точки нет')
@@ -1618,7 +1625,7 @@ async def t_offline(b, stop):
         await pg.wait_for_timeout(500)
     check(any('react-dom' in u for u in n) and any('shoulder_rehab_p4' in u for u in n), 'Офлайн: библиотеки и программы в кэше', len(n))
     stop()
-    await pg.reload(); await pg.wait_for_selector('.last, .blank')
+    await pg.reload(); await ready(pg)
     for app in ('tetris', 'kucraft', 'tpb', 'trainer'):
         f = await launch(pg, app); await pg.wait_for_timeout(900)
         check(await f.evaluate("document.body.innerText.trim().length") > 20 and 'Нет подключения' not in await f.evaluate('document.body.innerText'), f'Офлайн: {app} открывается')
@@ -2273,6 +2280,7 @@ async def t_access(b):
 
 
 sys.path.insert(0, str(ROOT / 'tests'))
+import browser_guide                                                   # обучение и вид парящих островов
 import browser_spider, browser_studio                                  # «Паук» и «Студия языка»
 import browser_chess                                                   # «Шахматы»
 import browser_durak                                                   # «Дурак»
@@ -2281,7 +2289,7 @@ import browser_battle                                                  # «Мо�
 from browser_visits import t_visits
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'guide': browser_guide.t_guide, 'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarymotion': t_diarymotion, 'diaryedit': t_diaryedit, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

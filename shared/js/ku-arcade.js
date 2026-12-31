@@ -303,6 +303,8 @@
       b.addEventListener('click', function (e) { e.stopPropagation(); themeDialog(); });
     });
   }
+  /* «Как играть» показывает рамка платформы; в отдельно открытой игре её нет — нет и кнопки */
+  function howto() { try { return window.parent !== window && window.parent.KuHowTo || null; } catch (e) { return null; } }
   function themeDialog() {
     if (!window.KuTheme || document.querySelector('.ku-th')) return;
     var ov = document.createElement('div'), prev = document.activeElement;
@@ -310,7 +312,7 @@
     ov.innerHTML = '<div class="ku-card" role="dialog" aria-modal="true" aria-label="Тема"><header><h2>Тема</h2><button type="button" class="ku-btn icon" aria-label="Закрыть">✕</button></header>' +
       '<div class="ku-th-list" role="radiogroup" aria-label="Тема">' + THEMES.map(function (t) {
         return '<button type="button" role="radio" data-t="' + t[0] + '"><i class="' + t[0] + '"></i>' + t[1] + '</button>'; }).join('') +
-      '</div><p>Одна на весь KuApp: сменится и в меню, и в остальных играх и приложениях</p></div>';
+      '</div><p>Одна на весь KuApp: сменится и в меню, и в остальных играх и приложениях</p>' + (howto() ? '<button type="button" class="ku-btn" data-howto>Как играть</button>' : '') + '</div>';
     function mark() { ov.querySelectorAll('[data-t]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.t === KuTheme.get()); }); }
     function done() {
       document.removeEventListener('keydown', onKey, true); window.removeEventListener('ku-theme', mark);
@@ -329,6 +331,7 @@
       e.stopPropagation();
       var t = e.target.closest('[data-t]');
       if (t) { KuTheme.set(t.dataset.t); mark(); } else if (e.target.closest('header button')) done();
+      else if (e.target.closest('[data-howto]')) { var h = howto(); done(); if (h) h(); }
     });
     ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === ov) done(); });
     document.addEventListener('keydown', onKey, true); window.addEventListener('ku-theme', mark);

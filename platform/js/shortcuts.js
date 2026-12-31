@@ -69,14 +69,14 @@ function appSheet(id) {
   const d = document.createElement('dialog'), cat = fullCatalog.find(c => c.games.some(x => x.id === id)), mine = thisDevice();
   d.className = 'dlg app'; d.setAttribute('aria-label', g.name);
   const head = `<button type="button" class="icon-btn dlg-x" data-k="close" aria-label="Закрыть">${icon('close')}</button><div class="app-h" style="${cardVars(g)}">${art(g)}<div><h2>${esc(g.name)}</h2><span class="muted small">${isTools(cat) ? 'Приложение' : esc(catLabel(cat))}</span></div></div>`;
-  const main = () => { d.innerHTML = `${head}<span class="link-box">${esc(appLink(id))}</span><div class="rows">${rowB('play', 'Открыть', '', 'data-k="open"')}${rowB('link', 'Скопировать ссылку', 'Сразу открывает это приложение', 'data-k="copy"', '', '')}${rowB('share', 'Поделиться', 'Отправить ссылку другу', 'data-k="share"', '', '')}${rowB('install', 'Установить отдельно', 'Свой значок и своё окно, без меню KuApp', 'data-k="inst"')}${rowB('star', favs().includes(id) ? 'Убрать из избранного' : 'В избранное', '', 'data-k="fav"', '', '')}</div>`; };
+  const main = () => { d.innerHTML = `${head}<span class="link-box">${esc(appLink(id))}</span><div class="rows">${rowB('play', 'Открыть', '', 'data-k="open"')}${rowB('help', isTools(cat) ? 'Как пользоваться' : 'Как играть', 'Короткое обучение и советы', 'data-k="howto"')}${rowB('link', 'Скопировать ссылку', 'Сразу открывает это приложение', 'data-k="copy"', '', '')}${rowB('share', 'Поделиться', 'Отправить ссылку другу', 'data-k="share"', '', '')}${rowB('install', 'Установить отдельно', 'Свой значок и своё окно, без меню KuApp', 'data-k="inst"')}${rowB('star', favs().includes(id) ? 'Убрать из избранного' : 'В избранное', '', 'data-k="fav"', '', '')}</div>`; };
   const inst = dev => {
     const here = dev === mine && !(mine === 'ios' && isStandalone());       // на другом устройстве помогает только ссылка
     d.innerHTML = `${head}<h3>Установить отдельно</h3><div class="seg">${Object.entries(STEPS).map(([k, s]) => `<button data-dev="${k}" class="${k === dev ? 'on' : ''}">${s[0]}</button>`).join('')}</div>${steps(dev)}
       <button class="btn primary wide" data-k="${here ? 'install' : 'copy'}">${here ? 'Открыть страницу установки' : 'Скопировать ссылку'}</button><button class="btn ghost wide" data-k="main">Назад</button>`;
   };
   const show = fn => (...a) => { fn(...a); d.scrollTop = 0; };
-  const act = { close: () => d.close(), open: () => { d.close(); launchApp(id); }, copy: () => copyLink(id), share: () => shareLink(id), inst: () => show(inst)(mine), main: show(main), install: () => { d.close(); openInstall(id); }, fav: () => { toggleFav(id); main(); } };
+  const act = { close: () => d.close(), open: () => { d.close(); launchApp(id); }, howto: () => { d.close(); Later.use(() => Guides.open(id)); }, copy: () => copyLink(id), share: () => shareLink(id), inst: () => show(inst)(mine), main: show(main), install: () => { d.close(); openInstall(id); }, fav: () => { toggleFav(id); main(); } };
   d.addEventListener('click', e => {
     if (e.target === d) { d.close(); return; }
     const b = e.target.closest('[data-k],[data-dev]');
