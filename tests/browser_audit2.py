@@ -92,6 +92,17 @@ async def wall_end(b):
     for x, _, _ in ps: await x.close()
 
 
+async def two_marks(b):
+    """Пришли сразу два знака: в истории первым стоит ход того, чья была очередь, а не клетка с меньшим номером."""
+    ps = await pair(b, 'tictac'); ev = lambda f, e: f.evaluate('c => __ev(c)', e); T.check(await ev(ps[0][2], 'S.G.turn') in (1, 2), 'Крестики: очередь известна')
+    for i in (0, 1):
+        got = await ps[i][2].evaluate("""() => { const r = net => __ev(net); const s = r('net.sess.room'), G = r('S.G'), t = G.turn, st = JSON.parse(JSON.stringify(s.state));
+            const was = r('TT.netDecode'); const D = was(r('net.v'), st); D.G.cells[8] = t; D.G.cells[0] = 3 - t; TT.netDecode = () => D;
+            try { r('netApply')({ ...s, state: st }); } finally { TT.netDecode = was; } return r('net.moves.slice()'); }""")
+        T.check(got == [8, 0], 'Крестики: два знака сразу — порядок ходов верный', got)
+    for c, pg, _ in ps: T.check(not pg.errs, 'Крестики: без ошибок', pg.errs[:2]); await c.close()
+
+
 async def closed_on_result(b):
     """Игру закрыли, пока показывался итог: партия всё равно засчитана, и только один раз."""
     c = await T.context(b); pg = await T.home(c)
@@ -177,3 +188,5 @@ async def t_audit2(b):
     if T.want('2048', 'durak'): await closed_on_result(b)
     for app in filter(T.want, NETS): await net_case(b, app)
     if T.want('wallrush'): await wall_end(b)
+    if T.want('tictac'): await two_marks(b)
+    T.sql('delete from private.rooms')                               # следующая группа ждёт пустой список комнат
