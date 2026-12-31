@@ -9,7 +9,9 @@ const Access = (() => {
   const free = () => !KuCloud.configured || isAdmin();
   const now = () => { if (data?.who !== who()) data = store.json(LS.access, null); return data?.who === who() && Array.isArray(data.open) ? data : null; };
 
-  const open = id => { if (peek) return peek.open.has(id); const d = now(); return free() || (d ? !!d.all || d.open.includes(id) : failed === who()); };
+  /** Детский аккаунт: вид и правила — в kids.js. Нет ответа о доступе — ребёнку закрыто всё, а не открыто. */
+  const kid = () => !!KuCloud.user && !!(KuCloud.user.kid || now()?.kid);
+  const open = id => { if (peek) return peek.open.has(id); const d = now(); return free() || (d ? !!d.all || d.open.includes(id) : failed === who() && !kid()); };
   /** Гостю это откроет регистрация — в меню показываем с замком. */
   const later = id => peek ? peek.later.has(id) : !free() && !KuCloud.user && !!now()?.later?.includes(id);
   /** Известно ли, что показывать. Нет ни связи, ни прошлого ответа — показываем всё. */
@@ -22,8 +24,9 @@ const Access = (() => {
     const run = { who: mine }; job = run;
     const ask = KuCloud.rpc('my_access').then(d => {
       if (who() !== mine) return;
-      const next = { who: mine, all: !!d.all, open: d.open || [], later: d.later || [] }, was = JSON.stringify(data);      // именно то, по чему построено меню: в хранилище ответ могла уже положить другая вкладка
-      data = next; failed = null; at = Date.now(); store.set(LS.access, JSON.stringify(next));
+      const next = { who: mine, all: !!d.all, open: d.open || [], later: d.later || [], kid: !!d.kid }, was = JSON.stringify(data);      // именно то, по чему построено меню: в хранилище ответ могла уже положить другая вкладка
+      data = next; failed = null; at = Date.now(); store.set(LS.access, JSON.stringify(next)); window.KuKids?.set(d.kid);
+      if (!!KuCloud.user?.kid !== next.kid && KuCloud.user) KuCloud.patchUser({ kid: next.kid });      // режим переключили, пока человек был на сайте
       if (was !== JSON.stringify(next)) buildCatalog();
     }).catch(() => { if (who() === mine && !now()) { failed = mine; buildCatalog(); } }).finally(() => { if (job === run) job = null; });
     // связь есть, но сервер молчит: не держать человека перед пустым меню
@@ -34,6 +37,6 @@ const Access = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > STALE_MS) load(); });
   key = who() + (isAdmin() ? '!' : '');
 
-  return { open, later, ready, load, get peek() { return peek; },
+  return { open, later, ready, load, get kid() { return kid(); }, get peek() { return peek; },
     look(p) { peek = p; buildCatalog(); go(p ? 'games' : 'admin'); } };
 })();

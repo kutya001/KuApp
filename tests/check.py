@@ -39,14 +39,16 @@ GROUPS = {
     # одинаковое для многих приложений: открываются только изменённые
     'launch': '* 4 apps', 'back': '* apps', 'art': '* apps', 'gametheme': 'игры 4 apps', 'finish': 'игры trainer apps', 'realxp': 'игры apps',
     # оболочка: к приложениям не относится
-    **dict.fromkeys(('platform', 'menu', 'access', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'cache', 'offline'), ''),
+    **dict.fromkeys(('platform', 'menu', 'access', 'kids', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'cache', 'offline'), ''),
 }
 MARKS = ('4', 'apps', 'net')
 CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
 SHELL = [g for g, v in GROUPS.items() if not v]
 # тест без браузера: приложения
 NODE = {
-    'project': '', 'supabase': '', 'telegram': '', 'chat': 'tictac net', 'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company', 'company-db': 'company',
+    'project': '', 'supabase': '', 'telegram': '', 'chat': 'tictac net',
+    'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company',
+    'company': 'company', 'company-db': 'company', 'kids': '',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary', 'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess', 'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
     'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
@@ -58,8 +60,10 @@ SHARED = {
 }
 # файл оболочки: его группы; остальные файлы оболочки — вся оболочка
 PLATFORM = {
-    'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access', 'platform/js/admin.js': 'platform access',
-    'platform/js/chat.js': 'chat', 'platform/css/chat.css': 'chat', 'platform/js/telegram.js': 'telegram', 'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform', 'platform/js/save-mark.js': 'progress',
+    'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
+    'platform/js/admin.js': 'platform access kids', 'platform/js/chat.js': 'chat', 'platform/css/chat.css': 'chat', 'platform/js/telegram.js': 'telegram',
+    'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform',
+    'platform/js/save-mark.js': 'progress', 'platform/js/kids.js': 'kids n:kids', 'platform/css/kids.css': 'kids',
     'platform/js/shortcuts.js': 'links shell', 'platform/js/catalog.js': 'menu shell', 'platform/js/devguide.js': 'platform', 'platform/js/profile.js': 'xp platform', 'platform/js/online.js': 'online back',
     'platform/js/account.js': 'platform access telegram', 'platform/js/settings.js': 'shell full platform', 'platform/js/app-frame.js': 'launch back full shell links offline', 'platform/js/back.js': 'back menu links',
 }
