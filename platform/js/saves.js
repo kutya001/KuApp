@@ -80,6 +80,16 @@ const Saves = (() => {
   }
   async function resolve(st, list) {
     if (!list.length) return;
+    // Студия языка: занятия с двух устройств складываются без вопроса
+    const lang = list.filter(c => /^lang_(en|ko)$/.test(c.key) && c.mine && c.cloud);
+    if (lang.length && !(playing() && session?.appId === 'dictionary')) try {
+      if (!window.LangSave) await script('apps/dictionary/js/save.js');
+      for (const c of lang) {
+        const v = LangSave.merge(store.get(c.key), c.cloud);
+        if (v && v.length <= MAX && store.set(c.key, v) && !(await send(st, [{ key: c.key, value: v, base: c.rev }])).length) list = list.filter(x => x !== c);
+      }
+      if (!list.length) { save(st); return; }
+    } catch {}                                                         // не вышло — спросим, как обычно
     if (early) early.ask = true;                                       // игра подождёт ответа
     const names = [...new Set(list.map(c => owner(c.key)).filter(Boolean).map(appName))];
     const res = await ask({

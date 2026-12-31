@@ -362,6 +362,12 @@ async def t_saves(b):
     await f.wait_for_load_state(); seen = await p2.evaluate('window.seen')
     check(seen == '40', 'Сохранения: ярлык открывает игру уже со свежим прогрессом', seen)
     await p2.evaluate('closeApp()'); await p2.wait_for_timeout(600); check(val('snake_best') == ['40'] and await p2.evaluate("!document.querySelector('dialog.dlg[open]')"), 'Сохранения: лишних вопросов нет', val('snake_best'))
+    # Студия языка: занимались на двух устройствах — складывается само, без вопроса
+    study = lambda n, word: json.dumps({'on': 1, 'done': {n: 100}, 'w': {word: [2, 105, 0]}, 'days': {str(100 + len(n)): 5}}, ensure_ascii=False)
+    await p2.evaluate("v => localStorage.setItem('lang_en', v)", study('u1', 'bread')); await p2.evaluate('Saves.sync()')
+    row = json.dumps({**json.loads(study('u02', 'milk'))}, ensure_ascii=False).replace("'", "''"); sql(f"update player_saves set value = '{row}', rev = rev + 1 where player_id='{me}' and key='lang_en'")
+    await p2.evaluate("v => localStorage.setItem('lang_en', v)", study('u1', 'cheese')); await p2.evaluate('Saves.sync()'); got = json.loads(val('lang_en')[0]); here = json.loads(await p2.evaluate("localStorage.getItem('lang_en')"))
+    check(set(got['done']) == {'u1', 'u02'} and set(got['w']) == {'cheese', 'milk'} and here == got and await p2.evaluate("!document.querySelector('dialog.dlg[open]')"), 'Сохранения: занятия языком с двух устройств сложились без вопроса', got)
     for q in (pg, p2): check(not q.errs, 'Сохранения: без ошибок', q.errs)
     await c.close(); await c2.close()
 

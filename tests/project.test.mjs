@@ -98,6 +98,7 @@ test('инструкции: файлы разбираются, шаги запо
     for (const s of g.steps) { assert.ok(s.icon && s.title && s.text, name + ': пустой шаг'); assert.ok(s.title.length <= 40 && Math.max(s.text.length, (s.pc || '').length) <= 230, `${name}: длинный шаг «${s.title}»`); }
     assert.ok((g.tips || []).length <= 4, name + ': советов не больше четырёх');
   };
+  for (const id of apps) assert.ok(fs.existsSync(path.join(ROOT, `shared/guides/${id}.json`)), 'нет инструкции: ' + id);
   for (const f of fs.readdirSync(path.join(ROOT, 'shared/guides'))) {
     const id = f.replace(/\.json$/, ''), g = JSON.parse(read('shared/guides/' + f));
     assert.ok(id === 'platform' || apps.includes(id), 'нет приложения ' + id); good(g, id);

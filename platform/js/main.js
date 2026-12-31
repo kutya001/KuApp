@@ -52,7 +52,6 @@ async function reinstall() {
 function precacheApps() {
   if (!navigator.serviceWorker || navigator.connection?.saveData || !catalog.length) return;
   const pages = allGames().filter(g => !g.lock).map(g => g.file).filter(f => !/^https?:/.test(f)).map(f => './apps/' + f);
-  if (pages.includes('./apps/dictionary/index.html')) pages.push('./apps/dictionary/words.html');      // второй экран «Студии языка»
   if (Solo.id) pages.splice(0, 99, ...pages.filter(p => p.includes(`/${Solo.id}/`)));      // отдельно открытому приложению остальные ни к чему
   (Solo.id && Solo.id !== 'trainer' ? Promise.resolve([]) : fetch('./workouts/index.json').then(r => r.json())).catch(() => [])
     .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
