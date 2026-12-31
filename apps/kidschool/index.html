@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Школа логики</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ku ku-nobg">
+<main id="school">
+  <section id="s-home" class="s roll"></section>
+  <section id="s-course" class="s roll"></section>
+  <section id="s-games" class="s roll"></section>
+  <section id="s-album" class="s roll"></section>
+  <section id="s-parents" class="s roll"></section>
+  <section id="s-step" class="s">
+    <header class="bar"><h2 id="st-name"></h2><span id="st-n"></span><button class="ku-btn icon" id="btn-mute"></button><button class="ku-btn icon" id="btn-pause" aria-label="Пауза"></button></header>
+    <div class="talk"><div id="st-hero"></div><div class="bubble"><p id="st-text" aria-live="polite"></p><button class="ku-btn icon" id="btn-say" aria-label="Повторить вслух"></button></div></div>
+    <div id="stage"></div>
+    <footer class="foot"><button class="ku-btn" id="btn-hint"></button><button class="ku-btn" id="btn-again"></button><button class="ku-btn primary" id="btn-next"></button></footer>
+  </section>
+</main>
+<div class="ku-overlay" id="pause"><div class="ku-card"><h2>Перерыв</h2>
+  <button class="ku-btn primary" id="p-go">Играть дальше</button><button class="ku-btn" id="p-new">Начать заново</button><button class="ku-btn" data-ku-theme></button><button class="ku-btn ghost" id="p-out">Выйти</button></div></div>
+<div class="ku-overlay" id="gate"><div class="ku-card"><h2>Для взрослых</h2><p id="gate-q"></p><div id="gate-a"></div><button class="ku-btn ghost" id="gate-no">Закрыть</button></div></div>
+<div class="ku-overlay" id="over" data-ku-nofx><div class="ku-card"><div id="ov-hero"></div><h2 id="ov-h"></h2><p id="ov-p"></p><div id="ov-gift"></div><button class="ku-btn primary" id="ov-ok">Дальше</button><button class="ku-btn" id="ov-more">Ещё раз</button></div></div>
+<div class="ku-overlay" id="cert" data-ku-nofx><div class="ku-card"><h2>Твоя грамота</h2><canvas id="cert-cv" width="1200" height="850" role="img" aria-label="Грамота"></canvas>
+  <div class="row"><button class="ku-btn primary" id="cert-save">Сохранить картинку</button><button class="ku-btn" id="cert-ok">Закрыть</button></div></div></div>
+<script src="../chess/js/rules.js"></script>
+<script src="../chess/js/engine.js"></script>
+<script src="../chess/js/pieces.js"></script>
+<script src="../checkers/js/rules.js"></script>
+<script src="../checkers/js/ai.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/store.js"></script>
+<script src="js/art.js"></script>
+<script src="js/board.js"></script>
+<script src="js/steps.js"></script>
+<script src="js/party.js"></script>
+<script src="js/parents.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

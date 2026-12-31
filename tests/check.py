@@ -25,6 +25,7 @@ GROUPS = {
     'finplan': 'finance 4', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance', 'finai': 'finance', 'finchat': 'finance',
     'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
+    'kidschool': 'kidschool 4',
     'chess': 'chess 4', 'chesslearn': 'chess 4', 'chessnet': 'chess net', 'chesslook': 'chess', 'durak': 'durak 4', 'duraknet': 'durak net', 'duraklook': 'durak',
     'battleship': 'battleship', 'battlelook': 'battleship', 'battlenet': 'battleship net', 'spider': 'spider 4',
     'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps', 'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
@@ -44,6 +45,7 @@ CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
 SHELL = [g for g, v in GROUPS.items() if not v]
 # тест без браузера: приложения
 NODE = {
+    'kidschool': 'kidschool chess checkers',
     'project': '', 'supabase': '', 'telegram': '', 'visits': 'finance', 'finance': 'finance company', 'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company', 'company-db': 'company',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary', 'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess', 'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
