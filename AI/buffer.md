@@ -4,8 +4,8 @@ _Обновлено: 31.12.2026_
 > Читается первым. Не дневник — только текущее состояние. Предел 15 КБ, старые строки — в `AI/archive.md`.
 
 ## Сейчас в работе
-- 31.12.2026, версия 8.3 — готова, ждёт «выпускай»: группировка сводной таблицы, ОПУ, ОДДС, амортизация, «Имущество» (`plan-core.js`, `plan-view.js`, `CoCore.profit`, `CoCore.assets`, `apps/company/js/assets.js`).
-  Миграция `20261230002900_statements.sql` — поставить на рабочую базу до выпуска. Проверки: `tests/{plans,company,company-db}.test.mjs`, группы `finplan`, `coplan`, `company`.
+- 31.12.2026, версия 8.3 — на сайте: группировка сводной таблицы, ОПУ, ОДДС, амортизация, «Имущество» (`plan-core.js`, `plan-view.js`, `CoCore.profit`, `CoCore.assets`, `apps/company/js/assets.js`).
+  Миграция `20261230002900_statements.sql` стоит на рабочей базе. Проверки: `tests/{plans,company,company-db}.test.mjs`, группы `finplan`, `coplan`, `company`.
 - 30.12.2026, версия 8.2 — на сайте: сводная таблица и платёжный календарь в обоих учётах (`plan-core.js`, `plan-view.js` в `apps/finance/js`, `plans.js` у каждого).
   Миграция `20261230002800_plans.sql` стоит на рабочей базе. Проверки: `tests/plans.test.mjs`, группы `finplan`, `coplan`.
 - 30.12.2026, версия 8.1 — на сайте: срезы и группы в «Учёте компаний» (`apps/company/js/ops.js`, `CoCore.slice`); свайп вкладок вынесен в `apps/finance/js/swipe.js`, общий. Базу не трогает
