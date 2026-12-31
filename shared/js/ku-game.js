@@ -13,7 +13,7 @@
  *   start(mode, o),                                 — начать партию. o: { n } — уровень, { seed } — гонка, { load } — сохранённая партия, { seat } — по сети
  *   step(dt), draw(g, t), layout(A),                — шаг 1/120 с (не идёт на паузе); кадр; A = { x, y, w, h, W, H, m: 'p'|'l'|'d' } — место под поле, между шапкой и кнопками
  *   down(x, y, id), move(x, y, id), up(x, y, id), swipe(dx, dy), key(code, e) → true, если клавиша использована,
- *   tools: [{ id, icon, title, on() }],             — кнопки под полем (на телефоне лёжа — справа)
+ *   tools: [{ id, icon, title, on(), bare, hold(v) }], — кнопки под полем (на телефоне лёжа — справа); bare — один значок без подписи; hold — кнопку держат (true) и отпустили (false), тогда on — только для клавиатуры
  *   save() → объект или null,                       — что сохранить, чтобы «Продолжить» вернуло партию; приходит в start(mode, { load })
  *   duel: { secs, goal, sub, retry },               — гонка по сети: у обоих одно зерно, зовётся start('duel', { seed }); goal — счёт, на котором гонка кончается сразу; retry — после проигрыша попытка начинается заново, засчитывается лучшая
  *   net: { … }                                      — игра по сети по очереди, см. ниже
@@ -63,7 +63,7 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
 <section class="kg-s" id="kg-game"><canvas id="cv" tabindex="0" role="application" aria-label="${esc(o.title)}"></canvas>
   <header class="g-top"><div class="g-pill" id="p-main" role="status"><small id="p-s"></small><b id="p-b"></b></div><span class="g-sp"></span><div class="g-pill g-foe off" id="p-foe"><small id="f-s"></small><b id="f-b"></b></div><div class="g-pill off" id="p-time" role="timer"><small>время</small><b id="t-b"></b></div>
   <button class="ku-btn icon" id="btn-pause" aria-label="Пауза">${svg('pause')}</button></header>
-  <div class="g-tools">${(o.tools || []).map(t => `<button class="ku-btn" id="tool-${t.id}" title="${esc(t.title)}">${svg(t.icon)}<span>${esc(t.title)}</span></button>`).join('')}</div><div id="tip" role="status"></div><div id="cnt" aria-live="assertive"></div></section></main><div class="sr" aria-live="polite" id="live"></div>
+  <div class="g-tools">${(o.tools || []).map(t => `<button class="ku-btn" id="tool-${t.id}" title="${esc(t.title)}"${t.bare ? ` aria-label="${esc(t.title)}"` : ''}>${svg(t.icon)}${t.bare ? '' : `<span>${esc(t.title)}</span>`}</button>`).join('')}</div><div id="tip" role="status"></div><div id="cnt" aria-live="assertive"></div></section></main><div class="sr" aria-live="polite" id="live"></div>
 <div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h"><h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
   <button class="ku-btn primary" id="btn-go" data-close>Продолжить</button><button class="ku-btn" id="btn-restart">Начать заново</button>${L ? '<button class="ku-btn" id="btn-to-levels">Уровни</button>' : ''}<button class="ku-btn" data-ku-theme></button><button class="ku-btn" data-open="ov-set">Настройки</button><button class="ku-btn" data-open="ov-rules">Правила</button><button class="ku-btn ghost" id="btn-quit">В меню</button></div></div>
 <div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t"><h2 id="o-t"></h2><div class="o-big" id="o-big"></div><p id="o-s"></p><p class="ku-new-best" id="o-best" hidden>Новый рекорд!</p><div class="o-st" id="o-st"></div>
@@ -258,7 +258,10 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
     $('btn-continue').onclick = () => { audio(); K.resume(); }; if (N) $('btn-net').onclick = () => { audio(); lobby(); };
     $('btn-pause').onclick = pause; $('btn-restart').onclick = () => K.play(K.mode, { ...K.args }); $('btn-over-menu').onclick = menu; if (L) $('btn-to-levels').onclick = $('btn-over-levels').onclick = levels;
     const quit = async () => { if ((K.net || K.race) && !K.ended && !await KuArcade.confirm('Соперник останется один, партия не засчитается.', { title: 'Выйти из игры?', ok: 'Выйти', cancel: 'Играть дальше', danger: true })) return; L && K.mode === 'level' ? levels() : menu(); }; $('btn-quit').onclick = quit;
-    for (const t of o.tools || []) $('tool-' + t.id).onclick = () => { if (live()) t.on(); cv.focus({ preventScroll: true }); };
+    for (const t of o.tools || []) {
+      const b = $('tool-' + t.id); b.onclick = e => { if (live() && !(t.hold && e.detail)) t.on(); cv.focus({ preventScroll: true }); }; if (!t.hold) continue;
+      b.style.touchAction = 'none'; b.onpointerdown = e => { if (e.button || !live()) return; try { b.setPointerCapture(e.pointerId); } catch (q) {} t.hold(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => t.hold(false); b.oncontextmenu = e => e.preventDefault();
+    }
     for (const k of ['snd', 'vib', 'calm']) { $('s-' + k).checked = data.set[k]; $('s-' + k).onchange = e => { data.set[k] = e.target.checked; put(); }; }
     /** «Назад» платформы: один шаг. */
     window.kuBack = () => {
