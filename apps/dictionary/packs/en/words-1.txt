@@ -1,0 +1,1024 @@
+# words-1 | Слова 1–1000 | Самые частые слова: на них держится любая речь | 🌱
+// Слова отобраны, переведены и снабжены примерами для этого приложения.
+// Порядок «от частых к редким» подсказан открытыми данными FrequencyWords (Hermit Dave, 2018, по субтитрам OpenSubtitles):
+// https://github.com/hermitdave/FrequencyWords — лицензия CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+## 1–50
+* I | я | pron | I live near the park. | Я живу рядом с парком.
+* you | ты, вы | pron | You speak very well. | Вы очень хорошо говорите.
+* be | быть, являться | v | I want to be a doctor. | Я хочу быть врачом.
+* the | определённый артикль (тот самый) | adj | The door is open. | Дверь открыта.
+* to | к, в; частица перед глаголом | prep | We go to school together. | Мы вместе ходим в школу.
+* a | неопределённый артикль (один, какой-то) | adj | I have a small dog. | У меня есть маленькая собака.
+* it | это, оно | pron | It is cold today. | Сегодня холодно.
+* do | делать | v | What do you do on Sundays? | Что ты делаешь по воскресеньям?
+* that | тот, что, который | pron | That house is old. | Тот дом старый.
+* and | и, а | conj | Bread and butter, please. | Хлеб и масло, пожалуйста.
+* of | предлог принадлежности (чего? из чего?) | prep | This is a map of the city. | Это карта города.
+* we | мы | pron | We are ready. | Мы готовы.
+* he | он | pron | He works at a bank. | Он работает в банке.
+* in | в, внутри | prep | The keys are in my bag. | Ключи у меня в сумке.
+* have | иметь | v | They have two children. | У них двое детей.
+* what | что, какой | pron | What is your name? | Как тебя зовут?
+* me | меня, мне | pron | Call me tonight. | Позвони мне сегодня вечером.
+* this | этот, это | pron | This is my brother. | Это мой брат.
+* get | получать, становиться | v | I get a lot of letters. | Я получаю много писем.
+* for | для, за | prep | This gift is for you. | Этот подарок для тебя.
+* my | мой | pron | My phone is new. | Мой телефон новый.
+* on | на | prep | The book is on the table. | Книга на столе.
+* go | идти, ехать | v | Let's go home. | Пойдём домой.
+* your | твой, ваш | pron | Is this your car? | Это ваша машина?
+* know | знать | v | I know this song. | Я знаю эту песню.
+* they | они | pron | They live in a village. | Они живут в деревне.
+* no | нет, никакой | adv | No, thank you. | Нет, спасибо.
+* not | не | adv | I am not hungry. | Я не голоден.
+* can | мочь, уметь | v | She can swim. | Она умеет плавать.
+* with | с, вместе с | prep | Come with me. | Пойдём со мной.
+* but | но | conj | It is small but warm. | Он маленький, но тёплый.
+* all | все, весь | pron | All the windows are closed. | Все окна закрыты.
+* so | так, поэтому | adv | It was late, so we left. | Было поздно, поэтому мы ушли.
+* just | только, просто | adv | I just want some water. | Я просто хочу воды.
+* there | там, туда | adv | Put the box there. | Поставь коробку туда.
+* here | здесь, сюда | adv | Come here, please. | Подойдите сюда, пожалуйста.
+* come | приходить, приезжать | v | My parents come on Friday. | Мои родители приезжают в пятницу.
+* like | нравиться, любить | v | I like this film. | Мне нравится этот фильм.
+* she | она | pron | She is my teacher. | Она моя учительница.
+* if | если | conj | Call me if you need help. | Позвони мне, если нужна помощь.
+* right | правильный, правый | adj | That is the right answer. | Это правильный ответ.
+* good | хороший | adj | He is a good friend. | Он хороший друг.
+* want | хотеть | v | I want to sleep. | Я хочу спать.
+* out | наружу, вне | adv | Let's go out tonight. | Давай куда-нибудь сходим вечером.
+* about | о, около | prep | Tell me about your work. | Расскажи мне о своей работе.
+* see | видеть | v | I can see the sea. | Я вижу море.
+* up | вверх, наверх | adv | Look up at the sky. | Посмотри вверх, на небо.
+* at | в, у, при | prep | Meet me at the station. | Встреть меня на вокзале.
+* him | его, ему | pron | I saw him yesterday. | Я видел его вчера.
+* say | говорить, сказать | v | What did he say? | Что он сказал?
+## 51–100
+* one | один | num | I have one question. | У меня один вопрос.
+* now | сейчас, теперь | adv | I am busy now. | Я сейчас занят.
+* oh | о, ой | int | Oh, I forgot my umbrella! | Ой, я забыл зонт!
+* will | будет, буду (будущее время) | v | I will help you. | Я тебе помогу.
+* well | хорошо | adv | She sings well. | Она хорошо поёт.
+* her | её, ей | pron | Her room is clean. | Её комната чистая.
+* how | как | adv | How do you spell it? | Как это пишется?
+* think | думать, считать | v | I think you are right. | Думаю, ты прав.
+* look | смотреть, выглядеть | v | You look tired. | Ты выглядишь усталым.
+* take | брать, взять | v | Take an umbrella. | Возьми зонт.
+* tell | рассказывать, сказать | v | Tell me the truth. | Скажи мне правду.
+* as | как, в качестве | conj | He works as a cook. | Он работает поваром.
+* let | позволять, пускать | v | Let me try again. | Дай мне попробовать ещё раз.
+* make | делать, создавать | v | I make soup every week. | Я варю суп каждую неделю.
+* who | кто, который | pron | Who is at the door? | Кто там за дверью?
+* why | почему, зачем | adv | Why are you sad? | Почему ты грустишь?
+* from | из, от | prep | I am from Bishkek. | Я из Бишкека.
+* his | его | pron | His jacket is black. | Его куртка чёрная.
+* time | время, раз | n | I have no time today. | Сегодня у меня нет времени.
+* yes | да | adv | Yes, I agree. | Да, я согласен.
+* when | когда | adv | When does the train leave? | Когда отходит поезд?
+* an | артикль a перед гласным звуком | adj | She ate an apple. | Она съела яблоко.
+* man | мужчина, человек | n | The man in the hat is my uncle. | Мужчина в шляпе — мой дядя.
+* back | назад, обратно | adv | Come back soon. | Возвращайся скорее.
+* us | нас, нам | pron | She invited us to dinner. | Она пригласила нас на ужин.
+* could | мог бы, мог | v | Could you open the window? | Не могли бы вы открыть окно?
+* would | бы (условное) | v | I would like some tea. | Я бы хотел чаю.
+* them | их, им | pron | I sent them a letter. | Я отправил им письмо.
+* where | где, куда | adv | Where is the bank? | Где банк?
+* then | потом, тогда | adv | We ate and then went home. | Мы поели, а потом пошли домой.
+* or | или | conj | Tea or coffee? | Чай или кофе?
+* need | нуждаться, нужно | v | I need a new pen. | Мне нужна новая ручка.
+* give | давать, дать | v | Give me your hand. | Дай мне руку.
+* thing | вещь, дело | n | What is this thing? | Что это за вещь?
+* our | наш | pron | Our house is on the corner. | Наш дом на углу.
+* really | действительно, очень | adv | It is really hot here. | Здесь очень жарко.
+* thank | благодарить | v | I want to thank you all. | Я хочу поблагодарить вас всех.
+* some | несколько, немного | pron | I bought some milk. | Я купил молока.
+* mean | значить, иметь в виду | v | What does this word mean? | Что значит это слово?
+* by | у, к (сроку), посредством | prep | I go to work by bus. | Я езжу на работу на автобусе.
+* way | путь, способ | n | Is this the way to the museum? | Это дорога к музею?
+* something | что-то, что-нибудь | pron | I want to eat something. | Я хочу что-нибудь съесть.
+* too | тоже, слишком | adv | This bag is too heavy. | Эта сумка слишком тяжёлая.
+* find | находить | v | I can't find my glasses. | Не могу найти свои очки.
+* more | больше, ещё | adv | I need more time. | Мне нужно больше времени.
+* talk | разговаривать | v | We often talk about books. | Мы часто говорим о книгах.
+* love | любить; любовь | v | I love my family. | Я люблю свою семью.
+* call | звонить, звать | v | I will call you later. | Я позвоню тебе позже.
+* down | вниз | adv | Sit down, please. | Садитесь, пожалуйста.
+* work | работать; работа | v | I work from home. | Я работаю из дома.
+## 101–150
+* very | очень | adv | The soup is very hot. | Суп очень горячий.
+* never | никогда | adv | I never drink coffee. | Я никогда не пью кофе.
+* people | люди | n | Many people came. | Пришло много людей.
+* only | только, единственный | adv | I only have ten dollars. | У меня только десять долларов.
+* over | над, свыше | prep | The lamp hangs over the table. | Лампа висит над столом.
+* because | потому что | conj | I stayed because it rained. | Я остался, потому что шёл дождь.
+* guy | парень | n | He is a nice guy. | Он хороший парень.
+* day | день | n | What a beautiful day! | Какой прекрасный день!
+* little | маленький, мало | adj | They have a little garden. | У них маленький сад.
+* please | пожалуйста (просьба) | int | Please close the door. | Закройте, пожалуйста, дверь.
+* even | даже | adv | Even a child can do it. | Даже ребёнок может это сделать.
+* should | следует, должен | v | You should see a doctor. | Тебе следует сходить к врачу.
+* sorry | сожалеющий; извините | adj | I am sorry I am late. | Извините, что я опоздал.
+* off | прочь, с, выключено | adv | Turn off the light. | Выключи свет.
+* try | пытаться, пробовать | v | Try this cake. | Попробуй этот торт.
+* any | любой, какой-нибудь | pron | Do you have any questions? | У вас есть какие-нибудь вопросы?
+* help | помогать; помощь | v | Can you help me? | Можешь мне помочь?
+* two | два | num | I have two sisters. | У меня две сестры.
+* wait | ждать | v | Wait for me here. | Подожди меня здесь.
+* happen | случаться, происходить | v | How did it happen? | Как это случилось?
+* much | много, гораздо | adv | How much does it cost? | Сколько это стоит?
+* sure | уверенный; конечно | adj | Are you sure? | Ты уверен?
+* year | год | n | He is ten years old. | Ему десять лет.
+* other | другой | adj | Show me the other shoes. | Покажите мне другие туфли.
+* stop | останавливать, прекращать | v | The bus doesn't stop here. | Автобус здесь не останавливается.
+* hear | слышать | v | I can't hear you. | Я тебя не слышу.
+* first | первый, сначала | adj | This is my first job. | Это моя первая работа.
+* into | в, внутрь | prep | He walked into the room. | Он вошёл в комнату.
+* keep | хранить, держать | v | Keep the receipt. | Сохраните чек.
+* ask | спрашивать, просить | v | May I ask you something? | Можно вас кое о чём спросить?
+* still | всё ещё | adv | Are you still at work? | Ты всё ещё на работе?
+* anything | что-нибудь, что угодно | pron | Do you need anything? | Тебе что-нибудь нужно?
+* kill | убивать | v | Frost can kill the flowers. | Мороз может погубить цветы.
+* God | Бог | n | She believes in God. | Она верит в Бога.
+* leave | уходить, оставлять | v | We leave at six. | Мы уезжаем в шесть.
+* life | жизнь | n | Life in the city is fast. | Жизнь в городе быстрая.
+* feel | чувствовать | v | I feel better today. | Сегодня я чувствую себя лучше.
+* nothing | ничего, ничто | pron | There is nothing in the box. | В коробке ничего нет.
+* sir | сэр, господин | n | Can I help you, sir? | Могу я вам помочь, сэр?
+* put | класть, ставить | v | Put the plates on the table. | Поставь тарелки на стол.
+* their | их | pron | Their son is a student. | Их сын студент.
+* use | использовать | v | I use this app every day. | Я пользуюсь этим приложением каждый день.
+* long | длинный, долго | adj | She has long hair. | У неё длинные волосы.
+* great | отличный, великий | adj | That is a great idea. | Это отличная идея.
+* again | снова, опять | adv | Say it again, please. | Повторите, пожалуйста.
+* thought | мысль | n | It was just a thought. | Это была просто мысль.
+* maybe | может быть | adv | Maybe he is at home. | Может быть, он дома.
+* must | должен, обязан | v | You must wear a helmet. | Ты обязан носить шлем.
+* night | ночь, вечер | n | The night was quiet. | Ночь была тихой.
+* before | до, перед, прежде | prep | Wash your hands before lunch. | Мой руки перед обедом.
+## 151–200
+* after | после | prep | I will call after work. | Я позвоню после работы.
+* home | дом; домой | n | I am at home. | Я дома.
+* live | жить | v | Where do you live? | Где ты живёшь?
+* away | прочь, далеко | adv | The dog ran away. | Собака убежала.
+* girl | девочка, девушка | n | The girl is reading. | Девочка читает.
+* than | чем | conj | He is taller than me. | Он выше меня.
+* name | имя, название | n | Write your name here. | Напишите здесь своё имя.
+* friend | друг, подруга | n | My best friend lives here. | Мой лучший друг живёт здесь.
+* last | последний, прошлый | adj | We met last year. | Мы познакомились в прошлом году.
+* better | лучше, лучший | adj | Today I feel better. | Сегодня я чувствую себя лучше.
+* everything | всё | pron | Everything is ready. | Всё готово.
+* new | новый | adj | I bought a new coat. | Я купил новое пальто.
+* start | начинать; начало | v | The film starts at eight. | Фильм начинается в восемь.
+* always | всегда | adv | She is always kind. | Она всегда добра.
+* place | место | n | This is a quiet place. | Это тихое место.
+* meet | встречать, знакомиться | v | Nice to meet you. | Приятно познакомиться.
+* big | большой | adj | They have a big kitchen. | У них большая кухня.
+* old | старый | adj | This is an old photo. | Это старая фотография.
+* woman | женщина | n | A woman asked for you. | Вас спрашивала какая-то женщина.
+* money | деньги | n | I saved some money. | Я накопил немного денег.
+* around | вокруг, около | prep | We walked around the lake. | Мы обошли вокруг озера.
+* stay | оставаться, останавливаться | v | Stay in bed today. | Останься сегодня в постели.
+* show | показывать | v | Show me your drawing. | Покажи мне свой рисунок.
+* play | играть | v | The children play outside. | Дети играют на улице.
+* kid | ребёнок | n | The kids are asleep. | Дети спят.
+* believe | верить, полагать | v | I believe you. | Я тебе верю.
+* run | бежать, бегать | v | I run every morning. | Я бегаю каждое утро.
+* wrong | неправильный, неверный | adj | You have the wrong number. | Вы ошиблись номером.
+* bring | приносить, привозить | v | Bring your friends. | Приводи друзей.
+* father | отец | n | My father is a driver. | Мой отец водитель.
+* ever | когда-либо | adv | Have you ever been to Korea? | Вы когда-нибудь были в Корее?
+* move | двигаться, переезжать | v | We move next month. | Мы переезжаем в следующем месяце.
+* boy | мальчик | n | The boy has a kite. | У мальчика есть воздушный змей.
+* die | умирать | v | Plants die without water. | Растения гибнут без воды.
+* listen | слушать | v | Listen to the teacher. | Слушайте учителя.
+* understand | понимать | v | I don't understand this word. | Я не понимаю это слово.
+* which | который, какой | pron | Which colour do you like? | Какой цвет тебе нравится?
+* miss | скучать, пропустить | v | I miss my family. | Я скучаю по семье.
+* late | поздний, опоздавший | adj | The bus is late. | Автобус опаздывает.
+* bad | плохой | adj | I had a bad dream. | Мне приснился плохой сон.
+* nice | приятный, милый | adj | Have a nice day! | Хорошего дня!
+* fine | хороший, в порядке; штраф | adj | I am fine, thank you. | У меня всё хорошо, спасибо.
+* house | дом | n | They built a house. | Они построили дом.
+* kind | добрый; вид | adj | It is very kind of you. | Это очень любезно с вашей стороны.
+* hello | здравствуйте, привет | int | Say hello to your mother. | Передай привет маме.
+* someone | кто-то, кто-нибудь | pron | Someone is knocking. | Кто-то стучит.
+* hand | рука, кисть | n | Raise your hand. | Поднимите руку.
+* through | через, сквозь | prep | We drove through the town. | Мы проехали через город.
+* every | каждый | adj | I read every evening. | Я читаю каждый вечер.
+* OK | хорошо, ладно | int | OK, let's go. | Ладно, пойдём.
+## 201–250
+* lose | терять, проигрывать | v | Don't lose your ticket. | Не потеряй билет.
+* remember | помнить, вспоминать | v | I remember that summer. | Я помню то лето.
+* course | курс | n | I am taking an English course. | Я хожу на курс английского.
+* mother | мать | n | My mother cooks well. | Моя мама хорошо готовит.
+* dad | папа | n | Dad is at work. | Папа на работе.
+* turn | поворачивать; очередь | v | Turn left at the corner. | На углу поверните налево.
+* left | левый; налево | adj | My left leg hurts. | У меня болит левая нога.
+* world | мир, свет | n | He travels around the world. | Он путешествует по миру.
+* enough | достаточно | adv | We have enough food. | У нас достаточно еды.
+* own | собственный; владеть | adj | I have my own room. | У меня есть своя комната.
+* care | забота; заботиться | n | The old man needs care. | Старику нужен уход.
+* may | можно, возможно; май (May) | v | It may rain tonight. | Вечером может пойти дождь.
+* three | три | num | The cat has three kittens. | У кошки три котёнка.
+* might | может (возможно) | v | She might come later. | Возможно, она придёт позже.
+* today | сегодня | adv | Today is my birthday. | Сегодня у меня день рождения.
+* car | машина, автомобиль | n | The car is in the garage. | Машина в гараже.
+* another | другой, ещё один | pron | Would you like another cup? | Хотите ещё чашку?
+* minute | минута | n | Wait a minute. | Подожди минуту.
+* hold | держать | v | Hold the rope. | Держи верёвку.
+* same | тот же, одинаковый | adj | We have the same bag. | У нас одинаковые сумки.
+* head | голова, глава | n | My head hurts. | У меня болит голова.
+* son | сын | n | Their son is five. | Их сыну пять лет.
+* else | ещё, кроме | adv | What else do you need? | Что ещё тебе нужно?
+* next | следующий | adj | See you next week. | Увидимся на следующей неделе.
+* mind | ум; возражать | n | I changed my mind. | Я передумал.
+* job | работа, задание | n | She found a new job. | Она нашла новую работу.
+* change | менять; изменение | v | I want to change my hairstyle. | Я хочу сменить причёску.
+* hi | привет | int | Hi, how are you? | Привет, как дела?
+* dead | мёртвый | adj | The old tree is dead. | Старое дерево засохло.
+* family | семья | n | My family is large. | У меня большая семья.
+* open | открывать; открытый | v | Open your books. | Откройте книги.
+* many | много, многие | adj | There are many trees here. | Здесь много деревьев.
+* worry | беспокоиться | v | Don't worry about it. | Не беспокойся об этом.
+* baby | младенец, малыш | n | The baby is sleeping. | Малыш спит.
+* room | комната, место | n | The room is empty. | Комната пуста.
+* watch | смотреть, наблюдать | v | We watch films at night. | По вечерам мы смотрим фильмы.
+* child | ребёнок | n | Every child likes sweets. | Каждый ребёнок любит сладкое.
+* end | конец; заканчиваться | n | I read it to the end. | Я дочитал это до конца.
+* speak | говорить | v | Do you speak English? | Вы говорите по-английски?
+* best | лучший | adj | She is the best in class. | Она лучшая в классе.
+* morning | утро | n | Good morning! | Доброе утро!
+* together | вместе | adv | We study together. | Мы учимся вместе.
+* brother | брат | n | My brother is a pilot. | Мой брат лётчик.
+* yourself | себя, сам | pron | Look at yourself in the mirror. | Посмотри на себя в зеркало.
+* pay | платить | v | Can I pay by card? | Можно заплатить картой?
+* eat | есть, кушать | v | We eat at seven. | Мы едим в семь.
+* idea | идея, мысль | n | I have an idea. | У меня есть идея.
+* real | настоящий, реальный | adj | Is this real gold? | Это настоящее золото?
+* forget | забывать | v | Don't forget your keys. | Не забудь ключи.
+* close | закрывать; близкий | v | The shop closes at nine. | Магазин закрывается в девять.
+## 251–300
+* problem | проблема, задача | n | We have a small problem. | У нас небольшая проблема.
+* sit | сидеть, садиться | v | You can sit here. | Можете сесть здесь.
+* without | без | prep | I drink tea without sugar. | Я пью чай без сахара.
+* already | уже | adv | I have already eaten. | Я уже поел.
+* hope | надеяться; надежда | v | I hope you are well. | Надеюсь, у вас всё хорошо.
+* door | дверь | n | Lock the door. | Запри дверь.
+* most | большинство, самый | adj | Most shops are closed. | Большинство магазинов закрыто.
+* send | посылать, отправлять | v | Send me the photo. | Отправь мне фото.
+* matter | иметь значение; дело | v | It doesn't matter. | Это не имеет значения.
+* actually | на самом деле, вообще-то | adv | Actually, I am not busy. | Вообще-то я не занят.
+* seem | казаться | v | You seem happy. | Ты кажешься счастливым.
+* hard | трудный, твёрдый | adj | This is a hard question. | Это трудный вопрос.
+* happy | счастливый, довольный | adj | The children are happy. | Дети счастливы.
+* lie | лежать; лгать | v | The cat likes to lie in the sun. | Кошка любит лежать на солнце.
+* both | оба | pron | Both answers are correct. | Оба ответа верны.
+* once | один раз, однажды | adv | I met him only once. | Я видел его лишь однажды.
+* bit | кусочек, немного | n | I am a bit tired. | Я немного устал.
+* laugh | смеяться; смех | v | He always makes me laugh. | Он всегда меня смешит.
+* ready | готовый | adj | Dinner is ready. | Ужин готов.
+* guess | угадывать, предполагать | v | Guess how old I am. | Угадай, сколько мне лет.
+* pretty | симпатичный; довольно | adj | What a pretty dress! | Какое симпатичное платье!
+* wife | жена | n | His wife is a nurse. | Его жена медсестра.
+* face | лицо | n | Wash your face. | Умойся.
+* drink | пить; напиток | v | Drink some water. | Выпей воды.
+* hour | час | n | The trip takes an hour. | Поездка занимает час.
+* word | слово | n | I learned ten new words. | Я выучил десять новых слов.
+* eye | глаз | n | She has green eyes. | У неё зелёные глаза.
+* such | такой | adj | It was such a good day. | Это был такой хороший день.
+* also | также, тоже | adv | He also plays the guitar. | Он также играет на гитаре.
+* yet | ещё (не), уже | adv | I am not ready yet. | Я ещё не готов.
+* whole | весь, целый | adj | I slept the whole day. | Я проспал весь день.
+* while | пока, в то время как | conj | Read while you wait. | Почитай, пока ждёшь.
+* since | с тех пор как; с | prep | I have lived here since May. | Я живу здесь с мая.
+* phone | телефон | n | My phone is ringing. | У меня звонит телефон.
+* less | меньше | adv | Eat less sugar. | Ешьте меньше сахара.
+* school | школа | n | The school is near my house. | Школа рядом с моим домом.
+* sleep | спать; сон | v | I sleep eight hours. | Я сплю восемь часов.
+* fight | драться, бороться; драка | v | The brothers never fight. | Братья никогда не дерутся.
+* stand | стоять | v | Please stand in line. | Встаньте, пожалуйста, в очередь.
+* tomorrow | завтра | adv | See you tomorrow. | До завтра.
+* week | неделя | n | There are seven days in a week. | В неделе семь дней.
+* tonight | сегодня вечером | adv | What are you doing tonight? | Что ты делаешь сегодня вечером?
+* everyone | все, каждый | pron | Everyone knows him. | Его все знают.
+* break | ломать; перерыв | v | Be careful, don't break the cup. | Осторожно, не разбей чашку.
+* walk | ходить, гулять; прогулка | v | I walk to work. | Я хожу на работу пешком.
+* marry | жениться, выходить замуж | v | They will marry in June. | Они поженятся в июне.
+* second | второй; секунда | adj | This is my second visit. | Это мой второй визит.
+* case | случай, дело | n | Call me in case of trouble. | Позвони мне в случае проблем.
+* alone | один, в одиночестве | adj | She lives alone. | Она живёт одна.
+* myself | себя, сам | pron | I made it myself. | Я сделал это сам.
+## 301–350
+* check | проверять; проверка | v | Check your email. | Проверь почту.
+* soon | скоро | adv | Spring will come soon. | Скоро придёт весна.
+* question | вопрос | n | That is a good question. | Это хороший вопрос.
+* heart | сердце | n | His heart is strong. | У него крепкое сердце.
+* few | мало, несколько | adj | I have a few minutes. | У меня есть несколько минут.
+* write | писать | v | Write the date here. | Напишите здесь дату.
+* lady | дама, леди | n | An old lady sat next to me. | Рядом со мной сидела пожилая дама.
+* far | далеко | adv | Is it far from here? | Это далеко отсюда?
+* buy | покупать | v | I want to buy a bike. | Я хочу купить велосипед.
+* sound | звук; звучать | n | What is that sound? | Что это за звук?
+* ago | тому назад | adv | I came two days ago. | Я приехал два дня назад.
+* excuse | извинять; оправдание | v | Excuse me, where is the exit? | Извините, где выход?
+* suppose | полагать, предполагать | v | I suppose he is right. | Полагаю, он прав.
+* anyone | кто-нибудь, любой | pron | Is anyone home? | Есть кто-нибудь дома?
+* until | до, пока не | prep | I work until six. | Я работаю до шести.
+* become | становиться | v | He wants to become a pilot. | Он хочет стать лётчиком.
+* doctor | врач, доктор | n | I have to see a doctor. | Мне надо к врачу.
+* young | молодой | adj | She is very young. | Она очень молода.
+* fire | огонь, пожар | n | The fire kept us warm. | Огонь согревал нас.
+* police | полиция | n | Call the police! | Вызовите полицию!
+* part | часть, роль | n | The best part is the end. | Лучшая часть — конец.
+* business | бизнес, дело | n | She has her own business. | У неё свой бизнес.
+* true | верный, истинный | adj | Is this story true? | Эта история правдива?
+* fall | падать; осень (амер.) | v | Leaves fall in autumn. | Осенью листья падают.
+* plan | план; планировать | n | What is your plan? | Какой у тебя план?
+* save | спасать, экономить, сохранять | v | We want to save water. | Мы хотим экономить воду.
+* each | каждый (по отдельности) | adj | Each student has a book. | У каждого ученика есть книга.
+* point | точка, смысл; указывать | n | I see your point. | Я понимаю твою мысль.
+* easy | лёгкий, простой | adj | The test was easy. | Тест был лёгким.
+* deal | сделка; иметь дело | n | It is a good deal. | Это выгодная сделка.
+* hit | ударять, попадать | v | Hit the ball hard. | Сильно ударь по мячу.
+* later | позже | adv | I will do it later. | Я сделаю это позже.
+* hurt | болеть, причинять боль | v | My back hurts. | У меня болит спина.
+* music | музыка | n | I listen to music on the bus. | Я слушаю музыку в автобусе.
+* water | вода | n | Is the water clean? | Вода чистая?
+* probably | вероятно | adv | She is probably at home. | Она, вероятно, дома.
+* order | порядок, заказ; заказывать | n | Your order is ready. | Ваш заказ готов.
+* month | месяц | n | I start next month. | Я начинаю в следующем месяце.
+* beautiful | красивый | adj | What a beautiful garden! | Какой красивый сад!
+* stuff | вещи, всякая всячина | n | Put your stuff in the car. | Положи свои вещи в машину.
+* read | читать | v | I read before bed. | Я читаю перед сном.
+* person | человек | n | He is a nice person. | Он приятный человек.
+* story | история, рассказ | n | Tell us a story. | Расскажи нам историю.
+* body | тело | n | Water is good for the body. | Вода полезна для тела.
+* death | смерть | n | The book is about life and death. | Книга о жизни и смерти.
+* drive | водить, ехать на машине | v | Can you drive a car? | Вы умеете водить машину?
+* pick | выбирать, собирать | v | Pick a card. | Выбери карту.
+* crazy | сумасшедший | adj | It is a crazy plan. | Это безумный план.
+* game | игра | n | This game is fun. | Это весёлая игра.
+* set | ставить, устанавливать; набор | v | Set the table, please. | Накрой на стол, пожалуйста.
+## 351–400
+* exactly | точно, именно | adv | It is exactly five o'clock. | Сейчас ровно пять часов.
+* under | под | prep | The cat is under the bed. | Кошка под кроватью.
+* everybody | все, каждый | pron | Everybody is here. | Все здесь.
+* wish | желать; желание | v | I wish you luck. | Желаю тебе удачи.
+* shut | закрывать | v | Shut your eyes. | Закрой глаза.
+* chance | шанс, возможность | n | Give me one more chance. | Дай мне ещё один шанс.
+* party | вечеринка, партия | n | The party was great. | Вечеринка была отличной.
+* light | свет; лёгкий, светлый | n | There is not much light here. | Здесь мало света.
+* five | пять | num | We have five apples. | У нас пять яблок.
+* catch | ловить, поймать | v | Catch the ball! | Лови мяч!
+* mine | мой (без существительного) | pron | This seat is mine. | Это место моё.
+* its | его, её (о предметах, животных) | pron | The dog wants its toy. | Собака хочет свою игрушку.
+* whatever | что бы ни, что угодно | pron | Eat whatever you like. | Ешь что хочешь.
+* answer | ответ; отвечать | n | I know the answer. | Я знаю ответ.
+* cut | резать; порез | v | Cut the bread, please. | Нарежь хлеб, пожалуйста.
+* promise | обещать; обещание | v | I promise to write. | Обещаю писать.
+* moment | момент, мгновение | n | One moment, please. | Одну минутку, пожалуйста.
+* interest | интерес; интересовать | n | He has an interest in history. | У него интерес к истории.
+* inside | внутри, внутрь | prep | It is warm inside the house. | В доме тепло.
+* dear | дорогой, милый | adj | She is a dear friend. | Она мой дорогой друг.
+* different | другой, разный | adj | We have different tastes. | У нас разные вкусы.
+* high | высокий | adj | The wall is high. | Стена высокая.
+* sister | сестра | n | My sister is a student. | Моя сестра студентка.
+* daughter | дочь | n | Our daughter is seven. | Нашей дочери семь лет.
+* gun | ружьё, пистолет | n | The policeman has a gun. | У полицейского есть пистолет.
+* somebody | кто-то | pron | Somebody left a bag. | Кто-то оставил сумку.
+* side | сторона | n | The shop is on the other side. | Магазин на другой стороне.
+* dream | мечта, сон; мечтать | n | My dream is to see Paris. | Моя мечта — увидеть Париж.
+* reason | причина | n | Tell me the reason. | Скажи мне причину.
+* follow | следовать | v | Follow me, please. | Следуйте за мной, пожалуйста.
+* book | книга; бронировать | n | This book is interesting. | Эта книга интересная.
+* afraid | испуганный, боящийся | adj | I am afraid of dogs. | Я боюсь собак.
+* rest | отдых, остаток; отдыхать | n | You need some rest. | Тебе нужен отдых.
+* four | четыре | num | A table has four legs. | У стола четыре ножки.
+* clear | ясный, чистый | adj | The sky is clear. | Небо ясное.
+* line | линия, строка, очередь | n | Draw a straight line. | Проведи прямую линию.
+* quite | довольно, вполне | adv | The room is quite small. | Комната довольно маленькая.
+* anyway | в любом случае, всё равно | adv | I will go anyway. | Я всё равно пойду.
+* shot | выстрел, снимок, укол | n | We heard a shot. | Мы услышали выстрел.
+* fun | веселье; весёлый | n | We had a lot of fun. | Нам было очень весело.
+* hate | ненавидеть | v | I hate cold weather. | Терпеть не могу холод.
+* against | против | prep | We play against a strong team. | Мы играем против сильной команды.
+* husband | муж | n | Her husband is tall. | Её муж высокий.
+* dog | собака | n | The dog wants to go out. | Собака хочет на улицу.
+* cause | причина; вызывать | v | Smoking can cause illness. | Курение может вызвать болезнь.
+* important | важный | adj | This meeting is important. | Эта встреча важная.
+* trust | доверять; доверие | v | You can trust me. | Ты можешь мне доверять.
+* number | число, номер | n | What is your phone number? | Какой у вас номер телефона?
+* least | наименьший, меньше всего | adv | It will take at least an hour. | Это займёт по меньшей мере час.
+* wear | носить (одежду) | v | I wear glasses. | Я ношу очки.
+## 401–450
+* trouble | неприятность, беда | n | He is in trouble. | У него неприятности.
+* power | сила, власть, энергия | n | The power is off. | Электричество отключили.
+* hang | висеть, вешать | v | Hang your coat here. | Повесьте пальто сюда.
+* nobody | никто | pron | Nobody knows the answer. | Никто не знает ответа.
+* ring | кольцо; звонить | n | She lost her ring. | Она потеряла кольцо.
+* build | строить | v | They build bridges. | Они строят мосты.
+* though | хотя | conj | He came, though he was tired. | Он пришёл, хотя и устал.
+* learn | учить, узнавать | v | I want to learn Korean. | Я хочу выучить корейский.
+* throw | бросать | v | Throw me the ball. | Брось мне мяч.
+* war | война | n | The war ended long ago. | Война закончилась давно.
+* between | между | prep | The cafe is between two shops. | Кафе между двумя магазинами.
+* murder | убийство | n | The film is about a murder. | Фильм об убийстве.
+* pass | проходить, передавать, сдать | v | Pass me the salt, please. | Передай мне соль, пожалуйста.
+* city | город (большой) | n | I love this city. | Я люблю этот город.
+* cool | прохладный, классный | adj | The evening was cool. | Вечер был прохладным.
+* truth | правда, истина | n | The truth is simple. | Правда проста.
+* sell | продавать | v | They sell fresh fish. | Они продают свежую рыбу.
+* pull | тянуть | v | Pull the door. | Потяните дверь.
+* shoot | стрелять, снимать (кино) | v | They shoot the film in Spain. | Они снимают фильм в Испании.
+* begin | начинать(ся) | v | Lessons begin at nine. | Уроки начинаются в девять.
+* blood | кровь | n | He gave blood yesterday. | Вчера он сдал кровь.
+* finish | заканчивать | v | Finish your soup. | Доешь суп.
+* behind | за, позади | prep | The garden is behind the house. | Сад за домом.
+* almost | почти | adv | It is almost midnight. | Уже почти полночь.
+* team | команда | n | Our team is strong. | Наша команда сильная.
+* able | способный, могущий | adj | I am able to walk again. | Я снова могу ходить.
+* couple | пара | n | A young couple lives next door. | По соседству живёт молодая пара.
+* anymore | больше не | adv | I don't smoke anymore. | Я больше не курю.
+* office | офис, кабинет | n | The office is closed today. | Офис сегодня закрыт.
+* town | город (небольшой) | n | It is a small town. | Это маленький город.
+* welcome | добро пожаловать; приветствовать | int | Welcome to our home! | Добро пожаловать в наш дом!
+* sign | знак, вывеска; подписывать | n | The sign says "Closed". | На вывеске написано «Закрыто».
+* touch | трогать, касаться | v | Don't touch the paint. | Не трогайте краску.
+* free | свободный, бесплатный | adj | Are you free on Monday? | Ты свободен в понедельник?
+* spend | тратить, проводить (время) | v | I spend a lot on books. | Я много трачу на книги.
+* scare | пугать | v | You scared me! | Ты меня напугал!
+* fact | факт | n | It is a known fact. | Это известный факт.
+* yours | твой, ваш (без существительного) | pron | Is this pen yours? | Эта ручка твоя?
+* dance | танцевать; танец | v | She loves to dance. | Она любит танцевать.
+* fast | быстрый, быстро | adj | This is a fast car. | Это быстрая машина.
+* hide | прятать(ся) | v | The children hide behind the tree. | Дети прячутся за деревом.
+* half | половина | n | I ate half of the pizza. | Я съел половину пиццы.
+* drop | ронять, падать; капля | v | Don't drop the glass. | Не урони стакан.
+* bed | кровать | n | The bed is soft. | Кровать мягкая.
+* act | действовать; поступок | v | We must act now. | Мы должны действовать сейчас.
+* either | любой из двух; тоже не | pron | You can take either road. | Можно ехать по любой из двух дорог.
+* cry | плакать, кричать | v | Don't cry, it is all right. | Не плачь, всё хорошо.
+* country | страна | n | Japan is a beautiful country. | Япония — красивая страна.
+* win | побеждать, выигрывать | v | Our team can win. | Наша команда может победить.
+* figure | цифра, фигура | n | The figure is too high. | Цифра слишком большая.
+## 451–500
+* front | перед, передняя часть | n | He sat in the front of the bus. | Он сидел в передней части автобуса.
+* bye | пока, до свидания | int | Bye, see you soon! | Пока, скоро увидимся!
+* honey | мёд | n | I like tea with honey. | Я люблю чай с мёдом.
+* wonder | интересоваться, задаваться вопросом | v | I wonder where he is. | Интересно, где он.
+* return | возвращать(ся) | v | Return the book by Friday. | Верните книгу до пятницы.
+* steal | красть | v | Foxes steal chickens. | Лисы воруют кур.
+* beat | бить, побеждать | v | We beat them three to one. | Мы победили их три — один.
+* stupid | глупый | adj | It was a stupid question. | Это был глупый вопрос.
+* full | полный | adj | The bottle is full. | Бутылка полная.
+* sort | вид, сорт; сортировать | n | What sort of music do you like? | Какую музыку ты любишь?
+* hurry | спешить; спешка | v | Hurry, the train is leaving! | Скорее, поезд уходит!
+* hot | горячий, жаркий | adj | The tea is hot. | Чай горячий.
+* news | новости, новость | n | I have good news. | У меня хорошие новости.
+* food | еда, пища | n | The food here is tasty. | Еда здесь вкусная.
+* date | дата, свидание | n | What date is it today? | Какое сегодня число?
+* decide | решать, принимать решение | v | You must decide today. | Ты должен решить сегодня.
+* early | ранний, рано | adv | I get up early. | Я встаю рано.
+* picture | картина, картинка | n | The picture is on the wall. | Картина на стене.
+* black | чёрный | adj | He has a black cat. | У него чёрный кот.
+* foot | ступня, нога; фут | n | My foot is cold. | У меня замёрзла нога.
+* sometimes | иногда | adv | Sometimes I work at night. | Иногда я работаю по ночам.
+* along | вдоль | prep | We walked along the river. | Мы гуляли вдоль реки.
+* small | маленький | adj | The shoes are too small. | Туфли слишком малы.
+* expect | ожидать | v | We expect guests tonight. | Мы ждём гостей вечером.
+* outside | снаружи, на улице | adv | It is dark outside. | На улице темно.
+* king | король | n | The king lived in a castle. | Король жил в замке.
+* funny | смешной, забавный | adj | It was a funny joke. | Это была смешная шутка.
+* stick | палка; приклеивать(ся) | n | The dog has a stick. | У собаки палка.
+* grow | расти, выращивать | v | Tomatoes grow fast here. | Помидоры здесь быстро растут.
+* captain | капитан | n | She is the captain of the team. | Она капитан команды.
+* human | человек; человеческий | n | Every human makes mistakes. | Каждый человек ошибается.
+* safe | безопасный | adj | This street is safe. | Эта улица безопасна.
+* six | шесть | num | I get up at six. | Я встаю в шесть.
+* street | улица | n | The street is long. | Улица длинная.
+* train | поезд; тренировать(ся) | n | The train is on time. | Поезд идёт по расписанию.
+* alive | живой | adj | The fish is still alive. | Рыба ещё живая.
+* lead | вести, руководить | v | She leads a big team. | Она руководит большой командой.
+* parent | родитель | n | My parents live in the south. | Мои родители живут на юге.
+* clean | чистый; чистить | adj | Put on a clean shirt. | Надень чистую рубашку.
+* feeling | чувство | n | I have a strange feeling. | У меня странное чувство.
+* boss | начальник | n | My boss is strict. | Мой начальник строгий.
+* control | контроль; управлять | n | Everything is under control. | Всё под контролем.
+* blow | дуть; удар | v | Blow on the soup, it is hot. | Подуй на суп, он горячий.
+* dinner | ужин | n | We had fish for dinner. | На ужин у нас была рыба.
+* ahead | впереди, вперёд | adv | There is a bridge ahead. | Впереди мост.
+* surprise | сюрприз, удивление | n | It was a nice surprise. | Это был приятный сюрприз.
+* state | состояние, государство, штат | n | The car is in a bad state. | Машина в плохом состоянии.
+* company | компания, фирма | n | The company makes toys. | Компания делает игрушки.
+* force | сила; заставлять | n | He pushed with great force. | Он толкнул с большой силой.
+* step | шаг, ступенька | n | Take one step back. | Сделай шаг назад.
+## 501–550
+* fly | летать; муха | v | Birds fly south in autumn. | Осенью птицы летят на юг.
+* white | белый | adj | The snow is white. | Снег белый.
+* report | отчёт; сообщать | n | I must finish the report. | Мне надо закончить отчёт.
+* million | миллион | num | The city has a million people. | В городе миллион жителей.
+* land | земля, суша; приземляться | n | They bought some land. | Они купили землю.
+* piece | кусок, часть | n | I want a piece of cake. | Я хочу кусок торта.
+* gentleman | джентльмен, господин | n | He is a true gentleman. | Он настоящий джентльмен.
+* perfect | идеальный, прекрасный | adj | The weather is perfect. | Погода прекрасная.
+* record | запись, рекорд | n | She broke the world record. | Она побила мировой рекорд.
+* continue | продолжать | v | Let's continue tomorrow. | Продолжим завтра.
+* anybody | кто-нибудь | pron | Did anybody call? | Кто-нибудь звонил?
+* secret | секрет; тайный | n | Can you keep a secret? | Ты умеешь хранить секреты?
+* top | верх, вершина | n | We reached the top of the hill. | Мы добрались до вершины холма.
+* kiss | целовать; поцелуй | v | She kissed her son goodnight. | Она поцеловала сына на ночь.
+* special | особый, специальный | adj | Today is a special day. | Сегодня особый день.
+* attack | атака; нападать | n | The attack failed. | Атака не удалась.
+* himself | себя, сам (он) | pron | He cut himself. | Он порезался.
+* uncle | дядя | n | My uncle has a farm. | У моего дяди ферма.
+* sick | больной | adj | The boy is sick. | Мальчик болен.
+* poor | бедный | adj | They were poor but happy. | Они были бедны, но счастливы.
+* perhaps | возможно, пожалуй | adv | Perhaps we should go. | Пожалуй, нам пора.
+* wake | просыпаться, будить | v | I wake up at seven. | Я просыпаюсь в семь.
+* serious | серьёзный | adj | Is it serious? | Это серьёзно?
+* voice | голос | n | He has a deep voice. | У него низкий голос.
+* sense | чувство, смысл | n | It makes no sense. | Это не имеет смысла.
+* red | красный | adj | She has a red bag. | У неё красная сумка.
+* dress | платье; одеваться | n | The dress is too long. | Платье слишком длинное.
+* song | песня | n | I know this song. | Я знаю эту песню.
+* explain | объяснять | v | Can you explain the rule? | Вы можете объяснить правило?
+* earth | земля, Земля | n | The Earth goes round the Sun. | Земля вращается вокруг Солнца.
+* past | прошлое; мимо | n | Don't think about the past. | Не думай о прошлом.
+* mistake | ошибка | n | I made a mistake. | Я сделал ошибку.
+* burn | гореть, жечь | v | Dry wood burns well. | Сухие дрова хорошо горят.
+* possible | возможный | adj | Is it possible to pay later? | Можно ли заплатить позже?
+* strong | сильный, крепкий | adj | I like strong tea. | Я люблю крепкий чай.
+* arm | рука (вся) | n | He broke his arm. | Он сломал руку.
+* hair | волосы | n | Her hair is dark. | У неё тёмные волосы.
+* teach | учить, преподавать | v | She teaches music. | Она преподаёт музыку.
+* master | мастер, хозяин | n | He is a master of his craft. | Он мастер своего дела.
+* sweet | сладкий, милый | adj | The melon is sweet. | Дыня сладкая.
+* ride | ехать верхом, кататься; поездка | v | Can you ride a horse? | Ты умеешь ездить верхом?
+* hospital | больница | n | She is in hospital. | Она в больнице.
+* ten | десять | num | I need ten minutes. | Мне нужно десять минут.
+* cover | накрывать; обложка | v | Cover the pot. | Накрой кастрюлю.
+* glad | рад, довольный | adj | I am glad to see you. | Рад тебя видеть.
+* movie | фильм (амер.) | n | The movie was boring. | Фильм был скучным.
+* agree | соглашаться | v | I agree with you. | Я с тобой согласен.
+* bet | спорить, держать пари | v | I bet he will be late. | Спорим, он опоздает.
+* test | тест, проверка | n | The test has ten questions. | В тесте десять вопросов.
+* air | воздух | n | The air is fresh here. | Воздух здесь свежий.
+## 551–600
+* cold | холодный; простуда | adj | The water is cold. | Вода холодная.
+* offer | предлагать; предложение | v | They offered me a job. | Мне предложили работу.
+* charge | заряжать, брать плату | v | I need to charge my phone. | Мне надо зарядить телефон.
+* luck | удача | n | Good luck with your exam! | Удачи на экзамене!
+* star | звезда | n | The stars are bright tonight. | Звёзды сегодня яркие.
+* key | ключ | n | I lost my key. | Я потерял ключ.
+* finally | наконец | adv | We are finally home. | Наконец мы дома.
+* film | фильм, плёнка | n | It is my favourite film. | Это мой любимый фильм.
+* carry | нести, носить | v | Can you carry this box? | Можешь понести эту коробку?
+* paper | бумага, газета | n | I need a sheet of paper. | Мне нужен лист бумаги.
+* officer | офицер, сотрудник | n | The officer checked my papers. | Офицер проверил мои документы.
+* strange | странный | adj | I heard a strange noise. | Я услышал странный шум.
+* ship | корабль | n | The ship is in the port. | Корабль в порту.
+* allow | разрешать, позволять | v | They don't allow dogs here. | Сюда не пускают с собаками.
+* meeting | встреча, собрание | n | The meeting starts at ten. | Собрание начинается в десять.
+* evening | вечер | n | We walk in the evening. | Вечером мы гуляем.
+* road | дорога | n | The road is wet. | Дорога мокрая.
+* lucky | удачливый, везучий | adj | You are so lucky! | Как же тебе везёт!
+* age | возраст, век | n | We are the same age. | Мы одного возраста.
+* letter | письмо, буква | n | I got a letter from home. | Я получил письмо из дома.
+* rather | скорее, довольно | adv | It is rather cold today. | Сегодня довольно холодно.
+* protect | защищать | v | A hat protects you from the sun. | Шляпа защищает от солнца.
+* join | присоединяться | v | Would you like to join us? | Хотите к нам присоединиться?
+* sing | петь | v | Birds sing in the morning. | Утром поют птицы.
+* ball | мяч, шар | n | The ball is in the garden. | Мяч в саду.
+* quiet | тихий, спокойный | adj | Please be quiet. | Тише, пожалуйста.
+* rule | правило; править | n | The rule is simple. | Правило простое.
+* law | закон, право | n | The law is the same for all. | Закон един для всех.
+* count | считать | v | Count from one to ten. | Посчитай от одного до десяти.
+* somewhere | где-то, куда-нибудь | adv | I left it somewhere here. | Я оставил это где-то здесь.
+* enjoy | наслаждаться, получать удовольствие | v | I enjoy cooking. | Мне нравится готовить.
+* knock | стучать | v | Knock before you enter. | Стучите, прежде чем войти.
+* coffee | кофе | n | I drink coffee in the morning. | Утром я пью кофе.
+* fool | дурак; обманывать | n | I felt like a fool. | Я чувствовал себя дураком.
+* choose | выбирать | v | Choose any colour. | Выбери любой цвет.
+* horse | лошадь | n | The horse is eating grass. | Лошадь ест траву.
+* lock | замок; запирать | v | Don't forget to lock the door. | Не забудь запереть дверь.
+* bag | сумка, пакет | n | My bag is under the seat. | Моя сумка под сиденьем.
+* calm | спокойный; успокаивать | adj | The sea is calm today. | Море сегодня спокойное.
+* fix | чинить, исправлять | v | Can you fix my bike? | Можешь починить мой велосипед?
+* careful | осторожный, внимательный | adj | Be careful on the stairs. | Осторожнее на лестнице.
+* rock | камень, скала | n | He sat on a big rock. | Он сидел на большом камне.
+* fault | вина, недостаток | n | It is not your fault. | Это не твоя вина.
+* mark | отметка, оценка; отмечать | n | She got a good mark. | Она получила хорошую оценку.
+* park | парк; парковать | n | Children play in the park. | Дети играют в парке.
+* realize | осознавать, понимать | v | I didn't realize it was so late. | Я не понял, что уже так поздно.
+* future | будущее | n | Nobody knows the future. | Никто не знает будущего.
+* quick | быстрый | adj | We had a quick lunch. | Мы быстро пообедали.
+* straight | прямой, прямо | adv | Go straight and turn right. | Идите прямо и поверните направо.
+* class | класс, урок | n | There are twenty pupils in our class. | В нашем классе двадцать учеников.
+## 601–650
+* choice | выбор | n | You have a choice. | У тебя есть выбор.
+* mad | безумный, злой | adj | Are you mad at me? | Ты на меня злишься?
+* arrest | арестовывать; арест | v | The police arrested two men. | Полиция арестовала двух мужчин.
+* card | карта, карточка | n | I pay by card. | Я плачу картой.
+* imagine | представлять, воображать | v | Imagine a house by the sea. | Представь дом у моря.
+* joke | шутка; шутить | n | It was only a joke. | Это была всего лишь шутка.
+* system | система | n | The system works well. | Система работает хорошо.
+* wonderful | чудесный | adj | We had a wonderful time. | Мы чудесно провели время.
+* push | толкать, нажимать | v | Push the green button. | Нажмите зелёную кнопку.
+* absolutely | абсолютно, совершенно | adv | You are absolutely right. | Вы совершенно правы.
+* handle | ручка; справляться | v | I can handle it. | Я с этим справлюсь.
+* drug | лекарство, наркотик | n | This drug helps with pain. | Это лекарство помогает от боли.
+* present | подарок, настоящее | n | I bought a present for Mum. | Я купил подарок маме.
+* smell | запах; пахнуть | n | I love the smell of bread. | Люблю запах хлеба.
+* yesterday | вчера | adv | Yesterday it snowed. | Вчера шёл снег.
+* box | коробка, ящик | n | What is in the box? | Что в коробке?
+* mess | беспорядок | n | Your room is a mess. | У тебя в комнате беспорядок.
+* president | президент | n | The president gave a speech. | Президент выступил с речью.
+* share | делиться; доля | v | Let's share the dessert. | Давай поделим десерт.
+* reach | достигать, дотягиваться | v | I can't reach the shelf. | Я не дотягиваюсь до полки.
+* leg | нога | n | The dog hurt its leg. | Собака поранила лапу.
+* worth | стоящий, достойный | adj | The film is worth seeing. | Этот фильм стоит посмотреть.
+* forgive | прощать | v | Please forgive me. | Прости меня, пожалуйста.
+* pain | боль | n | I feel no pain. | Я не чувствую боли.
+* message | сообщение | n | I got your message. | Я получил твоё сообщение.
+* visit | посещать; визит | v | We visit Grandma on Sundays. | По воскресеньям мы навещаем бабушку.
+* fish | рыба | n | We caught a big fish. | Мы поймали большую рыбу.
+* weird | странный, чудной | adj | I had a weird dream. | Мне приснился странный сон.
+* round | круглый; раунд | adj | We have a round table. | У нас круглый стол.
+* destroy | уничтожать, разрушать | v | The storm destroyed the roof. | Буря разрушила крышу.
+* bill | счёт, законопроект | n | Can we have the bill, please? | Можно счёт, пожалуйста?
+* mouth | рот | n | Open your mouth. | Откройте рот.
+* prove | доказывать | v | Can you prove it? | Ты можешь это доказать?
+* notice | замечать; объявление | v | I didn't notice the sign. | Я не заметил знак.
+* court | суд, корт | n | The court is on this street. | Суд на этой улице.
+* none | ни один, никто | pron | None of them came. | Никто из них не пришёл.
+* amazing | удивительный | adj | The view is amazing. | Вид потрясающий.
+* general | общий; генерал | adj | This is a general question. | Это общий вопрос.
+* chief | главный; начальник | adj | He is the chief engineer. | Он главный инженер.
+* dark | тёмный; темнота | adj | The forest is dark. | В лесу темно.
+* station | станция, вокзал | n | Which station is next? | Какая станция следующая?
+* goodbye | до свидания | int | We said goodbye and left. | Мы попрощались и ушли.
+* worried | обеспокоенный | adj | Mum is worried about you. | Мама за тебя беспокоится.
+* fear | страх; бояться | n | He has a fear of heights. | У него страх высоты.
+* near | рядом, около | prep | There is a shop near my house. | Рядом с моим домом есть магазин.
+* kick | пинать, бить ногой | v | Kick the ball to me. | Пни мне мяч.
+* wall | стена | n | The walls are blue. | Стены синие.
+* brain | мозг | n | The brain needs sleep. | Мозгу нужен сон.
+* arrive | прибывать, приезжать | v | We arrive at noon. | Мы прибываем в полдень.
+* shop | магазин; делать покупки | n | The shop opens at eight. | Магазин открывается в восемь.
+## 651–700
+* bar | бар, плитка, полоса | n | I bought a bar of chocolate. | Я купил плитку шоколада.
+* missing | пропавший | adj | My cat is missing. | У меня пропала кошка.
+* seven | семь | num | The film starts at seven. | Фильм начинается в семь.
+* wedding | свадьба | n | The wedding is on Saturday. | Свадьба в субботу.
+* study | учиться, изучать | v | I study at university. | Я учусь в университете.
+* busy | занятый, оживлённый | adj | I am busy until five. | Я занят до пяти.
+* crime | преступление | n | Stealing is a crime. | Кража — это преступление.
+* animal | животное | n | Which animal do you like? | Какое животное тебе нравится?
+* tired | усталый | adj | I am tired after work. | Я устал после работы.
+* service | обслуживание, служба, услуга | n | The service was slow. | Обслуживание было медленным.
+* judge | судья; судить | n | The judge asked a question. | Судья задал вопрос.
+* thousand | тысяча | num | It costs a thousand soms. | Это стоит тысячу сомов.
+* ground | земля, почва | n | The ground is wet. | Земля мокрая.
+* group | группа | n | Our group is small. | Наша группа маленькая.
+* worse | хуже, худший | adj | The weather is getting worse. | Погода становится хуже.
+* blue | синий, голубой | adj | The sky is blue. | Небо голубое.
+* mile | миля | n | The beach is a mile away. | Пляж в миле отсюда.
+* search | искать; поиск | v | Search for the word online. | Поищи это слово в интернете.
+* accept | принимать, соглашаться | v | I accept your offer. | Я принимаю ваше предложение.
+* hotel | гостиница, отель | n | The hotel has a pool. | В отеле есть бассейн.
+* deep | глубокий | adj | The river is deep. | Река глубокая.
+* short | короткий, невысокий | adj | She has short hair. | У неё короткие волосы.
+* jump | прыгать; прыжок | v | How high can you jump? | Как высоко ты можешь прыгнуть?
+* table | стол, таблица | n | Dinner is on the table. | Ужин на столе.
+* bank | банк, берег | n | The bank opens at nine. | Банк открывается в девять.
+* building | здание | n | It is the tallest building in town. | Это самое высокое здание в городе.
+* birthday | день рождения | n | Happy birthday! | С днём рождения!
+* during | во время, в течение | prep | Don't talk during the lesson. | Не разговаривайте во время урока.
+* weapon | оружие | n | The museum has old weapons. | В музее есть старинное оружие.
+* camera | камера, фотоаппарат | n | I have a new camera. | У меня новый фотоаппарат.
+* evidence | доказательства, улики | n | There is no evidence. | Доказательств нет.
+* club | клуб | n | He joined a chess club. | Он вступил в шахматный клуб.
+* honor | честь; почитать | n | It is an honor to be here. | Для меня честь быть здесь.
+* seat | место, сиденье | n | Is this seat free? | Это место свободно?
+* agent | агент | n | Our travel agent is helpful. | Наш турагент всегда поможет.
+* tree | дерево | n | An old tree fell. | Упало старое дерево.
+* create | создавать | v | Create a new password. | Создайте новый пароль.
+* completely | полностью, совершенно | adv | I completely forgot. | Я совершенно забыл.
+* glass | стекло, стакан | n | I drank a glass of juice. | Я выпил стакан сока.
+* security | безопасность, охрана | n | The security here is good. | Здесь хорошая охрана.
+* totally | совершенно, полностью | adv | I totally agree. | Я полностью согласен.
+* area | район, область, площадь | n | It is a quiet area. | Это тихий район.
+* floor | пол, этаж | n | I live on the third floor. | Я живу на третьем этаже.
+* treat | обращаться, лечить; угощение | v | They treat guests well. | Они хорошо относятся к гостям.
+* TV | телевизор | n | The TV is too loud. | Телевизор слишком громкий.
+* born | рождённый | adj | I was born in spring. | Я родился весной.
+* information | информация | n | I need more information. | Мне нужно больше информации.
+* situation | ситуация | n | The situation is difficult. | Ситуация сложная.
+* instead | вместо этого, взамен | adv | Take the train instead. | Лучше поезжай на поезде.
+* definitely | определённо, точно | adv | I will definitely come. | Я точно приду.
+## 701–750
+* bear | медведь; терпеть | n | A bear lives in this forest. | В этом лесу живёт медведь.
+* victim | жертва | n | The victim is in hospital. | Пострадавший в больнице.
+* certainly | конечно, несомненно | adv | He is certainly at home. | Он наверняка дома.
+* prepare | готовить(ся) | v | I must prepare for the exam. | Я должен готовиться к экзамену.
+* smart | умный | adj | She is a smart girl. | Она умная девочка.
+* consider | рассматривать, считать | v | Please consider my offer. | Пожалуйста, обдумайте моё предложение.
+* Christmas | Рождество | n | We meet at Christmas. | Мы встречаемся на Рождество.
+* boat | лодка | n | The boat is small. | Лодка маленькая.
+* raise | поднимать, растить | v | They raised three children. | Они вырастили троих детей.
+* unless | если не | conj | I won't go unless you come. | Я не пойду, если ты не пойдёшь.
+* clothes | одежда | n | I need warm clothes. | Мне нужна тёплая одежда.
+* respect | уважение; уважать | v | I respect my teacher. | Я уважаю своего учителя.
+* smoke | дым; курить | v | You can't smoke here. | Здесь нельзя курить.
+* escape | сбежать, спастись | v | The bird escaped from the cage. | Птица улетела из клетки.
+* window | окно | n | Open the window, please. | Откройте окно, пожалуйста.
+* cook | готовить (еду); повар | v | I cook every day. | Я готовлю каждый день.
+* waste | тратить впустую; отходы | v | Don't waste your time. | Не трать время зря.
+* bother | беспокоить, мешать | v | Don't bother him now. | Не мешай ему сейчас.
+* soul | душа | n | Music is good for the soul. | Музыка полезна для души.
+* history | история (наука, прошлое) | n | I like history lessons. | Мне нравятся уроки истории.
+* trip | поездка | n | How was your trip? | Как прошла поездка?
+* cell | клетка, ячейка | n | Blood cells are very small. | Клетки крови очень маленькие.
+* terrible | ужасный | adj | The weather is terrible. | Погода ужасная.
+* army | армия | n | He served in the army. | Он служил в армии.
+* breathe | дышать | v | Breathe slowly. | Дышите медленно.
+* low | низкий | adj | The price is low. | Цена низкая.
+* simple | простой | adj | The plan is simple. | План простой.
+* draw | рисовать, тянуть | v | My son likes to draw. | Мой сын любит рисовать.
+* hundred | сто, сотня | num | A hundred people came. | Пришло сто человек.
+* relax | расслабляться, отдыхать | v | Relax and have some tea. | Расслабься и выпей чаю.
+* guard | охранник; охранять | n | The guard opened the gate. | Охранник открыл ворота.
+* except | кроме, за исключением | prep | We work every day except Sunday. | Мы работаем каждый день, кроме воскресенья.
+* detective | детектив, сыщик | n | The detective asked many questions. | Детектив задал много вопросов.
+* lovely | прелестный, чудесный | adj | You have a lovely garden. | У вас чудесный сад.
+* seriously | серьёзно | adv | He takes his work seriously. | Он серьёзно относится к работе.
+* forever | навсегда, вечно | adv | Nothing lasts forever. | Ничто не вечно.
+* space | космос, пространство, место | n | There is no space in the car. | В машине нет места.
+* entire | весь, целый | adj | I read the entire book. | Я прочитал всю книгу.
+* list | список | n | Make a list of products. | Составь список продуктов.
+* mention | упоминать | v | He didn't mention the price. | Он не упомянул цену.
+* track | след, дорожка; отслеживать | n | We followed the track. | Мы шли по следу.
+* across | через, на другой стороне | prep | The bank is across the street. | Банк через дорогу.
+* cross | пересекать; крест | v | Cross the road carefully. | Переходи дорогу осторожно.
+* patient | пациент; терпеливый | n | The doctor sees ten patients a day. | Врач принимает десять пациентов в день.
+* marriage | брак, женитьба | n | It was a happy marriage. | Это был счастливый брак.
+* fair | справедливый, честный | adj | That is not fair. | Это несправедливо.
+* single | единственный, одинокий | adj | I didn't say a single word. | Я не сказал ни единого слова.
+* experience | опыт; испытывать | n | She has a lot of experience. | У неё большой опыт.
+* bird | птица | n | A bird sat on the roof. | На крыше сидела птица.
+* middle | середина | n | Stand in the middle of the room. | Встань посередине комнаты.
+## 751–800
+* rich | богатый | adj | His uncle is rich. | Его дядя богат.
+* accident | авария, несчастный случай | n | There was an accident on the road. | На дороге была авария.
+* roll | катить(ся); рулон | v | The ball rolled under the sofa. | Мяч закатился под диван.
+* involve | вовлекать, включать | v | The job involves travel. | Эта работа связана с поездками.
+* scene | сцена, место действия | n | I love the last scene. | Мне очень нравится последняя сцена.
+* sun | солнце | n | The sun is shining. | Светит солнце.
+* serve | служить, подавать (еду) | v | They serve breakfast until ten. | Завтрак подают до десяти.
+* machine | машина, механизм, станок | n | The machine is broken. | Машина сломана.
+* anywhere | где угодно, где-нибудь | adv | You can sit anywhere. | Можете сесть где угодно.
+* dangerous | опасный | adj | This road is dangerous. | Эта дорога опасна.
+* attention | внимание | n | Pay attention to the signs. | Обращайте внимание на знаки.
+* dare | осмеливаться, сметь | v | I didn't dare to ask. | Я не осмелился спросить.
+* sea | море | n | The sea is warm. | Море тёплое.
+* contact | контакт; связываться | v | Contact me by email. | Свяжитесь со мной по почте.
+* grab | хватать | v | He grabbed my hand. | Он схватил меня за руку.
+* interesting | интересный | adj | It is an interesting job. | Это интересная работа.
+* witness | свидетель | n | The witness saw everything. | Свидетель всё видел.
+* relationship | отношения | n | They have a good relationship. | У них хорошие отношения.
+* belong | принадлежать | v | This land belongs to my family. | Эта земля принадлежит моей семье.
+* radio | радио | n | I heard it on the radio. | Я услышал это по радио.
+* decision | решение | n | It was a hard decision. | Это было трудное решение.
+* remain | оставаться | v | Only two days remain. | Остаётся всего два дня.
+* lunch | обед | n | We have lunch at one. | Мы обедаем в час.
+* field | поле, область | n | Cows stood in the field. | В поле стояли коровы.
+* smile | улыбка; улыбаться | n | She has a kind smile. | У неё добрая улыбка.
+* peace | мир, покой | n | We all want peace. | Мы все хотим мира.
+* cat | кошка, кот | n | The cat is on the roof. | Кошка на крыше.
+* government | правительство | n | The government made a new law. | Правительство приняло новый закон.
+* art | искусство | n | She studies art. | Она изучает искусство.
+* gift | подарок, дар | n | Thank you for the gift. | Спасибо за подарок.
+* fill | наполнять, заполнять | v | Fill in this form. | Заполните эту форму.
+* normal | нормальный, обычный | adj | It was a normal day. | Это был обычный день.
+* aunt | тётя | n | My aunt lives in Moscow. | Моя тётя живёт в Москве.
+* tough | жёсткий, трудный | adj | The meat is tough. | Мясо жёсткое.
+* enemy | враг | n | He has no enemies. | У него нет врагов.
+* memory | память, воспоминание | n | I have a good memory. | У меня хорошая память.
+* concern | забота; касаться | v | This concerns everyone. | Это касается каждого.
+* travel | путешествовать | v | I travel by train. | Я путешествую на поезде.
+* teacher | учитель | n | Our teacher is young. | Наш учитель молодой.
+* lawyer | юрист, адвокат | n | You need a good lawyer. | Тебе нужен хороший юрист.
+* position | положение, должность | n | She has a high position. | Она занимает высокую должность.
+* match | матч, спичка; подходить | n | We won the match. | Мы выиграли матч.
+* prison | тюрьма | n | The old prison is a museum now. | Старая тюрьма теперь музей.
+* partner | партнёр | n | My partner speaks Chinese. | Мой партнёр говорит по-китайски.
+* file | файл, папка | n | Send me the file. | Пришли мне файл.
+* major | главный, крупный | adj | It is a major city. | Это крупный город.
+* invite | приглашать | v | Let's invite the neighbours. | Давай пригласим соседей.
+* gold | золото | n | The ring is made of gold. | Кольцо из золота.
+* paint | краска; красить | v | We painted the walls white. | Мы покрасили стены в белый цвет.
+* soldier | солдат | n | The soldier wrote home. | Солдат написал домой.
+## 801–850
+* quickly | быстро | adv | He quickly closed the door. | Он быстро закрыл дверь.
+* doubt | сомнение; сомневаться | v | I doubt it will rain. | Сомневаюсь, что будет дождь.
+* student | студент, ученик | n | Every student has a laptop. | У каждого студента есть ноутбук.
+* forward | вперёд | adv | Move forward, please. | Проходите вперёд, пожалуйста.
+* eight | восемь | num | I start work at eight. | Я начинаю работу в восемь.
+* store | магазин; хранить | n | The store sells furniture. | Магазин продаёт мебель.
+* tear | слеза; рвать | n | There were tears in her eyes. | У неё в глазах были слёзы.
+* girlfriend | девушка (подруга) | n | His girlfriend is Italian. | Его девушка итальянка.
+* ice | лёд | n | There is ice on the road. | На дороге лёд.
+* shoe | туфля, ботинок | n | My shoes are wet. | Мои ботинки мокрые.
+* board | доска, совет | n | Write it on the board. | Напишите это на доске.
+* certain | уверенный, определённый | adj | I am certain he is right. | Я уверен, что он прав.
+* interested | заинтересованный | adj | I am interested in art. | Я интересуюсь искусством.
+* fit | подходить по размеру | v | These jeans fit me well. | Эти джинсы хорошо мне подходят.
+* form | форма, бланк | n | Sign the form here. | Подпишите бланк здесь.
+* ruin | портить, разрушать | v | The rain ruined our plans. | Дождь испортил наши планы.
+* afternoon | время после полудня, день | n | I am free this afternoon. | Я свободен сегодня днём.
+* personal | личный | adj | It is a personal question. | Это личный вопрос.
+* difficult | трудный | adj | The exam was difficult. | Экзамен был трудным.
+* proud | гордый | adj | We are proud of you. | Мы гордимся тобой.
+* shout | кричать; крик | v | Don't shout at me. | Не кричи на меня.
+* church | церковь | n | The church is very old. | Церковь очень старая.
+* tea | чай | n | Would you like some tea? | Хотите чаю?
+* slow | медленный | adj | The internet is slow today. | Интернет сегодня медленный.
+* deserve | заслуживать | v | You deserve a rest. | Ты заслужил отдых.
+* whether | ли | conj | I don't know whether he will come. | Я не знаю, придёт ли он.
+* support | поддерживать; поддержка | v | My friends support me. | Друзья меня поддерживают.
+* public | общественный, публичный | adj | I use public transport. | Я пользуюсь общественным транспортом.
+* base | основа, база | n | The base of the lamp is heavy. | Основание лампы тяжёлое.
+* race | гонка; раса | n | She won the race. | Она выиграла гонку.
+* angry | сердитый, злой | adj | Mum is angry with me. | Мама на меня сердится.
+* sad | грустный | adj | The song is sad. | Песня грустная.
+* suit | костюм; подходить | n | He wore a grey suit. | На нём был серый костюм.
+* owe | быть должным | v | I owe you ten dollars. | Я должен тебе десять долларов.
+* risk | риск; рисковать | n | There is no risk. | Риска нет.
+* tie | галстук; завязывать | n | He never wears a tie. | Он никогда не носит галстук.
+* drunk | пьяный | adj | The driver was drunk. | Водитель был пьян.
+* spot | место, пятно | n | There is a spot on your shirt. | У тебя пятно на рубашке.
+* note | записка, заметка | n | He left a note on the table. | Он оставил записку на столе.
+* taste | вкус; иметь вкус | n | I like the taste of lemon. | Мне нравится вкус лимона.
+* suspect | подозревать; подозреваемый | v | I suspect he is lying. | Подозреваю, что он лжёт.
+* queen | королева | n | The queen wore a crown. | Королева носила корону.
+* plane | самолёт | n | The plane lands at six. | Самолёт садится в шесть.
+* island | остров | n | They live on an island. | Они живут на острове.
+* suffer | страдать | v | Many people suffer from headaches. | Многие страдают от головной боли.
+* flower | цветок | n | These flowers are for you. | Эти цветы для вас.
+* quit | бросать, увольняться | v | He quit his job. | Он уволился с работы.
+* appreciate | ценить | v | I appreciate your help. | Я ценю вашу помощь.
+* type | тип; печатать | n | What type of music is it? | Что это за тип музыки?
+* warn | предупреждать | v | I warned you about the dog. | Я предупреждал тебя о собаке.
+## 851–900
+* dollar | доллар | n | It costs five dollars. | Это стоит пять долларов.
+* upset | расстроенный; расстраивать | adj | Why are you upset? | Почему ты расстроен?
+* blame | винить; вина | v | Don't blame yourself. | Не вини себя.
+* mum | мама | n | Mum is making pancakes. | Мама печёт блины.
+* screw | винт; завинчивать | n | One screw is missing. | Не хватает одного винта.
+* pop | хлопать, лопать(ся); поп-музыка | v | The balloon popped. | Шарик лопнул.
+* wind | ветер | n | A cold wind is blowing. | Дует холодный ветер.
+* boyfriend | парень (друг) | n | Her boyfriend is a cook. | Её парень повар.
+* within | в пределах, в течение | prep | Reply within three days. | Ответьте в течение трёх дней.
+* beg | умолять, просить | v | I beg you to stay. | Умоляю тебя остаться.
+* pleasure | удовольствие | n | It is a pleasure to meet you. | Рад с вами познакомиться.
+* bomb | бомба | n | They found an old bomb. | Нашли старую бомбу.
+* vote | голосовать; голос | v | We voted for the new plan. | Мы проголосовали за новый план.
+* third | третий | adj | It is the third door on the left. | Это третья дверь слева.
+* truck | грузовик | n | The truck is full of sand. | Грузовик полон песка.
+* honest | честный | adj | Be honest with me. | Будь со мной честен.
+* computer | компьютер | n | My computer is slow. | Мой компьютер медленно работает.
+* apartment | квартира (амер.) | n | We rent an apartment. | Мы снимаем квартиру.
+* often | часто | adv | I often walk here. | Я часто здесь гуляю.
+* photo | фотография | n | Can I take a photo? | Можно сфотографировать?
+* fail | терпеть неудачу, не сдать | v | He failed the exam. | Он провалил экзамен.
+* action | действие | n | We need action, not words. | Нужны действия, а не слова.
+* English | английский; англичане | adj | I like English tea. | Я люблю английский чай.
+* private | частный, личный | adj | It is a private beach. | Это частный пляж.
+* hungry | голодный | adj | Are you hungry? | Ты голоден?
+* heaven | рай, небеса | n | This place is heaven. | Это место — просто рай.
+* pack | упаковывать; пачка | v | I must pack my bag. | Мне надо собрать сумку.
+* strike | ударять; забастовка | v | The clock strikes twelve. | Часы бьют двенадцать.
+* college | колледж | n | She goes to college. | Она учится в колледже.
+* disappear | исчезать | v | The sun disappeared behind a cloud. | Солнце исчезло за облаком.
+* press | нажимать; пресса | v | Press this key. | Нажмите эту клавишу.
+* beer | пиво | n | He ordered a beer. | Он заказал пиво.
+* difference | разница, различие | n | What is the difference? | В чём разница?
+* client | клиент | n | The client is happy. | Клиент доволен.
+* cute | милый, симпатичный | adj | What a cute puppy! | Какой милый щенок!
+* village | деревня, село | n | My grandparents live in a village. | Мои бабушка и дедушка живут в селе.
+* green | зелёный | adj | The grass is green. | Трава зелёная.
+* planet | планета | n | Mars is a red planet. | Марс — красная планета.
+* ticket | билет | n | I need two tickets. | Мне нужно два билета.
+* cost | стоить; стоимость | v | How much does this cost? | Сколько это стоит?
+* finger | палец (руки) | n | I cut my finger. | Я порезал палец.
+* large | большой, крупный | adj | They have a large family. | У них большая семья.
+* admit | признавать, допускать | v | I admit I was wrong. | Признаю, я был неправ.
+* appear | появляться, казаться | v | A ship appeared on the horizon. | На горизонте появился корабль.
+* especially | особенно | adv | I love fruit, especially apples. | Я люблю фрукты, особенно яблоки.
+* receive | получать | v | Did you receive my email? | Вы получили моё письмо?
+* hero | герой | n | He is a real hero. | Он настоящий герой.
+* professor | профессор | n | The professor gave a lecture. | Профессор прочитал лекцию.
+* hole | дыра, яма | n | There is a hole in my sock. | У меня дырка в носке.
+* impossible | невозможный | adj | Nothing is impossible. | Нет ничего невозможного.
+## 901–950
+* obviously | очевидно, явно | adv | She is obviously tired. | Она явно устала.
+* bell | колокол, звонок | n | The school bell rang. | Прозвенел школьный звонок.
+* neither | ни один из двух; также не | pron | Neither answer is right. | Ни один из двух ответов не верен.
+* enter | входить, вводить | v | Enter your password. | Введите пароль.
+* mate | приятель | n | He is my old school mate. | Он мой старый школьный приятель.
+* evil | злой; зло | adj | The evil king lost. | Злой король проиграл.
+* besides | кроме того; кроме | adv | It is late; besides, I am tired. | Уже поздно, кроме того, я устал.
+* issue | вопрос, проблема; выпуск | n | This is an important issue. | Это важный вопрос.
+* jail | тюрьма | n | He spent a year in jail. | Он провёл год в тюрьме.
+* member | член, участник | n | She is a member of our team. | Она член нашей команды.
+* address | адрес | n | What is your address? | Какой у вас адрес?
+* spirit | дух | n | I like your team spirit. | Мне нравится ваш командный дух.
+* guest | гость | n | The guests arrived early. | Гости приехали рано.
+* release | выпускать, освобождать | v | They released a new song. | Они выпустили новую песню.
+* manage | управлять, справляться | v | Can you manage alone? | Ты справишься один?
+* stone | камень | n | The house is built of stone. | Дом построен из камня.
+* rain | дождь | n | The rain has stopped. | Дождь закончился.
+* holy | святой, священный | adj | It is a holy place. | Это святое место.
+* wine | вино | n | We had wine with dinner. | За ужином мы пили вино.
+* river | река | n | The river is wide here. | Река здесь широкая.
+* cash | наличные | n | Do you pay in cash? | Вы платите наличными?
+* huge | огромный | adj | They live in a huge house. | Они живут в огромном доме.
+* trick | трюк, хитрость | n | He showed us a card trick. | Он показал нам карточный фокус.
+* suggest | предлагать, советовать | v | I suggest we wait. | Я предлагаю подождать.
+* congratulations | поздравляю | int | Congratulations on your new job! | Поздравляю с новой работой!
+* price | цена | n | The price is too high. | Цена слишком высокая.
+* bottle | бутылка | n | I need a bottle of water. | Мне нужна бутылка воды.
+* bus | автобус | n | The bus is full. | Автобус полный.
+* survive | выживать | v | Cactuses survive without rain. | Кактусы выживают без дождя.
+* complete | завершать; полный | v | Complete the task by Friday. | Завершите задание до пятницы.
+* south | юг | n | We are going to the south. | Мы едем на юг.
+* battle | битва, сражение | n | They lost the battle. | Они проиграли битву.
+* beginning | начало | n | The beginning of the book is slow. | Начало книги затянутое.
+* mountain | гора | n | The mountain is covered with snow. | Гора покрыта снегом.
+* wash | мыть, стирать | v | Wash the apples first. | Сначала помой яблоки.
+* level | уровень | n | My level of English is basic. | У меня начальный уровень английского.
+* account | счёт, учётная запись | n | I opened a bank account. | Я открыл счёт в банке.
+* whose | чей | pron | Whose umbrella is this? | Чей это зонт?
+* final | последний, окончательный | adj | This is our final offer. | Это наше последнее предложение.
+* duty | долг, обязанность | n | It is my duty to help. | Помогать — мой долг.
+* chicken | курица, цыплёнок | n | I ordered chicken with rice. | Я заказал курицу с рисом.
+* pretend | притворяться | v | He pretended to be asleep. | Он притворился спящим.
+* warm | тёплый | adj | This coat is warm. | Это пальто тёплое.
+* north | север | n | It is cold in the north. | На севере холодно.
+* engine | двигатель | n | The engine won't start. | Двигатель не заводится.
+* madam | мадам, госпожа | n | This way, madam. | Сюда, мадам.
+* crowd | толпа | n | A crowd stood at the gate. | У ворот стояла толпа.
+* favor | одолжение, услуга | n | Can you do me a favor? | Можешь сделать мне одолжение?
+* settle | улаживать, поселиться | v | They settled in a small town. | Они поселились в маленьком городке.
+* stage | сцена, этап | n | She sang on stage. | Она пела на сцене.
+## 951–1000
+* ghost | призрак | n | I don't believe in ghosts. | Я не верю в призраков.
+* exist | существовать | v | Do dragons exist? | Драконы существуют?
+* summer | лето | n | Summer is short here. | Лето здесь короткое.
+* magic | волшебство; волшебный | n | Children believe in magic. | Дети верят в волшебство.
+* dirty | грязный | adj | Your boots are dirty. | У тебя грязные ботинки.
+* camp | лагерь | n | We set up camp by the lake. | Мы разбили лагерь у озера.
+* yell | орать, кричать | v | Stop yelling, please. | Перестань кричать, пожалуйста.
+* remind | напоминать | v | Remind me to call him. | Напомни мне ему позвонить.
+* immediately | немедленно, сразу | adv | Come home immediately. | Немедленно иди домой.
+* fat | жир; толстый | adj | Our cat is fat. | Наш кот толстый.
+* moon | луна | n | The moon is full tonight. | Сегодня полнолуние.
+* upon | на, при | prep | The castle stands upon a hill. | Замок стоит на холме.
+* director | директор, режиссёр | n | The director signed the papers. | Директор подписал бумаги.
+* bore | надоедать, наводить скуку | v | Long talks bore me. | Долгие беседы наводят на меня скуку.
+* mission | задача, миссия | n | Our mission is to help people. | Наша миссия — помогать людям.
+* block | блок, квартал; преграждать | n | The shop is two blocks away. | Магазин в двух кварталах отсюда.
+* condition | состояние, условие | n | The bike is in good condition. | Велосипед в хорошем состоянии.
+* dig | копать | v | The dog likes to dig. | Собака любит копать.
+* wound | рана; ранить | n | The wound is clean. | Рана чистая.
+* suddenly | вдруг, внезапно | adv | Suddenly the lights went out. | Вдруг погас свет.
+* kitchen | кухня | n | Mum is in the kitchen. | Мама на кухне.
+* usually | обычно | adv | I usually wake up early. | Обычно я просыпаюсь рано.
+* color | цвет (амер.) | n | What color is your car? | Какого цвета твоя машина?
+* rid | избавлять (get rid of) | v | I want to get rid of old things. | Я хочу избавиться от старых вещей.
+* result | результат | n | I am happy with the result. | Я доволен результатом.
+* grand | грандиозный, величественный | adj | It is a grand palace. | Это величественный дворец.
+* bless | благословлять | v | Bless you! | Будь здоров!
+* challenge | трудная задача, вызов | n | I like a good challenge. | Я люблю трудные задачи.
+* video | видео | n | I watched a funny video. | Я посмотрел смешное видео.
+* detail | подробность, деталь | n | Tell me every detail. | Расскажи мне все подробности.
+* everywhere | везде, повсюду | adv | There was snow everywhere. | Повсюду был снег.
+* practice | практика, тренировка | n | You need more practice. | Тебе нужно больше практики.
+* ear | ухо | n | My left ear hurts. | У меня болит левое ухо.
+* angel | ангел | n | She sings like an angel. | Она поёт как ангел.
+* conversation | разговор, беседа | n | We had a long conversation. | У нас был долгий разговор.
+* nervous | нервный, волнующийся | adj | I was nervous before the exam. | Я волновался перед экзаменом.
+* double | двойной | adj | I want a double coffee. | Я хочу двойной кофе.
+* themselves | себя, сами (они) | pron | They painted it themselves. | Они покрасили это сами.
+* hunt | охотиться; охота | v | Owls hunt at night. | Совы охотятся ночью.
+* hire | нанимать | v | We hired two workers. | Мы наняли двух рабочих.
+* plant | растение; сажать | n | This plant needs sun. | Этому растению нужно солнце.
+* discuss | обсуждать | v | Let's discuss it tomorrow. | Обсудим это завтра.
+* copy | копия; копировать | n | Make a copy of this page. | Сделайте копию этой страницы.
+* leader | лидер, руководитель | n | He is a born leader. | Он прирождённый лидер.
+* rose | роза | n | He gave her a red rose. | Он подарил ей красную розу.
+* tape | лента, скотч | n | Fix the box with tape. | Заклей коробку скотчем.
+* chase | гнаться, преследовать | v | The dog chased the cat. | Собака гналась за кошкой.
+* gas | газ; бензин (амер.) | n | We cook on gas. | Мы готовим на газе.
+* egg | яйцо | n | I had two eggs for breakfast. | На завтрак я съел два яйца.
+* bone | кость | n | The dog buried a bone. | Собака закопала кость.
