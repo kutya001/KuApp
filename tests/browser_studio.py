@@ -297,4 +297,4 @@ async def t_ownwords(b):
         await f.click('[data-mode=flip]'); await fit('карточка'); await f.evaluate(SOLVE, False); await f.evaluate('kuBack()'); await f.click('[data-mode=type]'); await f.evaluate(SOLVE, False); await f.wait_for_selector('#pl-foot.good'); await f.evaluate('kuBack()')
         await f.click('#o-more'); await f.click('#om-top'); T.check('вы' in await f.inner_text('#sheet'), tag + 'рейтинг'); await f.evaluate('kuBack()'); await f.select_option('#o-pair', 'ru|fr'); T.check(await f.locator('[data-edit]').count() == 1 and await ev("JSON.parse(localStorage.wl_config).langTo") == 'fr', tag + 'другая пара языков')
         await pg.route('**/v1/**', lambda r: r.abort()); await pg.evaluate('closeApp()'); f = await openit(); await f.wait_for_selector('[data-edit]'); T.check(True, tag + 'без связи — сохранённая копия')
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
+        T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close(); T.sql('delete from dict_ratings')

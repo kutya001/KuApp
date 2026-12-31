@@ -29,7 +29,7 @@ const Arena = (() => {
     };
   }
   function over() {
-    G.end = true; cancelAnimationFrame(raf); const { g, set, back } = G, day = today(), right = g === 'pairs' ? ROUNDS * 5 : G.n, val = g === 'pairs' ? -Math.round((G.t + G.extra) * 10) / 10 : G.n, sec = Math.min(300, G.t);
+    G.end = true; cancelAnimationFrame(raf); const { g, set, back } = G, day = today(), right = g === 'pairs' ? ROUNDS * 5 : G.n, val = g === 'pairs' ? -Math.max(.1, Math.round((G.t + G.extra) * 10) / 10) : G.n, sec = Math.min(300, G.t);
     S.days[day] = Math.round(((S.days[day] || 0) + sec) * 10) / 10; const xp = Game.hit(S, day, { game: 1 }) + Game.hit(S, day, { right: Math.min(30, right) }), rec = right > 0 ? Game.record(S, day, g + ':' + set.id, val) : null, prize = Wins.settle(xp); save(); plan = null; if (rec && rec.was !== undefined || prize.big) KuArcade.confetti?.();
     $('ar-body').innerHTML = `<div class="fin"><i>${GAMES[g][0]}</i><h1>${rec && rec.was !== undefined ? 'Новый рекорд' : name(g)}</h1><p class="plus">${score(g, val)}</p><p class="soft">${rec ? rec.was !== undefined ? `Прежний: ${score(g, rec.was)}` : 'Первый результат записан' : `Рекорд: ${S.gm.best[g + ':' + set.id] ? score(g, S.gm.best[g + ':' + set.id][0]) : 'пока нет'}`}${G.bad ? `, ошибок: ${G.bad}` : ''}</p>${prize.html}<button class="big" id="ar-again">Ещё раз</button><button class="btn2" id="ar-end">Готово</button></div>`;
     $('ar-again').onclick = () => start(g, set, back); $('ar-end').onclick = leave; $('ar-again').focus({ preventScroll: true });
