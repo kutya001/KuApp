@@ -243,13 +243,13 @@
     return s;
   }
   // эти игры пишут и рисуют поле прямо на холсте, там кнопка его не распознает: место на узком экране подобрано вручную. У бильярда стол занимает весь экран, борт закрыть можно (отрицательное — от правого и нижнего края, меньше единицы — доля высоты)
-  var PLACE = { sand: [-0.5, 66], checkers: [-112, 8], woodblock: [8, -8], billiard: [3, .24] }, APP = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1];
+  var PLACE = { sand: [-0.5, 66], checkers: [-112, 8], woodblock: [8, -8], billiard: [3, .24], sudoku: [-54, 135] }, WIDE = { billiard: [130, 2] }, APP = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1];
   function put(x, y) { fab.style.left = Math.round(x) + 'px'; fab.style.top = Math.round(y) + 'px'; }
   function saved() { try { var p = JSON.parse(localStorage.getItem(POS)); p = p && p[innerWidth > innerHeight ? 'l' : 'p']; return p && isFinite(p[0]) && isFinite(p[1]) ? p : null; } catch (e) { return null; } }
   function clamp(x, y) { var g = 6; x = Math.max(g, Math.min(innerWidth - SIZE - g, x)); y = Math.max(g, Math.min(innerHeight - SIZE - g, y)); if (x < 66 && y < 66) y = 66; return [x, y]; }      // слева вверху — «←» платформы
   function place() {
     if (!fab || fab.hidden) return; var p = saved(); if (p) { p = clamp(p[0] * innerWidth, p[1] * innerHeight); put(p[0], p[1]); return; }
-    var W = innerWidth, H = innerHeight, L = 8, R = W - SIZE - 8, best = null, y, list = things(), q = W < H && W < 700 && PLACE[APP];
+    var W = innerWidth, H = innerHeight, L = 8, R = W - SIZE - 8, best = null, y, list = things(), q = W < H ? W < 700 && PLACE[APP] : H < 500 && WIDE[APP];
     function tryAt(x, top) { if (best && !best[2]) return; var c = cost(x, top, list); if (c < 10) c = 0; if (!best || c < best[2]) best = [x, top, c]; }
     if (q) tryAt(q[0] === -0.5 ? (W - SIZE) / 2 : q[0] < 0 ? W + q[0] : q[0], q[1] < 0 ? H - SIZE + q[1] : q[1] < 1 ? H * q[1] : q[1]);
     tryAt(L, 68); for (y = 68; y <= H - SIZE - 6; y += 24) { tryAt(R, y); tryAt(L, y); } for (var x = 70; x < R; x += 24) { tryAt(x, 8); tryAt(x, H - SIZE - 8); } put(best[0], best[1]); bad = 0;
