@@ -227,7 +227,7 @@ async def t_sets(b):
         await f.evaluate('kuBack()'); await f.click('[data-sec="1"]'); await f.click('#s-know'); await f.locator('[data-i]').nth(0).click(); await f.locator('[data-i]').nth(2).click(); await fit('что знаю'); await f.click('#s-ok'); T.check(await ev("Packs.count(S, Sets.get('words-1').secs[1].items).kept") == 2, tag + 'знакомые отмечены')
 
         # слово из набора приходит на повторение в уроке, а слово урока помнит силу из набора
-        T.check(await ev("(() => { S.x.water = [2, today() - 1, 0]; const L = Study.lesson(S, B, 10, today(), Math.random); return L.list.some(e => e.word === 'water' && e.rev); })()"), tag + 'повторение общее с уроками')
+        T.check(await ev("(() => { (S.w.water ? S.w : S.x).water = [2, today() - 1, 0]; const L = Study.lesson(S, B, 10, today(), Math.random); return L.list.some(e => e.word === 'water' && e.rev); })()"), tag + 'повторение общее с уроками')
 
         # быстрые игры
         await ev("Arena.start('speed', { id: 'words-1', title: 'x', items: Sets.get('words-1').items }, () => go('sets'))"); await fit('игра скорость')
@@ -250,7 +250,7 @@ async def t_sets(b):
         await f.click('#s-cmp'); await fit('сравнение'); await f.select_option('#c-b', '2'); T.check(await f.locator('svg.scale').count() == 2 and await f.input_value('#c-b') == '2', tag + 'два времени рядом'); await f.click('#s-go'); T.check(await ev("new Set(Play.P.list.map(e => e.topic)).size") == 2, tag + 'упражнения вперемешку'); await f.evaluate('kuBack()'); T.check(await f.locator('#c-a').is_visible(), tag + 'назад к сравнению')
 
         # успехи и цели
-        await f.click('[data-tab=today]'); await fit('сегодня'); T.check(await f.locator('.goalsday li').count() == 4 and await f.locator('#b-set').count() == 1, tag + 'цели, испытание и начатый набор'); await f.click('#b-me'); await fit('успехи'); T.check(await f.locator('.achs > div').count() >= 30 and await f.locator('.achs .ok').count() >= 2 and await f.locator('.recs p').count() >= 2, tag + 'достижения и рекорды', await f.locator('.achs .ok').count()); T.check(await f.evaluate('kuBack()') and await ev('sub') is None, tag + '«Назад» из успехов')
+        await f.click('[data-tab=today]'); await fit('сегодня'); T.check(await f.locator('.goalsday li').count() == 4 and await f.locator('#b-set').count() == 1, tag + 'цели, испытание и начатый набор'); await f.click('#b-me'); await fit('успехи'); T.check(await f.locator('.achs > div').count() >= 30 and await f.locator('.achs .ok').count() == await ev('Game.list(S, Game.stats(S, today(), Wins.more())).filter(a => a.have >= a.need).length') > 0 and await f.locator('.recs p').count() >= 2, tag + 'достижения и рекорды', await f.locator('.achs .ok').count()); T.check(await f.evaluate('kuBack()') and await ev('sub') is None, tag + '«Назад» из успехов')
 
         # курс: план, пункты темы, поиск, карта
         await f.click('[data-tab=path]'); await fit('план'); await f.locator('[data-unit]').first.click(); await fit('урок по пунктам'); T.check(await f.locator('#sheet .pts li').count() > 6, tag + 'пункты каждой темы'); await f.evaluate('kuBack()')
