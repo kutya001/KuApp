@@ -1,0 +1,102 @@
+# job-trade | Торговля и продажи | Магазин, склад, цены, переговоры с покупателем | 🛒
+## Люди и магазин
+* shop assistant | продавец-консультант
+* cashier | кассир
+* store manager | управляющий магазином
+* wholesaler | оптовик
+* retailer | розничный продавец
+* supplier | поставщик
+* buyer | покупатель, закупщик
+* sales representative | торговый представитель
+* checkout | касса (место оплаты)
+* counter | прилавок
+* shelf | полка
+* display | витрина, выкладка
+* fitting room | примерочная
+* shopping cart | тележка
+* aisle | проход между рядами
+* opening hours | часы работы
+## Товар и склад
+* goods | товар, товары
+* product range | ассортимент
+* item | единица товара
+* in stock | в наличии
+* out of stock | нет в наличии
+* stocktaking | инвентаризация
+* warehouse | склад
+* barcode | штрихкод
+* label | этикетка
+* packaging | упаковка
+* expiry date | срок годности
+* batch | партия
+* sample | образец
+* defect | брак, дефект
+* shortage | недостача, нехватка
+* surplus | излишек
+* size | размер
+## Цена и оплата
+* price tag | ценник
+* retail price | розничная цена
+* wholesale price | оптовая цена
+* discount | скидка
+* sale | распродажа
+* special offer | специальное предложение
+* markup | наценка
+* bargain | выгодная покупка
+* receipt | чек
+* change | сдача
+* cash | наличные
+* card payment | оплата картой
+* instalment | платёж в рассрочку
+* gift card | подарочная карта
+* loyalty card | карта постоянного покупателя
+* refund | возврат денег
+* exchange | обмен
+* warranty | гарантия
+## Продажи и переговоры
+* customer | покупатель
+* demand | спрос
+* supply | предложение (на рынке)
+* target | план, цель
+* lead | возможный клиент
+* quote | расчёт цены для клиента
+* purchase order | заказ на закупку
+* contract | договор
+* terms of delivery | условия поставки
+* minimum order | минимальный заказ
+* negotiation | переговоры
+* commission | комиссионные
+* competitor | конкурент
+* market share | доля рынка
+* to close a deal | заключить сделку
+* to place an order | сделать заказ
+* to negotiate | вести переговоры
+* to deliver | доставлять
+## Реклама и сайт
+* advertising | реклама
+* leaflet | листовка
+* brand | марка, бренд
+* campaign | рекламная кампания
+* online store | интернет-магазин
+* shopping basket | корзина
+* review | отзыв
+* rating | оценка, рейтинг
+* return policy | правила возврата
+* customer service | обслуживание покупателей
+* complaint | жалоба
+* bestseller | самый продаваемый товар
+## Рабочие фразы
+> Can I help you find anything? | Вам помочь что-нибудь найти?
+> What size do you need? | Какой размер вам нужен?
+> Would you like to try it on? | Хотите примерить?
+> Sorry, this item is out of stock. | Извините, этого товара нет в наличии.
+> It will be back in stock next week. | Он снова появится на следующей неделе.
+> Will you pay by card or in cash? | Вы платите картой или наличными?
+> Here is your change and your receipt. | Вот ваша сдача и чек.
+> Would you like a bag? | Вам нужен пакет?
+> We can offer you a five percent discount. | Мы можем предложить вам скидку пять процентов.
+> You can return it within fourteen days. | Вы можете вернуть его в течение четырнадцати дней.
+> Do you have the receipt? | У вас сохранился чек?
+> What is your minimum order? | Какой у вас минимальный заказ?
+> Could you give us a better price? | Могли бы вы предложить цену получше?
+> When can you deliver the goods? | Когда вы сможете доставить товар?
