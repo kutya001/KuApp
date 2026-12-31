@@ -24,7 +24,8 @@
         <button class="ku-btn primary big" id="btn-ai"><span>Играть с компьютером</span><small id="ai-sub"></small></button>
         <button class="ku-btn big" id="btn-learn"><span>Обучение</span><small id="learn-sub"></small></button>
         <div class="m-row"><button class="ku-btn" id="btn-tasks">Задачи</button><button class="ku-btn" id="btn-net">По сети</button><button class="ku-btn" id="btn-two">Вдвоём</button></div>
-        <div class="m-row"><button class="ku-btn" id="btn-past">Мои партии</button><button class="ku-btn" data-open="ov-set">Настройки</button><button class="ku-btn" data-ku-theme></button></div>
+        <div class="m-row"><button class="ku-btn" id="btn-past">Партии</button><button class="ku-btn" data-open="ov-rules">Правила</button><button class="ku-btn" data-open="ov-set">Настройки</button></div>
+        <button class="ku-btn" data-ku-theme></button>
       </div>
     </div>
   </div></section>
@@ -37,22 +38,121 @@
     <div class="side dn" id="side-dn"></div>
     <div class="g-log" id="g-log" role="list" aria-label="Ходы партии"></div>
     <div class="g-acts" id="g-acts"></div>
+    <div class="g-note" id="g-note" role="alert" hidden></div>
   </section>
 
-  <!-- ═══ ОБУЧЕНИЕ ═══ -->
-  <section class="s s-learn" data-s="learn"><header class="g-top"><h2>Обучение</h2></header><div class="l-list" id="l-list"></div></section>
+  <!-- ═══ ОБУЧЕНИЕ, ЗАДАЧИ, ПРОШЛЫЕ ПАРТИИ ═══ -->
+  <section class="s s-learn" data-s="learn"><header class="g-top"><h2>Обучение</h2></header>
+    <div class="ku-seg" id="l-tab" role="radiogroup" aria-label="Что учим"><button role="radio" data-v="les">Уроки</button><button role="radio" data-v="op">Дебюты</button></div>
+    <div class="l-list" id="l-list"></div>
+  </section>
+  <section class="s s-tasks" data-s="tasks"><header class="g-top"><h2>Задачи</h2></header><div class="l-list one" id="tasks-l"></div></section>
+  <section class="s s-past" data-s="past"><header class="g-top"><h2>Мои партии</h2><button class="ku-btn" id="btn-import">Загрузить</button></header><div class="l-list one" id="past-l"></div></section>
 
-  <!-- ═══ УРОК ═══ -->
+  <!-- ═══ УРОК, ЗАДАЧА, ДЕБЮТ ═══ -->
   <section class="s s-lesson" data-s="lesson">
     <header class="g-top"><h2 id="t-title"></h2><div class="steps" id="t-steps" role="progressbar" aria-label="Пройдено шагов"></div></header>
     <div class="frame" id="t-frame"><div id="t-board"></div></div>
-    <div class="coach" id="coach"><div class="c-face" aria-hidden="true"></div><div class="c-say" aria-live="polite"><h3 id="c-h"></h3><p id="c-p"></p></div><div class="c-acts" id="c-acts"></div></div>
+    <div class="coach" id="coach"><div class="c-face" aria-hidden="true"></div><div class="c-say" aria-live="polite"><h3 id="c-h"></h3><div class="c-p" id="c-p"></div></div><div class="c-acts" id="c-acts"></div></div>
+  </section>
+
+  <!-- ═══ РАЗБОР ═══ -->
+  <section class="s s-review" data-s="review">
+    <header class="g-top"><h2 id="r-title"></h2></header>
+    <div class="frame"><div id="r-board"></div></div>
+    <div class="r-load" id="r-load" role="progressbar" aria-label="Разбор партии"><b id="r-bar"></b></div>
+    <div class="r-graph" id="r-graph" role="slider" tabindex="0" aria-label="Перевес по ходам" aria-valuemin="0"></div>
+    <div class="r-card" aria-live="polite"><h3><span id="r-h"></span><b id="r-v"></b></h3><p id="r-p"></p></div>
+    <div class="g-log" id="r-log" role="list" aria-label="Ходы партии"></div>
+    <div class="g-acts" id="r-acts"></div>
   </section>
 </main>
 <div class="sr" aria-live="polite" id="live"></div>
+
+<div class="ku-overlay" id="ov-new"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="new-h">
+  <header><h2 id="new-h"></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body fields">
+    <div id="n-mine" hidden></div>
+    <div id="f-lvl"><b id="l-lvl">Уровень <small id="lvl-n"></small></b><div class="ku-seg" id="n-lvl" role="radiogroup" aria-labelledby="l-lvl"></div></div>
+    <div id="f-color"><b id="l-color">Ваш цвет</b><div class="ku-seg" id="n-color" role="radiogroup" aria-labelledby="l-color"></div></div>
+    <div id="f-base"><b id="l-base">Часы, минут каждому</b><div class="ku-seg" id="n-base" role="radiogroup" aria-labelledby="l-base"></div></div>
+    <div id="f-inc"><b id="l-inc">Прибавка за ход, секунд</b><div class="ku-seg" id="n-inc" role="radiogroup" aria-labelledby="l-inc"></div></div>
+    <label class="ku-switch-row" id="f-coach"><span>Игра с тренером<small>Предупредит, если ход теряет фигуру</small></span><input type="checkbox" id="n-coach"><span class="ku-switch"></span></label>
+    <p id="new-p"></p>
+    <button class="ku-btn primary" id="btn-start">Начать</button>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ov-pause"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+  <h2 id="pause-h">Пауза</h2><p id="pause-p"></p>
+  <button class="ku-btn primary" data-close>Продолжить</button>
+  <button class="ku-btn" id="btn-pdraw">Предложить ничью</button>
+  <button class="ku-btn" data-ku-theme></button>
+  <button class="ku-btn" data-open="ov-set">Настройки</button>
+  <button class="ku-btn" data-open="ov-rules">Правила</button>
+  <button class="ku-btn ghost" id="btn-quit">В меню</button>
+</div></div>
+
+<div class="ku-overlay" id="ov-over"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="o-t">
+  <h2 id="o-t"></h2><p id="o-s"></p><p id="o-x" class="o-x" hidden></p>
+  <button class="ku-btn primary" id="btn-review">Разобрать партию</button>
+  <button class="ku-btn" id="btn-again">Ещё партию</button>
+  <button class="ku-btn" data-close>Посмотреть доску</button>
+  <button class="ku-btn ghost" id="btn-over-menu">В меню</button>
+</div></div>
+
+<div class="ku-overlay clear" id="ov-promo"><div class="ku-card" role="dialog" aria-modal="true" aria-labelledby="promo-h"><h2 id="promo-h">Кем станет пешка?</h2><div class="promo" id="promo-row"></div></div></div>
+
+<div class="ku-overlay" id="ov-pgn"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="pgn-h">
+  <header><h2 id="pgn-h"></h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body fields"><p id="pgn-p"></p><textarea id="pgn-t" aria-labelledby="pgn-h" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <button class="ku-btn primary" id="btn-copy">Скопировать запись</button><button class="ku-btn primary" id="btn-load">Загрузить и разобрать</button><button class="ku-btn" id="btn-flip">Повернуть доску</button><button class="ku-btn danger" id="btn-del">Удалить партию</button></div>
+</div></div>
+
+<div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+  <header><h2 id="rules-h">Правила</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body rules">
+    <p>Цель — поставить мат: напасть на короля так, чтобы он не мог спастись. Первыми ходят белые, потом по очереди. Если вы не играли раньше, начните с раздела «Обучение».</p>
+    <p>Ходить: нажмите на фигуру, затем на клетку, или перетащите фигуру. Точки показывают, куда она может пойти.</p>
+    <p>Рокировка — ход королём и ладьёй сразу: сдвиньте короля на две клетки в сторону ладьи. Оба до этого не ходили, между ними пусто, и король не под шахом, не проходит через шах и не встаёт под него.</p>
+    <p>Взятие на проходе: если пешка соперника шагнула на две клетки и встала рядом с вашей, следующим ходом её можно взять так, будто она шагнула на одну.</p>
+    <p>Пешка, дойдя до края, становится ферзём, ладьёй, слоном или конём.</p>
+    <p>Ничья: пат, мало фигур для мата, троекратное повторение позиции, 50 ходов без взятий и ходов пешками, согласие игроков.</p>
+    <p>Часы идут у того, чей ход, и включаются после первого хода обоих. Время вышло — поражение, но если у соперника остался один король, это ничья.</p>
+    <p>С тренером, подсказками и отменой ходов партия не идёт в рейтинг.</p>
+    <p>С клавиатуры: стрелки ходят по клеткам или листают партию, Enter выбирает фигуру и клетку, Z отменяет ход, F поворачивает доску, P — пауза.</p>
+  </div>
+</div></div>
+
+<div class="ku-overlay" id="ov-set"><div class="ku-modal" role="dialog" aria-modal="true" aria-labelledby="set-h">
+  <header><h2 id="set-h">Настройки</h2><button class="ku-btn icon" data-close aria-label="Закрыть">✕</button></header>
+  <div class="ku-body">
+    <div data-ku-art></div>
+    <label class="ku-switch-row"><span>Показывать возможные ходы</span><input type="checkbox" id="s-dots"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вдвоём: поворачивать доску после хода</span><input type="checkbox" id="s-spin"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Звук</span><input type="checkbox" id="s-snd"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Вибрация</span><input type="checkbox" id="s-vib"><span class="ku-switch"></span></label>
+    <label class="ku-switch-row"><span>Меньше движения</span><input type="checkbox" id="s-calm"><span class="ku-switch"></span></label>
+  </div>
+</div></div>
+
+<script src="../../shared/js/config.js"></script>
+<script src="../../shared/js/cloud.js"></script>
+<script src="../../shared/js/kunet.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/talk.js"></script>
 <script src="js/pieces.js"></script>
 <script src="js/board.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/openings.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/store.js"></script>
+<script src="js/play.js"></script>
+<script src="js/review.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/online.js"></script>
+<script src="js/net.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

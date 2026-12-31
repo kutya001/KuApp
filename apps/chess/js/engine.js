@@ -1,6 +1,6 @@
 'use strict';
 /* Компьютер в шахматах: перебор с отсечением и углублением, таблица позиций, тихий поиск взятий. Работает в фоновом потоке, экран не замирает.
- * think({ fen, old }, уровень 1…8) → { m — ход, v — оценка для ходящего в сотых пешки, d — глубина }
+ * think({ fen, old, ms — не дольше }, уровень 1…8) → { m — ход, v — оценка для ходящего в сотых пешки, d — глубина }
  * look({ fen, old }, { ms, n, d }) → { d, l: [{ m, v, pv }] } — n лучших ходов точно, для подсказки, тренера и разбора.
  * Оценка мата: MATE − полуходы. Уровни ниже пятого ошибаются по-человечески: смотрят недалеко, не всегда видят угрозу, выбирают из похожих ходов. */
 const makeEngine = function (C) {
@@ -94,8 +94,8 @@ const makeEngine = function (C) {
   /** Лучший ход, кроме уже названных. */
   function top(d) { let best = -1e9, bm = 0; path = [S.z1 + S.z2 * 4294967296]; const t = S.z1 & SIZE - 1, tt = K2[t] === S.z2 ? TM[t] : 0, l = C.moves(S).filter(m => !ban.has(m)), w = l.map(m => score(m, tt, 0)); for (let n = 0; n < l.length; n++) { const m = pick(l, w, n); C.make(S, m); let v; if (!n) v = -seek(d - 1, -1e9, 1e9, 1, true); else { v = -seek(d - 1, -best - 1, -best, 1, true); if (v > best && !stop) v = -seek(d - 1, -1e9, -best, 1, true); } C.undo(S); if (stop) return { m: bm, v: best, pv: [bm] }; if (v > best) { best = v; bm = m; } } if (!ban.size) { K2[t] = S.z2; TV[t] = Math.max(-32000, Math.min(32000, best)); TM[t] = bm; TD[t] = d * 4 + 1; } return { m: bm, v: best, pv: line(bm, Math.min(d, 12)) }; }
   function think(p, lvl, rnd) {
-    const L = LEVELS[lvl] || LEVELS[4], r = rnd || Math.random; if (!L.near) { const x = look(p, { ms: L.ms, d: L.d }); return x && x.l[0] ? { m: x.l[0].m, v: x.l[0].v, d: x.d } : null; }
-    if (!begin(p, L.ms)) return null; const all = C.moves(S); if (!all.length) return null; if (all.length === 1) return { m: all[0], v: 0, d: 0 };
+    const L = LEVELS[lvl] || LEVELS[4], r = rnd || Math.random; if (!L.near) { const x = look(p, { ms: Math.min(L.ms, p.ms || 1e9), d: L.d }); return x && x.l[0] ? { m: x.l[0].m, v: x.l[0].v, d: x.d } : null; }
+    if (!begin(p, Math.min(L.ms, p.ms || 1e9))) return null; const all = C.moves(S); if (!all.length) return null; if (all.length === 1) return { m: all[0], v: 0, d: 0 };
     if (r() < L.wild) { const m = all[r() * all.length | 0]; return { m, v: 0, d: 0 }; } const blind = r() < L.blind; let l = all.map(m => ({ m, v: 0 })), done = 0;
     for (let d = blind ? 0 : 1; d <= (blind ? 0 : L.d); d++) { const o = []; path = [S.z1 + S.z2 * 4294967296]; for (const { m } of l) { C.make(S, m); const v = blind ? C.any(S) ? -rate() : C.check(S) ? MATE - 1 : 0 : -seek(d - 1, -1e9, 1e9, 1, true); C.undo(S); if (stop) break; o.push({ m, v }); } if (stop) break; l = o.sort((a, b) => b.v - a.v); done = d; }
     const best = l[0].v; if (Math.abs(best) > MATE - 300) return { ...l[0], d: done }; const ok = l.filter(x => x.v >= best - L.near), w = ok.map(x => 1 + (x.v - best) / (L.near * 1.150)); let s = r() * w.reduce((a, b) => a + b, 0), i = 0; while (i < ok.length - 1 && (s -= w[i]) > 0) i++; return { ...ok[i], d: done };

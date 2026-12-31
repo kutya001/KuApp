@@ -1,0 +1,27 @@
+{
+ "id": "/a/chess/",
+ "name": "Шахматы",
+ "short_name": "Шахматы",
+ "description": "Партии с компьютером на восьми уровнях, вдвоём и по сети с часами. Уроки с нуля, задачи, дебюты и разбор ваших партий.",
+ "lang": "ru",
+ "start_url": "/a/chess/",
+ "scope": "/a/chess/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../chess-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../chess-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

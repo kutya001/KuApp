@@ -1,9 +1,9 @@
 /* Шахматы. Раскладку выбирает measure() в js/main.js: класс #chess — p (телефон стоя), l (телефон лёжа), d (большой экран); --bs — сторона доски.
  * Доска и фигуры — дерево во всех темах, меняется стол вокруг; в неоновом виде — светящиеся контуры. */
-:root{--tbl:#cfdccb;--tbl2:#a9bfa8;--ink:#1c2a21;--ink2:#3f5346;--sq-l:#ecd3a5;--sq-d:#ac7343;--rim:#6b3f20;--rim2:#8c5832;--co-l:#7a4b26;--co-d:#fbe9c8;
+:root{--tbl:#cfdccb;--tbl2:#a9bfa8;--ink:#1c2a21;--ink2:#304238;--sq-l:#ecd3a5;--sq-d:#ac7343;--rim:#6b3f20;--rim2:#8c5832;--co-l:#7a4b26;--co-d:#fbe9c8;
   --wa:#fffaf0;--wb:#fbeed4;--wc:#eed7ae;--wd:#c9a56f;--ws:#5d3d1c;--ka:#7a5240;--kb:#54342a;--kc:#3c241d;--kd:#22130f;--ks:#140a08;--kg:#b98a6c}
 html[data-theme=dark]{--tbl:#24302b;--tbl2:#141c18;--ink:#eef4ef;--ink2:#b5c4ba;--sq-l:#dcc095;--sq-d:#8f5d36;--rim:#472a15;--rim2:#63401f}
-html[data-theme=warm]{--tbl:#ecd9bd;--tbl2:#cfae82;--ink:#38240f;--ink2:#66492b}
+html[data-theme=warm]{--tbl:#ecd9bd;--tbl2:#cfae82;--ink:#38240f;--ink2:#523819}
 html[data-theme=neon]{--tbl:#141c4a;--tbl2:#080d26;--ink:#eef2ff;--ink2:#b1bade;--surface:#11173d;--surface-2:#1a2150;--surface-3:#28306a;--border:rgba(255,255,255,.09);--border-hi:rgba(255,255,255,.17);--text-2:#b1bade}
 html[data-art=neon]{--tbl:#0c1233;--tbl2:#05071a;--ink:#eef2ff;--ink2:#b1bade;--sq-l:#26306f;--sq-d:#121840;--rim:#1b2358;--rim2:#3a49a8;--co-l:#c3ccff;--co-d:#98a5e8}
 body{overflow:hidden}html body.ku{background:var(--tbl2)}
