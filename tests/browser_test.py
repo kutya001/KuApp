@@ -424,9 +424,10 @@ async def t_online(b):
     open_new()
     c1 = await context(b); p1 = await home(c1); await register(p1, 'Первый'); f1 = await launch(p1, 'tictac')
     c2 = await context(b, (1280, 800)); p2 = await home(c2); await register(p2, 'Второй'); f2 = await launch(p2, 'tictac')
+    was = sql("select id from private.rooms")               # комнаты групп, прошедших раньше в этой же базе
     await f1.evaluate("settings.v = 'c3'; openNetLobby()"); await f1.locator('text=/создать комнату/i').first.click()
     for _ in range(40):
-        code = sql("select id from private.rooms")
+        code = [r for r in sql("select id from private.rooms") if r not in was]
         if code: break
         await p1.wait_for_timeout(200)
     check(len(code) == 1 and len(code[0]) == 4, 'Сеть: комната создана', code)

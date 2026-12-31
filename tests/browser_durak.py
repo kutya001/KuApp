@@ -113,10 +113,10 @@ AUTO = "window.__auto = setInterval(() => { if (V && V.ready && G && !G.over && 
 
 async def t_duraknet(b):
     """По сети: трое людей и компьютер, чужих карт нет, уход и возвращение, итог, ещё партия."""
-    tag = 'Дурак по сети: '; P = [await opened(b, s, True, n) for s, n in (((360, 640), 'Айдай'), ((1280, 800), 'Тимур'), ((844, 390), 'Жибек'))]; E = lambda f, s: f.evaluate('s => __ev(s)', s); (c1, p1, f1), (c2, p2, f2), (c3, p3, f3) = P
+    tag = 'Дурак по сети: '; P = [await opened(b, s, True, n) for s, n in (((360, 640), 'Айдай'), ((1280, 800), 'Эрмек'), ((844, 390), 'Жибек'))]; E = lambda f, s: f.evaluate('s => __ev(s)', s); (c1, p1, f1), (c2, p2, f2), (c3, p3, f3) = P
     await f1.click('#seg-n [data-v="4"]'); await f1.click('#btn-net'); await f1.locator('.kn-btn', has_text='Создать комнату').first.click(); await f1.wait_for_function("__ev('scr') === 'room'", timeout=15000); code = await f1.inner_text('#r-code')
     T.check(await f1.locator('#r-go').is_disabled(), tag + 'одному начать нельзя'); await fit(f1, tag + 'стол ждёт — ')
-    await p2.evaluate('Online.ping()'); await f1.wait_for_selector('#r-list button', timeout=20000); await f1.locator('#r-list div', has_text='Тимур').locator('button').click(); await f1.wait_for_function("document.querySelector('#r-err').textContent.startsWith('Тимур')", timeout=9000); T.check('позвали' in await f1.inner_text('#r-err'), tag + 'приглашение ушло', await f1.inner_text('#r-err')); await p2.evaluate('Online.ping()'); await p2.wait_for_selector('#invite:not([hidden]) [data-inv=yes]', timeout=15000); await p2.click('#invite [data-inv=yes]')
+    await p2.evaluate('Online.ping()'); await f1.wait_for_selector('#r-list button', timeout=20000); await f1.locator('#r-list div', has_text='Эрмек').locator('button').click(); await f1.wait_for_function("document.querySelector('#r-err').textContent.startsWith('Эрмек')", timeout=9000); T.check('позвали' in await f1.inner_text('#r-err'), tag + 'приглашение ушло', await f1.inner_text('#r-err')); await p2.evaluate('Online.ping()'); await p2.wait_for_selector('#invite:not([hidden]) [data-inv=yes]', timeout=15000); await p2.click('#invite [data-inv=yes]')
     for _ in range(60):
         f2 = next((q for q in p2.frames if 'apps/durak' in q.url), None)
         try:
