@@ -11,6 +11,7 @@ const soundCfg = { ttsEnabled:true, toneEnabled:true, hapticEnabled:true, volTTS
 const saveSoundCfg = () => { try { localStorage.setItem('mcgill_sound', JSON.stringify(soundCfg)); } catch {} };
 const loadSoundCfg = () => { try { const s = JSON.parse(localStorage.getItem('mcgill_sound')||'null'); if(s) Object.assign(soundCfg,s); } catch {} };
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const $ = id => document.getElementById(id);
 const uiTime=$('time-display'), uiLabel=$('time-label'), uiTotalTime=$('total-time-display'), uiCounter=$('step-counter'), uiSet=$('set-counter');
 const uiPhTitle=$('ph-title'), uiExTH=$('ex-title-header'), wSelect=$('workout-select');

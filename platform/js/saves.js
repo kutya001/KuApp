@@ -139,7 +139,7 @@ const Saves = (() => {
 
   /* Личные записи (деньги, код на вход) принадлежат одному аккаунту. Если на устройстве вошёл другой человек, чужие записи не уходят в его
    * облако и не показываются ему: они откладываются под ключ с номером владельца и возвращаются, когда он войдёт снова. */
-  const PRIVATE = ['finance_', 'kuapp_lock'], KEEP = 'kuapp_keep_';
+  const PRIVATE = ['finance_', 'company_', 'kuapp_lock'], KEEP = 'kuapp_keep_';
   function move(from, to) {
     const v = store.get(from); store.del(from);                        // сначала освобождаем место: копия может не поместиться
     if (store.set(to, v)) return true;
@@ -158,6 +158,11 @@ const Saves = (() => {
     store.set(LS.mine, me); return true;
   }
 
+  /** Сервер отдаёт не больше 1000 строк за раз — читаем частями, иначе часть сохранений молча не пришла бы. */
+  async function pages(make) {
+    for (let out = [], n = 1000; ; ) { const part = await KuCloud.query(db => make(db).order('key').range(out.length, out.length + n - 1)); out = out.concat(part); if (part.length < n) return out; }
+  }
+
   async function run(pull) {
     if (!ready()) return;
     if (!ownPrivate(KuCloud.user.playerId)) { setStatus('Синхронизация ждёт: закройте приложение и повторите', 'wait'); return; }
@@ -168,8 +173,8 @@ const Saves = (() => {
       let conflicts = [], got = false;
       if (pull && (!playing() || live())) {
         // сначала только версии: значения нужны лишь у того, что в облаке изменилось
-        const heads = await KuCloud.query(db => db.from('player_saves').select('key,rev').limit(3000)), need = heads.filter(r => owner(r.key) !== null && mayTake(r.key) && st.keys[r.key]?.rev !== r.rev).map(r => r.key);
-        const rows = need.length ? await KuCloud.query(db => { const q = db.from('player_saves').select('key,value,rev'); return (need.length > 60 ? q : q.in('key', need)).limit(3000); }) : [];
+        const heads = await pages(db => db.from('player_saves').select('key,rev')), need = heads.filter(r => owner(r.key) !== null && mayTake(r.key) && st.keys[r.key]?.rev !== r.rev).map(r => r.key);
+        const rows = need.length ? await pages(db => { const q = db.from('player_saves').select('key,value,rev'); return need.length > 60 ? q : q.in('key', need); }) : [];
         for (const r of rows) {
           if (owner(r.key) === null || !mayTake(r.key)) continue;
           const v = store.get(r.key), s = st.keys[r.key], mine = s ? s.h !== hash(v) : v !== null;

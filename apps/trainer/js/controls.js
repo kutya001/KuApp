@@ -6,9 +6,9 @@ btnMain.addEventListener('click', () => state.isRunning ? pauseTimer() : startTi
 btnNext.addEventListener('click', () => { if (!btnNext.disabled) nextStep(); });
 btnPrev.addEventListener('click', () => { if (!btnPrev.disabled) prevStep(); });
 btnReset.addEventListener('click', async () => {
-    const inProgress = state.isRunning || state.stepIdx > 0;
+    const inProgress = state.isRunning || (state.stepIdx > 0 || state.timeLeft > 0) && !(protocol.length && state.stepIdx >= protocol.length);
     if (inProgress && !await KuArcade.confirm('Начать тренировку заново?', { ok: 'Заново' })) return;
-    if ((state.stepIdx > 0 || state.timeLeft < (protocol[0]?.time || 0)) && protocol.length) saveHistory({done:false});
+    if (state.stepIdx < protocol.length && (state.stepIdx > 0 || state.timeLeft > 0)) saveHistory({done:false});
     _hardStop(); resetUI();
 });
 wSelect.addEventListener('change', async e => {
@@ -66,10 +66,13 @@ $('import-file').addEventListener('change', async e => {
     try {
         const text = await file.text(), data = JSON.parse(text);
         if (!data.programs?.length) throw new Error('Нет массива programs');
-        data.programs.forEach(p => { p._category = ''; p._file = file.name; });
-        workoutsData = workoutsData.concat(data.programs); populateSelect();
-        sEl.textContent = `✓ Добавлено: ${data.programs.map(p => p.name).join(', ')}`;
-        if ('caches' in window) { const cn = await getCacheName(); if (cn) { const cache = await caches.open(cn); await cache.put(location.origin+'/workouts/import_'+Date.now()+'.json', new Response(text,{headers:{'Content-Type':'application/json'}})); } }
+        const bad = data.programs.find(p => !p || !p.name || !Array.isArray(p.protocol) || !p.protocol.length || p.protocol.some(s => !s || !(Number(s.time) > 0)));
+        if (bad !== undefined) throw new Error(`у программы «${bad?.name || 'без названия'}» нет шагов или времени в них`);
+        data.programs.forEach(p => { p._category = ''; p._file = ''; p._own = 1; });
+        const own = [...ownPrograms(), ...data.programs]; let kept = true;
+        try { localStorage.setItem(OWN_KEY, JSON.stringify(own)); } catch { kept = false; }
+        workoutsData = workoutsData.concat(data.programs); populateSelect(); wSelect.value = state.programIdx;
+        sEl.textContent = `✓ Добавлено: ${data.programs.map(p => p.name).join(', ')}${kept ? '. Лежит в «Выбрать программу» → «Все программы»' : '. Память браузера заполнена: после закрытия программа пропадёт'}`;
     } catch(err) { sEl.textContent = 'Ошибка: ' + err.message; }
     e.target.value = '';
 });

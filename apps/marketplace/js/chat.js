@@ -5,7 +5,7 @@
 function renderChatList(){
   const myChats=DB.chats.filter(c=>c.participants.includes(currentUser.id));
   const q=(document.getElementById('chat-search')?.value||'').toLowerCase();
-  document.getElementById('chat-list').innerHTML=myChats.length?myChats.map(c=>{
+  document.getElementById('chat-list').innerHTML=myChats.length?(myChats.map(c=>{
     const otherId=c.participants.find(id=>id!==currentUser.id);
     const other=getUser(otherId);
     if(q&&other&&!other.name.toLowerCase().includes(q)) return '';
@@ -20,7 +20,7 @@ function renderChatList(){
       <div class="time">${last?fmtDate(last.ts):''}</div>
       ${unread?'<div class="unread">1</div>':''}
     </div>`;
-  }).filter(Boolean).join(''):'<div class="empty"><div class="ico">💬</div><p>Нет чатов</p><div class="sub">Начните общение с продавцом или покупателем</div></div>';
+  }).filter(Boolean).join('')||'<div class="empty"><div class="ico">🔎</div><p>Никого не нашлось</p></div>'):'<div class="empty"><div class="ico">💬</div><p>Нет чатов</p><div class="sub">Начните общение с продавцом или покупателем</div></div>';
 }
 function filterChats(){ renderChatList(); }
 

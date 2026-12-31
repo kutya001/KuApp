@@ -10,7 +10,10 @@
   'use strict';
   var KEY = 'kuapp_lock', AWAY = 5 * 60000, TRIES = 5, PAUSE = 30000, root = document.documentElement;
   var APPS = [['diary', 'Мой дневник'], ['finance', 'Мой учёт'], ['company', 'Учёт компаний']], app = (/\/apps\/([\w-]+)\//.exec(location.pathname) || [])[1] || '';
-  var box = null, left = 0, fails = 0, until = 0;
+  var box = null, left = 0, fails = 0, until = 0, BAD = 'kuapp_pin_bad';
+  /* Неверные попытки помним на устройстве: закрыть и открыть приложение — не способ обойти паузу */
+  function recall() { try { var v = JSON.parse(localStorage.getItem(BAD)) || {}; fails = v.fails > 0 ? Math.min(TRIES, v.fails | 0) : 0; until = v.until > Date.now() ? Math.min(+v.until, Date.now() + PAUSE) : 0; } catch (e) {} }
+  function note() { try { if (fails || until > Date.now()) localStorage.setItem(BAD, JSON.stringify({ fails: fails, until: until })); else localStorage.removeItem(BAD); } catch (e) {} }
   function read() { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v.hash === 'string' && typeof v.salt === 'string' && v.apps ? v : null; } catch (e) { return null; } }
   function write(v) { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); return true; } catch (e) { return false; } }
   function active() { var v = read(); return !!(v && v.apps[app]); }
@@ -51,12 +54,12 @@
     (document.body || root).appendChild(box); box.querySelector('button').focus({ preventScroll: true });
   }
   function lock() {
-    root.setAttribute('data-locked', '');
+    root.setAttribute('data-locked', ''); recall();
     pad({ title: name(), text: 'Введите код' }, function (code) {
       return right(code).then(function (ok) {
-        if (ok) { fails = 0; left = 0; close(); window.dispatchEvent(new Event('ku-unlock')); return ''; }
-        if (++fails >= TRIES) { fails = 0; until = Date.now() + PAUSE; return 'Слишком много попыток. Подождите 30 с'; }
-        return 'Код не подошёл';
+        if (ok) { fails = 0; left = 0; note(); close(); window.dispatchEvent(new Event('ku-unlock')); return ''; }
+        if (++fails >= TRIES) { fails = 0; until = Date.now() + PAUSE; note(); return 'Слишком много попыток. Подождите 30 с'; }
+        note(); return 'Код не подошёл';
       });
     });
   }
@@ -72,7 +75,7 @@
     inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } };
     ok.onclick = function () {
       if (!inp.value) return inp.focus(); ok.disabled = true; text.classList.remove('kl-bad');
-      c.login(user.login, inp.value).then(function () { write(null); fails = until = 0; close(); window.dispatchEvent(new Event('ku-unlock')); settings(); }, function (x) { ok.disabled = false; text.textContent = x.code === 'BAD_LOGIN' ? 'Пароль не подошёл' : x.message; text.classList.add('kl-bad'); });
+      c.login(user.login, inp.value).then(function () { write(null); fails = until = 0; note(); close(); window.dispatchEvent(new Event('ku-unlock')); settings(); }, function (x) { ok.disabled = false; text.textContent = x.code === 'BAD_LOGIN' ? 'Пароль не подошёл' : x.message; text.classList.add('kl-bad'); });
     };
   }
 

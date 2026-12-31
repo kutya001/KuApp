@@ -40,12 +40,15 @@ const App = () => {
   useEffect(() => {
     try {
       const p = localStorage.getItem('cms_programs');
-      if (p) setPrograms(JSON.parse(p));
+      const list = p ? JSON.parse(p) : null;
+      if (Array.isArray(list)) setPrograms(list.filter(x => x && x.id && x.filename));
       localStorage.removeItem('cms_cfg'); // здесь лежал токен GitHub — он больше не нужен
     } catch (e) {}
   }, []);
+  const kept = useRef(false);      // список уже был не пуст: пустым он стал, потому что удалили последнюю программу
   useEffect(() => {
-    if (programs.length) lsSet('cms_programs', JSON.stringify(programs));
+    if (programs.length) kept.current = true;
+    if (kept.current) lsSet('cms_programs', JSON.stringify(programs));
   }, [programs]);
   const active = programs.find(p => p.id === activeId);
   // Кнопка «Назад» телефона: один шаг назад; false — мы на главном экране, платформа закроет приложение.
@@ -343,12 +346,14 @@ const App = () => {
   };
   const applyJson = () => {
     try {
-      updateActive(fromGH(JSON.parse(rawJson)));
+      const full = JSON.parse(rawJson);
+      if (!Array.isArray(full?.programs?.[0]?.protocol)) throw new Error('нет programs → protocol, шаги программы пропали бы');
+      updateActive(fromGH(full));
       setJsonEditing(false);
       setJsonError(null);
       notify('success', 'JSON применён');
     } catch (e) {
-      setJsonError(`Синтаксическая ошибка: ${e.message}`);
+      setJsonError(`JSON не подходит: ${e.message}`);
     }
   };
   const collapseAll = () => {
@@ -719,11 +724,15 @@ const App = () => {
       cls: "text-accent"
     }), "Блоки и упражнения"), /*#__PURE__*/$h("button", {
       className: "btn btn-ghost btn-sm",
-      onClick: collapseAll
+      onClick: collapseAll,
+      disabled: !active.exercises
     }, /*#__PURE__*/$h(Ico, {
       name: "UnfoldVertical",
       size: 13
-    }), "Свернуть/Развернуть")), (active.exercises || []).map((ex, idx) => {
+    }), "Свернуть/Развернуть")), !active.exercises && !sync.loadingProg && $h("button", {      // без блоков из базы новый блок сохранился бы вместо всей программы
+      className: "btn btn-ghost",
+      onClick: () => selectProg(active)
+    }, "Программа не загрузилась. Нажмите, чтобы повторить"), (active.exercises || []).map((ex, idx) => {
       const isC = collapsed[ex.id];
       const es = exStats(ex);
       return /*#__PURE__*/$h("div", {
@@ -1060,6 +1069,7 @@ const App = () => {
         e.target.style.borderColor = 'var(--border)';
         e.target.style.color = 'var(--text3)';
       },
+      disabled: !active.exercises,
       onClick: addEx
     }, /*#__PURE__*/$h(Ico, {
       name: "Plus",
@@ -1191,6 +1201,7 @@ const App = () => {
   }), sync.saving ? 'Сохр...' : 'Сохранить'), /*#__PURE__*/$h("button", {
     className: "btn btn-danger btn-sm",
     onClick: deleteProg,
+    title: 'Удалить программу',
     disabled: sync.deleting
   }, /*#__PURE__*/$h(Ico, {
     name: sync.deleting ? 'Loader2' : 'Trash2',

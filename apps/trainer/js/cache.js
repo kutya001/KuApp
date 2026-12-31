@@ -63,14 +63,11 @@ async function updateApp() {
     const btn = $('btn-update');
     btn.classList.add('spinning'); btn.title = 'Обновление…';
     try {
-        if ('serviceWorker' in navigator) {
-            const reg = swRegistration || await navigator.serviceWorker.getRegistration();
-            if (reg) await reg.unregister();
-        }
-        await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+        // Копия сайта для работы без сети — общая у всех приложений: не стираем её, а просим платформу проверить новую версию
+        if ('serviceWorker' in navigator) await (swRegistration || await navigator.serviceWorker.getRegistration())?.update().catch(() => {});
         showToast('✓ Обновлено! Перезагрузка…');
         btn.classList.remove('spinning', 'has-update');
-        setTimeout(() => location.reload(true), 600);
+        setTimeout(() => location.reload(), 600);
     } catch(e) { btn.classList.remove('spinning'); btn.title = 'Ошибка'; showToast('Ошибка обновления'); }
 }
 

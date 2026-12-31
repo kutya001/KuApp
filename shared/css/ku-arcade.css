@@ -330,7 +330,7 @@ html.ku-embedded .ku-modal{max-height:calc(100dvh - 80px)}
 }
 
 /* ── Диалоги KuArcade.confirm / KuArcade.alert ── */
-.ku-overlay.ku-dialog{z-index:90}
+.ku-overlay.ku-dialog{z-index:10000}
 .ku-dialog .ku-card{width:min(340px,90vw)}
 .ku-dialog .ku-card h2{font-size:20px}
 
