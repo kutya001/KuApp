@@ -1,0 +1,27 @@
+{
+ "id": "/a/kidschool/",
+ "name": "Школа логики",
+ "short_name": "Школа логики",
+ "description": "Для детей 5–11 лет: крестики-нолики, шашки, шахматы, судоку с картинками, закономерности, память и дорожки. Задания читает голос, есть наклейки и грамоты.",
+ "lang": "ru",
+ "start_url": "/a/kidschool/",
+ "scope": "/a/kidschool/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "../kidschool-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../kidschool-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
