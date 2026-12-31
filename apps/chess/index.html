@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Шахматы</title>
+<script src="../../shared/js/theme.js"></script>
+<link rel="stylesheet" href="../../shared/css/themes.css">
+<link rel="stylesheet" href="../../shared/css/ku-arcade.css">
+<script src="../../shared/js/ku-arcade.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/screens.css">
+</head>
+<body class="ku ku-nobg">
+<main id="chess">
+
+  <!-- ═══ МЕНЮ ═══ -->
+  <section class="s s-menu on" data-s="menu"><div class="m-in">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <div class="m-side">
+      <div class="m-head"><h1>Шахматы</h1><p>Играйте, учитесь и разбирайте свои партии</p></div>
+      <div class="m-card">
+        <button class="ku-btn primary big" id="btn-continue" hidden><span>Продолжить партию</span><small id="continue-sub"></small></button>
+        <button class="ku-btn primary big" id="btn-ai"><span>Играть с компьютером</span><small id="ai-sub"></small></button>
+        <button class="ku-btn big" id="btn-learn"><span>Обучение</span><small id="learn-sub"></small></button>
+        <div class="m-row"><button class="ku-btn" id="btn-tasks">Задачи</button><button class="ku-btn" id="btn-net">По сети</button><button class="ku-btn" id="btn-two">Вдвоём</button></div>
+        <div class="m-row"><button class="ku-btn" id="btn-past">Мои партии</button><button class="ku-btn" data-open="ov-set">Настройки</button><button class="ku-btn" data-ku-theme></button></div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- ═══ ПАРТИЯ ═══ -->
+  <section class="s s-game" data-s="game">
+    <header class="g-top"><h2 id="g-title"></h2><button class="ku-btn icon" id="btn-pause" aria-label="Пауза"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></header>
+    <div class="side up" id="side-up"></div>
+    <div class="frame" id="g-frame"><div id="g-board"></div></div>
+    <div class="side dn" id="side-dn"></div>
+    <div class="g-log" id="g-log" role="list" aria-label="Ходы партии"></div>
+    <div class="g-acts" id="g-acts"></div>
+  </section>
+
+  <!-- ═══ ОБУЧЕНИЕ ═══ -->
+  <section class="s s-learn" data-s="learn"><header class="g-top"><h2>Обучение</h2></header><div class="l-list" id="l-list"></div></section>
+
+  <!-- ═══ УРОК ═══ -->
+  <section class="s s-lesson" data-s="lesson">
+    <header class="g-top"><h2 id="t-title"></h2><div class="steps" id="t-steps" role="progressbar" aria-label="Пройдено шагов"></div></header>
+    <div class="frame" id="t-frame"><div id="t-board"></div></div>
+    <div class="coach" id="coach"><div class="c-face" aria-hidden="true"></div><div class="c-say" aria-live="polite"><h3 id="c-h"></h3><p id="c-p"></p></div><div class="c-acts" id="c-acts"></div></div>
+  </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script src="js/rules.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/board.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
