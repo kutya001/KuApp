@@ -87,4 +87,4 @@ window.kuBack = () => {
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!document.querySelector('.ku-dialog')) window.kuBack(); } else if (e.key.startsWith('Arrow') && page === 'step') { const l = [...$('stage').querySelectorAll('.grid button')], i = l.indexOf(document.activeElement), w = +getComputedStyle($('stage').querySelector('.grid') || document.body).getPropertyValue('--w') || 1; if (!l.length) return; const j = i < 0 ? 0 : i + ({ ArrowUp: -w, ArrowDown: w, ArrowLeft: -1, ArrowRight: 1 })[e.key]; if (l[j]) { l[j].focus(); e.preventDefault(); } } });
 window.addEventListener('kid-voices', () => { if (page === 'parents' && document.activeElement?.id !== 'kid-name') Parents.draw(); });
-document.body.insertAdjacentHTML('afterbegin', Pieces.defs); mute(); show('home');
+document.body.insertAdjacentHTML('afterbegin', Pieces.defs); mute(); Parents.draw(); show('home');
