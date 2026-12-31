@@ -236,7 +236,7 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
     K.text = (c, s, x, y, size, color, align, weight) => { c.font = `${weight || 600} ${size}px Rubik,system-ui,sans-serif`; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); };
 
     /* ── Нажатия ── */
-    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, live = () => K.scr === 'game' && K.on && !K.paused(), ptr = new Map();
+    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, live = () => K.scr === 'game' && K.on && !K.paused(), ptr = new Map(), pressed = new Set();
     cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); cv.focus({ preventScroll: true }); if (!live()) return; const p = pt(e); ptr.set(e.pointerId, { x: p[0], y: p[1], t: e.timeStamp }); try { cv.setPointerCapture(e.pointerId); } catch (q) {} if (o.down) o.down(...p, e.pointerId); });
     cv.addEventListener('pointermove', e => { const s = ptr.get(e.pointerId), p = pt(e); if (!s) { if (o.hover && live()) o.hover(...p); return; } if (!live()) return; if (o.move) o.move(...p, e.pointerId); if (o.swipe && !s.used) { const dx = p[0] - s.x, dy = p[1] - s.y; if (Math.hypot(dx, dy) > 22) { s.used = true; Math.abs(dx) > Math.abs(dy) ? o.swipe(Math.sign(dx), 0) : o.swipe(0, Math.sign(dy)); } } });
     const end = e => { if (!ptr.delete(e.pointerId)) return; if (o.up) o.up(...pt(e), e.pointerId, e.type === 'pointercancel'); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
@@ -246,9 +246,10 @@ ${L ? '<section class="kg-s" id="kg-levels"><header class="lv-top"><b>Уровн
       if (K.scr === 'menu' && arrow && b && b.closest('[data-seg]')) { const l = [...b.parentNode.children], q = l[l.indexOf(b) + arrow]; if (q) { e.preventDefault(); q.click(); q.focus(); } return; }
       if (K.scr === 'levels' && arrow && b) { const l = [...document.querySelectorAll('#lv-list button:not(:disabled)')], c = getComputedStyle($('lv-list')).gridTemplateColumns.split(' ').length, q = l[l.indexOf(b) + (e.key === 'ArrowDown' ? c : e.key === 'ArrowUp' ? -c : arrow)]; if (q) { e.preventDefault(); q.focus(); } return; }
       if (K.scr !== 'game') return; if (e.key === 'Escape' || e.code === 'KeyP') { e.preventDefault(); return pause(); }
-      if (!live() || b && (e.key === 'Enter' || e.key === ' ')) return; if (o.key && o.key(e.code, e)) e.preventDefault();
+      if (!live() || b && (e.key === 'Enter' || e.key === ' ')) return; pressed.add(e.code); if (o.key && o.key(e.code, e)) e.preventDefault();
     });
-    addEventListener('keyup', e => { if (o.keyup && K.scr === 'game') o.keyup(e.code); });
+    /* Отпускание приходит всегда — и на паузе, и в меню, и когда окно потеряло фокус: иначе стрелка «залипает». */
+    const release = c => { if (pressed.delete(c) && o.keyup) o.keyup(c); }; addEventListener('keyup', e => release(e.code)); addEventListener('blur', () => [...pressed].forEach(release));
     document.addEventListener('click', e => {
       const t = e.target, q = s => t.closest(s), op = q('[data-open]'), cl = q('[data-close]'), m = q('[data-mode]'), n = q('[data-n]'), sg = q('[data-seg] button');
       if (op) open(op.dataset.open); else if (cl) close(cl.closest('.ku-overlay').id); else if (t.classList.contains('ku-overlay') && OV.includes(t.id) && t.id !== 'ov-over') close(t.id);

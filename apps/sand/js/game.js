@@ -100,7 +100,7 @@ const K = KuGame({
   },
   save: () => S && !S.over && S.pieces ? Sand.pack(S) : null,
   tools: [side_('left', '<path d="M19 12H5M11 5l-7 7 7 7"/>', 'Влево', -1), { id: 'turn', icon: 'turn', title: 'Повернуть', bare: true, on: () => rotate() }, side_('right', '<path d="M5 12h14M13 5l7 7-7 7"/>', 'Вправо', 1), { id: 'drop', icon: '<path d="M12 3v12M6 10l6 6 6-6M5 21h14"/>', title: 'Сбросить', bare: true, on: () => dropNow() }],
-  step(dt) { if (hold && (held += dt) > .16) { slip += hold * Math.min(72, 26 + (held - .16) * 130) * dt; const n = Math.trunc(slip); if (n && S.cur) { slip -= n; Sand.moveTo(S, S.cur.x + n); } } if (S.cur) S.cur.soft = soft; Sand.step(S, dt); if (S.ev.length) events(); },
+  step(dt) { if (hold && (held += dt) > .12) { slip += hold * Math.min(76, 42 + (held - .12) * 110) * dt; const n = Math.trunc(slip); if (n && S.cur) { slip -= n; Sand.moveTo(S, S.cur.x + n); } } if (S.cur) S.cur.soft = soft; Sand.step(S, dt); if (S.ev.length) events(); },
   layout, draw, hero,
   /* Ведёт первый палец; второй, пока первый на экране, только поворачивает коротким нажатием. */
   down(x, y, id) { if (drag) { taps.set(id, { x, y, t: performance.now() }); return; } drag = { id, x, lx: x, ly: y, sx: x, sy: y, t: performance.now(), ty: y, px: S.cur ? S.cur.x : 0, of: S.cur, far: false, log: [] }; },

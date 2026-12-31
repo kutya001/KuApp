@@ -2,7 +2,7 @@
 import __main__ as T, os
 from browser_kit import fits
 
-BOT = "(() => { steer = () => { const p = S.plats.filter(q => q.main && q.k > S.stand && !Sky.gone(q, S.t)).sort((a, b) => a.k - b.k)[0], q = S.vy < 0 && p && S.y < p.y ? S.plats.filter(e => e.y <= S.y && !Sky.gone(e, S.t)).sort((a, b) => b.y - a.y)[0] : p; return q ? Math.max(-1, Math.min(1, Sky.gap(Sky.px(q, S.t), S.x) / 7 - S.vx / 160)) : 0; }; })()"
+BOT = "(() => { window.hand = steer; steer = () => { const p = S.plats.filter(q => q.main && q.k > S.stand && !Sky.gone(q, S.t)).sort((a, b) => a.k - b.k)[0], q = S.vy < 0 && p && S.y < p.y ? S.plats.filter(e => e.y <= S.y && !Sky.gone(e, S.t)).sort((a, b) => b.y - a.y)[0] : p; return q ? Math.max(-1, Math.min(1, Sky.gap(Sky.px(q, S.t), S.x) / 7 - S.vx / 160)) : 0; }; })()"
 
 
 async def t_skyhop(b):
@@ -34,7 +34,7 @@ async def t_skyhop(b):
         await f.click('#btn-again'); await pg.wait_for_timeout(150); check(await ev("S.seed + ':' + S.plats.slice(1, 6).map(p => p.x.toFixed(3)).join()") == s1, tag + 'тропа дня одинаковая при повторе'); await ev('K.menu()'); check('122' in await f.inner_text('#btn-daily'), tag + 'лучшее за сегодня — в меню')
         # наклон: выравнивание, ведение, отказ
         if touch:
-            fire = "(v => { for (let i = 0; i < 12; i++) dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: v, gamma: v })); })"; await ev("K.opt.ctl = 'tilt'; K.play('play', { seed: 7 })"); await pg.wait_for_timeout(60); await ev(fire + '(9)'); c0 = await ev('steer()'); await ev(fire + '(26)'); c1 = await ev('steer()'); await ev(fire + '(-10)'); c2 = await ev('steer()'); check(c0 == 0 and c1 > .7 and c2 < -.7, tag + 'наклон ведёт, исходное положение — «прямо»', [c0, c1, c2])
+            fire = "(v => { for (let i = 0; i < 12; i++) dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: v, gamma: v })); })"; await ev("steer = hand; K.opt.ctl = 'tilt'; K.play('play', { seed: 7 })"); await pg.wait_for_timeout(60); await ev(fire + '(9)'); c0 = await ev('steer()'); await ev(fire + '(26)'); c1 = await ev('steer()'); await ev(fire + '(-10)'); c2 = await ev('steer()'); check(c0 == 0 and c1 > .7 and c2 < -.7, tag + 'наклон ведёт, исходное положение — «прямо»', [c0, c1, c2])
             await ev('K.pause()'); await pg.wait_for_timeout(80); await ev("K.close('ov-pause')"); await ev(fire + '(26)'); check(await ev('steer()') == 0, tag + 'после паузы наклон выравнивается', await ev('steer()'))
             await ev("K.menu(); DeviceOrientationEvent.requestPermission = async () => 'denied'; K.play('play', { seed: 7 })"); await pg.wait_for_timeout(120); check(await ev('K.opt.ctl') == 'touch' and 'пальцем' in await f.inner_text('#tip'), tag + 'наклон не разрешили — остаётся палец')
         await ev('K.menu()'); check(await ev('kuBack()') is False, tag + '«Назад» с меню закрывает игру'); check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()

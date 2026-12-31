@@ -53,8 +53,8 @@ const ink = () => K.neon ? '#8fe3ff' : '#2b2433', glow = (g, c, b) => { if (K.ne
 /** Горный хребет: ломаная линия с постоянным рисунком, sx — сдвиг. */
 function ridge(g, w, h, base, amp, step, seed, col, snow) {
   g.beginPath(); g.moveTo(0, h); const pts = []; for (let x = -step, i = 0; x < w + step * 2; x += step, i++) { const y = base - amp * (.35 + .65 * Math.abs(Math.sin(i * 1.7 + seed) * Math.cos(i * .63 + seed * 2))); pts.push([x, y]); g.lineTo(x, y); } g.lineTo(w, h); g.closePath();
-  if (K.neon) { g.fillStyle = col + '55'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); return; } g.fillStyle = col; g.fill(); if (!snow) return;
-  g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i]; if (y > pts[i - 1][1] || y > pts[i + 1][1]) continue; const d = amp * .2, l = (pts[i - 1][1] - y) / step, r = (pts[i + 1][1] - y) / step; g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.min(step, d / Math.max(.2, l)), y + d); g.lineTo(x - step * .08, y + d * .7); g.lineTo(x + step * .06, y + d * 1.1); g.lineTo(x + Math.min(step, d / Math.max(.2, r)), y + d); g.closePath(); g.fill(); }
+  if (K.neon) { g.fillStyle = col + '55'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); return; } g.fillStyle = col; g.fill(); if (!snow) return; g.save(); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i]; if (y > pts[i - 1][1] || y > pts[i + 1][1]) continue; const d = amp * .2, l = (pts[i - 1][1] - y) / step, r = (pts[i + 1][1] - y) / step; g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.min(step, d / Math.max(.2, l)), y + d); g.lineTo(x - step * .08, y + d * .7); g.lineTo(x + step * .06, y + d * 1.1); g.lineTo(x + Math.min(step, d / Math.max(.2, r)), y + d); g.closePath(); g.fill(); } g.restore();
 }
 function cloud(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x - r * .8, y, r * .55, 0, 7); g.arc(x, y - r * .25, r * .8, 0, 7); g.arc(x + r * .85, y, r * .6, 0, 7); g.rect(x - r * .9, y, r * 1.8, r * .5); g.fill(); }
 function backdrop(g, w, h, m, t) {
@@ -136,7 +136,7 @@ const K = KuGame({
   save() { if (!S || S.dead || S.hops < 3) return null; const { ev, ...s } = S; return s; },
   step(dt) { if (!S || S.dead) return; Sky.step(S, dt, steer(), K.rnd); if (S.ev.length || Sky.metres(S) !== K.pts) events(); },
   layout, draw,
-  down(x, y, id) { taps.set(id, { x, y, t: performance.now() }); if (!pad && K.opt.ctl !== 'tilt' || !pad && !tilt.on) pad = { id, x, ax: x, k: Math.max(26, Math.min(44, A.w * .1)) }; },
+  down(x, y, id) { taps.set(id, { x, y, t: performance.now() }); if (!pad && K.opt.ctl !== 'tilt' || !pad && !tilt.on) pad = { id, x, ax: x, k: Math.max(22, Math.min(30, A.w * .065)) }; },
   move(x, y, id) { const q = taps.get(id); if (q && Math.hypot(x - q.x, y - q.y) > 12) q.far = true; if (!pad || pad.id !== id) return; pad.x = x; const d = x - pad.ax; if (Math.abs(d) > pad.k) pad.ax = x - Math.sign(d) * pad.k; },      // точка отсчёта едет за пальцем: назад козлёнок поворачивает сразу
   up(x, y, id, cancel) { const q = taps.get(id); taps.delete(id); if (pad && pad.id === id) pad = null; if (q && !q.far && !cancel && performance.now() - q.t < 260) gust(); },
   key(code, e) { if (code === 'ArrowLeft' || code === 'KeyA') return keys.l = true; if (code === 'ArrowRight' || code === 'KeyD') return keys.r = true; if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW' || code === 'Enter') { if (!e.repeat) gust(); return true; } return false; },

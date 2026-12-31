@@ -136,7 +136,7 @@ async def race(b):
         elif name == 'woodblock':
             await E(f1, "(() => { const k = S.tray[0], q = Wood.anywhere(S.b, SHAPES[k]); place(0, ...q); })()"); n = await E(f1, 'S.score'); await f2.wait_for_function(f"document.getElementById('f-b').textContent === '{n}'", timeout=9000); T.check(True, tag + 'соперник видит счёт'); await E(f2, 'over()'); await E(f1, 'over()')
         else:
-            await E(f1, 'Sand.drop(S)'); await f2.wait_for_function("+document.getElementById('f-b').textContent >= 5", timeout=9000); T.check(True, tag + 'соперник видит счёт')
+            await f1.wait_for_function("__ev('S.cur && S.cur.age > .3')", timeout=9000); await E(f1, 'Sand.drop(S)'); await f2.wait_for_function("+document.getElementById('f-b').textContent >= 5", timeout=9000); T.check(True, tag + 'соперник видит счёт')
             await E(f1, "S.score = 90; K.score(90); S.ev = [{ t: 'over' }]; events()"); T.check(await E(f1, 'K.on && S.score === 0 && !K.race.done && K.race.best === 90'), tag + 'после проигрыша — новая попытка, лучший счёт остаётся'); T.sql("update private.rooms set state = jsonb_set(state, '{dl}', to_jsonb((extract(epoch from now()) * 1000)::bigint)) where game = 'sand'")
         for f in (f1, f2): await f.wait_for_selector('#ov-over.open', timeout=20000)
         T.check([await f.inner_text('#o-t') for f in (f1, f2)] == ['Победа!', 'Поражение'], tag + 'итог у обоих', [await f.inner_text('#o-t') + await f.inner_text('#o-big') for f in (f1, f2)])

@@ -41,6 +41,8 @@ async def t_kitarcade(b):
             else:
                 k = 'S.x' if app == 'ballrun' else 'S.a'; a = await ev(k); await pg.keyboard.down('ArrowLeft'); await pg.wait_for_timeout(200); await pg.keyboard.up('ArrowLeft'); v = await ev(k); check(v < a - .1, tag + 'стрелка влево', [a, v])
                 if app == 'ballrun': await pg.wait_for_timeout(900); await pg.keyboard.press('Space'); await pg.wait_for_timeout(100); check(await ev('S.y') > 0, tag + 'пробел — прыжок')
+            if app == 'flapball': await ev("K.play('play', { seed: 7 }); 1"); n = await ev("(() => { let k = 0; const f = Flap.flap; Flap.flap = s => { k++; f(s); }; for (let i = 0; i < 6; i++) K.cv.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: i > 0, bubbles: true })); Flap.flap = f; return k; })()"); check(n == 1, tag + 'удержанный пробел — один взмах', n)
+            else: await f.focus('#cv'); await pg.keyboard.down('ArrowLeft'); await pg.wait_for_timeout(60); k = await ev('keys'); await ev("dispatchEvent(new Event('blur')); 1"); check(k and not await ev('keys'), tag + 'окно потеряло фокус — стрелка отпущена', k); await pg.keyboard.up('ArrowLeft')
             # бот играет, потом пауза, «Назад», продолжение
             await ev("K.play('" + ("endless', {}" if app == 'helix' else "play', { seed: 7 }") + "); 1"); await ev('window.__b = ' + BOT[app]); goal = {'flapball': 'S.got >= 3', 'ballrun': 'S.z > 60', 'helix': 'S.i >= 4'}[app]
             for _ in range(5):
