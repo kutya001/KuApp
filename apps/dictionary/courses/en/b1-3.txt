@@ -68,7 +68,7 @@ B: Really? I should have come earlier! | Правда? Надо было при�
 * rule | правило
 > My boss lets me work from home. | Начальник разрешает мне работать из дома.
 > That film made me cry. | Этот фильм заставил меня плакать. | This film made me cry.
-> We aren't allowed to eat here. | Нам нельзя здесь есть. | We're not allowed to eat here.
+> We aren't allowed to eat here. | Нам нельзя здесь есть.
 > You need permission to enter. | Чтобы войти, нужно разрешение.
 ~ enter | входить
 > Nobody can force you to stay. | Никто не может заставить тебя остаться.
@@ -332,7 +332,7 @@ B: It was delicious, but I couldn't eat another thing! | Было очень в�
 * chopsticks | палочки для еды | 🥢
 * custom | обычай
 * leftovers | остатки еды
-> You're not supposed to talk with your mouth full. | С полным ртом говорить не полагается. | You aren't supposed to talk with your mouth full.
+> You're not supposed to talk with your mouth full. | С полным ртом говорить не полагается.
 ~ mouth | рот
 > It's an old custom. | Это старый обычай.
 > Can you eat with chopsticks? | Ты умеешь есть палочками? | Can you use chopsticks?
@@ -344,7 +344,7 @@ _ She said thank you to everyone. She's very ___. | polite | rude / raw | Все
 _ Taking off your shoes is an old ___ here. | custom | leftover / portion | Обычай — custom.
 @ read: Суп с характером
 " When Alex moved to Korea, his landlady brought him a bowl of soup every Sunday. It was so spicy that he cried. "He loves it," she told the neighbours. "Look, tears of joy!" | Когда Алекс переехал в Корею, хозяйка квартиры каждое воскресенье приносила ему миску супа. Он был такой острый, что Алекс плакал. «Он его обожает, — говорила она соседям. — Смотрите, слёзы радости!»
-" Alex knew it was considered rude to refuse, so he ate everything. The bigger the empty bowl looked, the bigger the next portion was. After two months he hardly noticed the chilli. | Алекс знал, что отказываться невежливо, и съедал всё. Чем быстрее пустела миска, тем больше была следующая порция. Через два месяца он почти не замечал перца.
+" Alex knew it was considered rude to refuse, so he ate everything. The faster he emptied the bowl, the bigger the next portion was. After two months he hardly noticed the chilli. | Алекс знал, что отказываться невежливо, и съедал всё. Чем быстрее пустела миска, тем больше была следующая порция. Через два месяца он почти не замечал перца.
 " Then he flew home for Christmas. His mother made his favourite soup. He tasted it, thought for a moment and asked politely, "Mum, have we got any pepper?" | Потом он полетел домой на Рождество. Мама сварила его любимый суп. Он попробовал, задумался и вежливо спросил: «Мам, а перец у нас есть?»
 Q: Why did Alex cry? | The soup was too spicy | He was homesick / He was happy | В тексте: It was so spicy that he cried.
 Q: Why didn't he refuse? | He thought it would be rude | He was very hungry / He loved it from the start | В тексте: he knew it was considered rude to refuse.
@@ -522,7 +522,7 @@ B: It's worth trying. Wish me luck! | Стоит попробовать. Пож�
 > By the way, your phone is ringing. | Кстати, твой телефон звонит.
 > Believe it or not, she's eighty. | Хочешь верь, хочешь нет, ей восемьдесят.
 > I have no idea where he is. | Понятия не имею, где он.
-> I'm proud of what I've done. | Я горжусь тем, что сделал. | I'm proud of what I have done.
+> I'm proud of what I've done. | Я горжусь тем, что сделал.
 > It was the journey of a lifetime. | Это было путешествие всей жизни.
 _ I have no ___ how it works. | idea | mind / view | Понятия не имею — have no idea.
 _ To be ___, I forgot about the meeting. | honest | proud / polite | Честно говоря — to be honest.
