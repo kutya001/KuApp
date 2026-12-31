@@ -41,6 +41,6 @@ Q: Who is Tom? | Kate's brother | Kate's father / Kate's friend | В текст�
 
 ## Новые файлы и наборы
 
-- Уроки уровня лежат в файлах `<уровень>-<часть>.txt` (`a2-1`, `b1-3`, `k2-1`). После добавления: `node scripts/course-check.mjs --write` — обновит `courses/index.json` и строки prefetch в `index.html`.
+- Уроки уровня лежат в файлах `<уровень>-<часть>.txt` (`a2-1`, `b1-3`, `k2-1`). После добавления: `node scripts/course-check.mjs --write` — обновит `courses/index.json` и строки prefetch в `index.html` (в них только первые два уровня, остальные докачиваются после первого экрана).
 - Название части — `mods` в `COURSES` (`js/studio.js`); без него часть зовут по первому и последнему уроку.
 - Наборы слов и грамматики — `packs/<язык>/*.txt`. Проверка: `node scripts/pack-check.mjs [en|ko] [имя]`, перечень с настоящими счётчиками — `--write`. Набор без файла приложение не показывает.

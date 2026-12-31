@@ -8,8 +8,8 @@ export const files = (lang) => fs.readdirSync(path.join(ROOT, lang)).filter((f) 
 export const list = () => Object.fromEntries(['en', 'ko'].map((l) => [l, files(l)]));
 export const INDEX = path.join(ROOT, 'index.json'), text = () => JSON.stringify(list(), null, 1) + '\n';
 const PAGE = fileURLToPath(new URL('../apps/dictionary/index.html', import.meta.url)), LINKS = /(?:<link rel="prefetch" href="courses\/(?:en|ko)\/[^"]+">\n)+/;
-/** Строки prefetch: все уроки обоих языков, основа и цели. */
-export const links = () => ['en', 'ko'].flatMap((l) => [...files(l), ...['talk', 'travel', 'work', 'it', 'study'].map((g) => 'goal-' + g)].map((f) => `<link rel="prefetch" href="courses/${l}/${f}.txt">\n`)).join('');
+/** Строки prefetch: только основа (первые два уровня) и цели. Старшие уровни приложение докачивает само, лишь для выбранного языка. */
+export const links = () => ['en', 'ko'].flatMap((l) => [...files(l).filter((f) => /^[ak][01]/.test(f)), ...['talk', 'travel', 'work', 'it', 'study'].map((g) => 'goal-' + g)].map((f) => `<link rel="prefetch" href="courses/${l}/${f}.txt">\n`)).join('');
 export const linked = () => LINKS.exec(fs.readFileSync(PAGE, 'utf8'))?.[0] === links();
 /** Номера уроков уровня идут подряд, и уровень совпадает с именем файла. */
 export function numbers(name, units) { const lv = name.slice(0, 2); return units.filter((u) => !u.id.startsWith(lv + '-')).map((u) => `${u.id} урок лежит в файле ${name}, а уровень у него другой`); }
