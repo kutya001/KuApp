@@ -15,7 +15,7 @@ window.KuGuide = (function () {
   function open(id, data, opt) {
     opt = opt || {};
     if (!valid(data) || document.querySelector('.kg-d')) return null;
-    var pc = !touch(), tips = (data.tips || []).filter(Boolean), at = 0;
+    var pc = !touch(), tips = (data.tips || []).filter(Boolean), at = 0, aim = -1;              // aim — шаг, к которому лента едет сама: на полпути положение не считаем
     var pages = data.steps.map(function (s, i) {
       return '<section class="kg-p" aria-label="Шаг ' + (i + 1) + '"><span class="kg-i" aria-hidden="true">' + esc(s.icon || '•') + '</span><div><h3>' + esc(s.title) + '</h3><p>' + esc(pc && s.pc || s.text) + '</p></div></section>';
     });
@@ -33,12 +33,13 @@ window.KuGuide = (function () {
       next.textContent = at === n - 1 ? 'Понятно' : 'Дальше'; skip.textContent = at === n - 1 ? 'Закрыть' : 'Пропустить';
     }
     function to(i) {
-      at = Math.max(0, Math.min(n - 1, i)); mark();
+      at = aim = Math.max(0, Math.min(n - 1, i)); mark();
       track.scrollTo({ left: at * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     }
     // листали пальцем: шаг определяем, когда лента остановилась
     var t = 0;
-    track.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { if (!track.clientWidth) return; at = Math.max(0, Math.min(n - 1, Math.round(track.scrollLeft / track.clientWidth))); mark(); }, 90); });
+    track.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { if (!track.clientWidth) return; var x = track.scrollLeft / track.clientWidth; if (aim >= 0) { if (Math.abs(x - aim) < .02) aim = -1; return; } at = Math.max(0, Math.min(n - 1, Math.round(x))); mark(); }, 90); });
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (k) { track.addEventListener(k, function () { aim = -1; }, { passive: true }); });
     d.addEventListener('click', function (e) {
       if (e.target === d) { d.close(); return; }
       var b = e.target.closest('[data-g],[data-at]'); if (!b) return;

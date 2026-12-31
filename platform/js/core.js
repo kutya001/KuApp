@@ -55,6 +55,7 @@ const Later = {
   done: false, job: null,
   load() {
     return this.job ||= Promise.all([...document.querySelectorAll('link[rel=later]')].map(l => new Promise((ok, no) => {
+      if (l.href.endsWith('.css')) { l.onload = ok; l.onerror = () => { l.rel = 'later'; no(new Error('Нет связи: ' + l.href)); }; l.rel = 'stylesheet'; return; }
       const s = document.createElement('script');
       s.async = false; s.src = l.href; s.onload = () => { l.remove(); ok(); }; s.onerror = () => { s.remove(); no(new Error('Нет связи: ' + l.href)); };
       document.body.append(s);

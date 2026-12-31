@@ -27,7 +27,6 @@
 if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links/' + KuSolo + '-192.png'], ['apple-touch-icon', 'links/' + KuSolo + '-192.png']].forEach(function (l) { document.querySelector('link[rel="' + l[0] + '"]').href = l[1]; });
 </script>
 <link rel="preload" href="shared/fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="shared/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="shared/js/theme.js"></script>
 <link rel="stylesheet" href="shared/css/themes.css">
 <link rel="stylesheet" href="platform/css/base.css">
@@ -37,7 +36,6 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
 <link rel="stylesheet" href="platform/css/app-frame.css">
 <link rel="stylesheet" href="platform/css/access.css">
 <link rel="stylesheet" href="platform/css/telegram.css">
-<link rel="stylesheet" href="shared/css/ku-guide.css">
 </head>
 <body>
 
@@ -166,6 +164,7 @@ if ((window.KUAPP_CONFIG || {}).supabaseUrl) { var l = document.createElement('l
 <link rel="later" href="platform/js/admin-access.js">
 <link rel="later" href="platform/js/devguide.js">
 <link rel="later" href="platform/js/changelog.js">
+<link rel="later" href="shared/css/ku-guide.css">
 <link rel="later" href="shared/js/ku-guide.js">
 <link rel="later" href="platform/js/guides.js">
 </body>
