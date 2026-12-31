@@ -120,14 +120,14 @@ $('alarm').onclick = e => { audio(); const b = e.target.closest('button'); if (!
 /** Стрелы и метки врагов; за краем экрана — стрелка в ту сторону. */
 function raidDraw() {
   for (const a of arrows) { const k = a.t, P = q => project(a.x + (a.f.x - a.x) * q, a.y + ((a.f.y || 0) + .7 - a.y) * q + Math.sin(q * 3.14) * 1.1, a.z + (a.f.z - a.z) * q), p = P(k), q = P(Math.max(0, k - .1)); if (p && q) { co.strokeStyle = '#4a2c14'; co.lineWidth = 3; co.lineCap = 'round'; co.beginPath(); co.moveTo(...q); co.lineTo(...p); co.stroke(); co.strokeStyle = '#f4ead0'; co.lineWidth = 1.2; co.stroke(); } }
-  if (S.storm) for (const o of F.untied()) { const [x, z] = mid(o), p = project(x, (TALL[o.k] || 1) + .3, z); if (p) badge(p[0], p[1] - 34, '🪢', '#d98a1f', { tie: o }); }
+  if (S.storm) for (const o of F.untied()) { const [x, z] = mid(o), p = project(x, (TALL[o.k] || 1) + .3, z); if (p) foeMark(p[0], p[1] - 34, '🪢', '#d98a1f', { tie: o }); }
   if (!raidHot()) return; for (const f of raid.R.foes) {
     if (f.st === 'gone' || f.h <= 0 || f.wait > 0) continue; const p = project(f.x, (f.kind === 'wolf' ? 1 : 1.75) + (f.y || 0), f.z), on = p && p[0] > 12 && p[1] > 60 && p[0] < W - 12 && p[1] < H - 90;
-    if (!on) { if (cam.mode === '3d' && !p) continue; const x = Math.max(30, Math.min(W - 70, p[0])), y = Math.max(200, Math.min(H - 170, p[1])); badge(x, y, FOE_ICON[f.kind], '#b3372e', { beast: f }, 14); continue; }
-    const y = p[1] - 16, aim = raid.R.aim === f; badge(p[0], y, f.loot ? '❗' : FOE_ICON[f.kind], f.loot ? '#e8a01f' : '#c8402f', { beast: f }, 15, aim); for (let i = 0; i < f.h0; i++) { co.fillStyle = i < f.h ? '#ffd257' : 'rgba(20,16,12,.55)'; co.beginPath(); co.arc(p[0] + (i - (f.h0 - 1) / 2) * 8, y + 21, 3, 0, 7); co.fill(); }
+    if (!on) { if (cam.mode === '3d' && !p) continue; const x = Math.max(30, Math.min(W - 70, p[0])), y = Math.max(200, Math.min(H - 170, p[1])); foeMark(x, y, FOE_ICON[f.kind], '#b3372e', { beast: f }, 14); continue; }
+    const y = p[1] - 16, aim = raid.R.aim === f; foeMark(p[0], y, f.loot ? '❗' : FOE_ICON[f.kind], f.loot ? '#e8a01f' : '#c8402f', { beast: f }, 15, aim); for (let i = 0; i < f.h0; i++) { co.fillStyle = i < f.h ? '#ffd257' : 'rgba(20,16,12,.55)'; co.beginPath(); co.arc(p[0] + (i - (f.h0 - 1) / 2) * 8, y + 21, 3, 0, 7); co.fill(); }
   }
 }
-function badge(x, y, ic, col, hit, r = 16, ring) { co.fillStyle = col; co.strokeStyle = ring ? '#ffe08a' : '#fff'; co.lineWidth = ring ? 4 : 2; co.beginPath(); co.arc(x, y, r, 0, 7); co.fill(); co.stroke(); co.font = `${r + 1}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; co.fillStyle = '#000'; co.fillText(ic, x, y + 1); bubbles.push(Object.assign({ x, y, r: Math.max(22, r + 6) }, hit)); }
+function foeMark(x, y, ic, col, hit, r = 16, ring) { co.fillStyle = col; co.strokeStyle = ring ? '#ffe08a' : '#fff'; co.lineWidth = ring ? 4 : 2; co.beginPath(); co.arc(x, y, r, 0, 7); co.fill(); co.stroke(); co.font = `${r + 1}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; co.fillStyle = '#000'; co.fillText(ic, x, y + 1); bubbles.push(Object.assign({ x, y, r: Math.max(22, r + 6) }, hit)); }
 /** Закрыли игру посреди набега: то, что у врагов в руках, не пропадает — скот вернётся сам, товар снова в амбаре. */
 function raidSave() {
   const L = raid ? raid.R.foes.filter(f => f.loot && f.st !== 'gone').map(f => f.loot) : []; if (!L.length) return S; const inv = Object.assign({}, S.inv), gone = S.raid.gone.slice();

@@ -139,12 +139,13 @@ function viewHand(L) {
 /** Всё, что движется: животные, люди, крылья мельниц, жизнь вокруг. pl — плоскости кадра; part: 1 — только те, кто у самой камеры, 2 — остальные. */
 const MILLS = PROPS.filter(o => o.k === 'mill');
 function movers(p, pl, hide, shade, part = 0) {
-  if (!shade && cur) gl.uniform4f(cur.u.uW, wet, mist, 0, 0);   // снег ложится на землю и крыши, не на зверей
+  const snow = !shade && sea && p.u.uW; if (snow) gl.uniform4f(p.u.uW, wet, mist, 0, 0);   // снег ложится на землю и крыши, не на зверей
   const lw = low(), go = (x, y, z, R) => { if (!seesAt(pl, x, y + R * .6, z, R)) return -1; const d = Math.hypot(x - eye[0], y + .5 - eye[1], z - eye[2]); return part && (d < 3) !== (part === 1) ? -1 : d; };
   for (const a of agents) { if (hide && a === farmer) continue; const d = go(a.x, a.y || 0, a.z, .9); if (d < 0 || shade && d > (cam.walk ? 12 : 34)) continue; draw(agentMesh(a, shade || lw || d > (cam.walk ? 9 : 16) ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); if (a.rider !== undefined) draw(riderMesh(a, shade || lw || d > 16 ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); }
   for (const o of LIVE) { const d = go(o.x, o.y, o.z, o.R); if (d >= 0 && d < 60 && !(d < 8 && o.y > 3)) draw(o.r, p, matY(o.x, o.y, o.z, o.ry, o.s)); }
   const wing = (x, z, r, v) => { if (go(x, 1.3, z, 1) < 0) return; const a = tNow * v, C = Math.cos(a), Q = Math.sin(a), c = Math.cos(r), s = Math.sin(r); MM.set([C * c, Q, -C * s, 0, -Q * c, C, Q * s, 0, s, 0, c, 0, x, 1.32, z, 1]); draw(dynMesh('blades', 0, 0), p, MM); };
   for (const o of S.objs) if (o.k === 'mill') { const [x, z] = spotOf(o, 1, 1.58); wing(x, z, RY(o), o.q.some(q => q.e > S.clock) ? 1.5 : .3); } for (const o of MILLS) wing(o.x + Math.sin(o.r) * .58, o.z + Math.cos(o.r) * .58, o.r, reduced ? 0 : .7);
+  if (snow) gl.uniform4f(p.u.uW, wet, mist, 0, sea);
 }
 
 
