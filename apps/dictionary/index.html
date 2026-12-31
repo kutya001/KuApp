@@ -12,6 +12,8 @@
 <script src="../../shared/js/ku-arcade.js"></script>
 <link rel="stylesheet" href="css/studio.css">
 <!-- уроки читает studio.js; эти строки нужны, чтобы платформа сохранила их для работы без сети -->
+<link rel="prefetch" href="courses/index.json">
+<link rel="prefetch" href="packs/index.json">
 <link rel="prefetch" href="courses/en/a0.txt">
 <link rel="prefetch" href="courses/en/a1-1.txt">
 <link rel="prefetch" href="courses/en/a1-2.txt">
@@ -39,7 +41,8 @@ try{if(window.self!==window.top)document.documentElement.classList.add('in-platf
   <main id="view" tabindex="-1"></main>
   <nav id="nav" hidden aria-label="Разделы">
     <button data-tab="today"><i>☀️</i>Сегодня</button>
-    <button data-tab="path"><i>🧭</i>Путь</button>
+    <button data-tab="path"><i>🧭</i>Курс</button>
+    <button data-tab="sets"><i>📚</i>Наборы</button>
     <button data-tab="words"><i>🗂️</i>Слова</button>
     <button data-tab="more"><i>⚙️</i>Ещё</button>
   </nav>
@@ -49,15 +52,24 @@ try{if(window.self!==window.top)document.documentElement.classList.add('in-platf
   <div id="pl-body"></div>
   <footer id="pl-foot"></footer>
 </section>
-<div id="own" hidden></div>
+<section id="arena" hidden aria-label="Быстрая игра"></section>
 <div id="sheet" hidden><div id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div id="tip" hidden></div>
 <div id="note" role="status" aria-live="polite"></div>
 <script src="js/hangul.js"></script>
 <script src="js/course.js"></script>
+<script src="js/save.js"></script>
+<script src="js/game.js"></script>
 <script src="js/study.js"></script>
+<script src="js/packs.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/studio.js"></script>
+<script src="js/api.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/sets.js"></script>
+<script src="js/wins.js"></script>
+<script src="js/own.js"></script>
 <script src="js/play.js"></script>
 <script src="js/start.js"></script>
 </body>

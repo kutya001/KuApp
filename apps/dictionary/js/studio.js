@@ -1,15 +1,16 @@
 'use strict';
-/* ===== СТУДИЯ: данные и разделы «Сегодня», «Путь», «Слова», «Ещё» =====
+/* ===== СТУДИЯ: данные и разделы «Сегодня», «Слова», «Ещё» (остальное: «Курс» — plan.js, «Наборы» — sets.js, «Мои слова» — own.js, успехи — wins.js) =====
  * Ключи: lang_en, lang_ko — всё об обучении этому языку, lang_now, lang_now_ko — начатый урок, lang_cur — выбранный язык. Они уходят в облако вместе с остальными сохранениями (platform/js/saves.js). */
-try { if (window.parent !== window && window.parent.PlatformAPI) window.PlatformAPI = window.parent.PlatformAPI; } catch {}      // «Мои слова» живут на кадр глубже и ищут платформу у нас
 const $ = id => document.getElementById(id);
-/* Языки. levels: tag — как назвать уровень, end — «до конца …». Всё, что зависит от языка на экране, собрано здесь; разбор слов — в course.js и hangul.js. */
+/* Языки. core — уроки, которые есть всегда; остальные файлы называет courses/index.json (его пишет scripts/course-check.mjs --write). mods — названия частей, без названия часть зовут по её урокам. levels: tag — как назвать уровень, end — «до конца …». Всё, что зависит от языка на экране, собрано здесь; разбор слов — в course.js и hangul.js. */
 const COURSES = {
-  en: { code: 'en', flag: '🇬🇧', name: 'Английский', by: 'по-английски', tts: 'en-GB', hello: 'Hello! Nice to meet you.', about: 'Готовы уровни A0 и A1', voice: 'английского голоса', what: 'английский', core: ['a0', 'a1-1', 'a1-2', 'a1-3'],
-    levels: { a0: { tag: 'A0', name: 'Первые шаги', end: 'A0' }, a1: { tag: 'A1', name: 'Простое общение', end: 'A1' } }, soon: 'A2, B1 и B2', all: 'Уровень A1 пройден. Повторение продолжается, уровень A2 появится в одном из следующих обновлений.', known: 'Уровень A1 вы уже знаете',
+  en: { code: 'en', flag: '🇬🇧', name: 'Английский', by: 'по-английски', tts: 'en-GB', hello: 'Hello! Nice to meet you.', about: 'Уроки, слова, глаголы, времена, выражения', voice: 'английского голоса', what: 'английский', core: ['a0', 'a1-1', 'a1-2', 'a1-3'],
+    mods: { a0: 'Знакомство с языком', 'a1-1': 'Мой день и мой город', 'a1-2': 'Люди, погода и вчера', 'a1-3': 'Планы, сравнения, здоровье' },
+    levels: { a0: { tag: 'A0', name: 'Первые шаги', end: 'A0' }, a1: { tag: 'A1', name: 'Простое общение', end: 'A1' }, a2: { tag: 'A2', name: 'Повседневные дела', end: 'A2' }, b1: { tag: 'B1', name: 'Говорю своими словами', end: 'B1' }, b2: { tag: 'B2', name: 'Свободный разговор', end: 'B2' } },
     write: 'Проверьте: есть ли глагол в каждом предложении и точки в конце.', long: 'До уверенного B2 обычно уходит 500–600 часов. При получасе в день — больше трёх лет, при пяти минутах намного дольше.', first: 'Первое слово — через десять секунд' },
-  ko: { code: 'ko', flag: '🇰🇷', name: 'Корейский', by: 'по-корейски', tts: 'ko-KR', hello: '안녕하세요! 만나서 반가워요.', about: 'Алфавит и первый уровень', voice: 'корейского голоса', what: 'корейский', core: ['k0', 'k1-1', 'k1-2', 'k1-3', 'k1-4'],
-    levels: { k0: { tag: 'Хангыль', name: 'Читаю по-корейски', end: 'раздела «Хангыль»' }, k1: { tag: 'Уровень 1', name: 'Простое общение', end: 'первого уровня' } }, soon: 'Уровни 2, 3 и 4', all: 'Первый уровень пройден. Повторение продолжается, второй появится в одном из следующих обновлений.', known: 'Первый уровень вы уже знаете',
+  ko: { code: 'ko', flag: '🇰🇷', name: 'Корейский', by: 'по-корейски', tts: 'ko-KR', hello: '안녕하세요! 만나서 반가워요.', about: 'Алфавит, уроки, слова, счёт, выражения', voice: 'корейского голоса', what: 'корейский', core: ['k0', 'k1-1', 'k1-2', 'k1-3', 'k1-4'],
+    mods: { k0: 'Буквы и чтение', 'k1-1': 'Я, семья и вещи вокруг', 'k1-2': 'Дела, время и даты', 'k1-3': 'Впечатления и планы', 'k1-4': 'Дорога, покупки, здоровье' },
+    levels: { k0: { tag: 'Хангыль', name: 'Читаю по-корейски', end: 'раздела «Хангыль»' }, k1: { tag: 'Уровень 1', name: 'Простое общение', end: 'первого уровня' }, k2: { tag: 'Уровень 2', name: 'Повседневные дела', end: 'второго уровня' }, k3: { tag: 'Уровень 3', name: 'Говорю своими словами', end: 'третьего уровня' } },
     write: 'Проверьте: стоит ли глагол в конце и есть ли вежливое 요.', long: 'Корейский далёк от русского: до свободного общения обычно уходит больше тысячи часов. Зато читать вы начнёте в первые же недели.', first: 'Начнём с алфавита: в нём 24 основные буквы' }
 };
 const LS_LANG = 'lang_cur'; let COURSE = COURSES.en, LS_S = 'lang_en', LS_NOW = 'lang_now';
@@ -20,25 +21,31 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 
 let S = null, B = null, FILES = {}, tab = 'today', query = '', noteT = 0;
 /** Включить язык: у каждого свои уроки, слова и дни. Уроки после этого нужно загрузить. */
-function pickLang(code) { COURSE = COURSES[code] || COURSES.en; const c = COURSE.code; LS_S = 'lang_' + c; LS_NOW = c === 'en' ? 'lang_now' : 'lang_now_' + c; Course.use(c); S = Study.load(store.get(LS_S)); plan = null; query = ''; if (typeof Voice !== 'undefined') Voice.reload(); }
+function pickLang(code) { COURSE = COURSES[code] || COURSES.en; const c = COURSE.code; LS_S = 'lang_' + c; LS_NOW = c === 'en' ? 'lang_now' : 'lang_now_' + c; Course.use(c); S = Study.load(store.get(LS_S)); Wins.seed(); plan = null; query = ''; if (typeof Voice !== 'undefined') Voice.reload(); }
 let plan = null;
-pickLang(store.get(LS_LANG));
 async function switchLang(code) {
   const was = COURSE.code; if (code === was && B) { S.on ? go('today') : Start.show(1); return; }
   pickLang(code); try { await loadCourse(); store.set(LS_LANG, code); } catch { pickLang(was); await loadCourse().catch(() => {}); note('Нет сети: уроки этого языка ещё не загружены'); return; }
-  if (S.on) { go('today'); note(COURSE.name + ': продолжаем'); } else Start.show(1);
+  if (S.on) { go('today'); Sets.warm(); note(COURSE.name + ': продолжаем'); } else Start.show(1);
 }
 const today = () => Study.dayOf(), minutes = () => S.today?.day === today() ? S.today.min : S.min;
-function save() { if (!store.set(LS_S, JSON.stringify(S))) note('На устройстве нет места: прогресс не сохранился'); }
+function save() { if (!store.set(LS_S, Study.dump(S))) note('На устройстве нет места: прогресс не сохранился'); }
 function note(t) { const n = $('note'); clearTimeout(noteT); n.textContent = t; n.classList.add('on'); noteT = setTimeout(() => n.classList.remove('on'), 3200); }
 
 /* ── Загрузка курса ── */
+let LIST = null;                                                          // какие файлы уроков есть
+/** Файлы уроков языка: обязательные и те, что появились позже. Нет перечня — занимаемся по обязательным. */
+async function coreFiles() { try { if (!LIST) { const r = await fetch('courses/index.json'); LIST = r.ok ? await r.json() : {}; } } catch { return COURSE.core; } const l = LIST[COURSE.code]; return Array.isArray(l) ? [...COURSE.core, ...l.filter(n => /^[abk]\d(-\d+)?$/.test(n) && !COURSE.core.includes(n))] : COURSE.core; }
 async function loadCourse() {
-  const dir = `courses/${COURSE.code}/`, names = [...COURSE.core, 'goal-' + S.goal];
-  await Promise.all(names.filter(n => !FILES[dir + n]).map(async n => { const r = await fetch(dir + n + '.txt'); if (!r.ok) throw new Error(r.status + ' ' + n); FILES[dir + n] = Course.parse(await r.text(), n); }));
-  B = Study.book(Course.order(COURSE.core.flatMap(n => FILES[dir + n]), FILES[dir + 'goal-' + S.goal]));
+  const c = COURSE, dir = `courses/${c.code}/`, files = await coreFiles(), goal = 'goal-' + S.goal;
+  const got = await Promise.all([...files, goal].map(async n => {
+    if (FILES[dir + n]) return n;
+    try { const r = await fetch(dir + n + '.txt'); if (!r.ok) throw new Error(r.status + ' ' + n); FILES[dir + n] = Course.parse(await r.text(), n); return n; } catch (e) { if (c.core.includes(n) || n === goal) throw e; console.warn('Урок пропущен:', e.message); return null; }
+  })), have = files.filter(n => got.includes(n)), extra = B?.lang === c.code ? B.extra : null;
+  B = Study.book(Course.order(have.flatMap(n => FILES[dir + n]), FILES[dir + goal])); B.lang = c.code; B.mod = new Map(have.flatMap(n => FILES[dir + n].map(u => [u.id, n]))); B.files = have; if (extra) B.extra = extra;
 }
 const core = () => B.units.filter(u => Study.level(u.id)), lvlOf = u => Study.level(u.id) || Study.level(u.after), unitsOf = l => B.units.filter(u => lvlOf(u) === l);
+const levels = () => Object.keys(COURSE.levels).filter(l => unitsOf(l).length);
 const doneIn = u => u.nodes.filter(n => n.id in S.done).length, unitDone = u => doneIn(u) === u.nodes.length;
 const current = () => { const n = Study.next(S, B)[0]; return n ? B.unit.get(n.unit) : null; };
 const KIND = { step: '', dialog: 'Разговор: ', read: 'Чтение: ', write: 'Письмо: ' };
@@ -53,7 +60,8 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet') || e.tar
 /** Текст, где слово можно нажать. */
 const words = s => COURSE.code === 'ko' ? s.split(/(\s+)/).map(w => { const k = w.replace(/[^가-힣ㄱ-ㅣA-Za-z0-9·]/g, '').replace(/^·|·$/g, ''), t = esc(Course.show(w)); return k && hintOf(k) ? `<span class="w" data-w="${esc(k)}">${t}</span>` : t; }).join('') : s.split(/(\s+)/).map(w => { const k = w.toLowerCase().replace(/[’]/g, "'").replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''); return k && hintOf(k) ? `<span class="w" data-w="${esc(k)}">${esc(w)}</span>` : esc(w); }).join('');
 const LITTLE = { a: 'один, какой-то', an: 'один, какой-то', the: 'тот самый', i: 'я', am: 'есть (я)', is: 'есть (он, она, оно)', are: 'есть (мы, вы, они)', not: 'не', to: 'к, в; перед глаголом', do: 'делать; слово-помощник', does: 'слово-помощник (он, она)' };
-function hintOf(k) { if (COURSE.code === 'ko') { const t = Course.tokens(k), x = t.map(w => [w, B.hint.get(w)]).filter(y => y[1]); return t.length > 1 ? x.map(y => y.join(' ')).join(' + ') : x[0]?.[1] || ''; } const h = B.hint.get(k) || LITTLE[k]; if (h) return h; const t = Course.tokens(k); if (t.length > 1) { const x = t.map(w => B.hint.get(w) || LITTLE[w]).filter(Boolean); return x.length ? t.join(' ') + ': ' + x.join(' + ') : ''; } return ''; }
+const hint1 = w => B.hint.get(w) || B.extra.get(w)?.ru;
+function hintOf(k) { if (COURSE.code === 'ko') { const t = Course.tokens(k), x = t.map(w => [w, hint1(w)]).filter(y => y[1]); return t.length > 1 ? x.map(y => y.join(' ')).join(' + ') : x[0]?.[1] || ''; } const h = hint1(k) || LITTLE[k]; if (h) return h; const t = Course.tokens(k); if (t.length > 1) { const x = t.map(w => B.hint.get(w) || LITTLE[w]).filter(Boolean); return x.length ? t.join(' ') + ': ' + x.join(' + ') : ''; } return ''; }
 let tipT = 0;
 function tip(el) {
   const t = $('tip'), key = el.dataset.w, multi = B.multi.find(m => (el.closest('[data-en]')?.dataset.en || '').toLowerCase().includes(m.key) && m.key.split(' ').includes(Course.show(key))); clearTimeout(tipT);
@@ -64,14 +72,17 @@ function hideTip() { const t = $('tip'); if (t.hidden) return false; clearTimeou
 document.addEventListener('click', e => { const w = e.target.closest('.w'); if (w && !w.closest('button')) tip(w); else hideTip(); });
 
 /* ── Разделы ── */
-const TABS = { today: viewToday, path: viewPath, words: viewWords, more: viewMore };
-function go(t) { tab = t; $('nav').hidden = false; document.querySelectorAll('#nav button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.toggleAttribute('aria-current', on); }); TABS[t](); $('view').scrollTop = 0; }
+let sub = null;                                                          // открыт экран внутри раздела: как из него вернуться
+const TABS = { today: viewToday, path: () => Plan.view(), sets: () => Sets.view(), words: viewWords, more: viewMore };
+/** Экран внутри раздела. back — куда ведёт «Назад». */
+function page(html, back, name) { sub = back; $('view').innerHTML = `<div class="page">${name ? `<button class="crumb" id="b-up">‹ ${esc(name)}</button>` : ''}${html}</div>`; if (name) $('b-up').onclick = back; $('view').scrollTop = 0; }
+function go(t) { tab = t; sub = null; $('nav').hidden = false; document.querySelectorAll('#nav button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.toggleAttribute('aria-current', on); }); TABS[t](); $('view').scrollTop = 0; }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
 
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 function week() {
   const d = today(), dow = (new Date().getDay() + 6) % 7;
-  return `<div class="week" aria-label="Занятия на этой неделе">${DAYS.map((n, i) => { const k = d - dow + i, sec = S.days[k] || 0; return `<span class="${sec ? 'did' : ''}${k === d ? ' now' : ''}${k > d ? ' later' : ''}"><i>${sec ? '✓' : ''}</i>${n}</span>`; }).join('')}</div>`;
+  return `<div class="week" aria-label="Занятия на этой неделе">${DAYS.map((n, i) => { const k = d - dow + i, sec = S.days[k] || 0; const ice = !sec && Game.streak(S, d).cold.includes(k); return `<span class="${sec ? 'did' : ice ? 'ice' : ''}${k === d ? ' now' : ''}${k > d ? ' later' : ''}"><i>${sec ? '✓' : ice ? '❄' : ''}</i>${n}</span>`; }).join('')}</div>`;
 }
 const chips = (v, name) => `<div class="mins" role="radiogroup" aria-label="Минут в день">${Study.TIMES.map(m => `<button role="radio" aria-checked="${m === v}" data-${name}="${m}">${m}</button>`).join('')}</div>`;
 /** Что войдёт в урок — словами. */
@@ -83,65 +94,54 @@ function menuOf(L) {
   if (L.list.some(e => e.opt && !e.rev)) out.push(['🎧', 'Закрепление на знакомых фразах', '']);
   return out;
 }
-function planFor(min) { const n = Object.keys(S.done).length + ':' + min + ':' + S.goal + ':' + Object.keys(S.days).length + ':' + (S.days[today()] || 0) + S.set.say + S.set.sound; if (plan?.key !== n) plan = { key: n, L: Study.lesson(S, B, min, today(), Math.random) }; return plan.L; }
+function planFor(min) { const n = Object.keys(S.done).length + ':' + min + ':' + S.goal + ':' + Object.keys(S.days).length + ':' + (S.days[today()] || 0) + ':' + B.extra.size + S.set.say + S.set.sound; if (plan?.key !== n) plan = { key: n, L: Study.lesson(S, B, min, today(), Math.random) }; return plan.L; }
 function days(n) { return n < 14 ? many(n, 'день', 'дня', 'дней') : n < 60 ? 'примерно ' + many(Math.round(n / 7), 'неделя', 'недели', 'недель') : n < 700 ? 'примерно ' + many(Math.round(n / 30), 'месяц', 'месяца', 'месяцев') : 'больше двух лет'; }
 function goalLine() {
-  const u = current(); if (!u) return COURSE.all;
+  const u = current(); if (!u) return 'Все готовые уроки пройдены. Повторение и наборы продолжаются.';
   const l = lvlOf(u), m = S.min; return `До конца ${COURSE.levels[l].end} — ${days(Study.forecast(S, B, l, m))}, если заниматься каждый день по ${many(m, 'минуте', 'минуты', 'минут')}.`;
 }
 function viewToday() {
   const u = current(), m = minutes(), did = S.days[today()] || 0, now = readNow(), L = planFor(m), total = Object.keys(S.days).length, hour = new Date().getHours();
-  const hi = did ? 'На сегодня готово' : hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер', last = B.units.filter(unitDone).slice(-1)[0], check = Object.keys(COURSE.levels).find(l => unitsOf(l).every(unitDone) && !(S.lvl[l] >= 80));
+  const hi = did ? 'Продолжим?' : hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер', check = levels().find(l => unitsOf(l).every(unitDone) && !(S.lvl[l] >= 80)), st = Game.streak(S, today()), set = Sets.current();
   $('view').innerHTML = `<div class="page"><div class="head"><h1>${hi}</h1><button id="b-lang" aria-label="${COURSE.name}. Сменить язык">${COURSE.flag}</button></div>
+    ${Wins.badge()}
     <section class="go">
       ${u ? `<p class="unit"><span>${esc(u.icon)}</span><b>${esc(u.title)}</b><small>${esc(u.can)}</small></p>` : '<p class="unit"><span>🏁</span><b>Все уроки пройдены</b><small>Сегодня повторяем, чтобы не забыть</small></p>'}
       <ul class="menu">${menuOf(L).map(x => `<li><i>${x[0]}</i><span>${esc(x[1])}</span><small>${x[2]}</small></li>`).join('')}</ul>
       <button class="big" id="b-go">${now ? 'Продолжить урок' : did ? `Ещё ${many(m, 'минута', 'минуты', 'минут')}` : `Начать · ${many(m, 'минута', 'минуты', 'минут')}`}</button>
       <div class="lbl">Сколько есть времени сейчас</div>${chips(m, 'now')}
     </section>
+    ${set ? `<button class="row" id="b-set"><i>${esc(set.icon)}</i><span><b>${esc(set.title)}</b><small>${esc(set.text)}</small></span></button>` : ''}
+    ${Wins.goals()}
     ${COURSE.code !== 'en' && Voice.missing() ? `<button class="row" id="b-voice"><i>🔇</i><span><b>Нет ${COURSE.voice}</b><small>Уроки идут без звука. Как добавить голос</small></span></button>` : ''}
     ${check ? `<button class="row" id="b-check"><i>🏅</i><span><b>Проверка: ${COURSE.levels[check].tag}</b><small>20 вопросов по пройденному</small></span></button>` : ''}
-    <section class="card">${week()}<p>${total ? `Всего ${many(total, 'день занятий', 'дня занятий', 'дней занятий')}, ${many(Study.learned(S), 'слово', 'слова', 'слов')} в памяти. Пропустили день — ничего не сгорит.` : 'Первое занятие появится здесь. Пропустить день не страшно: ничего не сгорает.'}</p></section>
-    <section class="card">${last ? `<p class="can"><i>✓</i>${esc(last.can)}</p>` : ''}<p class="soft">${goalLine()}</p></section></div>`;
+    <section class="card">${week()}<p>${total ? `Подряд: ${many(st.n, 'день', 'дня', 'дней')}. ${st.ice ? `В запасе ${many(st.ice, 'заморозка', 'заморозки', 'заморозок')}: пропуск серию не прервёт.` : 'Заморозок нет: новая появится за пять дней занятий.'}` : 'Первое занятие появится здесь. Одна заморозка уже в запасе: пропущенный день серию не прервёт.'}</p><p class="soft">${goalLine()}</p></section></div>`;
   $('b-go').onclick = () => { if (now) Play.resume(now); else { Play.lesson(L); plan = null; } };
-  $('b-lang').onclick = langSheet; if ($('b-voice')) $('b-voice').onclick = voiceSheet;
+  $('b-lang').onclick = langSheet; if ($('b-voice')) $('b-voice').onclick = voiceSheet; $('b-me').onclick = () => Wins.view(); if ($('b-set')) $('b-set').onclick = set.open;
   if (check) $('b-check').onclick = () => Play.check(check);
   $('view').querySelectorAll('[data-now]').forEach(b => b.onclick = () => { S.today = { day: today(), min: +b.dataset.now }; save(); if (now) store.del(LS_NOW); viewToday(); });
 }
 /** Начатый сегодня урок; испорченный или вчерашний не продолжаем. */
 function readNow() {
-  try { const p = JSON.parse(store.get(LS_NOW)); if (p && p.day === today() && Array.isArray(p.list) && p.i < p.list.length && p.i > 0 && p.list.every(e => (!e.node || B.byId.has(e.node)) && (!e.word || B.words.has(e.word)) && (!e.words || e.words.every(w => B.words.has(w))))) return p; } catch {} return null;
+  try { const p = JSON.parse(store.get(LS_NOW)); if (p && p.day === today() && Array.isArray(p.list) && p.i < p.list.length && p.i > 0 && p.list.every(e => (!e.node || B.byId.has(e.node)) && (!e.word || Study.wordOf(B, e.word)) && (!e.words || e.words.every(w => Study.wordOf(B, w))))) return p; } catch {} return null;
 }
-function viewPath() {
-  const cur = current(); $('view').innerHTML = `<div class="page"><h1>Путь</h1><p class="soft">${goalLine()}</p>${Object.entries(COURSE.levels).map(([l, lv]) => { const us = unitsOf(l); return `<h2>${lv.tag}. ${lv.name}</h2><ol class="path">${us.map(u => {
-    const n = doneIn(u), all = u.nodes.length; return `<li><button data-unit="${u.id}" class="${n === all ? 'full' : u === cur ? 'cur' : ''}"><i style="--p:${n / all}"><span>${esc(u.icon)}</span></i><span><b>${esc(u.title)}</b><small>${esc(u.can)}</small></span>${u.after ? `<em>${GOALS[S.goal][1]}</em>` : ''}</button></li>`; }).join('')}
-    <li><button data-check="${l}" class="${S.lvl[l] >= 80 ? 'full' : ''}"><i style="--p:${(S.lvl[l] || 0) / 100}"><span>🏅</span></i><span><b>Проверка: ${lv.tag}</b><small>${S.lvl[l] ? `Лучший результат ${S.lvl[l]} %` : '20 вопросов по всему уровню'}</small></span></button></li></ol>`; }).join('')}
-    <h2>${COURSE.soon}</h2><p class="soft">Эти уровни готовятся и появятся в следующих обновлениях.</p></div>`;
-  $('view').querySelectorAll('[data-unit]').forEach(b => b.onclick = () => unitSheet(B.unit.get(b.dataset.unit)));
-  $('view').querySelectorAll('[data-check]').forEach(b => b.onclick = () => Play.check(b.dataset.check));
-  $('view').querySelector('.cur')?.scrollIntoView({ block: 'center' });
-}
-function unitSheet(u) {
-  const full = unitDone(u), nx = u.nodes.find(n => !(n.id in S.done)), ws = u.nodes.flatMap(n => n.words || []);
-  openSheet(`<h2>${esc(u.icon)} ${esc(u.title)}</h2><p class="soft">${esc(u.can)}</p><div class="steps">${u.nodes.map(n => `<button class="row" data-node="${n.id}"><i>${n.id in S.done ? '✓' : { step: '✦', dialog: '💬', read: '📖', write: '✍️' }[n.kind]}</i><span><b>${esc((KIND[n.kind] || '') + n.title)}</b><small>${n.id in S.done ? 'Пройдено, можно повторить' : n === nx ? 'Следующая тема' : ''}</small></span></button>`).join('')}</div>
-    ${ws.length ? `<details><summary>${ws.every(w => w.letter) ? many(ws.length, 'буква', 'буквы', 'букв') : many(ws.length, 'слово', 'слова', 'слов')} урока</summary><p class="wl">${ws.map(w => `<b>${esc(w.en)}</b> ${esc(w.ru)}`).join('<br>')}</p></details>` : ''}
-    ${full ? '' : '<button class="btn2" id="b-know">Я это знаю: проверить за 6 вопросов</button>'}`, box => {
-    box.querySelectorAll('[data-node]').forEach(b => b.onclick = () => { closeSheet(); Play.lesson(Study.lesson(S, B, 5, today(), Math.random, b.dataset.node)); }); const k = box.querySelector('#b-know'); if (k) k.onclick = () => { closeSheet(); Play.skip(u); };
-  });
-}
+let wordTab = 'course';
+const seg = (l, on, name) => `<div class="seg" role="tablist">${l.map(([k, t]) => `<button role="tab" aria-selected="${k === on}" data-${name}="${k}">${t}</button>`).join('')}</div>`;
+const bars = k => `<i class="s${Math.min(4, Study.mem(S, k)?.[0] || 0)}"></i>`;
+/** Строка слова: сила, слово, перевод; касание — послушать. */
+const wordRow = (w, id) => `<button data-${id ? 'word' : 'say'}="${esc(id ? w.key : w.en)}">${bars(w.key)}<b lang="${COURSE.code}">${esc(Course.show(w.en))}</b><span>${esc(w.ru)}</span></button>`;
 function viewWords() {
-  const due = Study.dueWords(S, B, today()).length, all = Object.keys(S.w).filter(k => B.words.has(k)).map(k => B.words.get(k)), good = Study.learned(S);
-  $('view').innerHTML = `<div class="page"><h1>Слова</h1><div class="nums"><div><b>${good}</b><small>в памяти</small></div><div><b>${all.length - good}</b><small>учу</small></div><div><b>${due}</b><small>пора повторить</small></div></div>
+  const tabs = seg([['course', 'Изучаю'], ['own', 'Мои слова']], wordTab, 'wt'), bind = () => $('view').querySelectorAll('[data-wt]').forEach(b => b.onclick = () => { wordTab = b.dataset.wt; viewWords(); });
+  if (wordTab === 'own') { Own.view(tabs); bind(); return; }
+  const due = Study.dueWords(S, B, today()).length, all = [...Object.keys(S.w), ...Object.keys(S.x)].map(k => Study.wordOf(B, k)).filter(Boolean), good = Study.learned(S), n = Object.keys(S.w).length + Object.keys(S.x).length;
+  $('view').innerHTML = `<div class="page"><h1>Слова</h1>${tabs}<div class="nums"><div><b>${good}</b><small>в памяти</small></div><div><b>${n - good}</b><small>учу</small></div><div><b>${due}</b><small>пора повторить</small></div></div>
     ${due ? `<button class="big" id="b-rep">Повторить ${many(Math.min(20, due), 'слово', 'слова', 'слов')}</button>` : ''}
-    <button class="row" id="b-own"><i>📖</i><span><b>Мои слова</b><small>Свой словарь: карточки, тесты, рейтинг и другие языки</small></span></button>
-    ${all.length ? `<input id="q" type="search" placeholder="Найти слово" value="${esc(query)}" aria-label="Найти слово"><div class="list" id="w-list"></div>` : '<p class="soft">Здесь соберутся слова из уроков. Начните первый — он займёт пару минут.</p>'}</div>`;
-  const fill = () => { const q = query.trim().toLowerCase(), l = all.filter(w => !q || w.key.includes(q) || w.ru.toLowerCase().includes(q)).reverse(); $('w-list').innerHTML = l.slice(0, 300).map(w => `<button data-say="${esc(w.en)}" aria-label="Послушать ${esc(w.en)}"><i class="s${Math.min(4, S.w[w.key][0])}"></i><b>${esc(w.en)}</b><span>${esc(w.ru)}</span></button>`).join('') || '<p class="soft">Такого слова в уроках ещё не было.</p>'; };
+    ${all.length > 7 ? '<div class="games" id="w-games"></div>' : ''}
+    ${all.length ? `<input id="q" type="search" placeholder="Найти слово" value="${esc(query)}" aria-label="Найти слово"><div class="list" id="w-list"></div>` : '<p class="soft">Здесь соберутся слова из уроков и наборов. Начните первый урок — он займёт пару минут.</p>'}</div>`;
+  const fill = () => { const q = query.trim().toLowerCase(), l = all.filter(w => !q || w.en.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q)).reverse(); $('w-list').innerHTML = l.slice(0, 300).map(w => wordRow(w)).join('') || '<p class="soft">Такого слова вы ещё не встречали.</p>'; };
   if (all.length) { fill(); $('q').oninput = e => { query = e.target.value; fill(); }; $('w-list').onclick = e => { const b = e.target.closest('[data-say]'); if (b) Voice.say(b.dataset.say); }; }
-  if (due) $('b-rep').onclick = () => Play.repeat(); $('b-own').onclick = openOwn;
+  if (due) $('b-rep').onclick = () => Play.repeat(); if ($('w-games')) Arena.buttons($('w-games'), { id: 'known', title: 'Мои знакомые слова', items: all.filter(w => !w.letter && !w.long) }, () => go('words')); bind();
 }
-/** «Мои слова» — прежний «Словарь» со своими таблицами и ключами wl_*, открывается поверх. */
-function openOwn() { const o = $('own'); o.innerHTML = '<iframe title="Мои слова" src="words.html"></iframe><button class="x" aria-label="Закрыть «Мои слова»">✕</button>'; o.hidden = false; o.querySelector('.x').onclick = closeOwn; }
-function closeOwn() { if ($('own').hidden) return false; $('own').hidden = true; $('own').innerHTML = ''; return true; }
 
 const toggle = (id, on, name, text) => `<button class="row sw" id="${id}" role="switch" aria-checked="${on}"><span><b>${name}</b><small>${text}</small></span><em></em></button>`;
 function viewMore() {
@@ -156,14 +156,14 @@ function viewMore() {
     <h2>Обучение</h2><button class="row" id="b-place"><i>🎯</i><span><b>Определить мой уровень</b><small>Короткий тест найдёт, с какого урока продолжить</small></span></button>
     <button class="row" id="b-how"><i>💡</i><span><b>Как здесь учиться</b><small>Почему слова возвращаются и сколько нужно заниматься</small></span></button>
     ${KuCloud.isAdmin?.() ? '<button class="row" id="b-reps"><i>🛠️</i><span><b>Замечания к заданиям</b><small>Видит только администратор</small></span></button>' : ''}
-    <button class="row bad" id="b-reset"><i>↺</i><span><b>Начать обучение заново</b><small>Сотрёт уроки этого языка. Другой язык и «Мои слова» останутся</small></span></button></div>`;
+    <button class="row bad" id="b-reset"><i>↺</i><span><b>Начать обучение заново</b><small>Сотрёт уроки, наборы и успехи этого языка. Другой язык и «Мои слова» останутся</small></span></button></div>`;
   bindLangs($('view'));
   $('view').querySelectorAll('[data-goal]').forEach(b => b.onclick = async () => { const was = S.goal; S.goal = b.dataset.goal; try { await loadCourse(); save(); plan = null; store.del(LS_NOW); viewMore(); note('Темы в пути изменены, пройденное на месте'); } catch { S.goal = was; note('Нет сети: уроки этой цели ещё не загружены'); } });
   $('view').querySelectorAll('[data-min]').forEach(b => b.onclick = () => { S.min = +b.dataset.min; delete S.today; store.del(LS_NOW); save(); const y = $('view').scrollTop; viewMore(); $('view').scrollTop = y; });
   for (const [id, k] of [['t-sound', 'sound'], ['t-slow', 'slow'], ['t-say', 'say'], ['t-pron', 'pron'], ['t-keys', 'keys']]) if ($(id)) $(id).onclick = () => { S.set[k] = !S.set[k]; save(); $(id).setAttribute('aria-checked', S.set[k]); if (k === 'slow' || k === 'sound') Voice.say(COURSE.hello); };
   if ($('voice')) $('voice').onchange = e => { S.set.voice = e.target.value; save(); Voice.say(COURSE.hello); };
   $('b-place').onclick = () => Play.place(); $('b-how').onclick = howSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
-  $('b-reset').onclick = async () => { if (await KuArcade.confirm(`Сотрутся уроки, слова и дни занятий: ${COURSE.name.toLowerCase()}. Вернуть их будет нельзя.`, { title: 'Начать заново?', ok: 'Стереть', cancel: 'Отмена', danger: true })) { S = Study.fresh(); store.del(LS_NOW); save(); plan = null; Start.show(1); } };
+  $('b-reset').onclick = async () => { if (await KuArcade.confirm(`Сотрутся уроки, слова, дни занятий и успехи: ${COURSE.name.toLowerCase()}. Вернуть их будет нельзя.`, { title: 'Начать заново?', ok: 'Стереть', cancel: 'Отмена', danger: true })) { S = Study.fresh(); store.del(LS_NOW); save(); plan = null; Start.show(1); } };
   remind();
 }
 const langCards = () => `<div class="langs">${Object.values(COURSES).map(c => `<button data-lang="${c.code}" class="${c === COURSE && (S.on || B) ? 'on' : ''}" aria-pressed="${c === COURSE}"><i>${c.flag}</i><span><b>${c.name}</b><small>${c.about}</small></span></button>`).join('')}</div>`;
@@ -183,7 +183,8 @@ async function remind(at) {
 }
 function howSheet() {
   openSheet(`<h2>Как здесь учиться</h2><p><b>Понемногу, но часто.</b> Пять минут каждый день дают больше, чем час в воскресенье.</p><p><b>Слова возвращаются.</b> Через день, три, неделю, две — как раз когда начинают забываться. Ошиблись — вернутся завтра. Поэтому повторение идёт первым.</p>
-    <p><b>Ошибки — часть урока.</b> За них ничего не снимается: задание вернётся чуть позже.</p><p><b>Говорите вслух.</b> Приложение не оценивает произношение, но повторять за голосом полезно. А для свободной речи нужны живые собеседники.</p>
+    <p><b>Ошибки — часть урока.</b> За них ничего не снимается: задание вернётся чуть позже.</p><p><b>Уроки и наборы дополняют друг друга.</b> Урок объясняет и сводит слова в речь, набор быстро расширяет запас. Память у них общая: слово из набора придёт на повторение в уроке.</p>
+    <p><b>Серия и заморозки.</b> За пять дней занятий даётся заморозка, в запасе бывает до трёх. Пропустили день — она потратится сама, и серия не прервётся.</p><p><b>Говорите вслух.</b> Приложение не оценивает произношение, но повторять за голосом полезно. А для свободной речи нужны живые собеседники.</p>
     <p><b>Сколько это займёт.</b> ${COURSE.long} Короткий режим хорош, чтобы начать и не бросить; когда втянетесь, добавьте времени.</p><button class="btn2" data-close>Понятно</button>`);
 }
 async function reportsSheet(done) {
@@ -194,9 +195,11 @@ async function reportsSheet(done) {
 /* ── «Назад» ── */
 window.kuBack = () => {
   if (KuArcade.back?.() || closeSheet() || hideTip()) return true;
-  if (!$('own').hidden) { try { if ($('own').querySelector('iframe').contentWindow.kuBack?.()) return true; } catch {} return closeOwn(); }
+  if (Arena.leave()) return true;
   if (!$('play').hidden) { Play.leave(); return true; }
   if (Start.back()) return true;
+  if (S.on && sub) { sub(); return true; }
+  if (S.on && Plan.back()) return true;
   if (S.on && tab !== 'today') { go('today'); return true; }
   return false;
 };

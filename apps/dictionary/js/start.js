@@ -25,9 +25,10 @@ const Start = (() => {
   return { show, back };
 })();
 
+pickLang(store.get(LS_LANG));
 (async function boot() {
   try { await loadCourse(); } catch (e) {
     console.error(e); $('view').innerHTML = '<div class="page hello"><h1>Уроки не загрузились</h1><p class="soft">Нужна сеть, чтобы скачать их в первый раз. Дальше они работают и без неё.</p><button class="big" id="again">Попробовать ещё раз</button></div>'; $('again').onclick = () => { $('view').innerHTML = ''; boot(); }; return;
   }
-  if (S.on) go('today'); else Start.show(store.get(LS_LANG) ? 1 : 0);
+  if (S.on) { go('today'); Sets.warm(); } else Start.show(store.get(LS_LANG) ? 1 : 0);
 })();

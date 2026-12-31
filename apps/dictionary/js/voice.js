@@ -9,11 +9,11 @@ const Voice = (() => {
   const best = () => list.find(v => v.voiceURI === S.set.voice) || list.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || list.find(v => v.lang.replace('_', '-') === COURSE.tts) || list.find(v => /en[-_]US/i.test(v.lang)) || list[0];
   /** Точно нет голоса: синтез отсутствует либо голоса есть, но нужного языка среди них нет. */
   const missing = () => { if (!sy) return true; try { return sy.getVoices().length > 0 && !list.length; } catch { return true; } };
-  function say(text, slow) {
+  function say(text, slow, lang) {
     if (!sy || !S.set.sound) return Promise.resolve();
     const my = ++now; try { sy.cancel(); } catch {}
     return new Promise(done => {
-      const u = new SpeechSynthesisUtterance(Hangul.voice(Course.show(text)).replace(/___/g, '…')), v = best(); u.lang = v ? v.lang.replace('_', '-') : COURSE.tts; if (v) u.voice = v; u.rate = slow ? .55 : S.set.slow ? .75 : .92;
+      const u = new SpeechSynthesisUtterance(Hangul.voice(Course.show(text)).replace(/___/g, '…')), other = lang && lang !== COURSE.code, v = other ? sy.getVoices().find(x => x.lang.toLowerCase().startsWith(lang)) : best(); u.lang = v ? v.lang.replace('_', '-') : other ? lang : COURSE.tts; if (v) u.voice = v; u.rate = slow ? .55 : S.set.slow ? .75 : .92;
       const t = setTimeout(done, 1500 + text.length * 130); u.onend = u.onerror = () => { clearTimeout(t); if (my === now) done(); }; try { sy.speak(u); } catch { done(); }
     });
   }
