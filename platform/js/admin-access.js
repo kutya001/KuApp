@@ -30,8 +30,8 @@ const AdminAccess = (() => {
   function draw() {
     const box = $('acc-list'); if (!box) return;
     const old = box.querySelector('.acc'), at = old && [old.scrollLeft, old.scrollTop], f = document.activeElement?.dataset || {};
-    const fresh = apps().filter(a => !rules[a.id]);
-    box.innerHTML = `${fresh.length ? `<p class="acc-new">Новое: ${fresh.slice(0, 5).map(a => esc(a.name)).join(', ')}${fresh.length > 5 ? ` и ещё ${fresh.length - 5}` : ''}. Пока это видите только вы.</p>` : ''}
+    const fresh = apps().filter(a => !rules[a.id]), few = view === 'table' ? fresh.length : 5;
+    box.innerHTML = `${fresh.length ? `<p class="acc-new">Новое: ${fresh.slice(0, few).map(a => esc(a.name)).join(', ')}${fresh.length > few ? ` и ещё ${fresh.length - few}` : ''}. Пока это видите только вы.</p>` : ''}
       ${view === 'apps' ? appList() : `<div class="acc" tabindex="0" role="region" aria-label="Доступ к играм и приложениям">${table()}</div>`}
       ${view === 'table' && total > PAGE ? `<div class="btns acc-pages">${from ? '<button class="btn sm" data-page="-1">Назад</button>' : ''}${from + rows.length < total ? '<button class="btn sm" data-page="1">Дальше</button>' : ''}<span class="muted small">Найдено: ${fmt(total)}</span></div>` : ''}`;
     const acc = box.querySelector('.acc'); if (!acc) { if (f.rule) box.querySelector(`[data-rule="${f.rule}"][data-a="${f.a}"]`)?.focus({ preventScroll: true }); return; }
