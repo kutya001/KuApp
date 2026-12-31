@@ -1,5 +1,6 @@
 /* Задачи для шахмат (apps/chess/js/puzzles.js): компьютер играет сам с собой, из партий берутся позиции с одним верным решением. Чужих баз нет.
  *   node tests/chess-gen.mjs mine <зерно> <секунд> <файл.jsonl> [mates]  — искать, дописывая находки в файл (можно в два потока с разными зёрнами); mates — только маты в 2 и 3 хода, tricks — только приёмы и спасения, one — маты в один ход
+ *   node tests/chess-gen.mjs sift <часть> <частей> <файл.jsonl>… — оставить выигрыши и спасения, которые верны и на глубине 10, и на 11
  *   node tests/chess-gen.mjs pick <файл.jsonl>… > apps/chess/js/puzzles.js  — отобрать разные, расставить по сложности
  *   node tests/chess-gen.mjs check [часть] [частей]  — полная проверка готового файла движком (выигрыши и спасения — на глубине от 10) */
 import fs from 'node:fs';
@@ -87,7 +88,7 @@ function pick(files) {
     const pool = all.filter(o => o.k === k).map(o => ({ ...o, S: C.load(o.fen), th: theme(o.fen, o.line, k) })), have = { w: 0, b: 0, th: {}, p: {}, plain: 0 }, mine = []; const games = new Set();
     while (mine.length < HOW[k] && pool.length) {
       let best = -1, bv = 1e9; pool.forEach((o, i) => { const c = o.S.s > 0 ? 'w' : 'b', p = Math.abs(o.S.b[C.sq(o.line[0].slice(0, 2))]), v = Math.max(0, have[c] - HOW[k] / 2 + .5) * 100 + (have.th[o.th] || 0) * 2 + (have.p[p] || 0) + (games.has(o.g) ? 8 : 0); if (v < bv) { bv = v; best = i; } });
-      const o = pool.splice(best, 1)[0]; const easy = !+k[1] && (plain(o.S, C.byUci(o.S, o.line[0])) || o.line.length === 1 && o.th === 'превращение'); if (easy && (k === 'save' || ++have.plain > 14)) continue; if (boards.some(b => near(b, o.S) < 9)) continue; if (!+k[1] && [10, 11, 12].some(d => { E.wipe(); return wrong(o, d); })) { if (easy) have.plain--; continue; } boards.push(o.S); games.add(o.g); have[o.S.s > 0 ? 'w' : 'b']++; have.th[o.th] = (have.th[o.th] || 0) + 1; const p = Math.abs(o.S.b[C.sq(o.line[0].slice(0, 2))]); have.p[p] = (have.p[p] || 0) + 1; mine.push({ k, r: rank(o.fen, o.line, k), fen: o.fen, line: o.line, th: o.th });
+      const o = pool.splice(best, 1)[0]; const easy = !+k[1] && (plain(o.S, C.byUci(o.S, o.line[0])) || o.line.length === 1 && o.th === 'превращение'); if (easy && (k === 'save' || ++have.plain > 14)) continue; if (boards.some(b => near(b, o.S) < 9)) continue; boards.push(o.S); games.add(o.g); have[o.S.s > 0 ? 'w' : 'b']++; have.th[o.th] = (have.th[o.th] || 0) + 1; const p = Math.abs(o.S.b[C.sq(o.line[0].slice(0, 2))]); have.p[p] = (have.p[p] || 0) + 1; mine.push({ k, r: rank(o.fen, o.line, k), fen: o.fen, line: o.line, th: o.th });
     }
     mine.sort((a, b) => a.r - b.r).forEach((o, i) => { out.push({ id: `${k}-${String(i + 1).padStart(3, '0')}`, ...o }); }); console.error(k, mine.length, 'белые', have.w, JSON.stringify(have.th), JSON.stringify(have.p));
   }
@@ -103,9 +104,10 @@ if (typeof module !== 'undefined') module.exports = { PUZZLES };`);
 /** Что не так с задачей; '' — всё верно. d — глубина для выигрыша и спасения. */
 export function wrong(z, d = 10) {
   const S = C.load(z.fen); if (!S) return 'позиция'; const n = +z.k[1]; if (n) { const l = mateLine(S, n); return !l ? 'мат не единственный' : l.join() !== z.line.join() ? 'линия другая' : ''; }
-  const r = deep(z.fen, 2, d, 20000); if (r.d < d) return 'не досчитал'; const [a, b] = r.l; if (C.uci(a.m) !== z.line[0]) return 'лучше ' + C.uci(a.m); return z.k === 'win' ? a.v < 200 ? 'перевес ' + a.v : a.v - b.v < 200 ? 'второй ход близко' : b.v >= 150 ? 'и так выиграно' : '' : a.v < -50 ? 'не держится ' + a.v : b.v > -250 ? 'второй тоже держит' : '';
+  const r = deep(z.fen, 2, d); if (r.d < d) return 'не досчитал'; const [a, b] = r.l; if (C.uci(a.m) !== z.line[0]) return 'лучше ' + C.uci(a.m); return z.k === 'win' ? a.v < 200 ? 'перевес ' + a.v : a.v - b.v < 200 ? 'второй ход близко' : b.v >= 150 ? 'и так выиграно' : '' : a.v < -50 ? 'не держится ' + a.v : b.v > -250 ? 'второй тоже держит' : '';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , cmd, ...a] = process.argv; if (cmd === 'mine') mine(+a[0], +a[1], a[2], a[3]); else if (cmd === 'pick') pick(a);
+  else if (cmd === 'sift') { const i = +a[0], n = +a[1]; [...new Set(a.slice(2).flatMap(f => fs.readFileSync(f, 'utf8').trim().split('\n')))].forEach((l, j) => { if (j % n !== i) return; const o = JSON.parse(l), S = C.load(o.fen); if (!+o.k[1] && (o.k === 'save' && plain(S, C.byUci(S, o.line[0])) || [10, 11].some(d => { E.wipe(); return wrong(o, d); }))) return; console.log(l); }); }
   else if (cmd === 'check') { const { PUZZLES } = require('../apps/chess/js/puzzles.js'), i = +a[0] || 0, n = +a[1] || 1; let bad = 0, all = 0; PUZZLES.forEach((z, j) => { if (j % n !== i) return; all++; E.wipe(); const w = wrong(z); if (w) { bad++; console.log(z.id, w); } }); console.log(`проверено ${all}, плохих ${bad}`); process.exitCode = bad ? 1 : 0; }
 }
