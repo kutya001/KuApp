@@ -28,8 +28,7 @@ from browser_menu import t_xp, t_links
 
 
 # игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
-FRESH = ('kidschool', 'chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
-FRESH = ('chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop')
+FRESH = ('kidschool', 'chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop')
 WANT = set(filter(None, os.environ.get('APPS', '').split(',')))                    # только эти приложения: APPS=chess,snake; пусто — все
 
 
