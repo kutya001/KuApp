@@ -1,0 +1,107 @@
+# job-manufacture | Производство | Цех, станки, качество, смены и безопасность | 🏭
+## Люди и цех
+* factory | завод, фабрика
+* plant manager | директор завода
+* shift supervisor | начальник смены
+* machine operator | оператор станка
+* assembler | сборщик
+* fitter | слесарь-монтажник
+* mechanic | механик
+* quality inspector | контролёр качества
+* process engineer | инженер-технолог
+* apprentice | ученик, стажёр
+* workshop | цех, мастерская
+* assembly line | сборочная линия
+* workstation | рабочее место
+* control room | пульт управления
+* changing room | раздевалка
+* day shift | дневная смена
+* night shift | ночная смена
+* overtime | сверхурочная работа
+## Оборудование
+* equipment | оборудование
+* machine tool | станок
+* lathe | токарный станок
+* milling machine | фрезерный станок
+* drill press | сверлильный станок
+* press | пресс
+* conveyor belt | конвейерная лента
+* furnace | печь (промышленная)
+* pump | насос
+* compressor | компрессор
+* valve | клапан, вентиль
+* gear | шестерня
+* bearing | подшипник
+* switch | выключатель
+* sensor | датчик
+* control panel | панель управления
+* spare part | запчасть
+* robot arm | рука-манипулятор
+* gauge | измерительный прибор
+## Процесс
+* raw materials | сырьё
+* component | деталь, составная часть
+* finished product | готовая продукция
+* batch | партия
+* output | выпуск, объём производства
+* capacity | мощность
+* to assemble | собирать
+* to cut | резать
+* to drill | сверлить
+* to weld | сваривать
+* to grind | шлифовать
+* to mould | формовать
+* to polish | полировать
+* to pack | упаковывать
+* to operate | управлять (станком)
+* work order | наряд на работу
+* technical drawing | технический чертёж
+* production plan | план производства
+* assembly | сборка
+## Качество и ремонт
+* quality control | контроль качества
+* defect | дефект
+* faulty | неисправный, бракованный
+* scrap | брак, отходы
+* tolerance | допуск
+* measurement | измерение
+* sample | образец
+* standard | стандарт
+* maintenance | обслуживание, уход
+* breakdown | поломка
+* repair | ремонт
+* to replace | заменять
+* lubricant | смазка
+* leak | утечка
+* wear | износ
+* downtime | простой
+## Безопасность
+* safety rules | правила безопасности
+* safety goggles | защитные очки
+* ear protection | защита для ушей
+* work boots | рабочие ботинки
+* overalls | комбинезон
+* respirator | респиратор
+* emergency stop | аварийная остановка
+* fire extinguisher | огнетушитель
+* warning sign | предупреждающий знак
+* injury | травма
+* hazardous | вредный, опасный
+* high voltage | высокое напряжение
+* ventilation | вентиляция
+* noise level | уровень шума
+## Рабочие фразы
+> Stop the machine immediately! | Немедленно остановите станок!
+> The conveyor belt is not moving. | Конвейер не движется.
+> Wear your goggles at all times. | Никогда не снимайте защитные очки.
+> We have to finish this batch today. | Мы должны закончить эту партию сегодня.
+> There is a defect in this part. | В этой детали дефект.
+> When was the last maintenance? | Когда было последнее обслуживание?
+> We are running out of raw materials. | У нас заканчивается сырьё.
+> Which shift are you on? | В какую смену ты работаешь?
+> The machine is making a strange noise. | Станок издаёт странный шум.
+> Order the spare parts, please. | Закажите, пожалуйста, запчасти.
+> Check the size with a gauge. | Проверьте размер прибором.
+> Keep the exit clear. | Не загромождайте выход.
+> Report every accident to your supervisor. | Сообщайте начальнику о каждом несчастном случае.
+> Production is ahead of schedule. | Производство идёт с опережением графика.
