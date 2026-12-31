@@ -1,21 +1,25 @@
 'use strict';
 /* «Мой учёт»: сводная таблица по месяцам и платёжный календарь. Расчёты — plan-core.js, вид — plan-view.js (общие с «Учётом компаний»).
- * Платёж: { id, n, t: in (пусто — заплатить), a, ev (пусто — один раз), m, day, w, k, i, p, bell — напоминать, off } и отметки x2026-01: номер операции или «-» — пропущен. */
+ * Платёж: { id, n, t: in (пусто — заплатить), a, ev (пусто — один раз), m, day, w, k, i, p, bell — напоминать, off, ap — сумма примерная, on — с какого дня искать оплату разового примерного } (кошелёк w может быть не выбран) и отметки x2026-01: номер операции или «-» — пропущен. */
 const CROSS_DIMS = { k: 'Вид / от кого', i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }, crossOps = ({ ids, idn }) => { const t = new Set(Store.data.tx.filter(x => ids.includes(x.id)).map(x => x.t)); Acts.openOps({ ids, idn, t: t.size === 1 ? TYPE_TAB[[...t][0]] : t.has('e') ? '' : 'inc' }); };
 const crossName = (k, t, id) => k === 'i' ? nameOf(t === 'out' ? 'items' : 'srcs', id) || 'Без статьи' : k === 'w' ? id ? nameOf('wallets', id) : 'Без кошелька' : k === 'p' || t === 'in' ? id === '~' ? 'Доход' : nameOf('parties', id) || 'Без контрагента' : nameOf('kinds', id) || 'Без вида';
 const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`;
+/** Чья это таблица: на одном устройстве могут входить разные игроки, их виды и отбор не смешиваем. */
+const crossOwn = () => { try { return window.parent !== window && window.parent.KuCloud?.user?.playerId || ''; } catch { return ''; } }, CROSS = { dims: CROSS_DIMS, def: ['k', 'i'], sided: ['k', 'i'], name: crossName, open: crossOps };
+/** Контрагент выбран отдельно — второй раз под «от кого» его не повторяем. */
+const crossWho = (items, dims) => dims.includes('p') ? items.map(x => x.t === 'in' ? { ...x, k: '~' } : x) : items;
 function repCross(box) {
   crossTable(box, {
-    id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], dims: CROSS_DIMS, def: ['k', 'i'], heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам', open: crossOps,
-    build({ by, dims }) { const q = FinCore.crossData(Store.data, by, FinCore.today()), l = dims.includes('p') ? q.items.map(x => x.t === 'in' ? { ...x, k: '~' } : x) : q.items; return { months: q.months, lines: PlanCore.pivot(l, dims, q.rows, crossName) }; },      // контрагент выбран отдельно — второй раз под «от кого» его не повторяем
+    ...CROSS, own: crossOwn(), id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], from: 1, tail: 1, heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам',
+    build({ by, dims, sort, only, sift }) { const q = FinCore.crossData(Store.data, by, FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.pivot(crossWho(z.items, dims), dims, z.rows, crossName, { sort: sort(z.months), only }) }; },
     hint: by => `${SOMS()} ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.`
   });
 }
 /** Движение денег: обычная жизнь, вложения, кредиты и займы. Раздел статьи меняется в её карточке. */
 function repCash(box) {
   crossTable(box, {
-    id: 'cash', title: 'Движение денег по месяцам', heads: () => ['Раздел', 'Направление', 'Вид / от кого', 'Статья'], file: 'Движение денег', label: 'Движение денег по месяцам', lv: 2, open: crossOps,
-    build() { const q = FinCore.crossData(Store.data, 'd', FinCore.today()); return { months: q.months, lines: PlanCore.cashflow(q.items, ['k', 'i'], q.rows, crossName, 'Накоплено') }; },
+    ...CROSS, own: crossOwn(), id: 'cash', title: 'Движение денег по месяцам', heads: l => ['Раздел', 'Направление', ...l.map(k => CROSS_DIMS[k])], file: 'Движение денег', label: 'Движение денег по месяцам', lv: 2, share: 1,
+    build({ dims, sort, sift }) { const q = FinCore.crossData(Store.data, 'd', FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.cashflow(crossWho(z.items, dims), dims, z.rows, crossName, { net: 'Накоплено', sort: sort(z.months) }) }; },
     hint: () => `${SOMS()} Операционная — обычные доходы и траты, инвестиционная — вклады и вложения, финансовая — кредиты, займы и долги. Раздел подобран по названию статьи, поменять его можно в карточке статьи.`
   });
 }
@@ -25,8 +29,7 @@ const planPaid = () => PlanCore.matcher(Store.data.tx, Store.data.plans);
 /** Просроченное и ближайшее на days дней вперёд. */
 const plansSoon = days => { const now = FinCore.today(); return Store.data.plans.length ? PlanCore.agenda(Store.data.plans, { now, to: FinCore.addDays(now, days), paid: planPaid() }).filter(e => !e.paid) : []; };
 function plansLine() { const l = plansSoon(0), late = l.filter(e => e.late).length; return { late, text: late ? `Просрочено: ${late}` : l.length ? `Сегодня: ${l.length}` : 'Что и когда платить' }; }
-const planRow = ({ r, ym, d, late, paid }) => { const inc = r.t === 'in', who = nameOf('parties', r.p);
-  return `<div class="row ${late ? 'late' : ''}"><button type="button" class="act" style="flex:1;min-width:0" data-act="${paid ? 'openTx' : 'planOpen'}" data-id="${esc(paid ? paid.id : r.id)}" data-m="${ym}"><span><b>${esc(r.n)}</b><small>${esc(paid ? `${inc ? 'пришло' : 'оплачено'} ${dateRu(paid.d)}` : (late ? inc ? 'не пришло, ждали ' : 'не оплачено, было ' : d === FinCore.today() ? 'сегодня, ' : '') + dateRu(d) + (who ? ' · ' + who : ''))}</small></span></button><span class="sum">${inc ? '+' : ''}${fmtShort(paid ? Math.abs(paid.a) : r.a)}</span></div>`; };
+const planRow = e => payRow(e, { act: e.paid ? 'openTx' : 'planOpen', id: e.paid ? e.paid.id : e.r.id, who: nameOf('parties', e.r.p), sum: fmtShort(e.paid ? Math.abs(e.paid.a) : e.r.a), pay: 'planPay' });
 function plansCard() { const l = plansSoon(14); return l.length ? `<section class="card"><div class="card-head"><h3>Платежи</h3><button type="button" class="link" data-act="go" data-page="plans">Календарь</button></div>${l.slice(0, 4).map(planRow).join('')}</section>` : ''; }
 
 const PlanS = { all: false };
@@ -35,8 +38,8 @@ Pages.plans = {
   draw(main) {
     const D = Store.data, now = FinCore.today(), paid = planPaid(), gone = r => r.off || !r.ev && !!paid(r, r.m), all = [...D.plans].sort((a, b) => !!gone(a) - !!gone(b) || a.n.localeCompare(b.n, 'ru')); let money = 0; for (const a of FinCore.balances(D, now).values()) money += a;
     const facts = ym => new Map(FinCore.days(D.tx, ym).filter(r => r.c).map(r => [r.d, { in: r.inc, out: r.exp }]));
-    const row = r => `<button type="button" class="row ref ${gone(r) ? 'off' : ''}" data-act="editPlan" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${esc([r.t === 'in' && 'поступление', r.ev ? `${PlanCore.EVERY[r.ev]}, ${r.day} числа` : dateRu(PlanCore.dueDay(r, r.m)), nameOf('parties', r.p), r.off ? 'больше не нужен' : gone(r) && 'закрыт'].filter(Boolean).join(' · '))}</small></span><span class="sum">${r.t === 'in' ? '+' : ''}${fmtShort(r.a)}</span></button>`;
-    payCalendar(main, { money, list: D.plans, paid, sum: r => r.a, facts, ops: d => D.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
+    const row = r => `<button type="button" class="row ref ${gone(r) ? 'off' : ''}" data-act="editPlan" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${esc([r.t === 'in' && 'поступление', r.ev ? `${PlanCore.EVERY[r.ev]}, ${r.day} числа` : dateRu(PlanCore.dueDay(r, r.m)), nameOf('parties', r.p), r.off ? 'больше не нужен' : gone(r) && 'закрыт'].filter(Boolean).join(' · '))}</small></span><span class="sum">${r.ap ? APPROX : ''}${r.t === 'in' ? '+' : ''}${fmtShort(r.a)}</span></button>`;
+    payCalendar(main, { money, list: D.plans, paid, sum: r => r.a, got: x => Math.abs(x.a), facts, ops: d => D.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
       foot: all.length ? `<section class="card rows"><button type="button" class="row nav-row" data-act="planAll" aria-expanded="${PlanS.all}">${ic('repeat')}<span><b>Все платежи</b><small>${all.length} в списке, нажмите, чтобы изменить</small></span>${ic(PlanS.all ? 'down' : 'next')}</button>${PlanS.all ? all.map(row).join('') : ''}${PlanBell.hint()}</section>` : '' });
   }
 };
@@ -48,37 +51,46 @@ const planOf = id => Store.data.plans.find(r => r.id === id);
 /** Поменять один платёж: fn(копия). */
 const setPlan = (id, fn) => Store.change(D => { D.plans = D.plans.map(r => { if (r.id !== id) return r; const o = { ...r }; fn(o); return o; }); });
 function markPlan(id, ym, v, text) { const was = planOf(id)?.['x' + ym]; if (!setPlan(id, r => { r['x' + ym] = v; })) return; refresh(); toast(text, 'Отменить', () => { if (setPlan(id, r => { if (was) r['x' + ym] = was; else delete r['x' + ym]; })) refresh(); }); }
+/** «Оплатить»: запись уже заполнена. Примерную сумму не подставляем — впишется настоящая. */
+Acts.planPay = ({ id, m }) => { const r = planOf(id); if (!r) return; const inc = r.t === 'in'; openEntry(null, inc ? 'i' : 'e', { w: refs().wallets.get(r.w)?.off ? '' : r.w || defOf('wallets')?.id || '', k: r.k || '', i: r.i || '', p: r.p || '', n: r.i ? '' : r.n, ...(inc ? { m } : {}), sum: r.ap ? '' : fmt(r.a).replace(/\u00a0/g, '').replace(/,00$/, ''), plan: { id, ym: m } }); if (r.ap) $('en-sum').placeholder = '≈ ' + fmtShort(r.a); };
 Acts.planOpen = ({ id, m }) => {
   const r = planOf(id); if (!r) return; const inc = r.t === 'in', who = nameOf('parties', r.p);
-  const s = openSheet({ title: r.n, cls: 'small', focus: '.btn.main', body: `<p class="big">${fmtShort(r.a)} <small>${esc(cur())}</small></p><p>${dateRu(PlanCore.dueDay(r, m))}${who ? ', ' + esc(who) : ''}</p><div class="btns col"><button type="button" class="btn main" id="d-pay">${inc ? 'Записать приход' : 'Записать оплату'}</button><button type="button" class="btn" id="d-link">Уже есть в операциях</button><button type="button" class="btn" id="d-skip">${r.ev ? 'Пропустить ' + monthName(m).toLowerCase() : 'Больше не нужно'}</button><button type="button" class="btn" id="d-edit">Изменить</button></div>` });
-  s.$('#d-pay').onclick = () => { s.close(); openEntry(null, inc ? 'i' : 'e', { w: refs().wallets.get(r.w)?.off ? '' : r.w || defOf('wallets')?.id || '', k: r.k || '', i: r.i || '', p: r.p || '', n: r.i ? '' : r.n, ...(inc ? { m } : {}), sum: fmt(r.a).replace(/\u00a0/g, '').replace(/,00$/, ''), plan: { id, ym: m } }); };
+  const s = openSheet({ title: r.n, cls: 'small', focus: '.btn.main', body: `<p class="big">${r.ap ? APPROX : ''}${fmtShort(r.a)} <small>${esc(cur())}</small></p><p>${dateRu(PlanCore.dueDay(r, m))}${who ? ', ' + esc(who) : ''}</p>${r.ap ? `<p class="hint">Сумма примерная, точную впишете, когда ${inc ? 'деньги придут' : 'заплатите'}.</p>` : ''}<div class="btns col"><button type="button" class="btn main" id="d-pay">${inc ? 'Записать приход' : 'Записать оплату'}</button><button type="button" class="btn" id="d-link">Уже есть в операциях</button><button type="button" class="btn" id="d-skip">${r.ev ? 'Пропустить ' + monthName(m).toLowerCase() : 'Больше не нужно'}</button><button type="button" class="btn" id="d-edit">Изменить</button></div>` });
+  s.$('#d-pay').onclick = () => { s.close(); Acts.planPay({ id, m }); };
   s.$('#d-skip').onclick = () => { s.close(); markPlan(id, m, '-', r.ev ? `${monthName(m)} пропущен` : 'Убрано из календаря'); };
   s.$('#d-edit').onclick = () => { s.close(); editPlan(r); };
   s.$('#d-link').onclick = () => {
-    const D = Store.data, used = new Set(D.plans.flatMap(p => Object.keys(p).filter(k => /^x\d/.test(k)).map(k => p[k])).concat(PlanCore.agenda(D.plans, { now: FinCore.today(), to: PlanCore.lastDay(FinCore.today().slice(0, 7)), paid: planPaid(), back: 24 }).map(e => e.paid?.id))), from = FinCore.addDays(PlanCore.dueDay(r, m), -45), l = D.tx.filter(x => x.t === (inc ? 'i' : 'e') && x.a > 0 && x.d >= from && !used.has(x.id)).slice(-300).reverse(), like = x => x.a === r.a || r.p && x.p === r.p;
+    const D = Store.data, used = new Set(D.plans.flatMap(p => Object.keys(p).filter(k => /^x\d/.test(k)).map(k => p[k])).concat(PlanCore.agenda(D.plans, { now: FinCore.today(), to: PlanCore.lastDay(FinCore.today().slice(0, 7)), paid: planPaid(), back: 24 }).map(e => e.paid?.id))), from = FinCore.addDays(PlanCore.dueDay(r, m), -45), l = D.tx.filter(x => x.t === (inc ? 'i' : 'e') && x.a > 0 && x.d >= from && !used.has(x.id)).slice(-300).reverse(), like = x => x.a === r.a || r.p && x.p === r.p || r.ap && r.i && x.i === r.i;
     if (!l.length) return toast('Подходящих операций нет'); s.close();
     const list = q => q.map(x => ({ id: x.id, n: `${dateRu(x.d)}, ${fmtShort(x.a)} — ${[itemName(x), nameOf('parties', x.p)].filter(Boolean).join(', ')}` }));
     openPicker({ title: inc ? 'Какой приход?' : 'Какой расход?', groups: [{ head: { n: 'Похожие' }, list: list(l.filter(like)) }, { head: { n: 'Остальные' }, list: list(l.filter(x => !like(x))) }].filter(g => g.list.length), onPick: tx => markPlan(id, m, tx, inc ? 'Поступление отмечено' : 'Платёж отмечен') });
   };
 };
+/** Разовый примерный платёж ищет оплату с дня, когда его завели: прошлые покупки у того же продавца его не закрывают. */
+const onDay = (r, now) => { const d = PlanCore.dueDay(r, r.m); return r.ap && !r.ev ? r.on || (d < now ? d : now) : ''; };
+/** Из операции — постоянный платёж: всё уже заполнено, остаётся проверить. */
+Acts.planFrom = ({ id }) => { const x = Store.data.tx.find(x => x.id === id); if (!x) return; while (sheets.length) sheets.at(-1).close(); editPlan(null, { t: x.t === 'i' ? 'in' : 'out', n: itemName(x), a: x.a, ev: 1, m: PlanCore.firstMonth(x.d, FinCore.today()), day: +x.d.slice(8), i: x.i || '', p: x.p || '', w: x.w || '' }); };
+Acts.planFind = () => payFind(PlanCore.repeats(Store.data.tx.filter(x => x.t === 'e' || x.t === 'i').map(x => ({ t: x.t === 'i' ? 'in' : 'out', d: x.d, a: x.a, w: x.w, p: x.p, i: x.i })), Store.data.plans, FinCore.today()), {
+  name: planName, sum: q => fmtShort(q.a), add: l => Store.change(D => { for (const q of l) D.plans.push(Object.fromEntries(Object.entries({ id: FinCore.newId(), n: planName(q).slice(0, 80), t: q.t === 'in' ? 'in' : '', a: q.a, ap: q.ap, ev: 1, m: q.m, day: q.day, w: q.w, k: q.t === 'out' ? refs().items.get(q.i)?.k || '' : '', i: q.i, p: q.p, bell: q.t === 'out' ? 1 : 0 }).filter(e => e[1]))); }) });
+const planName = q => [nameOf(q.t === 'in' ? 'srcs' : 'items', q.i), nameOf('parties', q.p)].filter(Boolean).join(', ') || 'Платёж';
 /** Окно платежа. x — запись, без неё — новая с заготовкой. */
 function editPlan(x, preset) {
-  const now = FinCore.today(), F = { t: 'out', ev: x ? 0 : 1, m: now.slice(0, 7), day: +now.slice(8), w: defOf('wallets')?.id || '', bell: preset?.t === 'in' ? 0 : 1, ...preset, ...(x ? { bell: 0, ...x } : {}) }; F.t ||= 'out';
+  const now = FinCore.today(), F = { t: 'out', ev: x ? 0 : 1, m: now.slice(0, 7), day: +now.slice(8), w: '', ap: 0, bell: preset?.t === 'in' ? 0 : 1, ...preset, ...(x ? { bell: 0, ...x } : {}) }; F.t ||= 'out';
   const opt = (l, sel, none) => `<option value="">${none}</option>` + visible(l, sel).map(o => `<option value="${esc(o.id)}" ${o.id === sel ? 'selected' : ''}>${esc(o.n)}</option>`).join('');
   const items = () => { const l = visible('items', F.i), kinds = visible('kinds', F.k), o = q => q.map(i => `<option value="${esc(i.id)}" ${i.id === F.i ? 'selected' : ''}>${esc(i.n)}</option>`).join(''), loose = l.filter(i => !kinds.some(k => k.id === i.k)); return '<option value="">Не указана</option>' + kinds.map(k => { const q = l.filter(i => i.k === k.id); return q.length ? `<optgroup label="${esc(k.n)}">${o(q)}</optgroup>` : ''; }).join('') + (loose.length ? `<optgroup label="Без вида">${o(loose)}</optgroup>` : ''); };
   const s = openSheet({ title: x ? 'Изменить платёж' : F.t === 'in' ? 'Новое поступление' : 'Новый платёж', focus: '#p-n', guard: async () => { read(); return JSON.stringify(F) === before || KuArcade.confirm('Введённое не сохранится.', { title: 'Закрыть без записи?', ok: 'Закрыть', cancel: 'Продолжить ввод' }); }, body: '<div class="form" id="p"></div>',
     foot: (x ? '<button type="button" class="btn danger" id="p-del">Удалить</button>' : '') + `<button type="button" class="btn main" id="p-ok">${x ? 'Сохранить' : 'Добавить'}</button>` }), q = i => s.$('#p-' + i);
-  const read = () => { if (!q('n')) return; Object.assign(F, { n: q('n').value.trim(), sum: q('a').value.trim(), ev: +q('ev').value, w: q('w').value, i: q('i').value, p: q('p').value, bell: q('bell').checked ? 1 : 0, off: q('off')?.checked ? 1 : 0 }); if (q('day')) Object.assign(F, { day: +q('day').value, m: q('m').value }); else if (FinCore.isDate(q('d').value)) Object.assign(F, { m: q('d').value.slice(0, 7), day: +q('d').value.slice(8) }); };
+  const read = () => { if (!q('n')) return; Object.assign(F, { n: q('n').value.trim(), sum: q('a').value.trim(), ev: +q('ev').value, w: q('w').value, ap: q('ap').checked ? 1 : 0, i: q('i').value, p: q('p').value, bell: q('bell').checked ? 1 : 0, off: q('off')?.checked ? 1 : 0 }); if (q('day')) Object.assign(F, { day: +q('day').value, m: q('m').value }); else if (FinCore.isDate(q('d').value)) Object.assign(F, { m: q('d').value.slice(0, 7), day: +q('d').value.slice(8) }); };
   const draw = () => {
     const inc = F.t === 'in', months = []; for (let i = 12; i > -24; i--) months.push(FinCore.addMonths(now.slice(0, 7), i)); if (!months.includes(F.m)) months.push(F.m);
     s.$('#p').innerHTML = `<div class="seg" role="group" aria-label="Вид">${[['out', 'Заплатить'], ['in', 'Получить']].map(([v, n]) => `<button type="button" data-side="${v}" aria-pressed="${v === F.t}">${n}</button>`).join('')}</div>
-      <label>За что<input id="p-n" maxlength="80" autocomplete="off" placeholder="${inc ? 'Например, зарплата' : 'Например, интернет'}" value="${esc(F.n || '')}"></label><label>Сумма, ${esc(cur())}<input id="p-a" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(F.sum ?? (F.a ? fmtShort(F.a) : ''))}"></label>
+      <label>За что<input id="p-n" maxlength="80" autocomplete="off" placeholder="${inc ? 'Например, зарплата' : 'Например, интернет'}" value="${esc(F.n || '')}"></label><label>Сумма, ${esc(cur())}<input id="p-a" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(F.sum ?? (F.a ? fmtShort(F.a) : ''))}"></label><label class="check"><input type="checkbox" id="p-ap" ${F.ap ? 'checked' : ''}><span>Сумма примерная<small>точную впишете при оплате</small></span></label>
       <div class="pair"><label>Как часто<select id="p-ev">${[1, 3, 12, 0].map(v => `<option value="${v}" ${v === (F.ev || 0) ? 'selected' : ''}>${PlanCore.EVERY[v]}</option>`).join('')}</select></label>${F.ev ? `<label>День месяца<select id="p-day">${Array.from({ length: 31 }, (_, i) => `<option ${i + 1 === F.day ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>` : `<label>Дата<input type="date" id="p-d" min="2000-01-01" max="2099-12-31" value="${PlanCore.dueDay(F, F.m)}"></label>`}</div>
       ${F.ev ? `<label>Начиная с<select id="p-m">${months.map(m => `<option value="${m}" ${m === F.m ? 'selected' : ''}>${monthName(m)}</option>`).join('')}</select></label>` : ''}
-      <label>Статья<select id="p-i">${inc ? opt('srcs', F.i, 'Не указана') : items()}</select></label><label>${inc ? 'От кого' : 'Кому'}<select id="p-p">${opt('parties', F.p, 'Не указан')}</select></label><label>${inc ? 'В кошелёк' : 'Из кошелька'}<select id="p-w">${opt('wallets', F.w, 'Не выбран')}</select></label>
+      <label>Статья<select id="p-i">${inc ? opt('srcs', F.i, 'Не указана') : items()}</select></label><label>${inc ? 'От кого' : 'Кому'}<select id="p-p">${opt('parties', F.p, 'Не указан')}</select></label><label>${inc ? 'В кошелёк' : 'Из кошелька'}<select id="p-w">${opt('wallets', F.w, inc ? 'Решу, когда придут' : 'Решу при оплате')}</select></label>
       <label class="check"><input type="checkbox" id="p-bell" ${F.bell ? 'checked' : ''}><span>Напомнить в Telegram<small>в 9 утра в этот день; в сообщении нет ни названия, ни суммы</small></span></label>${x ? `<label class="check"><input type="checkbox" id="p-off" ${F.off ? 'checked' : ''}>${inc ? 'Больше не жду' : 'Больше не плачу'}</label>` : ''}
-      <p class="hint">Отметится само, когда вы запишете ${inc ? 'выплату' : 'расход'} ${inc ? 'от этого же контрагента' : 'этому же получателю'}. Если ${inc ? 'он' : 'получатель'} не указан — по той же статье и на ту же сумму.</p>`;
-    q('ev').onchange = () => { read(); draw(); q('ev').focus(); };
+      <p class="hint">Отметится само, когда вы запишете ${inc ? 'выплату' : 'расход'} ${inc ? 'от этого же контрагента' : 'этому же получателю'}. Если ${inc ? 'он' : 'получатель'} не указан — по той же статье${F.ap ? '' : ' и на ту же сумму'}.${F.ap ? ' Подойдёт любая сумма.' : ''}</p>`;
+    for (const k of ['ev', 'ap']) q(k).onchange = () => { read(); draw(); q(k).focus(); };
   };
   s.el.addEventListener('click', e => { const t = e.target.closest('[data-side]'); if (!t) return; read(); if (t.dataset.side !== F.t) { F.t = t.dataset.side; F.i = ''; draw(); s.$(`[data-side=${F.t}]`).focus(); } });
   draw(); read(); const before = JSON.stringify(F);
@@ -86,7 +98,7 @@ function editPlan(x, preset) {
   s.$('#p-ok').onclick = () => {
     if (q('d') && !FinCore.isDate(q('d').value)) { toast('Проверьте дату'); return q('d').focus(); }
     read(); const a = FinCore.parseMoney(F.sum); if (!F.n) { toast('Впишите, за что'); return q('n').focus(); } if (!a || a < 0 || a > FinCore.MAX_SUM) { toast(a ? 'Проверьте сумму' : 'Впишите сумму'); return q('a').focus(); }
-    const { sum, ...o } = F, id = x?.id || FinCore.newId(), next = same({ ...o, id, a, t: F.t === 'in' ? 'in' : '', k: F.t === 'out' ? refs().items.get(F.i)?.k || '' : '' });
+    const { sum, ...o } = F, id = x?.id || FinCore.newId(), next = same({ ...o, id, a, t: F.t === 'in' ? 'in' : '', k: F.t === 'out' ? refs().items.get(F.i)?.k || '' : '', on: onDay(F, now) });
     if (!Store.change(D => { const i = D.plans.findIndex(r => r.id === id); if (i < 0) D.plans.push(next); else D.plans[i] = { ...Object.fromEntries(Object.entries(D.plans[i]).filter(([k]) => /^x\d/.test(k))), ...next }; })) return;
     s.close(); if (!x && page === 'plans') { PayCal.m = next.m > FinCore.today().slice(0, 7) ? next.m : PayCal.m; } refresh(); toast(x ? 'Сохранено' : 'Добавлено в календарь');
   };

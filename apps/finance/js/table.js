@@ -70,28 +70,32 @@ const Grid = (() => {
 
     /* ── Ширина столбцов: числа и даты видны целиком, остальное место делят тексты по их длине ── */
     function widths() {
-      const W = sc.clientWidth, key = [W, C.map(c => c.k).join('.'), base.length > 0, document.fonts?.status].join(); if (!W) return; if (S.w?.key !== key) {
+      const W = sc.clientWidth, mine = manual(), key = [W, C.map(c => c.k).join('.'), base.length > 0, document.fonts?.status, JSON.stringify(mine)].join(); if (!W) return; if (S.w?.key !== key) {
         const font = getComputedStyle(sc).fontFamily, size = s => { pen.font = `500 ${getComputedStyle(sc.firstElementChild).fontSize} ${font}`; return pen.measureText(s.replace(/\d/g, '0')).width; }, step = Math.max(1, Math.floor(base.length / 400)), some = [...base.filter((x, i) => i % step === 0), ...(S.draft ? [S.draft] : [])];
         const need = C.map(c => {
           const top = Math.max(size(c.n) * .97, c.u ? size(c.u) * .86 : 0) + 20, hard = isNum(c.t) || ['date', 'month', 'check'].includes(c.t) || c.fit;
           let l = (hard && isNum(c.t) ? base : some).map(x => text(c, x)); if (isNum(c.t)) { const n = Math.max(0, ...l.map(s => s.length)); l = l.filter(s => s.length >= n - 1).slice(0, 40); }
           const w = l.filter(Boolean).map(size).sort((a, b) => a - b), p = Math.max((hard ? w.at(-1) : Math.min(240, w[Math.floor(w.length * .94)])) || 0, c.set ? c.t === 'date' ? size('00.00.0000') : c.t === 'money' ? size('00 000,00') : 0 : 0);
+          if (mine[c.k] > 0) return { hard: true, own: true, want: mine[c.k], min: mine[c.k] };                      // ширину задали вручную
           const want = Math.ceil(Math.max(top, p + 20 + (c.pad || 0), hard ? 0 : 80));
           return { hard, want, min: Math.max(top, Math.min(want, 80)) };
         });
         const A = acts ? o.actW || 102 : 0, sum = f => need.reduce((s, c) => s + f(c), 0), free = W - A - sum(c => c.want), soft = need.filter(c => !c.hard);
-        if (free >= 0) { const g = soft.length ? soft : need, all = g.reduce((s, c) => s + c.want, 0); for (const c of need) c.w = c.want + (g.includes(c) ? free * c.want / all : 0); }
+        if (free >= 0) { const g = soft.length ? soft : need.filter(c => !c.own), all = g.reduce((s, c) => s + c.want, 0); for (const c of need) c.w = c.want + (g.includes(c) ? free * c.want / all : 0); }
         else { const give = soft.reduce((s, c) => s + c.want - c.min, 0), k = give ? Math.min(1, -free / give) : 0; for (const c of need) c.w = c.hard ? c.want : c.want - (c.want - c.min) * k; }
         S.w = { key, w: [...need.map(c => Math.floor(c.w)), ...(acts ? [A] : [])] };
       }
-      const w = S.w.w; sc.querySelector('colgroup').innerHTML = w.map(n => `<col style="width:${n}px">`).join(''); sc.style.setProperty('--gw', W + 'px'); sc.firstElementChild.style.width = Math.max(W, w.reduce((a, b) => a + b, 0)) + 'px';
+      const w = S.w.w; sc.querySelector('colgroup').innerHTML = w.map(n => `<col style="width:${n}px">`).join(''); sc.style.setProperty('--gw', W + 'px'); const sum = w.reduce((a, b) => a + b, 0); sc.firstElementChild.style.width = (C.some(c => mine[c.k]) ? sum : Math.max(W, sum)) + 'px';
     }
+    /** Ширина, заданная вручную: { столбец: точек }. v не задана — снова сама. */
+    const manual = () => { const w = look(o.id).w; return w && typeof w === 'object' && !o.bare ? w : {}; }, setWidth = (k, v) => { const w = { ...manual() }; if (v) w[k] = Math.round(Math.max(44, Math.min(700, v))); else delete w[k]; keep(o.id, { w: Object.keys(w).length ? w : undefined }); widths(); slice(true); mark(); seat(); };
+    const fitWidth = c => { const st = getComputedStyle(sc.firstElementChild); pen.font = `500 ${st.fontSize} ${st.fontFamily}`; const l = base.map(x => c.t === 'check' ? '' : text(c, x)).sort((a, b) => b.length - a.length).slice(0, 40); setWidth(c.k, Math.max(pen.measureText(c.n).width + 44, ...l.map(s => pen.measureText(s).width + 24 + (c.pad || 0)))); };
 
     /* ── Рисуем ── */
     const cid = (i, c) => `${o.id}-${i}-${c}`, active = (i, c) => S.at && S.at.c === c && (i < 0 ? S.at.r === '' : S.at.r === list[i]?.id);
     function header() {
       head.innerHTML = `<tr role="row" aria-rowindex="1">${C.map((c, ci) => { const s = S.sort?.k === c.k ? S.sort.d : 0, on = !!S.f[c.k];
-        return `<th role="columnheader" scope="col" data-ci="${ci}" class="${isNum(c.t) ? 'r' : ''} ${on ? 'on' : ''}" aria-sort="${s ? s > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="g-sort" tabindex="${c === C[0] ? 0 : -1}" data-k="${c.k}" title="Сортировать: ${esc(c.n)}${c.u ? ', ' + c.u : ''}"><span>${esc(c.n)}${c.u ? `<small>${esc(c.u)}</small>` : ''}</span>${s ? `<i aria-hidden="true">${s > 0 ? '▲' : '▼'}</i>` : ''}</button>${o.bare ? '' : `<button type="button" class="g-fil" tabindex="-1" data-k="${c.k}" aria-label="Отбор: ${esc(c.n)}${c.u ? ', ' + c.u : ''}${on ? ' (включён)' : ''}" aria-haspopup="dialog">${ic('filter')}</button>`}</th>`; }).join('')}${acts ? '<th role="columnheader" scope="col"><span class="sr">Действия</span></th>' : ''}</tr>${o.blank ? '<tr role="row" aria-rowindex="2" class="g-add" data-i="-1"></tr>' : ''}`;
+        return `<th role="columnheader" scope="col" data-ci="${ci}" class="${isNum(c.t) ? 'r' : ''} ${on ? 'on' : ''}" aria-sort="${s ? s > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="g-sort" tabindex="${c === C[0] ? 0 : -1}" data-k="${c.k}" title="Сортировать: ${esc(c.n)}${c.u ? ', ' + c.u : ''}"><span>${esc(c.n)}${c.u ? `<small>${esc(c.u)}</small>` : ''}</span>${s ? `<i aria-hidden="true">${s > 0 ? '▲' : '▼'}</i>` : ''}</button>${o.bare ? '' : `<button type="button" class="g-fil" tabindex="-1" data-k="${c.k}" aria-label="Отбор: ${esc(c.n)}${c.u ? ', ' + c.u : ''}${on ? ' (включён)' : ''}" aria-haspopup="dialog">${ic('filter')}</button><i class="rz" aria-hidden="true"></i>`}</th>`; }).join('')}${acts ? '<th role="columnheader" scope="col"><span class="sr">Действия</span></th>' : ''}</tr>${o.blank ? '<tr role="row" aria-rowindex="2" class="g-add" data-i="-1"></tr>' : ''}`;
       if (o.blank) drawAdd();
     }
     const td = (c, ci, i, x, inner, ttl, more = '') => `<td role="gridcell" id="${cid(i, ci)}" data-c="${ci}" class="${isNum(c.t) ? 'r ' : ''}${active(i, ci) ? 'at ' : ''}${c.cls?.(x) || ''}${more}" ${can(c, x) ? '' : 'aria-readonly="true"'}${ttl && ttl.length > 12 ? ` title="${esc(ttl)}"` : ''}>${inner}</td>`;
@@ -331,7 +335,7 @@ const Grid = (() => {
       const n = s ? `«${short(s)}»` : 'пустые', no = S.f[c.k]?.no || []; return [['filter', 'Только ' + n, setF(c.k, { in: [s] })], ['close', 'Кроме ' + (s ? n : 'пустых'), setF(c.k, { no: [...no, s] })]];
     }
     const cellItems = (x, c) => { const v = c.get(x), s = c.t === 'money' && typeof v === 'number' ? fmtShort(v) : text(c, x); return [...filterItems(c, v, s), S.f[c.k] && ['filter', 'Снять отбор столбца', setF(c.k, null)], 0, ...byItems(c), 0, ...sortItems(c), 0, s && ['check', 'Скопировать значение', () => { navigator.clipboard?.writeText(s).then(() => toast('Скопировано')).catch(() => {}); }], o.open && ['eye', 'Открыть карточку', () => o.open(x)], o.copy && ['repeat', 'Повторить строку', () => copy(x)], o.del && ['trash', 'Удалить строку', () => remove(x)]]; };
-    const headItems = ci => { const c = C[ci]; return [...sortItems(c), 0, ...byItems(c), ['filter', 'Отбор…', () => filter(c.k)], 0, ci > 0 && ['back', 'Сдвинуть влево', () => move(ci, ci - 1)], ci < C.length - 1 && ['next', 'Сдвинуть вправо', () => move(ci, ci + 1)], look(o.id).ord && ['undo', 'Вернуть порядок столбцов', () => { flush(); keep(o.id, { ord: undefined }); S.at = null; remount(); }]]; };
+    const headItems = ci => { const c = C[ci]; return [...sortItems(c), 0, ...byItems(c), ['filter', 'Отбор…', () => filter(c.k)], 0, ci > 0 && ['back', 'Сдвинуть влево', () => move(ci, ci - 1)], ci < C.length - 1 && ['next', 'Сдвинуть вправо', () => move(ci, ci + 1)], 0, ['swap', 'Ширина по содержимому', () => fitWidth(c)], manual()[c.k] && ['undo', 'Обычная ширина', () => setWidth(c.k)], look(o.id).ord && ['undo', 'Вернуть порядок столбцов', () => { flush(); keep(o.id, { ord: undefined }); S.at = null; remount(); }]]; };
     const bandItems = x => { const g = x._g, c = C[at(g.k)], l = g.by === 'm' ? 1 : g.by === 'y' ? 2 : 0; return [[g.on ? 'up' : 'down', g.on ? 'Свернуть' : 'Развернуть', () => fold(x.id)], S.wide ? ['up', 'Свернуть все', () => unfold(false)] : ['down', 'Развернуть все', () => unfold(true)], 0, ...(c.t === 'date' ? filterItems(c, g.v, '').slice(l, l + 1) : filterItems(c, g.v, g.n)), 0, ['close', 'Без групп', () => group([])]]; };
     /** Меню у курсора: [значок, текст, действие], 0 — черта. */
     function menu(items, x, y, name, from) {
@@ -350,7 +354,14 @@ const Grid = (() => {
     };
     function keyMenu() { const { r, c } = S.at, b = $(cid(posOf(r), isBand(row(r)) ? 0 : c))?.getBoundingClientRect(); if (b) G.menu('cell', c, b.left + 12, b.bottom); }
     /* Столбец можно перетащить за название */
+    let tap = { k: '', t: 0 };
     if (!o.bare) head.onpointerdown = e => {
+      if (e.target.closest('.rz')) {                                                 // край столбца: тянут — ширина, двойное нажатие — по содержимому
+        e.preventDefault(); if (e.button) return; const h = e.target, ci = +h.closest('th').dataset.ci, c = C[ci], col = sc.querySelectorAll('colgroup col')[ci], w0 = S.w.w[ci], x0 = e.clientX, W0 = sc.firstElementChild.offsetWidth; let v = 0; h.setPointerCapture(e.pointerId);
+        h.onpointermove = m => { const d = m.clientX - x0; if (!v && Math.abs(d) < 4) return; v = Math.max(44, Math.min(700, w0 + d)); col.style.width = v + 'px'; sc.firstElementChild.style.width = W0 + v - w0 + 'px'; };
+        h.onpointerup = h.onpointercancel = u => { h.onpointermove = h.onpointerup = h.onpointercancel = null; if (v) return setWidth(c.k, v); if (u.type !== 'pointerup') return; if (tap.k !== c.k || Date.now() - tap.t > 450) { tap = { k: c.k, t: Date.now() }; return; } tap = { k: '', t: 0 }; fitWidth(c); };
+        return;
+      }
       const th = e.target.closest('th[data-ci]'); if (!th || e.button || e.target.closest('.g-fil')) return; const from = +th.dataset.ci, x0 = e.clientX; let to = from, line = null;
       const over = m => { if (!line && Math.abs(m.clientX - x0) < 7) return; if (!line) { line = document.createElement('i'); line.className = 'g-line'; wrap.appendChild(line); th.classList.add('drag'); document.documentElement.classList.add('g-drag'); } const x = m.clientX - sc.getBoundingClientRect().left + sc.scrollLeft; let n = 0; while (n < C.length && place(n) + S.w.w[n] / 2 < x) n++; to = n > from ? n - 1 : n; line.style.left = Math.max(0, Math.min(place(n) - sc.scrollLeft, sc.clientWidth - 3)) + 'px'; };
       const end = ev => { removeEventListener('pointermove', over); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (!line) return; line.remove(); th.classList.remove('drag'); document.documentElement.classList.remove('g-drag'); const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => { removeEventListener('click', stop, true); if (ev.type === 'pointerup') move(from, to); }, 0); };

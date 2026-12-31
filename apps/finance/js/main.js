@@ -20,6 +20,7 @@ window.kuBack = () => {
     if (s.asked && s.drop) s.drop(); else { s.asked = true; s.el.addEventListener('pointerdown', () => { s.asked = false; }, { once: true }); s.ask(); }      // вопрос уже задавали и закрыли «назад»: второй раз не спрашиваем
     return true;
   }
+  if (CrossBack) { Acts.crossBack(); return true; }
   const at = pageNow(); if (at === Pages.home) return false;
   go(at.up && !(Desk.on && at.up === 'more') ? at.up : 'home'); return true;
 };

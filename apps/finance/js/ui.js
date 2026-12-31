@@ -105,7 +105,7 @@ function openPicker({ title, groups, sel, none, onPick, onNew }) {
 const Pages = {};                                    // имя → { title, tab, up, draw(main), add() — что добавляет «+», dock() — выбор периода внизу }
 let page = 'home', pageArg = null;
 function go(name, arg) {
-  Grid.flush(); while (sheets.length) sheets.at(-1).close();
+  Grid.flush(); while (sheets.length) sheets.at(-1).close(); CrossBack = null;
   page = name; pageArg = arg || null; render(); $('main').scrollTop = 0;
 }
 Acts.go = d => go(d.page, d.arg);
@@ -115,7 +115,7 @@ function render() {
   $('title').textContent = p.title; document.title = p.title + ' — Мой учёт';
   // на компьютере в меню помещаются все разделы — «назад» нужна только внутри отчётов
   const own = Desk.on && !!document.querySelector(`nav .wide[data-page="${start}"]`), at = own ? start : p.tab || start; $('nav-views').hidden = !Store.data.views.rows.length && !Visits.mine;
-  $('head-back').hidden = !p.up || own; $('head-back').dataset.page = p.up || '';
+  $('head-back').hidden = !p.up || own; $('head-back').dataset.page = p.up || ''; crossHead();
   for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === at);
   document.body.classList.toggle('fresh', Store.empty);
   const bad = Object.keys(Store.bad);

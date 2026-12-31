@@ -121,23 +121,23 @@ const CoCore = (() => {
     }
     return out;
   }
-  /** Отчёт о прибылях и убытках по месяцу начисления: строки для таблицы (PlanCore.rowsOf). p — год или пусто; rest — чего в прибыли нет: вложения, займы и покупки, которые списываются частями. */
-  function profit(D, now, p = '', name = (k, t, id) => id) {
-    const miss = new Set(), items = [], rest = { in: 0, out: 0 }, cm = now.slice(0, 7), seen = new Set([cm]), own = assets(D, cm, miss), big = new Set(own.map(a => a.id)), bare = new Set();
+  /** Отчёт о прибылях и убытках по месяцу начисления: строки для таблицы (PlanCore.rowsOf). p — год или пусто; dims, sift, sort — группировка, отбор и порядок таблицы; rest — чего в прибыли нет: вложения, займы и покупки, которые списываются частями. */
+  function profit(D, now, p = '', name = (k, t, id) => id, { dims = ['g', 'art'], sift = q => q, sort } = {}) {
+    const miss = new Set(), rest = { in: 0, out: 0 }, cm = now.slice(0, 7), seen = new Set([cm]), own = assets(D, cm, miss), big = new Set(own.map(a => a.id)), bare = new Set(); let items = [];
     for (const x of D.ops) if (MONEY(x)) {
       const art = artOf(D, x), small = isBuy(D, x) && !big.has(x.id), a = val(D, x, miss); seen.add(x.m); if (!inPeriod(x.m, p)) continue; if (!art) bare.add(x.id);
-      if (art?.np && !small) { rest[x.t] += a; continue; } items.push({ s: small ? 'opex' : plOf(D, x.t, art), t: x.t, x: x.id, m: x.m, a, g: art ? art.g || '~' : '', art: x.art });
+      if (art?.np && !small) { rest[x.t] += a; continue; } items.push({ s: small ? 'opex' : plOf(D, x.t, art), t: x.t, x: x.id, m: x.m, a, g: art ? art.g || '~' : '', art: x.art, p: x.p, pr: x.pr });
     }
-    for (const q of own) for (const i of q.items) { seen.add(i.m); if (inPeriod(i.m, p)) items.push({ s: 'am', t: 'out', x: q.id, m: i.m, a: i.a, art: i.off ? '~off' : q.art.id }); }
-    let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01'];
+    for (const q of own) for (const i of q.items) { seen.add(i.m); if (inPeriod(i.m, p)) items.push({ s: 'am', t: 'out', x: q.id, m: i.m, a: i.a, g: q.art.g || '~', art: i.off ? '~off' : q.art.id, p: q.x.p, pr: q.x.pr }); }
+    let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01']; const all = items; ({ items, months } = sift({ items, months, rows: null }));
     const lines = [], V = {}, { tally, mix, tree, rowsOf, row0 } = PlanCore;
-    const part = (s, n, t, dims = ['g', 'art']) => { const l = items.filter(x => x.s === s); let nodes = tree(l, dims); if (nodes.length === 1 && nodes[0].sub.length && nodes[0].id) nodes = nodes[0].sub; V[s] = tally(l); lines.push(row0('s', n, V[s], { key: s, t, items: l, many: l.length > 0 })); rowsOf(lines, nodes, { t, lv: 1, up: [s], path: [n], name }); };
+    const part = (s, n, t) => { const l = items.filter(x => x.s === s), nodes = tree(l, dims, sort); V[s] = tally(l); lines.push(row0('s', n, V[s], { key: s, t, items: l, many: l.length > 0 })); rowsOf(lines, nodes, { t, lv: 1, up: [s], path: [n], name }); };
     const result = (k, n, pc, ...list) => { V[k] = mix(...list); const v = {}; for (const m in V.rev) if (V.rev[m] > 0) v[m] = (V[k][m] || 0) / V.rev[m]; lines.push(row0('r', n, V[k], { key: k }), row0('p', pc, v, { key: k + '%' })); };
     part('rev', 'Выручка', 'in'); part('cogs', 'Себестоимость', 'out'); result('gross', 'Валовая прибыль', 'Валовая рентабельность', [V.rev, 1], [V.cogs, -1]);
     part('opex', 'Операционные расходы', 'out'); result('ebitda', 'Прибыль до амортизации (EBITDA)', 'Рентабельность по EBITDA', [V.gross, 1], [V.opex, -1]);
-    part('am', 'Амортизация', 'out', ['art']); result('oper', 'Операционная прибыль', 'Операционная рентабельность', [V.ebitda, 1], [V.am, -1]);
+    part('am', 'Амортизация', 'out'); result('oper', 'Операционная прибыль', 'Операционная рентабельность', [V.ebitda, 1], [V.am, -1]);
     part('oinc', 'Прочие доходы', 'in'); part('oth', 'Банк, проценты, налоги', 'out'); result('net', 'Чистая прибыль', 'Чистая рентабельность', [V.oper, 1], [V.oinc, 1], [V.oth, -1]);
-    return { months, lines, V, rest, miss, bare: [...bare] };
+    return { months, lines, V, rest, miss, bare: [...bare], items: all };
   }
   /** Сумма по полю f (art, p, pr) за период: [{ id, in, out, n }] — крупные сверху. by — по какой дате. */
   function by(D, f, p, date = 'd') {
@@ -153,16 +153,17 @@ const CoCore = (() => {
   }
 
   /* ── Платежи и поступления. Правило «оплачен» — то же, что в private.co_paid на сервере ── */
-  /** Операция, закрывшая платёж: привязанная к нему, а иначе — с тем же контрагентом (и статьёй). У разового без привязки должна совпасть и сумма. */
-  const own = (D, r) => D.ops.find(x => x.t === side(r) && x.rep === r.id && (x.per || x.d.slice(0, 7)) >= r.m), ONCE = new WeakMap();
+  /** Операция, закрывшая платёж: привязанная к нему, а иначе — с тем же контрагентом (и статьёй). У разового без привязки должна совпасть и сумма.
+   *  Примерный (ap) закрывает любая сумма, и без контрагента хватает статьи. */
+  const own = (D, r) => D.ops.find(x => x.t === side(r) && x.rep === r.id && (x.per || x.d.slice(0, 7)) >= r.m), ONCE = new WeakMap(), like = (r, x) => x.t === side(r) && !x.rep && (r.p ? x.p === r.p : r.ap && r.art) && (!r.art || x.art === r.art);
   function once(D) {
-    if (!ONCE.has(D)) ONCE.set(D, PlanCore.onceBy([...D.repeat.values()].filter(r => r.p && !r.skip?.includes(r.m) && !own(D, r)), D.ops, (r, x) => x.t === side(r) && !x.rep && x.p === r.p && (!r.art || x.art === r.art) && x.a === r.a && x.d >= r.m + '-01'));
+    if (!ONCE.has(D)) ONCE.set(D, PlanCore.onceBy([...D.repeat.values()].filter(r => !r.skip?.includes(r.m) && !own(D, r)), D.ops, (r, x) => like(r, x) && (r.ap || x.a === r.a) && x.d >= PlanCore.since(r)));
     return ONCE.get(D);
   }
   function paidBy(D, r, ym) {
-    const t = side(r), like = x => x.t === t && !x.rep && r.p && x.p === r.p && (!r.art || x.art === r.art);
+    const t = side(r);
     if (!r.ev) return own(D, r) || once(D).get(r.id) || null;
-    return D.ops.find(x => x.t === t && x.rep === r.id && (x.per || x.d.slice(0, 7)) === ym) || D.ops.find(x => like(x) && x.d.startsWith(ym)) || null;
+    return D.ops.find(x => x.t === t && x.rep === r.id && (x.per || x.d.slice(0, 7)) === ym) || D.ops.find(x => like(r, x) && x.d.startsWith(ym)) || null;
   }
   const paid = (D, r, ym) => !!r.skip?.includes(ym) || !!paidBy(D, r, ym);
   /** Для календаря: true — пропущен, операция — оплачен, null — ждёт. */

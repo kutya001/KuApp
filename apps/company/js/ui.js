@@ -96,7 +96,7 @@ function openPicker({ title, groups, sel, none, onPick, onNew }) {
 /* ── Экраны ── */
 const Pages = {};                                    // имя → { title, tab, up, draw(main, arg), add() — что добавляет «+», dock() }
 let page = 'home', pageArg = null;
-function go(name, arg) { Grid.flush(); while (sheets.length) sheets.at(-1).close(); page = name; pageArg = arg || null; render(); $('main').scrollTop = 0; }
+function go(name, arg) { Grid.flush(); while (sheets.length) sheets.at(-1).close(); CrossBack = null; page = name; pageArg = arg || null; render(); $('main').scrollTop = 0; }
 Acts.go = d => go(d.page, d.arg);
 Acts.theme = () => KuArcade.theme(); KuTheme.onChange(() => refresh());
 const pageNow = () => !Store.id ? Pages.start : Pages[page];
@@ -105,7 +105,7 @@ function render() {
   if (many) t.innerHTML = `<button type="button" data-act="companies" aria-label="Компания: ${esc(Store.name)}. Выбрать другую">${esc(Store.name)}${ic('down')}</button>`; else t.textContent = text;
   t.classList.toggle('pick-c', many); document.title = (many ? Store.name : text) + ' — Учёт компаний';
   const own = Desk.on && !!document.querySelector(`nav .wide[data-page="${page}"]`), up = p.up && !(Desk.on && p.up === 'more') ? p.up : '';
-  $('head-back').hidden = !up || own; $('head-back').dataset.page = up || '';
+  $('head-back').hidden = !up || own; $('head-back').dataset.page = up || ''; crossHead();
   for (const b of document.querySelectorAll('nav [data-page]')) b.toggleAttribute('aria-current', b.dataset.page === (own ? page : p.tab || page));
   document.body.classList.toggle('fresh', !Store.id); document.body.classList.toggle('viewer', !Store.edit);
   $('alert').innerHTML = Store.id && Store.state === 'offline' ? `<button type="button" class="warn-bar" data-act="again">Нет связи с сервером. Показаны записи на прошлый раз, менять их пока нельзя. Нажмите, чтобы повторить</button>` : '';

@@ -7,7 +7,7 @@ from browser_studio import FIT, CONTRAST
 
 ROOT = "(document.querySelector('#ku-lock') ? '#ku-lock' : document.querySelector('.sheet-bg:last-of-type .sheet') ? '.sheet-bg:last-of-type .sheet' : '#app')"
 FIT2 = FIT[:FIT.index("top = !")] + "top = " + ROOT + FIT[FIT.index(", root = document"):]
-FIT2 = FIT2.replace("top !== '#sheet-box'", "top === '#app'").replace("e.closest('#view, #pl-body')", "e.closest('#main')").replace("e.closest('.bub, .para')", "e.closest('.bub, .para, .wide-t, .grid, .link')").replace("if (e.tagName === 'BUTTON' && (r.width", "if (e.tagName === 'BUTTON' && !e.closest('.wide-t, .grid') && !(e.matches('.link, .chip, .icon-btn, .t-name, .t-arr') && innerWidth > 1000) && (r.width").replace("if (r.left < -1", "if (e.closest('.wide-t, .grid')) continue; if (r.left < -1")
+FIT2 = FIT2.replace("top !== '#sheet-box'", "top === '#app'").replace("e.closest('#view, #pl-body')", "e.closest('#main')").replace("e.closest('.bub, .para')", "e.closest('.bub, .para, .wide-t, .grid, .link')").replace("if (e.tagName === 'BUTTON' && (r.width", "if (e.tagName === 'BUTTON' && !e.closest('.wide-t, .grid') && !(e.matches('.link, .chip, .icon-btn, .t-name, .t-arr') && innerWidth > 1000) && (r.width").replace("if (r.left < -1", "if (e.closest('.wide-t, .grid, .chips.line')) continue; if (r.left < -1")
 CON2 = CONTRAST[:CONTRAST.index("document.querySelector(!document")] + "document.querySelector(" + ROOT + CONTRAST[CONTRAST.index(");\n  for (const e of root"):]
 A1, A2, FIRM = '1111222233334444', '5555666677778888', 'ОсОО Ромашка'
 
