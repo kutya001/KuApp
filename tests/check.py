@@ -139,7 +139,7 @@ class Py:
                 k = None
                 if isinstance(x, ast.Name): k = self.find(f, x.id)
                 elif isinstance(x, ast.Attribute) and isinstance(x.value, ast.Name): k = self.find('browser_test.py', x.attr) if x.value.id == 'T' else self.find(x.value.id + '.py', x.attr)
-                if k and k not in seen and k[1] != 'GROUPS': seen.add(k); st.append(k)
+                if k and k not in seen and k[1] not in ('GROUPS', 'main'): seen.add(k); st.append(k)
         return seen
 
 
@@ -155,7 +155,7 @@ def test_changes(base):
     changed = {}
     for f, (d, _) in now.mods.items():
         for n in d:
-            if n == 'GROUPS': continue
+            if n in ('GROUPS', 'main'): continue
             o = was.mods.get(f, ({}, {}))[0].get(n)
             if o is None or ast.dump(o) == now.text((f, n)): continue                 # новое само по себе не повод: изменился тот, кто его зовёт
             keys, a, b = None, getattr(d[n], 'value', None), getattr(o, 'value', None)
