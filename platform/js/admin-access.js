@@ -31,7 +31,7 @@ const AdminAccess = (() => {
     const box = $('acc-list'); if (!box) return;
     const old = box.querySelector('.acc'), at = old && [old.scrollLeft, old.scrollTop], f = document.activeElement?.dataset || {};
     const fresh = apps().filter(a => !rules[a.id]);
-    box.innerHTML = `${fresh.length ? `<p class="acc-new">Новое: ${fresh.map(a => esc(a.name)).join(', ')}. Пока это видите только вы.</p>` : ''}
+    box.innerHTML = `${fresh.length ? `<p class="acc-new">Новое: ${fresh.slice(0, 5).map(a => esc(a.name)).join(', ')}${fresh.length > 5 ? ` и ещё ${fresh.length - 5}` : ''}. Пока это видите только вы.</p>` : ''}
       ${view === 'apps' ? appList() : `<div class="acc" tabindex="0" role="region" aria-label="Доступ к играм и приложениям">${table()}</div>`}
       ${view === 'table' && total > PAGE ? `<div class="btns acc-pages">${from ? '<button class="btn sm" data-page="-1">Назад</button>' : ''}${from + rows.length < total ? '<button class="btn sm" data-page="1">Дальше</button>' : ''}<span class="muted small">Найдено: ${fmt(total)}</span></div>` : ''}`;
     const acc = box.querySelector('.acc'); if (!acc) { if (f.rule) box.querySelector(`[data-rule="${f.rule}"][data-a="${f.a}"]`)?.focus({ preventScroll: true }); return; }
@@ -42,7 +42,7 @@ const AdminAccess = (() => {
   function appList() {
     const q = find.trim().toLowerCase(), sw = (k, a) => `<button class="adm-tg" role="switch" aria-checked="${rule(k, a.id)}" data-rule="${k}" data-a="${esc(a.id)}" aria-label="${esc(a.name)}: ${RULES[k].toLowerCase()}"><i></i></button>`;
     const cats = fullCatalog.map(c => [c, c.games.filter(a => !q || a.name.toLowerCase().includes(q))]).filter(x => x[1].length);
-    return cats.length ? `<div class="apl"><div class="apl-h"><span></span><small>Без регистрации</small><small>С регистрацией</small></div>${cats.map(([c, l]) => `<section><h3>${esc(catLabel(c))}</h3>${l.map(a => `<div class="apl-r"><button class="nm" data-app="${esc(a.id)}"><em>${esc(a.icon || '🎮')}</em><b>${esc(a.name)}</b>${icon('go')}</button>${sw('guest', a)}${sw('user', a)}</div>`).join('')}</section>`).join('')}</div>` : '<p class="muted acc-none">Ничего не нашлось</p>';
+    return cats.length ? `<div class="apl"><div class="apl-h"><span></span><small>Гостям</small><small>Игрокам</small></div>${cats.map(([c, l]) => `<section><h3>${esc(catLabel(c))}</h3>${l.map(a => `<div class="apl-r"><button class="nm" data-app="${esc(a.id)}"><em>${esc(a.icon || '🎮')}</em><b>${esc(a.name)}</b>${icon('go')}</button>${sw('guest', a)}${sw('user', a)}</div>`).join('')}</section>`).join('')}</div>` : '<p class="muted acc-none">Ничего не нашлось</p>';
   }
   function render() {
     const tab = view === 'table';
@@ -125,7 +125,7 @@ const AdminAccess = (() => {
   async function who(a, box) {
     const q = whoText, n = ++whoReq; let r = [];
     if (q) try { r = (await sending.then(() => KuCloud.rpc('admin_access', { p_find: q }))).rows.slice(0, 12); } catch (e) { AdminUndo.fail(e); }
-    if (n === whoReq && box.isConnected) { seen = r; box.innerHTML = whoHtml(a); }
+    if (n === whoReq && box.isConnected) { seen = r.map(u => { const x = rows.find(y => y.id === u.id); return x ? Object.assign(x, u) : u; }); box.innerHTML = whoHtml(a); }
   }
 
   /* ── Наборы: готовый список одним нажатием ── */

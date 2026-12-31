@@ -38,8 +38,9 @@ const AdminUndo = (() => {
       el.innerHTML = last ? `<span role="status">${esc(last.text)}</span>${last.back ? '<button type="button" class="btn sm" data-undo>Отменить</button>' : ''}<button type="button" class="icon-btn sm" data-undo-x aria-label="Скрыть">${icon('close')}</button>` : '';
     });
   }
-  const set = (text, back) => { last = { text, back }; draw(); }, fail = e => { last = { text: e.message, bad: true }; draw(); toast(e.message, 'err'); };
-  async function run() { const b = last?.back; if (!b) return; last = null; draw(); try { await b(); if (!last) set('Отменено'); } catch (e) { fail(e); } }
+  let hide = 0;
+  const set = (text, back) => { last = { text, back }; draw(); clearTimeout(hide); const mine = last; if (!back) hide = setTimeout(() => { if (last === mine) { last = null; draw(); } }, 5000); }, fail = e => { last = { text: e.message, bad: true }; draw(); toast(e.message, 'err'); };
+  async function run() { const b = last?.back; if (!b) return; last = null; draw(); $('toast').className = 'toast'; try { await b(); if (!last) set('Отменено'); } catch (e) { fail(e); } }
   document.addEventListener('click', e => { if (e.target.closest('[data-undo]')) run(); else if (e.target.closest('[data-undo-x]')) { last = null; draw(); } });
   KuCloud.onUser(u => { if (last && u?.role !== 'admin') { last = null; draw(); } });
   return { set, fail, run, draw };
@@ -97,7 +98,11 @@ function drawPlayers() {
 function admDialog(cls, html, act) {
   const d = document.createElement('dialog'); d.className = 'dlg adm-d ' + cls; const box = document.createElement('div');
   d.innerHTML = `<button type="button" class="icon-btn sm dlg-x" data-x aria-label="Закрыть">${icon('close')}</button><div class="adm-undo" hidden></div>`; d.append(box);
-  d.paint = () => { const y = d.scrollTop; box.innerHTML = html(); d.scrollTop = y; };
+  d.paint = () => {      // перерисовка не сбивает прокрутку и поле, в котором печатают
+    const y = d.scrollTop, f = box.contains(document.activeElement) && document.activeElement.matches('input') ? document.activeElement : null, at = f && [...box.querySelectorAll('input')].indexOf(f), pos = f?.type === 'search' ? f.selectionStart : null;
+    box.innerHTML = html(); d.scrollTop = y;
+    const n = f && box.querySelectorAll('input')[at]; if (n) { n.focus({ preventScroll: true }); if (pos !== null && n.type === 'search') n.setSelectionRange(pos, pos); }
+  };
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === d || b && 'x' in b.dataset) d.close(); else if (b && box.contains(b)) act(b, d); });
   d.addEventListener('close', () => d.remove());
   document.body.append(d); d.paint(); d.showModal(); d.scrollTop = 0; AdminUndo.draw();
@@ -109,7 +114,7 @@ const swRow = (id, on, title, small) => `<button type="button" class="adm-sw" ro
 const KID_MINUTES = [30, 45, 60, 90, 120, 180];
 const toMin = v => v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null;
 async function openPlayer(id) {
-  let p, hits = [], find = '', closed = false;
+  let p, hits = [], find = '', closed = false, hours = {};                 // hours — введённое, но ещё не полное время
   try { p = await KuCloud.rpc('admin_player', { p_id: id }); } catch (e) { toast(e.message, 'err'); return; }
   const act = (a, label, cls = '') => `<button class="btn sm ${cls}" type="button" data-act="${a}">${label}</button>`;
   const line = (k, v) => `<div class="line"><span>${k}</span><span>${esc(v)}</span></div>`;
@@ -118,7 +123,7 @@ async function openPlayer(id) {
     const day = p.days[0], custom = s.minutes && !KID_MINUTES.includes(s.minutes);
     return `<div class="adm-kid"><p class="use"><span>Сегодня: <b>${kidUse(s)}</b>${s.stop ? ' · время вышло' : ''}</span>${s.minutes ? act('extra', '+15 мин') : ''}</p>
       <div class="f"><span>Время в день</span><div class="adm-opts">${KID_MINUTES.map(m => `<button type="button" data-min="${m}" aria-pressed="${s.minutes === m}">${minText(m)}</button>`).join('')}<button type="button" data-min="own" aria-pressed="${!!custom}">${custom ? minText(s.minutes) : 'Своё'}</button><button type="button" data-min="" aria-pressed="${!s.minutes}">Без ограничения</button></div></div>
-      <div class="f"><span>Когда можно играть</span><div class="hours"><input class="inp" type="time" data-h="from" value="${s.from === null ? '' : clockText(s.from)}" aria-label="С какого времени"><span>—</span><input class="inp" type="time" data-h="to" value="${s.to === null ? '' : clockText(s.to)}" aria-label="До какого времени">${s.from === null ? '<small class="muted">в любое время</small>' : act('anytime', 'В любое время')}</div></div>
+      <div class="f"><span>Когда можно играть</span><div class="hours"><input class="inp" type="time" data-h="from" value="${hours.from ?? (s.from === null ? '' : clockText(s.from))}" aria-label="С какого времени"><span>—</span><input class="inp" type="time" data-h="to" value="${hours.to ?? (s.to === null ? '' : clockText(s.to))}" aria-label="До какого времени">${s.from === null ? '<small class="muted">в любое время</small>' : act('anytime', 'В любое время')}</div></div>
       ${swRow('net', s.net, 'Играть по сети с незнакомыми', 'Выключено — только с теми, кто в списке ниже')}
       <div class="f"><span>С кем можно играть</span><div class="adm-fr">${s.friends.map(f => `<button type="button" data-unfriend="${esc(f.id)}" aria-label="Убрать: ${esc(f.name)}">${esc(f.name)}${icon('close')}</button>`).join('') || '<small class="muted">Пока никого</small>'}</div>
         <input class="inp" type="search" data-friend-find placeholder="Добавить: имя или логин" aria-label="Кого добавить" value="${esc(find)}"><div class="adm-hits">${hitsHtml()}</div></div>
@@ -163,14 +168,15 @@ async function openPlayer(id) {
     if (t.set) return AdminAccess.applySet([p], t.set, again);
     if (t.act === 'apps') return AdminAccess.person(p, again);
     if (t.act === 'extra') return put('admin_kid_extra', { p_minutes: 15 }, '+15 минут на сегодня', { p_minutes: -15 });
-    if (t.act === 'anytime') return kid({ from: null, to: null }, 'играть можно в любое время', { from: s.from, to: s.to });
+    if (t.act === 'anytime') return hours = {}, kid({ from: null, to: null }, 'играть можно в любое время', { from: s.from, to: s.to });
     if (t.act && await playerAction(p, t.act)) { if (t.act === 'delete') { d.close(); loadPlayers(); } else again(); }
   });
   d.addEventListener('close', () => { closed = true; });
   d.addEventListener('change', e => {
     if (!e.target.dataset.h) return;
+    hours[e.target.dataset.h] = e.target.value;
     const v = k => toMin(d.querySelector(`[data-h=${k}]`).value), from = v('from'), to = v('to');
-    if (from !== null && to !== null && from !== to && (from !== p.state.from || to !== p.state.to)) kid({ from, to }, `играть можно с ${clockText(from)} до ${clockText(to)}`, { from: p.state.from, to: p.state.to });
+    if (from !== null && to !== null && from !== to && (from !== p.state.from || to !== p.state.to)) hours = {}, kid({ from, to }, `играть можно с ${clockText(from)} до ${clockText(to)}`, { from: p.state.from, to: p.state.to });
   });
   let wait;
   d.addEventListener('input', e => {
@@ -238,7 +244,7 @@ function openBulk() {
     <section><h3>Доступ</h3><div class="btns">${AdminAccess.sets('player').map(([k, l]) => `<button type="button" class="btn sm" data-set="${k}">${l}</button>`).join('')}</div>
       <div class="one"><select class="inp" aria-label="Приложение">${fullCatalog.map(c => `<optgroup label="${esc(catLabel(c))}">${c.games.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</optgroup>`).join('')}</select>${b('open', 'Открыть')}${b('shut', 'Закрыть')}</div></section>
     <section><h3>Детский режим</h3><div class="btns">${kids < list.length ? b('kid', 'Включить') : ''}${kids ? b('adult', 'Выключить') : ''}</div></section>
-    <section><h3>Вход</h3><div class="btns">${b('sessions', 'Выйти на всех устройствах')}${b('unblock', 'Разблокировать')}${b('block', 'Заблокировать', 'danger')}</div></section>`, async btn => {
+    <section><h3>Вход</h3><div class="btns">${b('sessions', 'Выйти на всех устройствах')}${list.some(p => p.status === 'blocked') ? b('unblock', 'Разблокировать') : ''}${b('block', 'Заблокировать', 'danger')}</div></section>`, async btn => {
     const t = btn.dataset, app = d.querySelector('select').value;
     d.querySelectorAll('button').forEach(x => { x.disabled = true; });
     try {

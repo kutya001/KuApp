@@ -314,12 +314,12 @@ async def t_platform(b):
     await pa.click('#adm-list .user-row'); await pa.click('[data-act=block]'); await pa.locator('dialog.dlg[open] button[value=ok]').click(); await pa.wait_for_timeout(600)
     check(sql("select id from players where status='blocked'") == [me], 'Админ: блокируется нужный игрок')
     await pg.evaluate('KuCloud.refresh()'); check(await pg.evaluate('!KuCloud.user'), 'Заблокированный игрок выходит из аккаунта')
-    await pa.wait_for_function("!document.querySelector('dialog[open]')"); await pa.click('[data-new]')
+    check('заблокирован' in await pa.inner_text('.adm-d.card'), 'Админ: карточка показывает новое состояние'); await pa.click('.adm-d.card [data-x]'); await pa.wait_for_function("!document.querySelector('dialog[open]')"); await pa.click('[data-new]')
     for v in ('Новичок', 'Novichok', 'выданный-пароль'): await pa.fill('dialog.dlg[open] input', v); await answer(pa, True)
     await answer(pa, True); check(sql("select name from players where login='novichok'") == ['Новичок'], 'Админ: аккаунт создан')
     c3 = await context(b); p3 = await home(c3); await login(p3, 'novichok', 'выданный-пароль'); check(True, 'Выданный логин работает'); await c3.close()
-    for tab in ('rooms', 'log'): await pa.click(f'[data-adm={tab}]'); await pa.wait_for_selector('#admin-body table, #admin-body .empty b')
-    await pa.click('[data-adm=tables]'); await pa.wait_for_selector('#tab-data table')
+    for tab in ('rooms', 'log'): await pa.click('[data-adm=home]'); await pa.wait_for_selector('.totals'); await pa.click(f'[data-adm={tab}]'); await pa.wait_for_selector('#admin-body table, #admin-body .empty b')
+    await pa.click('[data-adm=home]'); await pa.wait_for_selector('.totals'); await pa.click('[data-adm=tables]'); await pa.wait_for_selector('#tab-data table')
     n = int(sql('select count(*) from dict_categories')[0]); sql("insert into dict_categories (id,name) values ('tmp','Временная')")
     await pa.select_option('#tbl-name', 'dict_categories'); await pa.locator('tr', has_text='Временная').locator('[data-del]').click(); await answer(pa, True); await pa.wait_for_timeout(500)
     check(sql('select count(*) from dict_categories') == [str(n)], 'Админ: строка таблицы удалена')
@@ -2208,7 +2208,7 @@ async def t_access(b):
         check(await pu.evaluate("allGames().length === fullCatalog.flatMap(c => c.games).length - " + str(1 + len(FRESH)) + " && !allGames().some(g => g.lock) && !canPlay('wordle') && !canPlay('battleship')"), tag + 'гостю открыто всё, кроме нового')
         who = await register(pu, name); pid = await pu.evaluate('KuCloud.user.playerId')
         ca = await context(b, size); pg = await home(ca); await login_admin(pg); ev = pg.evaluate
-        await ev("go('admin')"); await pg.click('[data-adm=access]'); await pg.wait_for_selector('.acc .cell')
+        await ev("go('admin')"); await pg.click('[data-adm=access]'); await pg.click('[data-view=table]'); await pg.wait_for_selector('.acc .cell')
         check('Слово' in await pg.inner_text('.acc-new'), tag + 'о новой игре сказано')
         check(await ev("document.querySelectorAll('.acc .app button').length === fullCatalog.flatMap(c => c.games).length && document.documentElement.scrollWidth <= innerWidth"), tag + 'столбцы — весь каталог, страница не шире экрана')
         cell = lambda k, a: pg.locator(f'.acc [data-cell="{k}"][data-a="{a}"]')
@@ -2252,7 +2252,7 @@ async def t_access(b):
         await pg.click('.acc [data-row=guest]'); await pg.click('.acc-d [data-see]'); await pg.wait_for_selector('#peek:not([hidden])')
         check(await pg.locator('.tile.lock[data-id=farm]').count() == 1 and not await pg.locator('[data-id=wordle]').count(), tag + 'меню глазами гостя'); await pg.click('[data-id=snake]'); check(not await ev('appOpen()'), tag + 'из чужого меню игра не запускается')
         await pg.go_back(); await pg.wait_for_selector('.acc .cell'); check(await ev("page === 'admin' && !Access.peek"), tag + '«Назад» возвращает в «Доступ»')
-        await pg.click('[data-adm=log]'); await pg.wait_for_selector('#admin-body table'); check('Без регистрации: закрыто' in await pg.inner_text('#admin-body'), tag + 'изменения в журнале')
+        await pg.click('[data-adm=home]'); await pg.click('[data-adm=log]'); await pg.wait_for_selector('#admin-body table'); check('Без регистрации: закрыто' in await pg.inner_text('#admin-body'), tag + 'изменения в журнале')
         # игрок: личное открыто, закрытого нет нигде
         await pu.evaluate("store.set(LS.launches, JSON.stringify({ tetris: Date.now(), snake: Date.now() - 1 })); store.set(LS.favs, JSON.stringify(['tetris', 'snake']))"); await pu.goto('about:blank'); await pu.goto(URL + '?app=tetris'); await pu.wait_for_selector('.deny')
         check('Попросите администратора' in await pu.inner_text('.deny') and not await pu.evaluate('appOpen()'), tag + 'ссылка на закрытое: «Нет доступа»'); await pu.click('.deny [data-go=home]'); await pu.wait_for_selector('.last')
@@ -2277,11 +2277,12 @@ import browser_spider, browser_studio                                  # «Па�
 import browser_chess                                                   # «Шахматы»
 import browser_durak                                                   # «Дурак»
 import browser_company, browser_cross, browser_refs, browser_assets                                                 # «Учёт компаний»
+import browser_kids                                                    # детский режим и «Управление»
 import browser_battle                                                  # «Морской бой»: свои проверки в отдельном файле
 from browser_visits import t_visits
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
-GROUPS = {'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'kids': browser_kids.t_kids, 'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarymotion': t_diarymotion, 'diaryedit': t_diaryedit, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

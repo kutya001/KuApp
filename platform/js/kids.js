@@ -86,10 +86,10 @@ window.KuKids = (() => {
   }
   async function loadFriends() {
     if (!on || !st?.friends?.length) { friends = []; draw(); return; }
-    const ids = new Set(st.friends.map(f => f.id));
     let seen = []; try { seen = await KuCloud.rpc('online_players'); } catch {}
+    if (!on || !st) return;                                                // пока ждали ответ, режим выключили
     const here = new Set(seen.map(p => p.id));
-    friends = st.friends.map(f => ({ ...f, online: here.has(f.id) })).sort((a, b) => b.online - a.online); if (ids.size) draw();
+    friends = (st.friends || []).map(f => ({ ...f, online: here.has(f.id) })).sort((a, b) => b.online - a.online); draw();
   }
   function dialog(html, act) {
     const d = document.createElement('dialog'); d.className = 'dlg kid-d';
