@@ -55,3 +55,7 @@ test('очки, уровни, цели, испытание, достижения
 test('ответ: «;» и «,» делят значения, скобки не обязательны; ненадёжное чтение не показываем', () => {
   assert.deepEqual(T.senses('кухня (в ресторане); плита, печь'), ['кухня', 'плита', 'печь']); C.use('ko'); assert.equal(P.pron({ pack: 'words-4', en: '국경' }), ''); assert.equal(P.pron({ pack: 'words-4', en: '국경', pron: 'куккён' }), 'куккён'); assert.ok(P.pron({ pack: 'words-1', en: '물' })); C.use('en');
 });
+for (const l of ['en', 'ko']) test(`наборы вместе с курсом: верный ответ всегда среди вариантов: ${l}`, () => {
+  C.use(l); const { packs } = readAll(l), units = list()[l].filter((n) => !n.startsWith('goal')).flatMap((n) => C.parse(fs.readFileSync(new URL(`../apps/dictionary/courses/${l}/${n}.txt`, import.meta.url), 'utf8'), n)); C.use(l); const B = T.book(units), r = rnd(4); packs.forEach((p) => p.items.forEach((w) => B.extra.set(w.key, w)));
+  for (const p of packs.filter((x) => x.kind !== 'grammar')) for (const s of p.secs) { const S = T.fresh(); for (const e of [...P.learn(B, S, s.items, 1, r), ...P.drill(B, S, s.items, 'choose', r, 60), ...P.drill(B, S, s.items, 'hear', r, 60)]) if (['choose', 'hear'].includes(e.t)) { const w = T.wordOf(B, e.word), a = e.dir === 'ru' ? w.en : w.ru; assert.equal(e.o.filter((x) => x === a).length, 1, `${p.id} ${e.word}: ${a} / ${e.o}`); assert.ok(e.o.length >= 3); } } C.use('en');
+});

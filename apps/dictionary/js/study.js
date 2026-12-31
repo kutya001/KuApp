@@ -82,7 +82,7 @@ const Study = ((C, HG, LS, G) => {
   /* ── Задания ── */
   /** Неверные варианты: сначала слова той же темы и соседних, без одинаковых переводов. */
   function wrong(B, w, seen, r, n = 3) {
-    if (w.sibs) { const out = [], ok = x => x.key !== w.key && !!x.long === !!w.long && !alike(x, w) && !out.some(o => alike(o, x)), i = w.sibs.indexOf(w), near = w.sibs.slice(Math.max(0, i - 30), i + 31); for (const x of [...mix(near.filter(x => x.pos && x.pos === w.pos), r), ...mix(near, r), ...mix(w.sibs.length > 200 ? w.sibs.slice(0, 200) : w.sibs, r)]) { if (out.length >= n) break; if (ok(x)) out.push(x); } return out; }
+    if (w.sibs) { const out = [], ok = x => x.key !== w.key && !!x.long === !!w.long && !alike(x, w) && !out.some(o => alike(o, x)), i = w.sibs.findIndex(x => x.key === w.key), near = w.sibs.slice(Math.max(0, i - 30), i + 31); for (const x of [...mix(near.filter(x => x.pos && x.pos === w.pos), r), ...mix(near, r), ...mix(w.sibs.length > 200 ? w.sibs.slice(0, 200) : w.sibs, r)]) { if (out.length >= n) break; if (ok(x)) out.push(x); } return out; }
     const at = B.at.get(w.node), out = [], ok = x => x.key !== w.key && !x.letter === !w.letter && !alike(x, w) && !out.some(o => alike(o, x) || o.key === x.key);
     const some = seen.length > 80 ? mix(seen, r).slice(0, 80) : seen, list = some.map(k => B.words.get(k)).filter(Boolean).map(x => [Math.min(Math.abs(B.at.get(x.node) - at), 12) + r() * 6, x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     for (const x of list) { if (out.length >= n) break; if (ok(x)) out.push(x); }

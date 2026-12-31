@@ -50,7 +50,7 @@ const Packs = ((C, HG, T) => {
   /* ── Задания ── */
   const NEW = 7;
   /** Изучение: повторить знакомое, узнать до семи новых слов, закрепить. */
-  function learn(B, S, items, day, r) {
+  function learn(B, S, items, day, r) { items = items.map(w => same(B, w));
     const seen = [], out = [], fresh = items.filter(w => !mem(S, w.key)?.[0]).slice(0, NEW), old = T.mix(items.filter(w => mem(S, w.key)?.[0] && mem(S, w.key)[1] <= day), r).slice(0, fresh.length ? 6 : 20), q = (w, d) => T.choose(B, w, seen, r, d);
     old.forEach(w => out.push({ ...(w.forms && mem(S, w.key)[0] > 1 ? form(w, r, out.length % 2) : mem(S, w.key)[0] < 2 ? q(w, 'en') : mem(S, w.key)[0] < 4 || w.long ? q(w, out.length % 2 && S.set.sound ? 'hear' : 'ru') : w.forms ? { t: 'forms', word: w.key } : T.typeWord(w, r)), rev: 1 }));
     for (let i = 0; i < fresh.length; i += 3) { const part = fresh.slice(i, i + 3); part.forEach(w => out.push({ t: 'card', word: w.key })); T.mix(part, r).forEach((w, j) => out.push(q(w, S.set.sound && (i + j) % 3 === 1 ? 'hear' : 'en'))); if (i && fresh[i - 3]) out.push(after(fresh[i - 3])); }
@@ -59,6 +59,8 @@ const Packs = ((C, HG, T) => {
     function after(w, end) { return w.forms ? form(w, r, end ? 1 : 0) : w.long ? { t: 'build', word: w.key, x: { en: w.en, ru: w.ru, alt: [] }, tiles: tiles(w, r) } : end && (C.lang === 'ko' || w.en.length < 12) ? T.typeWord(w, r) : q(w, 'ru'); }
   }
   const tiles = (w, r) => { const own = C.pieces(w.en), have = new Set(own.map(x => x.toLowerCase())), add = T.mix((w.sibs || []).slice(0, 60).flatMap(x => C.pieces(x.en)), r).filter(x => !have.has(x.toLowerCase()) && have.add(x.toLowerCase())).slice(0, 2); return T.mix([...own, ...add], r); };
+  /** Слово есть и в уроках: перевод берём оттуда же, откуда его возьмёт проверка ответа (Study.wordOf). */
+  const same = (B, w) => { const c = !w.own && B.words.get(w.key); return c && c !== w ? { ...w, en: c.en, ru: c.ru } : w; };
   /** Верные варианты формы: «was / were», «got, gotten». */
   const variants = f => f.split(/\s*[/,]\s*/).map(x => x.trim()).filter(Boolean);
   /** Неверные формы: ошибка «по правилу», вторая вместо третьей, формы соседей. */
@@ -68,7 +70,7 @@ const Packs = ((C, HG, T) => {
     for (const x of T.mix((w.sibs || []).filter(x => x !== w && x.sec === w.sec), r)) { if (out.length >= 5) break; add(x.forms[k]); } return { t: 'form', word: w.key, k, o: T.mix([a, ...out.slice(0, 3)], r) };
   }
   /** Одно упражнение на весь раздел: flip — карточки, choose, type, hear, forms. Сначала те, кому пора, потом новые. */
-  function drill(B, S, items, mode, r, max = 20) {
+  function drill(B, S, items, mode, r, max = 20) { items = items.map(w => same(B, w));
     const rank = w => mem(S, w.key)?.[0] ?? -1, l = T.mix(items, r).sort((a, b) => rank(a) - rank(b)).slice(0, max), list = T.mix(l, r);
     return list.map((w, i) => mode === 'flip' ? { t: 'flip', word: w.key } : mode === 'forms' ? rank(w) >= 3 ? { t: 'forms', word: w.key } : form(w, r, i % 2) : mode === 'type' ? w.long ? { t: 'build', word: w.key, x: { en: w.en, ru: w.ru, alt: [] }, tiles: tiles(w, r) } : T.typeWord(w, r) : T.choose(B, w, [], r, mode === 'hear' ? 'hear' : i % 2 ? 'ru' : 'en'));
   }

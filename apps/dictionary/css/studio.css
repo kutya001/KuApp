@@ -195,3 +195,5 @@ label.row{cursor:pointer;position:relative}label.row input{position:absolute;ins
 @media (min-width:900px){.in-platform .crumb{margin-left:0}.pair2{grid-template-columns:1fr 1fr}}
 @media (max-width:420px){#nav button{font-size:.72rem}.me em:last-child{display:none}}
 @media (max-height:460px) and (orientation:landscape){.in-platform .crumb{margin-left:0}#nav{overflow-y:auto}#nav button{flex:none}.flip{min-height:110px}.four button{min-height:54px}.stick{position:static}}
+
+.bub button{flex:none;min-width:44px;min-height:44px}.bub .en{min-width:0;overflow-wrap:anywhere}
