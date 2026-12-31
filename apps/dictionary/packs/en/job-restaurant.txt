@@ -1,0 +1,106 @@
+# job-restaurant | Ресторан и кухня | Заказ, меню, готовка и работа зала | 🍽️
+## Люди
+* chef | шеф-повар
+* cook | повар
+* sous-chef | су-шеф, помощник шефа
+* waiter | официант
+* waitress | официантка
+* bartender | бармен
+* barista | бариста
+* dishwasher | посудомойщик
+* host | встречающий гостей
+* kitchen staff | работники кухни
+* regular customer | постоянный гость
+* food supplier | поставщик продуктов
+## Зал и заказ
+* menu | меню
+* starter | закуска
+* main course | основное блюдо
+* side dish | гарнир
+* dessert | десерт
+* today's special | блюдо дня
+* order | заказ
+* portion | порция
+* bill | счёт
+* tip | чаевые
+* table for two | столик на двоих
+* booking | бронь столика
+* takeaway | еда навынос
+* tray | поднос
+* napkin | салфетка
+* cutlery | приборы
+* wine list | винная карта
+* still water | вода без газа
+* sparkling water | вода с газом
+* high chair | детский стульчик
+## Кухня
+* stove | плита
+* oven | духовка
+* grill | гриль
+* frying pan | сковорода
+* saucepan | кастрюля с ручкой
+* cutting board | разделочная доска
+* knife | нож
+* ladle | половник
+* whisk | венчик
+* grater | тёрка
+* sieve | сито
+* scales | весы
+* fridge | холодильник
+* freezer | морозильник
+* apron | фартук
+* dishwashing machine | посудомоечная машина
+## Готовка
+* recipe | рецепт
+* ingredient | ингредиент
+* to chop | рубить, мелко резать
+* to slice | нарезать ломтиками
+* to peel | чистить (от кожуры)
+* to boil | варить, кипятить
+* to fry | жарить
+* to bake | печь
+* to roast | запекать
+* to steam | готовить на пару
+* to stir | помешивать
+* to season | приправлять
+* to marinate | мариновать
+* to garnish | украшать блюдо
+* rare | с кровью
+* medium | средней прожарки
+* well done | хорошо прожаренный
+* dough | тесто
+* broth | бульон
+* gravy | подлива
+## Продукты и чистота
+* herbs | зелень, травы
+* spices | специи
+* garlic | чеснок
+* flour | мука
+* vinegar | уксус
+* seafood | морепродукты
+* poultry | мясо птицы
+* vegetarian | вегетарианский
+* gluten-free | без глютена
+* food allergy | пищевая аллергия
+* fresh | свежий
+* stale | чёрствый
+* expired | просроченный
+* leftovers | остатки еды
+* hygiene | гигиена
+* disinfectant | дезинфицирующее средство
+## Рабочие фразы
+> Good evening, do you have a booking? | Добрый вечер, у вас заказан столик?
+> Are you ready to order? | Вы готовы сделать заказ?
+> What would you like to drink? | Что будете пить?
+> How would you like your steak? | Какую прожарку стейка желаете?
+> Do you have any food allergies? | У вас есть аллергия на продукты?
+> I recommend the fish today. | Сегодня советую рыбу.
+> I'm sorry, we've run out of soup. | Извините, суп закончился.
+> Your order will be ready in fifteen minutes. | Ваш заказ будет готов через пятнадцать минут.
+> Enjoy your meal! | Приятного аппетита!
+> Is everything all right with your food? | Вам всё нравится?
+> Would you like to see the dessert menu? | Показать вам меню десертов?
+> Together or separate bills? | Вместе или раздельный счёт?
+> Table four is waiting for their order. | Четвёртый столик ждёт заказ.
+> Careful, the plate is hot. | Осторожно, тарелка горячая.
+> Wash your hands before you start. | Помойте руки перед началом работы.
