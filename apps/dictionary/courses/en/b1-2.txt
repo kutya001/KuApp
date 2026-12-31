@@ -17,7 +17,7 @@
 > He's in debt again. | Он опять в долгах.
 > How much pocket money do you get? | Сколько тебе дают карманных денег?
 _ Can I ___ your umbrella? I'll give it back tomorrow. | borrow | lend / afford | Беру на время — borrow.
-_ It's too expensive. I can't ___ it. | afford | borrow from / save up | Не по карману — can't afford.
+_ It's too expensive. I can't ___ it. | afford | borrow / save | Не по карману — can't afford.
 _ She ___ me some money when I lost my wallet. | lent | borrowed / afforded | Дала в долг — lent.
 ~ lent | вторая и третья форма lend
 ## Тратим с умом
@@ -37,7 +37,7 @@ _ She ___ me some money when I lost my wallet. | lent | borrowed / afforded | Д
 > Is it really necessary? | Это правда необходимо?
 > For me, sleep is a luxury. | Для меня сон — роскошь.
 > He spends all his money on games. | Он тратит все деньги на игры.
-_ I spend a lot of money ___ coffee. | on | for / to | Тратить на — spend on.
+_ I spend a lot of money ___ coffee. | on | for / at | Тратить на — spend on.
 _ She spent an hour ___ her keys. | looking for | to look for / look for | Spend time + -ing.
 _ I paid half price for it. What a ___! | bargain | debt / budget | Полцены — удачная покупка.
 ~ paid | оплатил
@@ -117,17 +117,17 @@ _ She agreed ___ us. | to help | helping / help | После agree — to.
 * schedule | расписание
 * lecture | лекция
 ~ abroad | за границей
-~ degree | здесь: диплом, учёная степень
+* certificate | свидетельство, сертификат | 📜
 > I'm not used to this weather. | Я не привык к такой погоде.
 > She's getting used to her new school. | Она привыкает к новой школе. | She's getting used to the new school.
-> He got a degree in history. | Он получил диплом по истории. | He has a degree in history.
+> He got a certificate last week. | На прошлой неделе он получил сертификат. | Last week he got a certificate.
 > The lecture lasted three hours. | Лекция длилась три часа.
 ~ last | длиться
 > I can't get used to this schedule. | Я не могу привыкнуть к этому расписанию.
 > We're used to living in a big city. | Мы привыкли жить в большом городе.
 _ I'm used to ___ alone. | living | live / lived | После be used to — -ing.
 _ When I was a child, I ___ to walk to school. | used | am used / got used | Раньше ходил — used to.
-_ Don't worry, you'll ___ used to it. | get | be get / use | Привыкнешь — get used to.
+_ Don't worry, you'll ___ used to it. | get | getting / got | Привыкнешь — get used to.
 @ dialog: Секрет полиглота | На вечеринке вы разговорились с Дэвидом, который знает семь языков.
 A: Seven languages? How do you do it? | Семь языков? Как тебе это удаётся?
 B: I make mistakes every day, and I don't mind. | Я каждый день делаю ошибки и не переживаю. | I'm mistaken seven days a language. / I don't mind to be a dictionary.
@@ -295,7 +295,7 @@ Q: What shows that the plan worked? | The birds returned | The parents laughed /
 > Unfortunately, the hotel is full. | К сожалению, в гостинице нет мест.
 _ I was wondering ___ you could turn down the music. | if | that / what | I was wondering if…
 _ Would it be possible ___ earlier? | to leave | leaving / leave | Possible to do.
-_ Sorry, there are no tables ___ tonight. | available | possible to / complaint | Свободных нет — available.
+_ Sorry, there are no tables ___ tonight. | available | patient / polite | Свободных нет — available.
 ~ down | вниз; cut down — срубить
 ## Путешествуем налегке
 = I'd rather go by train. | Я бы лучше поехал на поезде.
@@ -315,8 +315,8 @@ _ Sorry, there are no tables ___ tonight. | available | possible to / complaint 
 > Have you ever slept in a tent? | Ты когда-нибудь спал в палатке?
 > What's your destination? | Куда вы направляетесь?
 _ I'd rather ___ a book than watch TV. | read | to read / reading | После I'd rather — глагол без to.
-_ We had no map, so we ___. | got lost | set off to / got ready | Без карты заблудились.
-_ They'll ___ off early, before the traffic. | set | get / go to | Отправиться — set off.
+_ We had no map, so we ___. | got lost | set off / got ready | Без карты заблудились.
+_ They'll ___ off early, before the traffic. | set | get / put | Отправиться — set off.
 @ dialog: Номер с видом | В гостинице вам обещали вид на море, а окно выходит на стену.
 A: Reception, good evening. How can I help? | Ресепшен, добрый вечер. Чем могу помочь?
 B: Good evening. I booked a room with a sea view, but I can only see a wall. | Добрый вечер. Я бронировал номер с видом на море, а вижу только стену. | I booked a sea with a room view tomorrow. / I'm the wall of your hotel.
@@ -348,8 +348,8 @@ A: Of course. And we'll send you a photo of the sea right now. | Конечно.
 > The price was reasonable. | Цена была разумная.
 > Where can I change currency near the embassy? | Где рядом с посольством можно обменять валюту?
 _ I'm cold. I should ___ a coat. | have brought | brought / had brought | Should have + третья форма.
-_ You ___ have shouted at her. She's crying. | shouldn't | should / mustn't to | Зря накричал — shouldn't have.
-_ We bought the tickets two months in ___. | advance | insurance / reasonable | Заранее — in advance.
+_ You ___ have shouted at her. She's crying. | shouldn't | should / must | Зря накричал — shouldn't have.
+_ We bought the tickets two months in ___. | advance | insurance / currency | Заранее — in advance.
 ~ shout | кричать
 @ read: Не тот Сидней
 " Tim had always wanted to see Australia. He found a very cheap ticket to Sydney and set off in January with sunglasses, shorts and a surfboard. | Тим всегда мечтал увидеть Австралию. Он нашёл очень дешёвый билет в Сидней и в январе отправился в путь с тёмными очками, шортами и доской для сёрфинга.
@@ -498,7 +498,7 @@ _ Turn off your phone. It ___ you from work. | distracts | concentrates / scroll
 > It's hard to find a balance between work and family. | Трудно найти равновесие между работой и семьёй.
 > I have no willpower! | У меня нет силы воли!
 _ He stopped ___ years ago. Now he runs marathons. | smoking | to smoke / smoke | Перестал — stop + -ing.
-_ I can't sleep. — Try ___ some warm milk. | drinking | drank / drink to | Попробуй, вдруг поможет: try + -ing.
+_ I can't sleep. — Try ___ some warm milk. | drinking | drank / drunk | Попробуй, вдруг поможет: try + -ing.
 _ You should cut down ___ coffee. | on | in / of | Cut down on.
 ~ spent | потратил; провёл
 @ dialog: Ужин без телефонов | Вы ужинаете с подругой Анной. Каждую минуту пищит её телефон.
