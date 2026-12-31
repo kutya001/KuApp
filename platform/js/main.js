@@ -58,9 +58,13 @@ function precacheApps() {
 
 /* ── Установка как приложения (Android, компьютер) ── */
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; if (Solo.installing) renderCatalog(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; if (Solo.installing && !document.querySelector('[data-install]:disabled')) renderCatalog(); });
 async function installNow() {
-  if (!installEvt) return;
+  if (!installEvt) {
+    if (!Solo.installing) return;
+    const b = document.querySelector('[data-install]'); if (b) { b.disabled = true; b.textContent = 'Готовлю установку…'; }
+    if (!await installReady()) { Solo.stuck = true; return renderCatalog(); }
+  }
   installEvt.prompt();
   try { await installEvt.userChoice; } catch {}
   installEvt = null; $('btn-install').hidden = true;

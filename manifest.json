@@ -2,8 +2,8 @@
   "name": "KuApp",
   "short_name": "KuApp",
   "description": "Игры и приложения: аркады, головоломки, игры по сети, тренер и словарь",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./app/",
+  "scope": "./app/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#eef2f9",
@@ -34,7 +34,7 @@
   "shortcuts": [
     {
       "name": "КуКрафт",
-      "url": "./?app=kucraft",
+      "url": "./app/?app=kucraft",
       "icons": [
         {
           "src": "links/kucraft-192.png",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Ферма",
-      "url": "./?app=farm",
+      "url": "./app/?app=farm",
       "icons": [
         {
           "src": "links/farm-192.png",
@@ -56,7 +56,7 @@
     },
     {
       "name": "Мой учёт",
-      "url": "./?app=finance",
+      "url": "./app/?app=finance",
       "icons": [
         {
           "src": "links/finance-192.png",
@@ -67,7 +67,7 @@
     },
     {
       "name": "Онлайн",
-      "url": "./?go=online",
+      "url": "./app/?go=online",
       "icons": [
         {
           "src": "links/online-192.png",
