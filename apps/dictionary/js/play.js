@@ -206,7 +206,7 @@ const Play = (() => {
   }
   function placed() {
     const c = core(), n = askTest.at, u = c[Math.min(n, c.length - 1)], full = n >= c.length;
-    result(`<div class="fin"><i>🎯</i><h1>${n ? full ? COURSE.known : 'Начнём с урока «' + esc(u.title) + '»' : 'Начнём с самого начала'}</h1><p>${n ? `Пропустим ${many(n, 'урок', 'урока', 'уроков')}: они вам знакомы. Слова из них ненадолго появятся в повторении — на всякий случай.` : 'Первые уроки короткие и простые, вы быстро пойдёте дальше.'}</p></div>`,
+    result(`<div class="fin"><i>🎯</i><h1>${n ? full ? `${COURSE.levels[levels().at(-1)].tag}: вы уже это знаете` : 'Начнём с урока «' + esc(u.title) + '»' : 'Начнём с самого начала'}</h1><p>${n ? `Пропустим ${many(n, 'урок', 'урока', 'уроков')}: они вам знакомы. Слова из них ненадолго появятся в повторении — на всякий случай.` : 'Первые уроки короткие и простые, вы быстро пойдёте дальше.'}</p></div>`,
       [[n ? 'Согласен' : 'Начать', () => { const to = full ? B.units.length : B.units.indexOf(u); Study.skip(S, B, B.units.slice(0, to).map(x => x.id), day()); began(); }], ...(n ? [['Всё равно с нуля', () => began()]] : [])]);
   }
   function began() { S.on = true; if (!S.start) S.start = day(); save(); close(); }
