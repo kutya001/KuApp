@@ -92,7 +92,7 @@ t('права: служебное закрыто, таблицы нельзя м
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/app_events')).data, []);
   assert.deepEqual((await http(p.token, 'GET', '/rest/v1/players?id=eq.' + q.playerId)).data, []);
   assert.equal((await http(null, 'GET', '/rest/v1/players')).status, 401);
-  const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_end_sessions: { p_id: q.playerId }, admin_delete_player: { p_id: q.playerId }, admin_account: { p_id: q.playerId, p_action: 'password' }, admin_overview: {}, admin_players: {},
+  const args = { admin_update_player: { p_id: q.playerId, p_role: 'admin' }, admin_end_sessions: { p_id: q.playerId }, admin_delete_player: { p_id: q.playerId }, admin_account: { p_id: q.playerId, p_action: 'password' }, admin_overview: {}, admin_players: {}, admin_player: { p_id: q.playerId }, admin_kid_set: { p_id: q.playerId, p_set: { on: true } }, admin_kid_extra: { p_id: q.playerId, p_minutes: 5 },
     admin_rooms: {}, admin_access: {}, admin_access_app: { p_app: 'snake' }, admin_access_set: { p_items: [{ who: 'guest', app: 'snake', open: false }] }, admin_close_room: { p_id: 'AAAA' }, admin_telegram: {}, admin_telegram_people: {}, admin_telegram_exempt: { p_id: q.playerId, p_on: true }, admin_telegram_decide: { p_id: q.playerId, p_yes: true }, save_doc: { p_path: 'workouts/a.json', p_content: {} }, delete_doc: { p_path: 'workouts/a.json' } };
   const all = S.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'admin%'").split(',');
   assert.deepEqual(all, Object.keys(args).filter((k) => k.startsWith('admin')).sort(), 'новую функцию admin_* добавьте в проверку');
