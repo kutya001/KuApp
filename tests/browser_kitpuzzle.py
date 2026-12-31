@@ -7,7 +7,7 @@ SOLVE = {'onefill': 'for (const c of G.B.path.slice(G.p.length)) reach(c); 1', '
 
 
 async def t_kitpuzzle(b):
-    check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); apps = [os.environ['APP']] if os.environ.get('APP') else APPS
+    check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); apps = [a for a in APPS if T.want(a)]
     for a in APPS: sql(f"insert into private.access_rules values ('{a}', true, true) on conflict do nothing")
     for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(w) != only: continue

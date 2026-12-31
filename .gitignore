@@ -79,3 +79,7 @@ AI/chats/
 # Выгрузка из Google Таблицы: данные людей
 import.sql
 *.csv
+
+# Проверки: что уже прошло и вывод последнего запуска
+tests/.state.json
+tests/.out/

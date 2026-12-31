@@ -14,7 +14,7 @@ async def t_kitarcade(b):
     for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(w) != only: continue
         c = await T.context(b, (w, h)); pg = await T.home(c); touch = w < 1000
-        for app in APPS:
+        for app in filter(T.want, APPS):
             tag = f'{app} {w}×{h}: '; f = await T.launch(pg, app); await pg.wait_for_timeout(300); ev = lambda e: f.evaluate('c => { const r = __ev(c); return typeof r === "object" && r && !Array.isArray(r) ? 1 : r; }', e); box = await (await f.frame_element()).bounding_box(); mx, my = box['x'] + w / 2, box['y'] + h * .6
             async def shot(n):
                 if shots: await pg.screenshot(path=f'{shots}/{app}-{n}-{w}.png')
@@ -80,7 +80,7 @@ async def t_kitarcade(b):
         await c.close()
     if only and only != '390': return
     # гонка: у обоих одно задание, проигрыш — новая попытка, время вышло — итог
-    for app in APPS:
+    for app in filter(T.want, APPS):
         tag = f'{app}, по сети: '; ca, cb = await T.context(b, (390, 844)), await T.context(b, (390, 844)); pa, pb = await T.home(ca), await T.home(cb); await T.register(pa, 'Первый'); await T.register(pb, 'Второй'); fa, fb = await T.launch(pa, app), await T.launch(pb, app); ev = lambda f, e: f.evaluate('c => { const r = __ev(c); return typeof r === "object" && r && !Array.isArray(r) ? 1 : r; }', e)
         await fa.click('#btn-net'); await fa.locator('.kn-ov .kn-btn', has_text='Создать').first.click(); await fa.wait_for_function("/[A-ZА-Я0-9]{4,6}/.test((document.querySelector('.kn-ov .kn-code, .kn-ov [class*=code]') || {}).textContent || '')", timeout=9000); code = await fa.evaluate("document.querySelector('.kn-ov .kn-code, .kn-ov [class*=code]').textContent.trim()")
         await fb.click('#btn-net'); await fb.fill('.kn-inp[placeholder=КОД]', code); await fb.locator('.kn-ov .kn-btn', has_text='Войти').first.click()

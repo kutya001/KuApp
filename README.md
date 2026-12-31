@@ -2214,7 +2214,7 @@ Vercel → проект → **Settings → Domains**. В коде адрес н�
 2. Запись в `apps/index.json` (ниже), префикс сохранений в `SAVE_KEYS` (`platform/js/saves.js`), раздел в этом файле.
 3. Таблицы и функции — новой миграцией в `supabase/migrations/`: включить RLS, выдать права явно, игрока проверять через
    `private.current_player()`.
-4. `node --test` и `python tests/browser_test.py launch`.
+4. Строка в `GROUPS` файла `tests/check.py`, затем `python3 tests/check.py`.
 
 Небольшую игру на холсте проще делать на каркасе `ku-game.js` (раздел «Мини-игры на каркасе», эталон — `apps/tower`).
 
@@ -2293,6 +2293,7 @@ Vercel → проект → **Settings → Domains**. В коде адрес н�
 python -m http.server 8765 --bind 127.0.0.1      # посмотреть сайт без сервера данных
 node tests/supabase-stack.mjs                    # сайт + временная база: http://127.0.0.1:8787
 node --test                                      # логика игр, целостность проекта, база и права
+python3 tests/check.py                           # только то, чего касается правка (tests/README.md)
 python tests/browser_test.py                     # всё в браузере
 ```
 

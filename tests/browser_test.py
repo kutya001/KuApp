@@ -6,6 +6,7 @@
    Настоящий проект Supabase не затрагивается: сайт и временная база поднимаются из tests/supabase-stack.mjs."""
 import traceback, asyncio, base64, hashlib, json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from playwright.async_api import async_playwright
+import check as pick
 from browser_diary import t_diarywork
 from browser_editor import t_diaryedit
 from browser_plans import t_diaryplans, t_diaryquick
@@ -26,6 +27,12 @@ from browser_menu import t_xp, t_links
 
 # игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
 FRESH = ('chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers')
+WANT = set(filter(None, os.environ.get('APPS', '').split(',')))                    # только эти приложения: APPS=chess,snake; пусто — все
+
+
+def want(*apps): return not WANT or bool(WANT & set(apps))
+
+
 def open_new(): sql(''.join(f"insert into private.access_rules values ('{a}', true, true) on conflict do nothing;" for a in FRESH))
 
 
@@ -65,7 +72,18 @@ async def write(f, area, text):
     await f.wait_for_function('() => sheetEl?.ed?.view'); await f.evaluate("([s, t]) => { const v = sheetEl.ed.view; v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: t } }); if (document.querySelector(s).value !== t) throw new Error('редактор не передал текст окну'); }", [area, text])
 
 
+NOW = None                                                                              # какая группа идёт
+
+
+def declared(app):
+    """Группа открывает только то, что за ней записано в check.py: иначе правка этого приложения её не запустит."""
+    v = pick.GROUPS.get(NOW, '').split()
+    ok = (not v or app in pick.apps_of(NOW) or '+' + app in v) and ('apps' not in v or want(app))
+    if not ok: raise RuntimeError(f'группа {NOW} открыла {app}: допишите в GROUPS файла tests/check.py или закройте условием want()')
+
+
 async def launch(pg, app):
+    declared(app)
     if app == 'diary' and not getattr(pg, 'moves', os.environ.get('MOTION')): await pg.emulate_media(reduced_motion='reduce')      # уходящая копия экрана мешала бы искать кнопки; сами переходы проверяет diarymotion
     if not await pg.locator(f'[data-id="{app}"]').count(): await pg.evaluate("id => go(toolList().some(g => g.id === id) ? 'tools' : 'games')", app)
     await pg.locator(f'[data-id="{app}"]').first.click()
@@ -118,7 +136,7 @@ async def t_launch(b):
     for label, size in SCREENS.items():
         if only and str(size[0]) != only: continue
         c = await context(b, size)
-        for g in apps:
+        for g in [g for g in apps if want(g['id'])]:
             pg = await home(c)
             try:
                 f = await launch(pg, g['id']); await pg.wait_for_timeout(700)
@@ -524,16 +542,18 @@ async def t_news(b):
 
 async def t_utils(b):
     c = await context(b, net=False); pg = await home(c)
-    f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600)
-    check(await f.evaluate("document.querySelectorAll('#root svg').length") > 2, 'Конструктор: работает без внешних библиотек, иконки на месте')
-    empty = await f.evaluate("[...document.querySelectorAll('#root svg')].filter(s => !s.innerHTML.trim()).length")
-    check(empty == 0, 'Конструктор: пустых иконок нет', empty)
-    await pg.evaluate('closeApp()')
-    f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1000)
-    await f.evaluate("document.querySelector('#btn-reset') && (state.stepIdx = 1, btnReset.click())"); await pg.wait_for_timeout(200)
-    check(await f.locator('.ku-dialog').count() == 1, 'Тренер: вопрос о сбросе — окно в стиле платформы')
-    await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(200)
-    check(await f.evaluate('state.stepIdx') == 0, 'Тренер: сброс выполняется после подтверждения')
+    if want('tpb'):
+        f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600)
+        check(await f.evaluate("document.querySelectorAll('#root svg').length") > 2, 'Конструктор: работает без внешних библиотек, иконки на месте')
+        empty = await f.evaluate("[...document.querySelectorAll('#root svg')].filter(s => !s.innerHTML.trim()).length")
+        check(empty == 0, 'Конструктор: пустых иконок нет', empty)
+        await pg.evaluate('closeApp()')
+    if want('trainer'):
+        f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1000)
+        await f.evaluate("document.querySelector('#btn-reset') && (state.stepIdx = 1, btnReset.click())"); await pg.wait_for_timeout(200)
+        check(await f.locator('.ku-dialog').count() == 1, 'Тренер: вопрос о сбросе — окно в стиле платформы')
+        await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(200)
+        check(await f.evaluate('state.stepIdx') == 0, 'Тренер: сброс выполняется после подтверждения')
     check(not pg.errs, 'Утилиты: без ошибок', pg.errs); await c.close()
 
 
@@ -602,42 +622,44 @@ async def t_full(b):
 async def t_arcade(b):
     """Тетрис (и его Blast) и Змейка: управление работает, а показ плавно приходит туда, где фигура стоит по правилам."""
     for size in ((390, 844), (360, 640), (844, 390), (1280, 800)):
-        c, pg, f, ev = await hooked(b, 'tetris', size); tag = f'Тетрис {size[0]}×{size[1]}: '
-        await ev("startClassic('marathon');E.begin();handleEvents()"); await pg.wait_for_timeout(250)
-        x0, r0 = await ev('[E.cur.x,E.cur.rot]'); t = await ev('E.cur.type')
-        await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(400)
-        x, r, vx, ang, y, vy = await ev('[E.cur.x,E.cur.rot,G.vis.x,G.vis.ang,E.cur.y,G.vis.y]')
-        check(x == x0 - 1 and (r == 1 or t == 'O'), tag + 'ход и поворот', [t, x0, x, r])
-        check(vx == x and ang == 0 and abs(vy - y) < .6, tag + 'фигура доехала до своей клетки', [vx, x, ang, vy, y])
-        await ev("for(let r=1;r<4;r++)for(let x=0;x<COLS;x++)E.board[E.total-r][x]='J';E.board[E.total-4][0]='T';E.hardDrop();handleEvents()"); await pg.wait_for_timeout(60)
-        check(await ev("E.state==='clearing'&&!!G.drop"), tag + 'очистка линий с анимацией'); await pg.wait_for_timeout(900)
-        check(await ev("E.state==='fall'&&!G.drop&&E.lines>=3&&E.board[E.total-1][0]==='T'&&G.shown===E.score&&$('#cScoreTop').textContent===fmt(E.score)"), tag + 'ряды упали, очки досчитались', await ev('[E.state,E.lines,E.score,G.shown]'))
-        await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(150); check(await f.locator('#pauseOverlay').is_visible(), tag + 'пауза')
-        await ev("quitToMenu();startBlast();blast.pieces[0]={m:[[1,1]],ci:1,used:false}"); await pg.wait_for_timeout(700)
-        box = await f.evaluate("(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]};return [q('.tray-slot[data-i=\"0\"]'),q('#blastCanvas')]})()")
-        (a, d, w, h), (l, tp, bw, bh) = box; s0 = (a + w / 2, d + h / 2); k = bw / await ev('BS'); lift = 70 if size[0] < 1000 else 24
-        async def drag(z):
-            if size[0] < 1000: await touch_drag(pg, s0, z)
-            else: await pg.mouse.move(*s0); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up()
-        await drag((l + bw / 2, max(2, tp - 60))); await pg.wait_for_timeout(500)
-        check(await ev('!blast.pieces[0].used&&!blast.back&&!blast.drag'), tag + 'Blast: мимо поля — фигура вернулась в лоток')
-        await drag((l + 3 * k, tp + 2.5 * k + lift)); await pg.wait_for_timeout(500)
-        check(await ev('blast.board[2][2]===1&&blast.board[2][3]===1&&!blast.placed.length&&blast.shown===blast.score'), tag + 'Blast: фигура встала под палец', await ev('blast.board.flat().filter(v=>v!=null).length'))
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('tetris'):
+            c, pg, f, ev = await hooked(b, 'tetris', size); tag = f'Тетрис {size[0]}×{size[1]}: '
+            await ev("startClassic('marathon');E.begin();handleEvents()"); await pg.wait_for_timeout(250)
+            x0, r0 = await ev('[E.cur.x,E.cur.rot]'); t = await ev('E.cur.type')
+            await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowUp'); await pg.wait_for_timeout(400)
+            x, r, vx, ang, y, vy = await ev('[E.cur.x,E.cur.rot,G.vis.x,G.vis.ang,E.cur.y,G.vis.y]')
+            check(x == x0 - 1 and (r == 1 or t == 'O'), tag + 'ход и поворот', [t, x0, x, r])
+            check(vx == x and ang == 0 and abs(vy - y) < .6, tag + 'фигура доехала до своей клетки', [vx, x, ang, vy, y])
+            await ev("for(let r=1;r<4;r++)for(let x=0;x<COLS;x++)E.board[E.total-r][x]='J';E.board[E.total-4][0]='T';E.hardDrop();handleEvents()"); await pg.wait_for_timeout(60)
+            check(await ev("E.state==='clearing'&&!!G.drop"), tag + 'очистка линий с анимацией'); await pg.wait_for_timeout(900)
+            check(await ev("E.state==='fall'&&!G.drop&&E.lines>=3&&E.board[E.total-1][0]==='T'&&G.shown===E.score&&$('#cScoreTop').textContent===fmt(E.score)"), tag + 'ряды упали, очки досчитались', await ev('[E.state,E.lines,E.score,G.shown]'))
+            await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(150); check(await f.locator('#pauseOverlay').is_visible(), tag + 'пауза')
+            await ev("quitToMenu();startBlast();blast.pieces[0]={m:[[1,1]],ci:1,used:false}"); await pg.wait_for_timeout(700)
+            box = await f.evaluate("(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]};return [q('.tray-slot[data-i=\"0\"]'),q('#blastCanvas')]})()")
+            (a, d, w, h), (l, tp, bw, bh) = box; s0 = (a + w / 2, d + h / 2); k = bw / await ev('BS'); lift = 70 if size[0] < 1000 else 24
+            async def drag(z):
+                if size[0] < 1000: await touch_drag(pg, s0, z)
+                else: await pg.mouse.move(*s0); await pg.mouse.down(); await pg.mouse.move(*z, steps=6); await pg.mouse.up()
+            await drag((l + bw / 2, max(2, tp - 60))); await pg.wait_for_timeout(500)
+            check(await ev('!blast.pieces[0].used&&!blast.back&&!blast.drag'), tag + 'Blast: мимо поля — фигура вернулась в лоток')
+            await drag((l + 3 * k, tp + 2.5 * k + lift)); await pg.wait_for_timeout(500)
+            check(await ev('blast.board[2][2]===1&&blast.board[2][3]===1&&!blast.placed.length&&blast.shown===blast.score'), tag + 'Blast: фигура встала под палец', await ev('blast.board.flat().filter(v=>v!=null).length'))
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'snake', size); tag = f'Змейка {size[0]}×{size[1]}: '
-        await ev("UI.start({mode:'endless'});UI.ready=1"); await pg.wait_for_timeout(200)
-        d0 = await ev('UI.G.snakes[0].dir'); key = 'ArrowRight' if d0 % 2 == 0 else 'ArrowDown'
-        await pg.keyboard.press(key); await pg.wait_for_timeout(500)
-        check(await ev('UI.G.snakes[0].dir') == (1 if d0 % 2 == 0 else 2), tag + 'поворот')
-        check(await ev('(()=>{const s=UI.G.snakes[0],l=R.look.get(s);return Math.abs(Math.cos(l.ang)-SE.DX[s.dir])<.05})()'), tag + 'голова повернулась по ходу')
-        n0 = await ev("(()=>{const G=UI.G,s=G.snakes[0];G.foods=[{c:G.nb[s.body[0]*4+s.dir],type:'apple',life:0,par:1}];return s.body.length})()"); await pg.wait_for_timeout(350)
-        check(await ev('UI.G.snakes[0].body.length') == n0 + 1 and await ev('R.look.get(UI.G.snakes[0]).gulps.length') >= 0, tag + 'съела яблоко и выросла')
-        await pg.keyboard.press('KeyP'); a0 = await ev('UI.G.acc'); await pg.wait_for_timeout(200); check(await ev("UI.state==='PAUSED'") and await ev('UI.G.acc') == a0, tag + 'пауза')
-        await ev("UI.resume();UI.ready=1"); await pg.wait_for_timeout(100)
-        await ev("(()=>{const G=UI.G,s=G.snakes[0];G.walls[G.nb[s.body[0]*4+s.dir]]=1;R.bgDirty=true})()"); await pg.wait_for_timeout(2000)
-        check(await ev("UI.state==='OVER'"), tag + 'конец партии после удара о стену', await ev('UI.state'))
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('snake'):
+            c, pg, f, ev = await hooked(b, 'snake', size); tag = f'Змейка {size[0]}×{size[1]}: '
+            await ev("UI.start({mode:'endless'});UI.ready=1"); await pg.wait_for_timeout(200)
+            d0 = await ev('UI.G.snakes[0].dir'); key = 'ArrowRight' if d0 % 2 == 0 else 'ArrowDown'
+            await pg.keyboard.press(key); await pg.wait_for_timeout(500)
+            check(await ev('UI.G.snakes[0].dir') == (1 if d0 % 2 == 0 else 2), tag + 'поворот')
+            check(await ev('(()=>{const s=UI.G.snakes[0],l=R.look.get(s);return Math.abs(Math.cos(l.ang)-SE.DX[s.dir])<.05})()'), tag + 'голова повернулась по ходу')
+            n0 = await ev("(()=>{const G=UI.G,s=G.snakes[0];G.foods=[{c:G.nb[s.body[0]*4+s.dir],type:'apple',life:0,par:1}];return s.body.length})()"); await pg.wait_for_timeout(350)
+            check(await ev('UI.G.snakes[0].body.length') == n0 + 1 and await ev('R.look.get(UI.G.snakes[0]).gulps.length') >= 0, tag + 'съела яблоко и выросла')
+            await pg.keyboard.press('KeyP'); a0 = await ev('UI.G.acc'); await pg.wait_for_timeout(200); check(await ev("UI.state==='PAUSED'") and await ev('UI.G.acc') == a0, tag + 'пауза')
+            await ev("UI.resume();UI.ready=1"); await pg.wait_for_timeout(100)
+            await ev("(()=>{const G=UI.G,s=G.snakes[0];G.walls[G.nb[s.body[0]*4+s.dir]]=1;R.bgDirty=true})()"); await pg.wait_for_timeout(2000)
+            check(await ev("UI.state==='OVER'"), tag + 'конец партии после удара о стену', await ev('UI.state'))
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
 async def t_shell(b):
@@ -662,38 +684,50 @@ async def t_shell(b):
 
 async def t_classic(b):
     """Сапёр и Судоку: оригинальный вид, правила классики, возврат хода, смена вида посреди партии."""
-    c = await context(b); pg = await home(c); f = await launch(pg, 'minesweeper')
-    await f.evaluate("startGame('easy')"); await f.evaluate("act('open', 40)"); await f.wait_for_function("G.state === 'play'")
-    r = await f.evaluate("({mines:[...G.B.mine].filter(Boolean).length, safe:!G.B.mine[40], led:$('#led-mines').dataset.v, time:+$('#led-time').dataset.v, face:$('#btn-new').dataset.face})")
-    check(r['mines'] == 10 and r['safe'], 'Сапёр: 10 мин, первый ход безопасный', r); check(int(r['led']) == 10 and r['time'] >= 1 and r['face'] == 'smile', 'Сапёр: счётчики и рожица', r)
-    r = await f.evaluate("""(()=>{const n=G.B.num||G.B.n;const nb=G.B.nb;for(let i=0;i<81;i++){if(!G.open[i]||G.B.mine[i])continue;const m=nb[i].filter(j=>G.B.mine[j]);if(!m.length)continue;
+    c = await context(b); pg = await home(c)
+    if want('minesweeper'):
+        f = await launch(pg, 'minesweeper')
+        await f.evaluate("startGame('easy')"); await f.evaluate("act('open', 40)"); await f.wait_for_function("G.state === 'play'")
+        r = await f.evaluate("({mines:[...G.B.mine].filter(Boolean).length, safe:!G.B.mine[40], led:$('#led-mines').dataset.v, time:+$('#led-time').dataset.v, face:$('#btn-new').dataset.face})")
+        check(r['mines'] == 10 and r['safe'], 'Сапёр: 10 мин, первый ход безопасный', r); check(int(r['led']) == 10 and r['time'] >= 1 and r['face'] == 'smile', 'Сапёр: счётчики и рожица', r)
+        r = await f.evaluate("""(()=>{const n=G.B.num||G.B.n;const nb=G.B.nb;for(let i=0;i<81;i++){if(!G.open[i]||G.B.mine[i])continue;const m=nb[i].filter(j=>G.B.mine[j]);if(!m.length)continue;
       if(!nb[i].some(j=>!G.B.mine[j]&&!G.open[j]))continue;m.forEach(j=>act('flag',j));act('chord',i);return {left:nb[i].filter(j=>!G.B.mine[j]&&!G.open[j]).length,state:G.state}}return {left:0,state:G.state,none:1}})()""")
-    check(r['left'] == 0 and r['state'] in ('play', 'won', 'win'), 'Сапёр: аккорд открывает соседей', r)
-    before = await f.evaluate("[...G.open].join('')"); await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(200)
-    check(await f.evaluate("[...G.open].join('')") == before, 'Сапёр: смена графики не трогает партию'); await f.evaluate("KuTheme.setArt('original')")
-    await f.evaluate("if (G.state==='play') act('open', [...G.B.mine].findIndex((m,i)=>m&&G.mark[i]!==1))"); await pg.wait_for_timeout(300)
-    check(await f.evaluate("$('#btn-new').dataset.face") in ('dead', 'cool'), 'Сапёр: рожица после конца партии')
-    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'sudoku')
-    await f.evaluate("startNormal('classic',0,false)"); await f.wait_for_function("screen==='game' && !genBusy && !!G", timeout=20000)
-    r = await f.evaluate("""(()=>{const i=[...G.board].findIndex(v=>!v),v=G.P.sol[i];select(i);place(v);const a=G.board[i];undo();const b=G.board[i];redo();const c=G.board[i];const g=[...G.given].findIndex(x=>x);const w=G.board[g];select(g);place(w%9+1);return {v,a,b,c,fixed:G.board[g]===w}})()""")
-    check(r['a'] == r['v'] and r['b'] == 0 and r['c'] == r['v'], 'Судоку: отмена и возврат хода', r); check(r['fixed'], 'Судоку: данные цифры не меняются')
-    await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(150); check(await f.evaluate("G.board.filter(Boolean).length") > 0, 'Судоку: смена графики посреди партии')
-    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'breakout')
-    await f.evaluate("startCampaign(0)"); await f.wait_for_function("!!W && W.left > 0"); await f.evaluate("introT = 0; W.action()")
-    r = await f.evaluate("(()=>{W.applyCap('F',W.w/2,W.h/2);const a=W.net;W.applyCap('M',W.w/2,W.h/2);return [a,W.power]})()"); check(r == [True, 'M'], 'Арканоид: барьер и мегамяч', r)
-    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
-    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'bounce'); await f.evaluate("startLevel(0)"); await pg.wait_for_timeout(500)
-    x = await f.evaluate("W.x"); await f.evaluate("inp.right = true"); await pg.wait_for_timeout(700); check(await f.evaluate("W.x") > x, 'Bounce: мяч катится')
-    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
-    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'dino'); box = await pg.locator('#app-iframe').bounding_box()
-    await f.evaluate("startGame('practice',{go:true})"); await f.wait_for_function("phase === 'run'", timeout=8000)
-    await pg.locator('#app-splash').wait_for(state='hidden'); await pg.wait_for_timeout(300)
-    await pg.touchscreen.tap(box['width'] / 2, box['height'] * .4); await pg.wait_for_timeout(90); check(await f.evaluate('G.dino.jumping'), 'Дино: касание поля — прыжок')
-    await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await launch(pg, 'flappy')
-    await f.evaluate("startRun('train')"); await pg.wait_for_timeout(600); await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(150)
-    check(await f.evaluate("G.state === 'play' && G.run.flaps >= 1"), 'Флаппи: касание начинает полёт')
-    await f.evaluate("pause()"); await pg.wait_for_timeout(200); await f.evaluate("resume()"); await pg.wait_for_timeout(400); n = await f.evaluate('G.run.flaps')
-    await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(120); check(await f.evaluate("G.state") == 'play' and await f.evaluate('G.run.flaps') == n + 1, 'Флаппи: касание в отсчёте сразу продолжает полёт')
+        check(r['left'] == 0 and r['state'] in ('play', 'won', 'win'), 'Сапёр: аккорд открывает соседей', r)
+        before = await f.evaluate("[...G.open].join('')"); await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(200)
+        check(await f.evaluate("[...G.open].join('')") == before, 'Сапёр: смена графики не трогает партию'); await f.evaluate("KuTheme.setArt('original')")
+        await f.evaluate("if (G.state==='play') act('open', [...G.B.mine].findIndex((m,i)=>m&&G.mark[i]!==1))"); await pg.wait_for_timeout(300)
+        check(await f.evaluate("$('#btn-new').dataset.face") in ('dead', 'cool'), 'Сапёр: рожица после конца партии')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    if want('sudoku'):
+        f = await launch(pg, 'sudoku')
+        await f.evaluate("startNormal('classic',0,false)"); await f.wait_for_function("screen==='game' && !genBusy && !!G", timeout=20000)
+        r = await f.evaluate("""(()=>{const i=[...G.board].findIndex(v=>!v),v=G.P.sol[i];select(i);place(v);const a=G.board[i];undo();const b=G.board[i];redo();const c=G.board[i];const g=[...G.given].findIndex(x=>x);const w=G.board[g];select(g);place(w%9+1);return {v,a,b,c,fixed:G.board[g]===w}})()""")
+        check(r['a'] == r['v'] and r['b'] == 0 and r['c'] == r['v'], 'Судоку: отмена и возврат хода', r); check(r['fixed'], 'Судоку: данные цифры не меняются')
+        await f.evaluate("KuTheme.setArt('neon')"); await pg.wait_for_timeout(150); check(await f.evaluate("G.board.filter(Boolean).length") > 0, 'Судоку: смена графики посреди партии')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    if want('breakout'):
+        f = await launch(pg, 'breakout')
+        await f.evaluate("startCampaign(0)"); await f.wait_for_function("!!W && W.left > 0"); await f.evaluate("introT = 0; W.action()")
+        r = await f.evaluate("(()=>{W.applyCap('F',W.w/2,W.h/2);const a=W.net;W.applyCap('M',W.w/2,W.h/2);return [a,W.power]})()"); check(r == [True, 'M'], 'Арканоид: барьер и мегамяч', r)
+        for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    if want('bounce'):
+        f = await launch(pg, 'bounce'); await f.evaluate("startLevel(0)"); await pg.wait_for_timeout(500)
+        x = await f.evaluate("W.x"); await f.evaluate("inp.right = true"); await pg.wait_for_timeout(700); check(await f.evaluate("W.x") > x, 'Bounce: мяч катится')
+        for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250)
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    if want('dino'):
+        f = await launch(pg, 'dino'); box = await pg.locator('#app-iframe').bounding_box()
+        await f.evaluate("startGame('practice',{go:true})"); await f.wait_for_function("phase === 'run'", timeout=8000)
+        await pg.locator('#app-splash').wait_for(state='hidden'); await pg.wait_for_timeout(300)
+        await pg.touchscreen.tap(box['width'] / 2, box['height'] * .4); await pg.wait_for_timeout(90); check(await f.evaluate('G.dino.jumping'), 'Дино: касание поля — прыжок')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+    if want('flappy'):
+        f = await launch(pg, 'flappy')
+        await f.evaluate("startRun('train')"); await pg.wait_for_timeout(600); await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(150)
+        check(await f.evaluate("G.state === 'play' && G.run.flaps >= 1"), 'Флаппи: касание начинает полёт')
+        await f.evaluate("pause()"); await pg.wait_for_timeout(200); await f.evaluate("resume()"); await pg.wait_for_timeout(400); n = await f.evaluate('G.run.flaps')
+        await pg.touchscreen.tap(200, 700); await pg.wait_for_timeout(120); check(await f.evaluate("G.state") == 'play' and await f.evaluate('G.run.flaps') == n + 1, 'Флаппи: касание в отсчёте сразу продолжает полёт')
     check(not pg.errs, 'Классика: без ошибок', pg.errs); await c.close()
 
 
@@ -710,7 +744,7 @@ async def t_art(b):
     """Графика каждой игры переключается на ходу туда и обратно, без ошибок, и помнится."""
     open_new(); c = await context(b); pg = await home(c)
     cat = json.loads((ROOT / 'apps/index.json').read_text(encoding='utf-8'))
-    for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden')]:
+    for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden') and want(g['id'])]:
         id_ = g['id']; pg.errs.clear(); f = await launch(pg, id_); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
         if not await f.locator('[data-ku-art], .ku-art-row').count(): print('   без выбора графики:', id_); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); continue
         seen = [await f.evaluate('document.documentElement.dataset.art')]
@@ -844,23 +878,29 @@ async def t_touch(b):
     async def play(app):
         if await pg.evaluate('appOpen()'): await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
         f = await launch(pg, app); await pg.locator('#app-splash').wait_for(state='hidden'); await pg.wait_for_timeout(200); return f
-    f = await play('2048'); await f.evaluate("startGame(4,'classic')"); await pg.wait_for_timeout(300)
-    check(await f.evaluate("document.body.dataset.tiles") == 'classic', '2048: старые настройки — оригинальные плитки'); sums = []
-    for d in ((250, 500, 100, 500), (200, 400, 200, 560), (100, 500, 250, 500), (200, 560, 200, 400)): await swipe(pg, *d); await pg.wait_for_timeout(250); sums.append(await f.evaluate("JSON.stringify(G.cells)"))
-    check(len(set(sums)) >= 3, '2048: свайпы двигают плитки'); f = await play('basketball')
-    await f.evaluate("startCampaign(0)"); await f.wait_for_function("state === 'play' && canShoot()"); balls = await f.evaluate("JSON.stringify([G.balls, G.shots, state])")
-    await swipe(pg, 200, 420, 110, 540); await pg.wait_for_timeout(400); check(await f.evaluate("!canShoot() || JSON.stringify([G.balls, G.shots, state]) !== %r" % balls), 'Баскетбол: бросок пальцем')
-    f = await play('pacman'); await f.evaluate("startGame('classic')"); await f.wait_for_function("game && game.phase === 'play'", timeout=9000)
-    # кнопки теперь ниже, у самого края: пустая невидимая строка сообщений лежит там же, поэтому проверяем показанное сообщение игры
-    toast = await f.evaluate("(async()=>{KuArcade.toast('🏆 Новый рекорд!','gold top',1800);await new Promise(r=>setTimeout(r,500));const r=document.querySelector('.ku-toast.show').getBoundingClientRect();return r.height>20&&[...document.querySelectorAll('#pad [data-d]')].every(b=>{const p=b.getBoundingClientRect();return r.bottom<=p.top||r.top>=p.bottom})})()"); check(toast, 'Pac-Man: сообщения не закрывают крестовину')
-    await f.locator('[data-d=right]').tap(); await pg.wait_for_timeout(350); a = await f.evaluate("game.pac.x"); await pg.wait_for_timeout(250); check(await f.evaluate("game.pac.x") != a or not await f.evaluate("game.pac.moving"), 'Pac-Man: крестовина ведёт героя')
-    f = await play('memory'); await f.evaluate("void launch('classic')"); await f.wait_for_selector('.card[data-i]'); await pg.wait_for_timeout(1800)
-    await f.locator('.card[data-i="0"]').tap(); await pg.wait_for_timeout(500); check(await f.locator('.card[data-i="0"]').evaluate("e => e.classList.contains('open')"), 'Найди пару: карта открывается')
-    f = await play('fifteen'); await f.evaluate("startGame(4,'num')"); await pg.wait_for_timeout(900); was = await f.evaluate("JSON.stringify([...G.cells])"); box = await f.evaluate("(()=>{const e=[...G.cells].indexOf(0),n=4,r=e/n|0,c=e%n,j=c?e-1:e+1;return j})()")
-    await f.evaluate("window.__v = G.cells[%d]" % box); tile = await f.evaluate("(()=>{const e=[...document.querySelectorAll('#board *')].find(e=>e.textContent.trim()===String(window.__v)&&e.offsetWidth>30);const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
-    await pg.touchscreen.tap(*tile); await pg.wait_for_timeout(350); now = await f.evaluate("JSON.stringify([...G.cells])"); check(now != was, 'Пятнашки: касание двигает фишку'); was = now
-    for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(200)
-    check(await f.evaluate("JSON.stringify([...G.cells])") == was, 'Пятнашки: смена графики не трогает партию')
+    if want('2048'):
+        f = await play('2048'); await f.evaluate("startGame(4,'classic')"); await pg.wait_for_timeout(300)
+        check(await f.evaluate("document.body.dataset.tiles") == 'classic', '2048: старые настройки — оригинальные плитки'); sums = []
+        for d in ((250, 500, 100, 500), (200, 400, 200, 560), (100, 500, 250, 500), (200, 560, 200, 400)): await swipe(pg, *d); await pg.wait_for_timeout(250); sums.append(await f.evaluate("JSON.stringify(G.cells)"))
+        check(len(set(sums)) >= 3, '2048: свайпы двигают плитки')
+    if want('basketball'):
+        f = await play('basketball')
+        await f.evaluate("startCampaign(0)"); await f.wait_for_function("state === 'play' && canShoot()"); balls = await f.evaluate("JSON.stringify([G.balls, G.shots, state])")
+        await swipe(pg, 200, 420, 110, 540); await pg.wait_for_timeout(400); check(await f.evaluate("!canShoot() || JSON.stringify([G.balls, G.shots, state]) !== %r" % balls), 'Баскетбол: бросок пальцем')
+    if want('pacman'):
+        f = await play('pacman'); await f.evaluate("startGame('classic')"); await f.wait_for_function("game && game.phase === 'play'", timeout=9000)
+        # кнопки теперь ниже, у самого края: пустая невидимая строка сообщений лежит там же, поэтому проверяем показанное сообщение игры
+        toast = await f.evaluate("(async()=>{KuArcade.toast('🏆 Новый рекорд!','gold top',1800);await new Promise(r=>setTimeout(r,500));const r=document.querySelector('.ku-toast.show').getBoundingClientRect();return r.height>20&&[...document.querySelectorAll('#pad [data-d]')].every(b=>{const p=b.getBoundingClientRect();return r.bottom<=p.top||r.top>=p.bottom})})()"); check(toast, 'Pac-Man: сообщения не закрывают крестовину')
+        await f.locator('[data-d=right]').tap(); await pg.wait_for_timeout(350); a = await f.evaluate("game.pac.x"); await pg.wait_for_timeout(250); check(await f.evaluate("game.pac.x") != a or not await f.evaluate("game.pac.moving"), 'Pac-Man: крестовина ведёт героя')
+    if want('memory'):
+        f = await play('memory'); await f.evaluate("void launch('classic')"); await f.wait_for_selector('.card[data-i]'); await pg.wait_for_timeout(1800)
+        await f.locator('.card[data-i="0"]').tap(); await pg.wait_for_timeout(500); check(await f.locator('.card[data-i="0"]').evaluate("e => e.classList.contains('open')"), 'Найди пару: карта открывается')
+    if want('fifteen'):
+        f = await play('fifteen'); await f.evaluate("startGame(4,'num')"); await pg.wait_for_timeout(900); was = await f.evaluate("JSON.stringify([...G.cells])"); box = await f.evaluate("(()=>{const e=[...G.cells].indexOf(0),n=4,r=e/n|0,c=e%n,j=c?e-1:e+1;return j})()")
+        await f.evaluate("window.__v = G.cells[%d]" % box); tile = await f.evaluate("(()=>{const e=[...document.querySelectorAll('#board *')].find(e=>e.textContent.trim()===String(window.__v)&&e.offsetWidth>30);const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+        await pg.touchscreen.tap(*tile); await pg.wait_for_timeout(350); now = await f.evaluate("JSON.stringify([...G.cells])"); check(now != was, 'Пятнашки: касание двигает фишку'); was = now
+        for art in ('neon', 'original'): await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(200)
+        check(await f.evaluate("JSON.stringify([...G.cells])") == was, 'Пятнашки: смена графики не трогает партию')
     check(not pg.errs, 'Касания: без ошибок', pg.errs); await c.close()
 
 
@@ -1177,80 +1217,88 @@ async def until(pg, ev, cond, ms=8000):
 async def t_puzzles(b):
     """Сортировка, Змейка-головоломка, Мемори, Крестики: партия до победы, отмена, показ совпадает с состоянием."""
     for size in SIZES4:
-        c, pg, f, ev = await hooked(b, 'watersort', size); tag = f'Сортировка {size[0]}×{size[1]}: '
-        await ev('startLevel(1)'); check(await until(pg, ev, "screen==='game'&&!G.busy&&G.P"), tag + 'уровень открылся')
-        async def pour(m):
-            for i in m: await f.locator('#tubes .tube-outer').nth(i).click(); await pg.wait_for_timeout(60)
-        way = await ev('WSE.solve(G.P.tubes,G.P.cap,{}).path'); s0 = await ev('JSON.stringify(G.P.tubes)')
-        await pour(way[0]); check(await ev('G.hist.length') == 1, tag + 'перелив касанием'); await ev('undo()'); await pg.wait_for_timeout(700)
-        check(await ev('JSON.stringify(G.P.tubes)') == s0, tag + 'отмена')
-        for m in way: await pour(m)                                       # подряд, не дожидаясь конца перелива
-        check(await ev('G.over&&WSE.isSolved(G.P)') and await until(pg, ev, 'anyOverlay()'), tag + 'победа')
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('watersort'):
+            c, pg, f, ev = await hooked(b, 'watersort', size); tag = f'Сортировка {size[0]}×{size[1]}: '
+            await ev('startLevel(1)'); check(await until(pg, ev, "screen==='game'&&!G.busy&&G.P"), tag + 'уровень открылся')
+            async def pour(m):
+                for i in m: await f.locator('#tubes .tube-outer').nth(i).click(); await pg.wait_for_timeout(60)
+            way = await ev('WSE.solve(G.P.tubes,G.P.cap,{}).path'); s0 = await ev('JSON.stringify(G.P.tubes)')
+            await pour(way[0]); check(await ev('G.hist.length') == 1, tag + 'перелив касанием'); await ev('undo()'); await pg.wait_for_timeout(700)
+            check(await ev('JSON.stringify(G.P.tubes)') == s0, tag + 'отмена')
+            for m in way: await pour(m)                                       # подряд, не дожидаясь конца перелива
+            check(await ev('G.over&&WSE.isSolved(G.P)') and await until(pg, ev, 'anyOverlay()'), tag + 'победа')
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'snakepuzzle', size); tag = f'Змейка-головоломка {size[0]}×{size[1]}: '
-        await ev('startLevel(0)'); await pg.wait_for_timeout(300); k0 = await ev('JSON.stringify(state)')
-        way = await ev("(()=>{const K=s=>JSON.stringify(s),q=[[state,'']],seen=new Set([K(state)]);while(q.length){const [s,p]=q.shift();for(const d of Object.keys(DIRS)){const r=step(lv,s,d,null);if(!r||r.dead)continue;if(r.win)return p+d;const k=K(r);if(!seen.has(k)){seen.add(k);q.push([r,p+d])}}if(seen.size>60000)return ''}return ''})()")
-        check(way, tag + 'уровень проходим')
-        await ev(f"tryMove('{way[0]}')"); await pg.wait_for_timeout(400); await ev('undo()'); await pg.wait_for_timeout(400)
-        check(await ev('JSON.stringify(state)') == k0 and await ev('!anim&&!queue.length'), tag + 'ход и отмена')
-        for d in way: await until(pg, ev, '!anim&&!queue.length'); await ev(f"tryMove('{d}')")
-        check(await until(pg, ev, "phase==='won'"), tag + 'победа', await ev('phase')); check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('snakepuzzle'):
+            c, pg, f, ev = await hooked(b, 'snakepuzzle', size); tag = f'Змейка-головоломка {size[0]}×{size[1]}: '
+            await ev('startLevel(0)'); await pg.wait_for_timeout(300); k0 = await ev('JSON.stringify(state)')
+            way = await ev("(()=>{const K=s=>JSON.stringify(s),q=[[state,'']],seen=new Set([K(state)]);while(q.length){const [s,p]=q.shift();for(const d of Object.keys(DIRS)){const r=step(lv,s,d,null);if(!r||r.dead)continue;if(r.win)return p+d;const k=K(r);if(!seen.has(k)){seen.add(k);q.push([r,p+d])}}if(seen.size>60000)return ''}return ''})()")
+            check(way, tag + 'уровень проходим')
+            await ev(f"tryMove('{way[0]}')"); await pg.wait_for_timeout(400); await ev('undo()'); await pg.wait_for_timeout(400)
+            check(await ev('JSON.stringify(state)') == k0 and await ev('!anim&&!queue.length'), tag + 'ход и отмена')
+            for d in way: await until(pg, ev, '!anim&&!queue.length'); await ev(f"tryMove('{d}')")
+            check(await until(pg, ev, "phase==='won'"), tag + 'победа', await ev('phase')); check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'memory', size); tag = f'Мемори {size[0]}×{size[1]}: '
-        await ev("void launch('classic')"); await until(pg, ev, 'G&&G.deck&&document.querySelectorAll(".card").length===G.deck.length'); await pg.wait_for_timeout(300)
-        pairs = await ev('(()=>{const m={};G.deck.forEach((s,i)=>(m[s]=m[s]||[]).push(i));return Object.values(m)})()')
-        await f.locator(f'.card[data-i="{pairs[0][0]}"]').click(); await f.locator(f'.card[data-i="{pairs[1][0]}"]').click()
-        check(await until(pg, ev, "!document.querySelector('.card.open')"), tag + 'промах закрылся')
-        for p in pairs:
-            for i in p: await f.locator(f'.card[data-i="{i}"]').click(force=True)
-            await pg.wait_for_timeout(120)
-        check(await until(pg, ev, "document.querySelector('.ku-overlay:not([hidden]),.overlay.show,.overlay.open,.modal.show')||anyOverlay()"), tag + 'победа')
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('memory'):
+            c, pg, f, ev = await hooked(b, 'memory', size); tag = f'Мемори {size[0]}×{size[1]}: '
+            await ev("void launch('classic')"); await until(pg, ev, 'G&&G.deck&&document.querySelectorAll(".card").length===G.deck.length'); await pg.wait_for_timeout(300)
+            pairs = await ev('(()=>{const m={};G.deck.forEach((s,i)=>(m[s]=m[s]||[]).push(i));return Object.values(m)})()')
+            await f.locator(f'.card[data-i="{pairs[0][0]}"]').click(); await f.locator(f'.card[data-i="{pairs[1][0]}"]').click()
+            check(await until(pg, ev, "!document.querySelector('.card.open')"), tag + 'промах закрылся')
+            for p in pairs:
+                for i in p: await f.locator(f'.card[data-i="{i}"]').click(force=True)
+                await pg.wait_for_timeout(120)
+            check(await until(pg, ev, "document.querySelector('.ku-overlay:not([hidden]),.overlay.show,.overlay.open,.modal.show')||anyOverlay()"), tag + 'победа')
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'tictac', size); tag = f'Крестики {size[0]}×{size[1]}: '
-        await ev("enterGame('c3','2p')"); await pg.wait_for_timeout(400)
-        async def put(i): await f.locator(f'#board .cell[data-i="{i}"]').click(); await pg.wait_for_timeout(120)
-        await put(4); await put(0); await ev('undo()'); await pg.wait_for_timeout(500)
-        n = await ev('S.G.count'); check(n < 2 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == n, tag + 'отмена убрала знак', n)
-        for i in ([4] if n == 0 else []) + [0, 2, 1, 6]: await put(i)
-        check(await ev('S.G.count') == 5 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == 5 and await ev('!TT.legalMoves(S.G).length||!!S.G.win||!!S.G.over'), tag + 'победный ряд')
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('tictac'):
+            c, pg, f, ev = await hooked(b, 'tictac', size); tag = f'Крестики {size[0]}×{size[1]}: '
+            await ev("enterGame('c3','2p')"); await pg.wait_for_timeout(400)
+            async def put(i): await f.locator(f'#board .cell[data-i="{i}"]').click(); await pg.wait_for_timeout(120)
+            await put(4); await put(0); await ev('undo()'); await pg.wait_for_timeout(500)
+            n = await ev('S.G.count'); check(n < 2 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == n, tag + 'отмена убрала знак', n)
+            for i in ([4] if n == 0 else []) + [0, 2, 1, 6]: await put(i)
+            check(await ev('S.G.count') == 5 and await ev("document.querySelectorAll('#board .cell .mark:not(.ghost)').length") == 5 and await ev('!TT.legalMoves(S.G).length||!!S.G.win||!!S.G.over'), tag + 'победный ряд')
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
 async def t_runners(b):
     """Pac-Man, Флаппи, Дино, Баскетбол: управление, пауза держит состояние, партия доходит до конца."""
     for size in SIZES4:
-        c, pg, f, ev = await hooked(b, 'pacman', size); tag = f'Pac-Man {size[0]}×{size[1]}: '
-        await ev("startGame('classic')"); check(await until(pg, ev, "game.phase==='play'"), tag + 'старт')
-        await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(1200); check(await ev('game.score') > 0, tag + 'ест точки')
-        await ev('pauseGame()'); await pg.wait_for_timeout(200); a = await ev('[game.pac.x,game.pac.y,game.score]'); await pg.wait_for_timeout(300)
-        check(await ev('[game.pac.x,game.pac.y,game.score]') == a and await ev('paused'), tag + 'пауза'); await ev('resumeGame()')
-        await until(pg, ev, "!paused&&game.phase==='play'"); await ev("(()=>{game.lives=1;const q=game.ghosts[0];q.state='out';q.fright=false;q.x=game.pac.x;q.y=game.pac.y})()")
-        check(await until(pg, ev, 'game.lives===0', 10000), tag + 'конец партии', await ev('[game.phase,game.lives]')); await pg.wait_for_timeout(1500)
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('pacman'):
+            c, pg, f, ev = await hooked(b, 'pacman', size); tag = f'Pac-Man {size[0]}×{size[1]}: '
+            await ev("startGame('classic')"); check(await until(pg, ev, "game.phase==='play'"), tag + 'старт')
+            await pg.keyboard.press('ArrowLeft'); await pg.wait_for_timeout(1200); check(await ev('game.score') > 0, tag + 'ест точки')
+            await ev('pauseGame()'); await pg.wait_for_timeout(200); a = await ev('[game.pac.x,game.pac.y,game.score]'); await pg.wait_for_timeout(300)
+            check(await ev('[game.pac.x,game.pac.y,game.score]') == a and await ev('paused'), tag + 'пауза'); await ev('resumeGame()')
+            await until(pg, ev, "!paused&&game.phase==='play'"); await ev("(()=>{game.lives=1;const q=game.ghosts[0];q.state='out';q.fright=false;q.x=game.pac.x;q.y=game.pac.y})()")
+            check(await until(pg, ev, 'game.lives===0', 10000), tag + 'конец партии', await ev('[game.phase,game.lives]')); await pg.wait_for_timeout(1500)
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'flappy', size); tag = f'Флаппи {size[0]}×{size[1]}: '
-        await ev("startRun('classic')"); await pg.wait_for_timeout(300); await pg.keyboard.press('Space')
-        check(await until(pg, ev, "G.state!=='ready'&&G.run.flaps>0"), tag + 'взмах')
-        await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(200); y = await ev('G.run.y'); await pg.wait_for_timeout(300); check(await ev('G.run.y') == y, tag + 'пауза'); await ev('resume()')
-        check(await until(pg, ev, 'G.landed', 12000), tag + 'падение и конец', await ev('G.state')); await pg.wait_for_timeout(900)
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('flappy'):
+            c, pg, f, ev = await hooked(b, 'flappy', size); tag = f'Флаппи {size[0]}×{size[1]}: '
+            await ev("startRun('classic')"); await pg.wait_for_timeout(300); await pg.keyboard.press('Space')
+            check(await until(pg, ev, "G.state!=='ready'&&G.run.flaps>0"), tag + 'взмах')
+            await pg.keyboard.press('KeyP'); await pg.wait_for_timeout(200); y = await ev('G.run.y'); await pg.wait_for_timeout(300); check(await ev('G.run.y') == y, tag + 'пауза'); await ev('resume()')
+            check(await until(pg, ev, 'G.landed', 12000), tag + 'падение и конец', await ev('G.state')); await pg.wait_for_timeout(900)
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'dino', size); tag = f'Дино {size[0]}×{size[1]}: '
-        await ev("startGame('classic',{go:true})"); await pg.wait_for_timeout(500); await pg.keyboard.press('Space'); await pg.wait_for_timeout(500)
-        check(await ev("phase==='run'&&G.dist>0"), tag + 'бежит'); await ev('pauseGame()'); await pg.wait_for_timeout(100); d = await ev('G.dist'); await pg.wait_for_timeout(300)
-        check(await ev('G.dist') == d, tag + 'пауза'); await ev('resumeGame()')
-        check(await until(pg, ev, "phase!=='run'&&phase!=='countdown'&&phase!=='pause'&&G.dist>" + str(d), 25000), tag + 'столкновение', await ev('phase')); await pg.wait_for_timeout(900)
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('dino'):
+            c, pg, f, ev = await hooked(b, 'dino', size); tag = f'Дино {size[0]}×{size[1]}: '
+            await ev("startGame('classic',{go:true})"); await pg.wait_for_timeout(500); await pg.keyboard.press('Space'); await pg.wait_for_timeout(500)
+            check(await ev("phase==='run'&&G.dist>0"), tag + 'бежит'); await ev('pauseGame()'); await pg.wait_for_timeout(100); d = await ev('G.dist'); await pg.wait_for_timeout(300)
+            check(await ev('G.dist') == d, tag + 'пауза'); await ev('resumeGame()')
+            check(await until(pg, ev, "phase!=='run'&&phase!=='countdown'&&phase!=='pause'&&G.dist>" + str(d), 25000), tag + 'столкновение', await ev('phase')); await pg.wait_for_timeout(900)
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        c, pg, f, ev = await hooked(b, 'basketball', size); tag = f'Баскетбол {size[0]}×{size[1]}: '
-        await ev('startCampaign(0)'); await until(pg, ev, 'canShoot()')
-        a, p = await ev("(()=>{const w=G.world;for(let a=48;a<76;a+=2)for(let p=.15;p<1;p+=.004)if(w.predict(a,p,4).end.kind==='in'&&w.predict(a,p+.012,4).end.kind==='in')return [a,p+.006];return [55,.5]})()")
-        await ev(f'launch({a},{p})'); check(await until(pg, ev, 'G.hits>0'), tag + 'точный бросок попал')
-        check(await until(pg, ev, "state==='over'"), tag + 'уровень пройден'); await pg.wait_for_timeout(900)
-        await ev('startSurvival()'); await until(pg, ev, 'canShoot()'); await ev('pause()'); check(await ev("state==='pause'"), tag + 'пауза')
-        check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if want('basketball'):
+            c, pg, f, ev = await hooked(b, 'basketball', size); tag = f'Баскетбол {size[0]}×{size[1]}: '
+            await ev('startCampaign(0)'); await until(pg, ev, 'canShoot()')
+            a, p = await ev("(()=>{const w=G.world;for(let a=48;a<76;a+=2)for(let p=.15;p<1;p+=.004)if(w.predict(a,p,4).end.kind==='in'&&w.predict(a,p+.012,4).end.kind==='in')return [a,p+.006];return [55,.5]})()")
+            await ev(f'launch({a},{p})'); check(await until(pg, ev, 'G.hits>0'), tag + 'точный бросок попал')
+            check(await until(pg, ev, "state==='over'"), tag + 'уровень пройден'); await pg.wait_for_timeout(900)
+            await ev('startSurvival()'); await until(pg, ev, 'canShoot()'); await ev('pause()'); check(await ev("state==='pause'"), tag + 'пауза')
+            check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
 async def t_mathcross(b):
@@ -1602,7 +1650,8 @@ BACK_SEEN = """() => [...document.querySelectorAll('body [id], .ku-dialog, .kn-o
 
 async def back_apps(b):
     """Кнопка «Назад» телефона внутри платформы: приложения с формами, КуКрафт и мелкие особенности игр."""
-    await t_back_words(); c = await context(b); pg = await home(c); await register(pg)
+    if want('dictionary'): await t_back_words()
+    c = await context(b); pg = await home(c); await register(pg)
     async def press(n=1):
         for _ in range(n): await pg.go_back(); await pg.wait_for_timeout(350)
     opened = lambda: pg.evaluate('appOpen()')
@@ -1610,53 +1659,60 @@ async def back_apps(b):
         n = 0
         while await opened() and n < 9: await press(); n += 1
         check(n <= most, tag + 'закрывается', n)
-    f = await launch(pg, 'wallrush'); await f.click('#btn-1p'); await press(); ok = await f.evaluate("getComputedStyle(document.getElementById('diff-btns')).display === 'none'"); check(ok and await opened(), 'Назад, wallrush: выбор сложности — обратно в меню'); await leave('Назад, wallrush: ', f, 1)
+    if want('wallrush'):
+        f = await launch(pg, 'wallrush'); await f.click('#btn-1p'); await press(); ok = await f.evaluate("getComputedStyle(document.getElementById('diff-btns')).display === 'none'"); check(ok and await opened(), 'Назад, wallrush: выбор сложности — обратно в меню'); await leave('Назад, wallrush: ', f, 1)
 
-    tag = 'Назад, dictionary: '; f = await own_words(pg); view = lambda: f.evaluate('ui.view')
-    await f.evaluate("navigate('settings')"); await f.evaluate("openUserMenu()"); await press(); check(await view() == 'settings' and not await f.locator('#modal-bg.show').count(), tag + 'окно закрылось, раздел остался')
-    await press(); check(await view() == 'home' and not await f.locator('#btn-back').is_visible(), tag + 'раздел → главный экран, стрелка в шапке убрана', await view())
-    await f.evaluate("navigate('words')"); await f.evaluate("openSessionConfig('cards')"); await press(); check(await view() == 'words', tag + 'настройка карточек закрылась', await view())
-    await f.evaluate("navigate('cards')"); await pg.wait_for_timeout(200); await press(); check(await view() in ('words', 'home'), tag + 'из карточек — назад', await view()); await press(); check(await view() == 'home', tag + 'и на главный', await view())
-    await f.fill('#search-input', 'хлеб'); await press(); check(await f.input_value('#search-input') == '' and await opened(), tag + 'поиск очищен'); await leave(tag, f, 2)
+    if want('dictionary'):
+        tag = 'Назад, dictionary: '; f = await own_words(pg); view = lambda: f.evaluate('ui.view')
+        await f.evaluate("navigate('settings')"); await f.evaluate("openUserMenu()"); await press(); check(await view() == 'settings' and not await f.locator('#modal-bg.show').count(), tag + 'окно закрылось, раздел остался')
+        await press(); check(await view() == 'home' and not await f.locator('#btn-back').is_visible(), tag + 'раздел → главный экран, стрелка в шапке убрана', await view())
+        await f.evaluate("navigate('words')"); await f.evaluate("openSessionConfig('cards')"); await press(); check(await view() == 'words', tag + 'настройка карточек закрылась', await view())
+        await f.evaluate("navigate('cards')"); await pg.wait_for_timeout(200); await press(); check(await view() in ('words', 'home'), tag + 'из карточек — назад', await view()); await press(); check(await view() == 'home', tag + 'и на главный', await view())
+        await f.fill('#search-input', 'хлеб'); await press(); check(await f.input_value('#search-input') == '' and await opened(), tag + 'поиск очищен'); await leave(tag, f, 2)
 
-    tag = 'Назад, marketplace: '; f = await launch(pg, 'marketplace'); await f.wait_for_function('cloudMode && !!currentUser', timeout=8000)
-    await f.evaluate("p => commit('market_save_profile', {p})", {'name': 'Склад', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001', 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()'); tab = lambda: f.evaluate('currentTab')
-    await f.evaluate("switchTab('products')"); await f.evaluate('openProductForm()'); check(await tab() == 'product-form', tag + 'форма открыта', await tab()); await press(); check(await tab() == 'products', tag + 'форма → товары', await tab())
-    await press(); check(await tab() == 'dashboard' and await opened(), tag + 'вкладка → главная вкладка', await tab()); await leave(tag, f, 1)
+    if want('marketplace'):
+        tag = 'Назад, marketplace: '; f = await launch(pg, 'marketplace'); await f.wait_for_function('cloudMode && !!currentUser', timeout=8000)
+        await f.evaluate("p => commit('market_save_profile', {p})", {'name': 'Склад', 'role': 'seller', 'email': 's@x.kg', 'phone': '+996700000001', 'emailVerified': True, 'verified': 2}); await f.evaluate('enterPlatform()'); tab = lambda: f.evaluate('currentTab')
+        await f.evaluate("switchTab('products')"); await f.evaluate('openProductForm()'); check(await tab() == 'product-form', tag + 'форма открыта', await tab()); await press(); check(await tab() == 'products', tag + 'форма → товары', await tab())
+        await press(); check(await tab() == 'dashboard' and await opened(), tag + 'вкладка → главная вкладка', await tab()); await leave(tag, f, 1)
 
-    tag = 'Назад, tpb: '; f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600); shown = lambda: f.evaluate("() => { document.activeElement.blur(); return !!document.querySelector('.cms-head') + '|' + [...document.querySelectorAll('.mobile-nav-btn.active')].map(e => e.innerText.trim()).join() }")
-    first = await shown(); nav = f.locator('.mobile-nav-btn'); await nav.nth(0).click(); menu = await shown(); await press(); check(menu != first and await shown() == first, tag + 'список закрывается', [first, menu, await shown()])
-    await nav.nth(3).click(); idx = await shown(); await press(); check(idx != first and await shown() == first, tag + 'индексы → редактор', [idx, await shown()])
-    await nav.nth(0).click(); await pg.wait_for_timeout(300); await f.get_by_role('button', name='Создать', exact=True).first.click(); await nav.nth(2).click(); await f.get_by_text('Изменить', exact=True).last.click(); await press(); a = await f.locator('.json-ta').count()
-    await press(); q = await f.locator('.ku-dialog').count(); await press(); q2 = await f.locator('.ku-dialog').count(); check([a, q, q2] == [0, 1, 0] and await opened(), tag + 'JSON закрылся, о неприменённой правке — вопрос', [a, q, q2])
-    await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('JSON.parse(localStorage.cms_programs).length') == 1, tag + 'программа осталась в списке'); await leave(tag, f, 1)
+    if want('tpb'):
+        tag = 'Назад, tpb: '; f = await launch(pg, 'tpb'); await pg.wait_for_timeout(600); shown = lambda: f.evaluate("() => { document.activeElement.blur(); return !!document.querySelector('.cms-head') + '|' + [...document.querySelectorAll('.mobile-nav-btn.active')].map(e => e.innerText.trim()).join() }")
+        first = await shown(); nav = f.locator('.mobile-nav-btn'); await nav.nth(0).click(); menu = await shown(); await press(); check(menu != first and await shown() == first, tag + 'список закрывается', [first, menu, await shown()])
+        await nav.nth(3).click(); idx = await shown(); await press(); check(idx != first and await shown() == first, tag + 'индексы → редактор', [idx, await shown()])
+        await nav.nth(0).click(); await pg.wait_for_timeout(300); await f.get_by_role('button', name='Создать', exact=True).first.click(); await nav.nth(2).click(); await f.get_by_text('Изменить', exact=True).last.click(); await press(); a = await f.locator('.json-ta').count()
+        await press(); q = await f.locator('.ku-dialog').count(); await press(); q2 = await f.locator('.ku-dialog').count(); check([a, q, q2] == [0, 1, 0] and await opened(), tag + 'JSON закрылся, о неприменённой правке — вопрос', [a, q, q2])
+        await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('JSON.parse(localStorage.cms_programs).length') == 1, tag + 'программа осталась в списке'); await leave(tag, f, 1)
 
-    tag = 'Назад, trainer: '; f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1500)
-    await f.click('#btn-menu'); await press(); check(not await f.locator('body.sidebar-open').count() and await opened(), tag + 'боковое меню закрылось')
-    await f.click('#btn-select-program'); await pg.wait_for_timeout(300); n = 0
-    while n < 4 and await opened() and await f.locator('.modal-backdrop.open').count(): await press(); n += 1
-    check(0 < n < 3 and await opened(), tag + 'выбор программы закрылся', n)
-    if not await f.evaluate('protocol.length'): await f.evaluate('loadProgram(0)'); await pg.wait_for_timeout(500)
-    if await f.evaluate('protocol.length'):
-        await f.click('#btn-main'); await pg.wait_for_timeout(1500); run = await f.evaluate('state.isRunning'); await press(); a = await f.evaluate('[state.isRunning, state.stepIdx < protocol.length]')
-        check(run and a == [False, True] and await opened(), tag + 'тренировка → пауза', [run, a]); await press(); check(await f.locator('.ku-dialog').count() == 1, tag + 'с паузы — вопрос')
-        await press(); check(not await f.locator('.ku-dialog').count() and await opened(), tag + '«Назад» на вопросе — остаться'); await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('state.stepIdx === 0 && !state.isRunning'), tag + 'закончил')
-    else: check(False, tag + 'программа не выбрана')
-    await leave(tag, f, 1)
+    if want('trainer'):
+        tag = 'Назад, trainer: '; f = await launch(pg, 'trainer'); await pg.wait_for_timeout(1500)
+        await f.click('#btn-menu'); await press(); check(not await f.locator('body.sidebar-open').count() and await opened(), tag + 'боковое меню закрылось')
+        await f.click('#btn-select-program'); await pg.wait_for_timeout(300); n = 0
+        while n < 4 and await opened() and await f.locator('.modal-backdrop.open').count(): await press(); n += 1
+        check(0 < n < 3 and await opened(), tag + 'выбор программы закрылся', n)
+        if not await f.evaluate('protocol.length'): await f.evaluate('loadProgram(0)'); await pg.wait_for_timeout(500)
+        if await f.evaluate('protocol.length'):
+            await f.click('#btn-main'); await pg.wait_for_timeout(1500); run = await f.evaluate('state.isRunning'); await press(); a = await f.evaluate('[state.isRunning, state.stepIdx < protocol.length]')
+            check(run and a == [False, True] and await opened(), tag + 'тренировка → пауза', [run, a]); await press(); check(await f.locator('.ku-dialog').count() == 1, tag + 'с паузы — вопрос')
+            await press(); check(not await f.locator('.ku-dialog').count() and await opened(), tag + '«Назад» на вопросе — остаться'); await press(); await f.locator('.ku-dialog .ku-btn').first.click(); await pg.wait_for_timeout(300); check(await f.evaluate('state.stepIdx === 0 && !state.isRunning'), tag + 'закончил')
+        else: check(False, tag + 'программа не выбрана')
+        await leave(tag, f, 1)
 
-    tag = 'Назад, kucraft: '; f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(500); await f.evaluate("document.getElementById('btnNew').click()"); await press(); check(not await f.evaluate("__ev('STACK.some(ovOpen)')") and await opened(), tag + 'окно нового мира закрылось')
-    await new_world(pg, f); key = await f.evaluate(PUT); st = lambda: f.evaluate("__ev(\"[mode, running, tool, STACK.filter(ovOpen).join()].join('/')\")")
-    await f.evaluate("__ev('openInv()')"); await press(); check(await st() == 'game/true/0/', tag + 'инвентарь → игра', await st())
-    await f.evaluate("__ev('setTool(1)')"); await press(); check(await st() == 'game/true/0/', tag + 'выделение снято', await st())
-    await press(); check(await st() == 'game/false/0/ovPause', tag + 'игра → пауза', await st())
-    await f.evaluate("document.getElementById('pHelp').click()"); await press(); check(await st() == 'game/false/0/ovPause', tag + 'справка → пауза', await st())
-    await press(); await pg.wait_for_timeout(1500); check((await st()).startswith('menu') and await opened(), tag + 'пауза → список миров', await st()); await leave(tag, f, 2)
-    f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(600); check(await f.evaluate(GET, key) == 3, tag + 'мир записан'); await leave(tag, f, 2)
+    if want('kucraft'):
+        tag = 'Назад, kucraft: '; f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(500); await f.evaluate("document.getElementById('btnNew').click()"); await press(); check(not await f.evaluate("__ev('STACK.some(ovOpen)')") and await opened(), tag + 'окно нового мира закрылось')
+        await new_world(pg, f); key = await f.evaluate(PUT); st = lambda: f.evaluate("__ev(\"[mode, running, tool, STACK.filter(ovOpen).join()].join('/')\")")
+        await f.evaluate("__ev('openInv()')"); await press(); check(await st() == 'game/true/0/', tag + 'инвентарь → игра', await st())
+        await f.evaluate("__ev('setTool(1)')"); await press(); check(await st() == 'game/true/0/', tag + 'выделение снято', await st())
+        await press(); check(await st() == 'game/false/0/ovPause', tag + 'игра → пауза', await st())
+        await f.evaluate("document.getElementById('pHelp').click()"); await press(); check(await st() == 'game/false/0/ovPause', tag + 'справка → пауза', await st())
+        await press(); await pg.wait_for_timeout(1500); check((await st()).startswith('menu') and await opened(), tag + 'пауза → список миров', await st()); await leave(tag, f, 2)
+        f = await launch(pg, 'kucraft'); await pg.wait_for_timeout(600); check(await f.evaluate(GET, key) == 3, tag + 'мир записан'); await leave(tag, f, 2)
 
-    # недоигранная партия остаётся после выхода «Назад»
-    f = await launch(pg, '2048'); await leave('Назад, 2048: ', f) if await f.evaluate("!!document.querySelector('.ku-overlay.open')") else None
-    if not await opened(): f = await launch(pg, '2048')
-    await f.evaluate("document.getElementById('btn-new').click()"); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowDown'); await press(2); check(await opened() and await f.locator('#btn-continue').is_visible(), 'Назад, 2048: партия ждёт «Продолжить»'); await leave('Назад, 2048: ', f, 1)
+    if want('2048'):
+        # недоигранная партия остаётся после выхода «Назад»
+        f = await launch(pg, '2048'); await leave('Назад, 2048: ', f) if await f.evaluate("!!document.querySelector('.ku-overlay.open')") else None
+        if not await opened(): f = await launch(pg, '2048')
+        await f.evaluate("document.getElementById('btn-new').click()"); await pg.keyboard.press('ArrowLeft'); await pg.keyboard.press('ArrowDown'); await press(2); check(await opened() and await f.locator('#btn-continue').is_visible(), 'Назад, 2048: партия ждёт «Продолжить»'); await leave('Назад, 2048: ', f, 1)
     check(not pg.errs, 'Назад, приложения: без ошибок', pg.errs[:3]); await c.close()
 
 
@@ -1670,6 +1726,7 @@ async def back_net(b):
     cs = [await context(b) for _ in range(2)]; ps = [await home(c) for c in cs]
     for i, p in enumerate(ps): await register(p, f'Игрок{i + 1}')
     for app, ready in (('tictac', "typeof net !== 'undefined' && !!net"), ('wallrush', "typeof net !== 'undefined' && !!net"), ('reversi', "typeof net !== 'undefined' && !!net"), ('billiard', "typeof net !== 'undefined' && !!net"), ('sudoku', "typeof isDuelNet === 'function' && !!isDuelNet()")):
+        if not want(app): continue
         tag = f'Назад по сети, {app}: '; fs = []
         for p in ps: await p.evaluate("go('online')"); await p.click(f'[data-quick={app}]'); await p.wait_for_timeout(1500)
         for p in ps:
@@ -1692,7 +1749,7 @@ async def t_back(b):
     part = int(os.environ.get('BACK_PART', 0))
     if part in (0, 4): await back_apps(b); await back_net(b)
     if part == 4: return
-    names = list(BACK_APPS); names = [n for i, n in enumerate(names) if not part or i * 3 // len(names) == part - 1]
+    names = list(BACK_APPS); names = [n for i, n in enumerate(names) if want(n) and (not part or i * 3 // len(names) == part - 1)]
     c = await context(b); pg = await c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200]))
     back = lambda: pg.evaluate("KuArcade.back() || kuBack()")                # как делает платформа
     async def seen(): await pg.wait_for_timeout(380); return await pg.evaluate(BACK_SEEN)
@@ -2239,11 +2296,11 @@ async def main():
             b = await p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
             for name, fn in GROUPS.items():
                 if only and name not in only: continue
-                print('—', name, flush=True)
+                global NOW; NOW = name; print('—', name, flush=True)
                 try: await fn(b)
                 except Exception as e: check(False, name + ': тест прерван', [t.lineno for t in traceback.extract_tb(e.__traceback__)[1:5]] + [repr(e)[:500]])
             if not only or 'offline' in only:
-                print('— offline'); await t_offline(b, stop)          # последним: останавливает сервер
+                NOW = 'offline'; print('— offline'); await t_offline(b, stop)          # последним: останавливает сервер
             await b.close()
     finally: stop()
     bad = [n for ok, n in results if not ok]

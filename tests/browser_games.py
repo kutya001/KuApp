@@ -60,71 +60,76 @@ async def t_controls(b):
     for size in sizes():
         w, h = size; touch = w < 1000; port = h > w; at = f'{w}×{h}: '
         # ── Bounce ──
-        c, pg, f, ev, fg = await ready(b, 'bounce', size); tag = 'Bounce ' + at
-        await ev('startLevel(0)'); await pg.wait_for_timeout(900)
-        if touch:
-            k = await common(f, tag, size, '#ctl .ku-fb', '#cv', 3); L, R, J = k
-            T.check(L[0] < w * .5 < J[0] and R[0] < w * .5, tag + 'ходить — слева, прыжок — справа')
-            x = await ev('W.x'); await fg.down(1, mid(R)); await pg.wait_for_timeout(600); x2 = await ev('W.x'); T.check(x2 > x, tag + 'вправо', [x, x2])
-            y = await ev('W.y'); await fg.down(2, mid(J)); await pg.wait_for_timeout(220); y2 = await ev('W.y'); T.check(abs(y2 - y) > .01, tag + 'прыжок, не отпуская «вправо»', [y, y2])
-            await fg.up(2); await fg.up(1); await pg.wait_for_timeout(1200)
-            p = await ev('[(W.x - cam.x) * ts, (W.y - cam.y + padTop) * ts]'); T.check(not any(hit([p[0] - 14, p[1] - 14, 28, 28], q) for q in k), tag + 'мяч не под кнопками', p)
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+        if T.want('bounce'):
+            c, pg, f, ev, fg = await ready(b, 'bounce', size); tag = 'Bounce ' + at
+            await ev('startLevel(0)'); await pg.wait_for_timeout(900)
+            if touch:
+                k = await common(f, tag, size, '#ctl .ku-fb', '#cv', 3); L, R, J = k
+                T.check(L[0] < w * .5 < J[0] and R[0] < w * .5, tag + 'ходить — слева, прыжок — справа')
+                x = await ev('W.x'); await fg.down(1, mid(R)); await pg.wait_for_timeout(600); x2 = await ev('W.x'); T.check(x2 > x, tag + 'вправо', [x, x2])
+                y = await ev('W.y'); await fg.down(2, mid(J)); await pg.wait_for_timeout(220); y2 = await ev('W.y'); T.check(abs(y2 - y) > .01, tag + 'прыжок, не отпуская «вправо»', [y, y2])
+                await fg.up(2); await fg.up(1); await pg.wait_for_timeout(1200)
+                p = await ev('[(W.x - cam.x) * ts, (W.y - cam.y + padTop) * ts]'); T.check(not any(hit([p[0] - 14, p[1] - 14, 28, 28], q) for q in k), tag + 'мяч не под кнопками', p)
+            T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        # ── Змейка: «Кнопки», затем «Свайпы» ──
-        c, pg, f, ev, fg = await ready(b, 'snake', size); tag = 'Змейка ' + at
-        T.check(await ev("P.settings.pad") is False, tag + 'сначала — свайпы')
-        await ev("UI.start({ mode: 'classic', speed: 1, maze: 0 })"); T.check(await T.until(pg, ev, "UI.state === 'PLAYING'"), tag + 'старт')
-        T.check(not await boxes(f, '#pad .ku-fb'), tag + 'со свайпами кнопок нет')
-        if touch:
-            d0 = await ev('UI.G.snakes[0].dir'); await fg.swipe(w * .55, h * .5, 0, 90 if d0 % 2 else 0) if d0 % 2 else await fg.swipe(w * .5, h * .5, 90, 0)
-            await pg.wait_for_timeout(500); T.check(await ev('UI.G.snakes[0].dir') != d0 or await ev('UI.state') != 'PLAYING', tag + 'свайп поворачивает')
-            await ev("P.settings.pad = true; UI.setPads(); UI.start({ mode: 'classic', speed: 1, maze: 0 })"); await T.until(pg, ev, "UI.state === 'PLAYING'"); await pg.wait_for_timeout(200)
-            k = await common(f, tag, size, '#pad .ku-fb', None, 4); lf, rt, up, dn = k
-            T.check(max(lf[0] + lf[2], rt[0] + rt[2]) < min(up[0], dn[0]), tag + '← → слева, ↑ ↓ справа')
-            r = (await boxes(f, '#game-canvas, #cv, canvas'))[0]; T.check(not any(hit(r, q) for q in k), tag + 'кнопки не накрывают поле', [r, k])
-            d0 = await ev('UI.G.snakes[0].dir'); await fg.tap(mid(dn if d0 % 2 else rt)); await pg.wait_for_timeout(500)
-            T.check(await ev('UI.G.snakes[0].dir') == (2 if d0 % 2 else 1), tag + 'кнопка поворачивает', d0)
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+            # ── Змейка: «Кнопки», затем «Свайпы» ──
+        if T.want('snake'):
+            c, pg, f, ev, fg = await ready(b, 'snake', size); tag = 'Змейка ' + at
+            T.check(await ev("P.settings.pad") is False, tag + 'сначала — свайпы')
+            await ev("UI.start({ mode: 'classic', speed: 1, maze: 0 })"); T.check(await T.until(pg, ev, "UI.state === 'PLAYING'"), tag + 'старт')
+            T.check(not await boxes(f, '#pad .ku-fb'), tag + 'со свайпами кнопок нет')
+            if touch:
+                d0 = await ev('UI.G.snakes[0].dir'); await fg.swipe(w * .55, h * .5, 0, 90 if d0 % 2 else 0) if d0 % 2 else await fg.swipe(w * .5, h * .5, 90, 0)
+                await pg.wait_for_timeout(500); T.check(await ev('UI.G.snakes[0].dir') != d0 or await ev('UI.state') != 'PLAYING', tag + 'свайп поворачивает')
+                await ev("P.settings.pad = true; UI.setPads(); UI.start({ mode: 'classic', speed: 1, maze: 0 })"); await T.until(pg, ev, "UI.state === 'PLAYING'"); await pg.wait_for_timeout(200)
+                k = await common(f, tag, size, '#pad .ku-fb', None, 4); lf, rt, up, dn = k
+                T.check(max(lf[0] + lf[2], rt[0] + rt[2]) < min(up[0], dn[0]), tag + '← → слева, ↑ ↓ справа')
+                r = (await boxes(f, '#game-canvas, #cv, canvas'))[0]; T.check(not any(hit(r, q) for q in k), tag + 'кнопки не накрывают поле', [r, k])
+                d0 = await ev('UI.G.snakes[0].dir'); await fg.tap(mid(dn if d0 % 2 else rt)); await pg.wait_for_timeout(500)
+                T.check(await ev('UI.G.snakes[0].dir') == (2 if d0 % 2 else 1), tag + 'кнопка поворачивает', d0)
+            T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        # ── Pac-Man ──
-        c, pg, f, ev, fg = await ready(b, 'pacman', size); tag = 'Pac-Man ' + at
-        await ev("startGame('classic')"); T.check(await T.until(pg, ev, "game.phase === 'play'", 12000), tag + 'старт')
-        if touch:
-            k = await common(f, tag, size, '#pad .ku-fb', None, 4); lf, rt, up, dn = k
-            T.check(max(lf[0] + lf[2], rt[0] + rt[2]) < min(up[0], dn[0]), tag + '← → слева, ↑ ↓ справа')
-            r = (await boxes(f, 'canvas'))[0]; T.check(not any(hit(r, q) for q in k), tag + 'кнопки не накрывают лабиринт', [r, k])
-            await fg.tap(mid(rt)); await pg.wait_for_timeout(300); x = await ev('game.pac.x'); await fg.tap(mid(lf)); await pg.wait_for_timeout(500)
-            T.check(await ev('game.pac.x') < x, tag + 'кнопка ведёт героя'); x = await ev('game.pac.x')
-            await fg.swipe(r[0] + r[2] / 2, r[1] + r[3] / 2, 90, 0); await pg.wait_for_timeout(450); T.check(await ev('game.pac.x') > x - 6, tag + 'свайп тоже работает', [x, await ev('game.pac.x')])
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+            # ── Pac-Man ──
+        if T.want('pacman'):
+            c, pg, f, ev, fg = await ready(b, 'pacman', size); tag = 'Pac-Man ' + at
+            await ev("startGame('classic')"); T.check(await T.until(pg, ev, "game.phase === 'play'", 12000), tag + 'старт')
+            if touch:
+                k = await common(f, tag, size, '#pad .ku-fb', None, 4); lf, rt, up, dn = k
+                T.check(max(lf[0] + lf[2], rt[0] + rt[2]) < min(up[0], dn[0]), tag + '← → слева, ↑ ↓ справа')
+                r = (await boxes(f, 'canvas'))[0]; T.check(not any(hit(r, q) for q in k), tag + 'кнопки не накрывают лабиринт', [r, k])
+                await fg.tap(mid(rt)); await pg.wait_for_timeout(300); x = await ev('game.pac.x'); await fg.tap(mid(lf)); await pg.wait_for_timeout(500)
+                T.check(await ev('game.pac.x') < x, tag + 'кнопка ведёт героя'); x = await ev('game.pac.x')
+                await fg.swipe(r[0] + r[2] / 2, r[1] + r[3] / 2, 90, 0); await pg.wait_for_timeout(450); T.check(await ev('game.pac.x') > x - 6, tag + 'свайп тоже работает', [x, await ev('game.pac.x')])
+            T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        # ── Дино ──
-        c, pg, f, ev, fg = await ready(b, 'dino', size); tag = 'Дино ' + at
-        await ev("startGame('practice', { go: true })"); T.check(await T.until(pg, ev, "phase === 'run'"), tag + 'старт')
-        if touch:
-            k = await common(f, tag, size, '#zones b', '#cv', 2); dn, up = k
-            T.check(dn[0] + dn[2] <= w / 2 <= up[0], tag + 'присед слева, прыжок справа')
-            g = await ev('R.worldToCss(0, E.GROUND)[1]'); r = (await boxes(f, '#cv'))[0]
-            if port: T.check(all(q[1] >= r[1] + g - 1 for q in k), tag + 'кнопки ниже дорожки', [g, k])
-            await pg.wait_for_timeout(400); await fg.tap(mid(up)); T.check(await T.until(pg, ev, 'G.dino.jumping', 700), tag + 'прыжок')
-            await T.until(pg, ev, '!G.dino.jumping'); await fg.down(1, mid(dn)); await pg.wait_for_timeout(200); T.check(await ev('G.dino.duck'), tag + 'присед, пока держат'); await fg.up(1)
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+            # ── Дино ──
+        if T.want('dino'):
+            c, pg, f, ev, fg = await ready(b, 'dino', size); tag = 'Дино ' + at
+            await ev("startGame('practice', { go: true })"); T.check(await T.until(pg, ev, "phase === 'run'"), tag + 'старт')
+            if touch:
+                k = await common(f, tag, size, '#zones b', '#cv', 2); dn, up = k
+                T.check(dn[0] + dn[2] <= w / 2 <= up[0], tag + 'присед слева, прыжок справа')
+                g = await ev('R.worldToCss(0, E.GROUND)[1]'); r = (await boxes(f, '#cv'))[0]
+                if port: T.check(all(q[1] >= r[1] + g - 1 for q in k), tag + 'кнопки ниже дорожки', [g, k])
+                await pg.wait_for_timeout(400); await fg.tap(mid(up)); T.check(await T.until(pg, ev, 'G.dino.jumping', 700), tag + 'прыжок')
+                await T.until(pg, ev, '!G.dino.jumping'); await fg.down(1, mid(dn)); await pg.wait_for_timeout(200); T.check(await ev('G.dino.duck'), tag + 'присед, пока держат'); await fg.up(1)
+            T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
-        # ── Флаппи: экран любой, а мир один ──
-        c, pg, f, ev, fg = await ready(b, 'flappy', size); tag = 'Флаппи ' + at
-        await ev("startRun('classic')"); await pg.wait_for_timeout(300)
-        r = (await boxes(f, '#cv'))[0]; T.check(r[2] >= w - 1 and r[3] >= h - 1, tag + 'поле во весь экран', r)
-        v = await ev('({ w: View.viewW, h: View.viewH, x: View.birdSX, s: View.scale })')
-        T.check(v['w'] >= 280 and v['h'] >= 640 - .5 and v['x'] > 40, tag + 'мир целиком: 640 в высоту и не меньше 280 в ширину', v)
-        if port: T.check((v['h'] - 584) * v['s'] >= 90, tag + 'под полем — земля для пальца', v)
-        # дальше 400 единиц перед птицей на любом экране ничего не видно
-        far = await ev("(() => { const n = [], b = blit; const x = View.birdSX + 420; G.run.pipes.forEach(p => { p.x = G.run.x + 420 + p.i * 230; }); blit = (...a) => { if (a[1] === trunkPic(G.theme)) n.push(a[2]); return b(...a); }; draw(); blit = b; return n.length; })()")
-        T.check(far == 0, tag + 'широкий экран не показывает трубы раньше', far)
-        await ev("startRun('classic')"); await pg.wait_for_timeout(200)
-        await (fg.tap((w * .7, h * .8)) if touch else pg.keyboard.press('Space')); await pg.wait_for_timeout(100)
-        T.check(await ev("G.state === 'play' && G.run.flaps > 0"), tag + 'взмах касанием')
-        T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
+            # ── Флаппи: экран любой, а мир один ──
+        if T.want('flappy'):
+            c, pg, f, ev, fg = await ready(b, 'flappy', size); tag = 'Флаппи ' + at
+            await ev("startRun('classic')"); await pg.wait_for_timeout(300)
+            r = (await boxes(f, '#cv'))[0]; T.check(r[2] >= w - 1 and r[3] >= h - 1, tag + 'поле во весь экран', r)
+            v = await ev('({ w: View.viewW, h: View.viewH, x: View.birdSX, s: View.scale })')
+            T.check(v['w'] >= 280 and v['h'] >= 640 - .5 and v['x'] > 40, tag + 'мир целиком: 640 в высоту и не меньше 280 в ширину', v)
+            if port: T.check((v['h'] - 584) * v['s'] >= 90, tag + 'под полем — земля для пальца', v)
+            # дальше 400 единиц перед птицей на любом экране ничего не видно
+            far = await ev("(() => { const n = [], b = blit; const x = View.birdSX + 420; G.run.pipes.forEach(p => { p.x = G.run.x + 420 + p.i * 230; }); blit = (...a) => { if (a[1] === trunkPic(G.theme)) n.push(a[2]); return b(...a); }; draw(); blit = b; return n.length; })()")
+            T.check(far == 0, tag + 'широкий экран не показывает трубы раньше', far)
+            await ev("startRun('classic')"); await pg.wait_for_timeout(200)
+            await (fg.tap((w * .7, h * .8)) if touch else pg.keyboard.press('Space')); await pg.wait_for_timeout(100)
+            T.check(await ev("G.state === 'play' && G.run.flaps > 0"), tag + 'взмах касанием')
+            T.check(not pg.errs, tag + 'без ошибок', pg.errs); await c.close()
 
 
 # игра: [(что проверяем, как начать, как закончить, ожидаемый итог или None)]
@@ -190,7 +195,7 @@ FINISH = {
 async def t_real(b):
     """Без подмен: каждая игра внутри платформы сообщает итог, и сервер его записывает."""
     c = await T.context(b, (390, 844)); pg = await T.home(c); await T.login_admin(pg); me = await pg.evaluate('KuCloud.user.playerId')
-    T.sql(f"delete from scores where player_id = '{me}'"); apps = await pg.evaluate("allGames().filter(g => !toolList().some(t => t.id === g.id)).map(g => g.id)")
+    T.sql(f"delete from scores where player_id = '{me}'"); apps = await pg.evaluate("allGames().filter(g => !toolList().some(t => t.id === g.id)).map(g => g.id)"); apps = [a for a in apps if T.want(a)]
     for app in apps:
         await pg.evaluate("id => launchApp(id)", app)
         for _ in range(100):
@@ -212,9 +217,8 @@ async def t_finish(b):
     T.check(set(games) <= set(FINISH), 'Итог партии: проверены все игры', set(games) - set(FINISH))
     T.open_new(); c = await T.context(b); pg = await T.home(c)
     await pg.evaluate("window.__fin = []; PlatformAPI.gameplay.finish = async (app, o) => { __fin.push([app, o]); }; PlatformAPI.gameplay.submitScore = async app => { __fin.push([app, 'старый вызов']); }; 1")
-    only = os.environ.get('APP')                                        # одна игра: APP=snake
     for app, cases in FINISH.items():
-        if only and app != only: continue
+        if not T.want(app): continue
         pg.errs.clear()
         try:
             f = await T.launch(pg, app); await pg.wait_for_timeout(500); ev = lambda e: f.evaluate('c => { __ev(c); }', e)
@@ -244,7 +248,7 @@ async def t_theme(b):
     games = [g['id'] for c in cat if c['id'] != 'tools' for g in c['games']]
     for size in sizes():
         c = await T.context(b, size); pg = await T.home(c)
-        for app in games:
+        for app in filter(T.want, games):
             tag = f'Тема {app} {size[0]}×{size[1]}: '; pg.errs.clear()
             try:
                 f = await T.launch(pg, app); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000); await pg.wait_for_timeout(500)

@@ -158,6 +158,7 @@ async def t_kitduo(b):
     if part in (None, 'local'):
         for w, h in ALL:
             if only and str(w) != only: continue
-            await checkers(b, w, h); await dots(b, w, h)
-    if part in (None, 'net', 'checkers'): await net(b, 'checkers', 0, 'checkers', 'Шашки')
-    if part in (None, 'net', 'dots'): await net(b, 'dots', 4, 'dots_4', 'Точки')
+            if T.want('checkers'): await checkers(b, w, h)
+            if T.want('dots'): await dots(b, w, h)
+    if part in (None, 'net', 'checkers') and T.want('checkers'): await net(b, 'checkers', 0, 'checkers', 'Шашки')
+    if part in (None, 'net', 'dots') and T.want('dots'): await net(b, 'dots', 4, 'dots_4', 'Точки')

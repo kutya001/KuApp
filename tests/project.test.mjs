@@ -113,3 +113,14 @@ test('сборка для Vercel: адрес сервера подставляе
 test('в репозитории нет секретных ключей', () => {
   assert.doesNotMatch(read('shared/js/config.js'), /sb_secret_|service_role/);
 });
+
+test('выбор проверок: каждая группа и каждый тест записаны в tests/check.py', () => {
+  const t = JSON.parse(execFileSync('python3', ['tests/check.py', '--table'], { cwd: ROOT }).toString()), src = read('tests/browser_test.py');
+  const names = [...src.slice(src.indexOf('\nGROUPS = {')).split('\n}')[0].matchAll(/'(\w+)': /g)].map(m => m[1]).concat('offline').sort();
+  assert.deepEqual(Object.keys(t.groups).sort(), names);
+  assert.deepEqual(Object.keys(t.node).sort(), fs.readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.test.mjs')).map(f => f.slice(0, -9)).sort());
+  const ids = new Set(catalog.map(g => g.id));
+  for (const [g, apps] of Object.entries({ ...t.groups, ...t.node })) for (const a of apps) if (a !== 'net') assert.ok(ids.has(a), `${g}: нет приложения ${a}`);
+  for (const a of ids) assert.ok(Object.entries(t.groups).some(([g, v]) => v.includes(a)), 'никто не проверяет ' + a);
+  for (const f of t.files) assert.ok(has(f) || fs.readdirSync(path.join(ROOT, path.dirname(f))).some(n => n.startsWith(path.basename(f))), 'нет файла ' + f);
+});

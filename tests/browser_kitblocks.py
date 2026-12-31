@@ -5,13 +5,13 @@ SCREENS = ((390, 844), (360, 640), (844, 390), (1280, 800))
 
 
 async def t_kitblocks(b):
-    check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS'); app = os.environ.get('APP')
+    check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
     for i in ('sand', 'woodblock', 'escape'): sql(f"insert into private.access_rules values ('{i}', true, true) on conflict do nothing")
     for (w, h) in SCREENS:
         if only and str(w) != only: continue
         c = await T.context(b, (w, h)); pg = await T.home(c); cdp = await c.new_cdp_session(pg); touch = w < 1000
         for name, fn in (('sand', sand), ('woodblock', wood), ('escape', escape)):
-            if app and app != name: continue
+            if not T.want(name): continue
             f = await T.launch(pg, name); await pg.wait_for_timeout(400); tag = f'{name} {w}×{h}: '; ev = lambda s, f=f: f.evaluate('s => { const r = __ev(s); return r === undefined ? null : r; }', s); fr = await (await f.frame_element()).bounding_box()
 
             async def drag(a, z, steps=8, wait=0, hold=False):
@@ -47,7 +47,7 @@ async def t_kitblocks(b):
             await fn(pg, f, ev, tag, check, drag, up, fit, shot, back)
             await ev('K.menu()'); check(await ev('kuBack()') is False, tag + '«Назад» с меню закрывает игру'); check(not pg.errs, tag + 'без ошибок', pg.errs[:2]); pg.errs.clear(); await pg.go_back(); await pg.wait_for_timeout(300)
         await c.close()
-    if (not only or only == '390') and app in (None, 'race'): await race(b)
+    if (not only or only == '390'): await race(b)
 
 
 async def pause_and_resume(pg, f, ev, tag, check, fit, back, state):
@@ -117,7 +117,7 @@ async def escape(pg, f, ev, tag, check, drag, up, fit, shot, back):
 
 async def race(b):
     """Гонка вдвоём: одинаковое задание, счёт соперника, общий итог."""
-    for name in ('sand', 'woodblock', 'escape'):
+    for name in filter(T.want, ('sand', 'woodblock', 'escape')):
         P = []; tag = f'Гонка {name}: '
         for size, who in (((390, 844), 'Айдай'), ((1280, 800), 'Тимур')): c = await T.context(b, size); pg = await T.home(c); await T.register(pg, who); P.append((c, pg, await T.launch(pg, name)))
         (_, p1, f1), (_, p2, f2) = P; E = lambda f, s: f.evaluate('s => { const r = __ev(s); return r === undefined ? null : r; }', s); await f1.click('#btn-net'); await f1.locator('text=/создать комнату/i').first.click(); code = []
