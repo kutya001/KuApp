@@ -16,7 +16,7 @@ const Online = (() => {
     if (!ready() || document.hidden) return;
     try {
       const r = await KuCloud.rpc('online_ping', { p_app: session?.appId || '' });
-      if (r) { count = r.online; r.invites.forEach(receive); }
+      if (r) { count = r.online; Chat.count(r.chat); r.invites.forEach(receive); }
     } catch {}
     clearTimeout(timer);
     timer = setTimeout(ping, live ? PING_LIVE : PING_POLL);

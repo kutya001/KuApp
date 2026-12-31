@@ -1,0 +1,54 @@
+/* Чат: лента и поле (.kc), кнопка поверх игры (.kc-fab) и лист чата в игре (.kc-dock). Цвета — токены тем, запасные — для неона. */
+.kc,.kc *,.kc-fab,.kc-peek{box-sizing:border-box;letter-spacing:normal;text-transform:none;text-shadow:none}
+.kc [hidden],.kc-fab[hidden],.kc-n[hidden]{display:none!important}
+.kc{display:flex;flex-direction:column;min-height:0;height:100%;font:400 15px/1.4 var(--font-body,"Rubik",system-ui,sans-serif);color:var(--text,#eef2ff);text-align:left;--kc-bg:var(--surface,#161a35);--kc-in:var(--surface-2,#20254a)}
+.kc button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;min-height:0;box-shadow:none}
+.kc button:disabled{opacity:.5;cursor:default}
+.kc :focus-visible,.kc-fab:focus-visible{outline:2px solid var(--accent,#00e5ff);outline-offset:1px}
+.kc-head{display:flex;align-items:center;gap:2px 6px;padding:6px 6px 6px 14px;flex:none;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}
+.kc-tabs{display:flex;gap:4px;align-items:center;min-width:0}
+.kc b.kc-tab{font-size:18px;font-weight:600;min-height:44px;display:flex;align-items:center}
+.kc button.kc-tab{min-height:44px;padding:0 12px;border-radius:12px;font-weight:500;color:var(--muted,#8f9ac2);display:flex;align-items:center;gap:6px}
+.kc button.kc-tab.on{color:var(--text,#eef2ff);background:rgba(var(--hi-rgb,255,255,255),.09)}
+.kc-tools{display:flex;gap:2px;margin-left:auto;min-width:0}
+.kc button.kc-link{min-height:44px;padding:0 6px;font-size:13px;white-space:nowrap;color:var(--accent,#00e5ff);border-radius:10px}
+.kc button.kc-x{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted,#8f9ac2);flex:none}
+.kc-x svg,.kc-send svg,.kc-fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kc-n{font:600 11px/18px var(--font-body,"Rubik",system-ui,sans-serif);font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad,#ff5d7d);color:var(--surface,#fff);text-align:center}
+.kc-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:3px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.kc-list>:first-child{margin-top:auto}
+.kc-day{align-self:center;font-size:12px;color:var(--muted,#8f9ac2);padding:8px 0 4px}
+.kc-empty{margin:auto;padding:16px;text-align:center;color:var(--muted,#8f9ac2)}
+.kc-m{display:flex;flex-direction:column;align-items:flex-start;max-width:86%;margin-top:7px}.kc-m.same{margin-top:0}
+.kc-m.me{align-self:flex-end;align-items:flex-end}
+.kc-who{font-size:12.5px;font-weight:600;color:var(--accent,#00e5ff);padding:0 4px 2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-b{background:var(--kc-in);border-radius:14px;padding:7px 11px;max-width:100%;min-width:0;user-select:text;-webkit-user-select:text}
+.kc-b[role=button]{cursor:pointer}
+.me>.kc-b{background:rgba(var(--a1-rgb,0,229,255),.18)}
+.kc-t{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.kc-b time{font-size:11px;color:var(--text-2,#aab3d6);margin-left:8px;white-space:nowrap;float:right;padding-top:5px}
+.kc-m.fail>.kc-b{background:rgba(var(--r-rgb,255,93,125),.16)}
+.kc-acts{display:flex;flex-wrap:wrap;gap:6px;padding:5px 0;align-items:center}.kc-m.me .kc-acts{justify-content:flex-end}
+.kc button.kc-act{min-height:40px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:500;background:rgba(var(--hi-rgb,255,255,255),.09)}
+.kc button.kc-act.bad{color:var(--bad,#ff5d7d)}
+.kc button.kc-more{align-self:center;color:var(--accent,#00e5ff);background:none;flex:none}
+.kc-why{font-size:12.5px;color:var(--bad,#ff5d7d);overflow-wrap:anywhere}
+.kc-mute{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}.kc-mute small{display:block;color:var(--muted,#8f9ac2)}.kc-mute b{overflow-wrap:anywhere;font-weight:600}
+.kc-note{flex:none;padding:7px 14px 0;font-size:13px;color:var(--text-2,#aab3d6);overflow-wrap:anywhere}.kc-note.bad{color:var(--bad,#ff5d7d)}
+.kc-tell{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;margin-bottom:-8px;font-size:14px;color:var(--text-2,#aab3d6);cursor:pointer}
+.kc-tell input{width:20px;height:20px;margin:0;accent-color:var(--accent,#00e5ff);flex:none}
+.kc-form{flex:none;display:flex;gap:8px;align-items:flex-end;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.kc .kc-inp{flex:1;min-width:0;min-height:44px;max-height:110px;resize:none;border:1px solid var(--border-hi,rgba(255,255,255,.18));border-radius:14px;background:var(--kc-in);color:var(--text,#eef2ff);font:400 16px/1.35 var(--font-body,"Rubik",system-ui,sans-serif);padding:10px 12px;margin:0;user-select:text;-webkit-user-select:text}
+.kc .kc-inp::placeholder{color:var(--muted,#8f9ac2)}.kc .kc-inp:disabled{opacity:.6}
+.kc button.kc-send{width:44px;height:44px;border-radius:14px;background:var(--accent,#00e5ff);color:var(--on-accent,#041018);display:grid;place-items:center;flex:none}
+
+/* ── В игре ── */
+.kc-fab{position:fixed;z-index:8000;width:46px;height:46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;touch-action:none;color:var(--text,#eef2ff);background:var(--surface,#161a35);border:1px solid var(--border-hi,rgba(255,255,255,.18));box-shadow:0 3px 12px rgba(var(--sh-rgb,0,0,0),.28);opacity:.94}
+.kc-fab .kc-n{position:absolute;top:-4px;right:-4px}
+.kc-peek{position:fixed;z-index:7999;pointer-events:none;max-width:min(240px,calc(100vw - 80px));padding:7px 11px;border-radius:13px;font:400 13.5px/1.35 var(--font-body,"Rubik",system-ui,sans-serif);color:var(--text,#eef2ff);background:var(--surface,#161a35);border:1px solid var(--border-hi,rgba(255,255,255,.18));box-shadow:0 3px 12px rgba(var(--sh-rgb,0,0,0),.28)}
+.kc-peek b{display:block;font-size:12px;font-weight:600;color:var(--accent,#00e5ff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-peek span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.kc-dock{position:fixed;z-index:9500;left:0;right:0;bottom:var(--kc-kb,0px);height:min(66%,480px,calc(100% - var(--kc-kb,0px) - 8px));background:var(--surface,#161a35);border-top:1px solid var(--border-hi,rgba(255,255,255,.18));border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(var(--sh-rgb,0,0,0),.32);overflow:hidden}
+@media(max-height:520px) and (orientation:landscape){.kc-dock{left:auto;top:0;width:min(340px,50%);height:auto;border-radius:18px 0 0 18px;border-left:1px solid var(--border-hi,rgba(255,255,255,.18));border-top:0}}
+@media(min-width:760px) and (min-height:521px){.kc-dock{left:auto;right:16px;bottom:16px;width:360px;height:min(520px,calc(100% - 32px));border-radius:20px;border:1px solid var(--border-hi,rgba(255,255,255,.18))}}
+@media(prefers-reduced-motion:no-preference){.kc-dock{animation:kc-in .18s ease}@keyframes kc-in{from{opacity:0;transform:translateY(12px)}}}
