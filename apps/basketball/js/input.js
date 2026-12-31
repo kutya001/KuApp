@@ -29,7 +29,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!G || state !== 'play' || drag) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
-  if (!canShoot()) return;
+  if (G.finished || G.ending) return;                            // мяч ещё не в руках — тянуть уже можно: бросок будет, если он успеет
   hideIntro();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   const p = canvasPos(e);

@@ -636,7 +636,7 @@ const UI = {
       this.turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
       sw.x = e.clientX; sw.y = e.clientY;
     });
-    const swEnd = () => { sw = null; };
+    const swEnd = e => { if (sw && e.pointerId === sw.id) sw = null; };   // подняли другой палец — свайп продолжается
     scr.addEventListener('pointerup', swEnd);
     scr.addEventListener('pointercancel', swEnd);
 

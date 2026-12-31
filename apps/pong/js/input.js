@@ -139,7 +139,11 @@ gameEl.addEventListener('touchstart', e => {
   }
 }, { passive: false });
 gameEl.addEventListener('touchmove', e => {
-  if (!S || paused || S.ended) return;
+  if (!S || S.ended) return;
+  if (paused) {                                         // на паузе ракетка стоит, но место пальца помним — иначе она прыгнет
+    for (const t of e.changedTouches) { const q = touches.get(t.identifier); if (q) { q.lx = t.clientX; q.ly = t.clientY; } }
+    return;
+  }
   e.preventDefault();
   for (const t of e.changedTouches) {
     const rec = touches.get(t.identifier);
