@@ -16,6 +16,7 @@ const legend = list => `<p class="legend">${list.map(([c, n]) => `<span><i class
 const REPORTS = {
   sum: { n: 'Сводка', per: 'my', draw: repSum },
   cross: { n: 'Сводная таблица', tab: 'Таблица', ic: 'layers', per: '', draw: repCross, mini: () => 'Доходы и расходы по годам и месяцам' },
+  cash: { n: 'Движение денег (ОДДС)', head: 'ОДДС', tab: 'ОДДС', ic: 'line', per: '', draw: repCash, mini: () => 'Обычная жизнь, вложения, кредиты' },
   kinds: { n: 'По статьям', ic: 'tag', per: 'mya', draw: repKinds, mini: c => { const k = FinCore.byKind(c.tx, c.m)[0]; return k ? `${nameOf('kinds', k.id) || 'Без вида'} — ${share(k.a, c.s.exp)}` : 'Трат пока нет'; } },
   days: { n: 'По дням', ic: 'calendar', per: 'm', draw: repDays, mini: c => c.s.days ? `${fmtShort(round(c.s.exp / c.s.days))} в день` : 'Календарь трат' },
   months: { n: 'По месяцам', ic: 'chart', per: 'y', draw: repMonths, mini: c => { const y = c.m.slice(0, 4), s = FinCore.summary(c.tx, y, c.now); return `${y}: ${s.inc - s.exp > 0 ? '+' : ''}${fmtShort(round(s.inc - s.exp))}`; } },
@@ -23,7 +24,7 @@ const REPORTS = {
   line: { n: 'Остатки', ic: 'line', per: '', draw: repLine, mini: () => { let a = 0; for (const v of FinCore.balances(Store.data).values()) a += v; return fmtShort(round(a)); } },
   flow: { n: 'Кошельки', ic: 'wallet', per: 'mya', draw: repFlow, mini: () => 'Было, пришло, ушло, стало' },
   who: { n: 'Контрагенты', ic: 'people', per: 'mya', draw: repWho, mini: c => { const p = FinCore.byParty(c.tx, c.m, 'e').find(r => r.id); return p ? nameOf('parties', p.id) : 'Кому и от кого'; } },
-  top: { n: 'Крупные суммы', ic: 'up', per: 'mya', draw: repTop, mini: c => c.s.big ? `${fmtShort(round(c.s.big.a))} — ${itemName(c.s.big)}` : 'Самые большие траты' },
+  top: { n: 'Крупные суммы', tab: 'Крупные', ic: 'up', per: 'mya', draw: repTop, mini: c => c.s.big ? `${fmtShort(round(c.s.big.a))} — ${itemName(c.s.big)}` : 'Самые большие траты' },
   fuel: { n: 'Топливо', ic: 'car', per: 'mya', draw: repFuel, mini: c => { const f = FinCore.fuel(Store.data, c.m.slice(0, 4)); return f.l ? `${litres(f.l)} за ${c.m.slice(0, 4)} год` : 'Литры, цена, расход на 100 км'; } },
   settle: { n: 'Расчёты по доходам', tab: 'Расчёты', ic: 'income', per: 'ya', draw: repSettle, mini: c => { const d = FinCore.settle(c.tx).filter(r => r.acc || r.hold).reduce((s, r) => s + r.debt, 0); return d > 0 ? `Вам должны ${fmtShort(round(d))}` : d < 0 ? `Выплачено вперёд ${fmtShort(round(-d))}` : 'Расчёт закрыт'; } }
 };
@@ -37,7 +38,7 @@ Pages.reports = {
   }
 };
 Pages.rep = {
-  get title() { return REPORTS[pageArg].n; }, tab: 'reports', up: 'reports',
+  get title() { return REPORTS[pageArg].head || REPORTS[pageArg].n; }, tab: 'reports', up: 'reports',
   dock() { const p = repPeriod(); if (!REPORTS[pageArg].per) return '';
     const n = p.length, first = Store.data.tx[0]?.d.slice(0, n) || '';
     return `<button type="button" class="icon-btn" data-act="repStep" data-v="-1" aria-label="Раньше" ${n && p > first ? '' : 'disabled'}>${ic('back')}</button><button type="button" class="dock-label" data-act="repPick" aria-label="Период: ${perName(p)}. Выбрать другой"><span>${perName(p)}</span>${ic('down')}</button><button type="button" class="icon-btn" data-act="repStep" data-v="1" aria-label="Позже" ${n && p < thisMonth().slice(0, n) ? '' : 'disabled'}>${ic('next')}</button>`; },

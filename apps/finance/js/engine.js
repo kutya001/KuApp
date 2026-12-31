@@ -295,9 +295,9 @@ const FinCore = (() => {
   }
   /** Отбор ленты, новые сверху. В k, i и p «-» — не указано. f: { type, w, k, i, il, p, ps — список контрагентов, from, to, by: 'm' — период по месяцу начисления, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
   function filter(tx, f, text) {
-    const T = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [];
+    const T = { exp: 'e', inc: 'iah', pay: 'i', acc: 'a', hold: 'h', calc: 'ah', mov: 'm' }[f.type], words = String(f.q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean), out = [], ids = f.ids && new Set(f.ids);
     for (let n = tx.length - 1; n >= 0; n--) {
-      const x = tx[n];
+      const x = tx[n]; if (ids && !ids.has(x.id)) continue;
       if (T && !T.includes(x.t) || f.w && (f.w === '-' ? 'ah'.includes(x.t) || x.w && (x.t !== 'm' || x.w2) : x.w !== f.w && x.w2 !== f.w) || f.k && (x.t !== 'e' || (x.k || '-') !== f.k) || f.i && ((x.i || '-') !== f.i || f.il && (f.il === 'items') !== (x.t === 'e')) || f.p && (x.p || '-') !== f.p || f.ps && !f.ps.includes(x.p)) continue;
       const d = f.by === 'm' && x.m ? x.m + '-15' : x.d; if (f.from && d < f.from || f.to && d > f.to) continue;
       if (words.length) { const s = text(x); if (!words.every(w => s.includes(w))) continue; }
@@ -311,17 +311,23 @@ const FinCore = (() => {
     const l = [...set].sort(), out = []; for (let m = l[0]; m <= l.at(-1); m = addMonths(m, 1)) { if (out.length === 240) return l; out.push(m); }
     return out;
   }
-  /** Для сводной таблицы (PlanCore.cross). by «d» — выплаченное по дате оплаты; «m» — доход по месяцу начисления: начислено минус удержано, а где начислений не ведут — выплаченное. */
+  /** Для сводной таблицы и ОДДС (PlanCore.pivot, cashflow). by «d» — выплаченное по дате оплаты; «m» — доход по месяцу начисления: начислено минус удержано, а где начислений не ведут — выплаченное. */
+  /** Раздел движения денег: свой у статьи (cf) или по названию — кредиты и займы, вложения, а остальное — обычная жизнь. */
+  function cashOf(ref, x) {
+    const e = x.t === 'e', art = ref[e ? 'items' : 'srcs'].find(i => i.id === x.i); if (art?.cf) return art.cf;
+    const s = norm((e && ref.kinds.find(k => k.id === x.k)?.n || '') + ' ' + (art?.n || '')); return /кредит|займ|заем|долг|рассроч|ипотек/.test(s) ? 'fin' : /инвест|вклад|депозит|акции|облигац/.test(s) ? 'inv' : 'op';
+  }
   function crossData(data, by, now) {
-    const calc = new Set(), items = [], seen = new Set([now.slice(0, 7)]); if (by === 'm') for (const x of data.tx) if (x.t === 'a' || x.t === 'h') calc.add(x.p || '');
+    const calc = new Set(), items = [], seen = new Set([now.slice(0, 7)]), flows = new Map(); if (by === 'm') for (const x of data.tx) if (x.t === 'a' || x.t === 'h') calc.add(x.p || '');
+    const cash = x => { const k = x.t + '/' + (x.k || '') + '/' + (x.i || ''); if (!flows.has(k)) flows.set(k, cashOf(data.ref, x)); return flows.get(k); };
     for (const x of data.tx) {
       const m = by === 'm' && x.m || x.d.slice(0, 7); if (by === 'd') seen.add(m);
       if (x.t === 'm' || (by === 'd' ? x.t === 'a' || x.t === 'h' : x.t === 'i' && calc.has(x.p || ''))) continue;
-      seen.add(m); items.push(x.t === 'e' ? { t: 'out', g: x.k, i: x.i, m, a: x.a } : { t: 'in', g: x.p, i: x.i, m, a: x.t === 'h' ? -x.a : x.a });
+      const e = x.t === 'e'; seen.add(m); items.push({ t: e ? 'out' : 'in', x: x.id, m, a: x.t === 'h' ? -x.a : x.a, k: e ? x.k : x.p, i: x.i, p: x.p, w: x.w, s: cash(x) });
     }
     const months = monthsOf(seen);
     let rows = null; if (by === 'd') { let was = data.ref.wallets.reduce((s, w) => s + (w.open || 0), 0); const at = new Map(months.map(m => [m, 0])); for (const x of data.tx) flow(x, (w, v) => { const m = x.d.slice(0, 7); at.set(m, at.get(m) + v); }); rows = months.map(m => { const r = { m, was, now: was + at.get(m) }; was = r.now; return r; }); }
-    return { items, months, rows, calc };
+    return { items, months, rows };
   }
   const lastDay = ym => ym + '-' + daysIn(ym.slice(0, 4), ym.slice(5, 7));
   /** Дни месяца по порядку: [{ d, exp, inc, c }]. */
@@ -454,6 +460,6 @@ const FinCore = (() => {
   }
 
   return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
-    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, monthsOf, crossData, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
+    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, monthsOf, cashOf, crossData, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();
 globalThis.FinCore = FinCore;                          // для сервера: там файл подключается как модуль

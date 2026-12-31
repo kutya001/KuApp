@@ -42,14 +42,13 @@ const CoCore = (() => {
   const MONEY = x => x.t !== 'move' && !x.tech;                       // настоящий доход или расход
   const inPeriod = (s, p) => !p || s.startsWith(p);
   const artOf = (D, x) => D.art.get(x.art);
-  /** Входит ли в прибыль: без статьи — да, иначе расход потерялся бы. */
-  const inProfit = (D, x) => MONEY(x) && !artOf(D, x)?.np;
   const low = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е');
   const text = (D, x) => low([x.n, x.who, x.det, artOf(D, x)?.n, D.party.get(x.p)?.n, D.project.get(x.pr)?.n, D.wallet.get(x.w)?.n, D.wallet.get(x.w2)?.n].join(' '));
-  /** f: { t, w, art ('-' без статьи), g ('-' статья без вида), p, ty вид контрагента, pr, m период, by 'd'|'m', q текст } */
+  /** f: { t, w, art ('-' без статьи), g ('-' статья без вида), p, ty вид контрагента, pr, m период, by 'd'|'m', q текст, ids — только эти операции } */
   function filter(D, f = {}) {
-    const words = low(f.q).split(/\s+/).filter(Boolean), sum = f.q && FinCore.parseMoney(f.q);
+    const words = low(f.q).split(/\s+/).filter(Boolean), sum = f.q && FinCore.parseMoney(f.q), ids = f.ids && new Set(f.ids);
     return D.ops.filter(x => {
+      if (ids && !ids.has(x.id)) return false;
       if (f.t && (f.t === 'tech' ? !x.tech : x.t !== f.t || x.tech)) return false;
       if (f.w && x.w !== f.w && x.w2 !== f.w || f.p && (f.p === '-' ? x.p || !MONEY(x) : x.p !== f.p) || f.pr && (f.pr === '-' ? x.pr || !MONEY(x) : x.pr !== f.pr)) return false;
       if (f.art && (f.art === '-' ? x.art || !MONEY(x) : x.art !== f.art) || f.g && (!MONEY(x) || !x.art || (artOf(D, x)?.g || '-') !== f.g) || f.ty && (!MONEY(x) || !x.p || (D.party.get(x.p)?.ty || '-') !== f.ty)) return false;
@@ -100,18 +99,45 @@ const CoCore = (() => {
     for (const x of D.ops) if (inPeriod(x.d, p)) { const r = m.get(x.w), q = m.get(x.w2); if (x.t === 'move') { if (r) r.move -= x.a; if (q) q.move += x.a2 ?? x.a; } else if (r) { if (x.tech) r.tech += x.t === 'in' ? x.a : -x.a; else r[x.t] += x.a; } }
     return [...m.values()].filter(r => !r.w.off || r.was || r.now || r.in || r.out || r.move);
   }
-  /** Прибыль по месяцам начисления: доходы и расходы по видам и статьям. out — чего в прибыли нет (вложения, крупные покупки). */
-  function profit(D, months) {
-    const miss = new Set(), at = new Map(months.map((m, i) => [m, i])), zero = () => months.map(() => 0), side = () => ({ sum: zero(), groups: new Map() }), R = { months, in: side(), out: side(), net: zero(), rest: { in: zero(), out: zero() }, miss };
-    for (const x of D.ops) {
-      const i = at.get(x.m); if (i === undefined || !MONEY(x)) continue; const v = val(D, x, miss);
-      if (!inProfit(D, x)) { R.rest[x.t][i] += v; continue; }
-      const s = R[x.t], art = artOf(D, x), g = art?.g || '', G = s.groups.get(g) || s.groups.set(g, { id: g, sum: zero(), arts: new Map() }).get(g), A = G.arts.get(art?.id || '') || G.arts.set(art?.id || '', { id: art?.id || '', sum: zero() }).get(art?.id || '');
-      s.sum[i] += v; G.sum[i] += v; A.sum[i] += v; R.net[i] += x.t === 'in' ? v : -v;
+  /* Строка ОПУ и раздел ОДДС: свои у статьи (pl, cf), а если не заданы — по названиям вида и статьи */
+  const PL = { in: { rev: 'Выручка', oinc: 'Прочие доходы' }, out: { cogs: 'Себестоимость', opex: 'Операционные расходы', oth: 'Банк, проценты, налоги' } }, LIFE = 36, SMALL = 1000000;
+  const plOf = (D, t, a) => {
+    if (!a) return t === 'in' ? 'oinc' : 'opex'; if (PL[t][a.pl]) return a.pl; const g = low(D.group.get(a.g)?.n), n = low(a.n);
+    return t === 'in' ? /прочи[ей] доход|процент/.test(g + ' ' + n) ? 'oinc' : 'rev' : /себестоим/.test(g || n) ? 'cogs' : /банк|налог|процент/.test(g || n) ? 'oth' : 'opex';
+  };
+  const cfOf = (D, t, a) => a?.cf || (!a?.np ? 'op' : a.inv || t === 'in' || /займ|заем|кредит|дивид|вложен|возврат/.test(low((D.group.get(a.g)?.n || '') + ' ' + a.n)) ? 'fin' : 'inv');
+  /** Крупная покупка: в прибыль попадает не сразу, а частями. */
+  const isBuy = (D, x) => { const a = artOf(D, x); return MONEY(x) && x.t === 'out' && !!a?.np && !a.inv && cfOf(D, 'out', a) === 'inv'; };
+  /** Имущество на месяц upto: стоимость делится поровну на срок службы (life месяцев: у покупки, у статьи или 3 года), начиная со следующего месяца. Дешевле 10 000 — сразу расход, если срок не указан.
+   *  wo — месяц, когда продали или списали: остаток уходит в расход в этом месяце. items: [{ m, a, off }] — сколько списано по месяцам. */
+  function assets(D, upto, miss) {
+    const out = [];
+    for (const x of D.ops) if (isBuy(D, x)) {
+      const v = val(D, x, miss), art = artOf(D, x); if (!v || !x.life && v < SMALL) continue;
+      const life = x.life || art.life || LIFE, gone = x.wo && x.wo <= upto ? x.wo < x.m ? x.m : x.wo : '', items = []; let done = 0;
+      for (let i = 1; i <= life; i++) { const m = FinCore.addMonths(x.m, i); if (m > upto || gone && m >= gone) break; const to = Math.round(v * i / life); items.push({ m, a: to - done }); done = to; }
+      if (gone && done < v) { items.push({ m: gone, a: v - done, off: 1 }); done = v; }
+      out.push({ id: x.id, x, art, v, life, per: Math.round(v / life), from: FinCore.addMonths(x.m, 1), to: FinCore.addMonths(x.m, life), done, left: v - done, gone, items });
     }
-    const big = l => l.reduce((a, b) => a + b, 0), sort = l => l.sort((a, b) => big(b.sum) - big(a.sum));
-    for (const s of [R.in, R.out]) s.groups = sort([...s.groups.values()]).map(g => ({ ...g, arts: sort([...g.arts.values()]) }));
-    return R;
+    return out;
+  }
+  /** Отчёт о прибылях и убытках по месяцу начисления: строки для таблицы (PlanCore.rowsOf). p — год или пусто; rest — чего в прибыли нет: вложения, займы и покупки, которые списываются частями. */
+  function profit(D, now, p = '', name = (k, t, id) => id) {
+    const miss = new Set(), items = [], rest = { in: 0, out: 0 }, cm = now.slice(0, 7), seen = new Set([cm]), own = assets(D, cm, miss), big = new Set(own.map(a => a.id)), bare = new Set();
+    for (const x of D.ops) if (MONEY(x)) {
+      const art = artOf(D, x), small = isBuy(D, x) && !big.has(x.id), a = val(D, x, miss); seen.add(x.m); if (!inPeriod(x.m, p)) continue; if (!art) bare.add(x.id);
+      if (art?.np && !small) { rest[x.t] += a; continue; } items.push({ s: small ? 'opex' : plOf(D, x.t, art), t: x.t, x: x.id, m: x.m, a, g: art ? art.g || '~' : '', art: x.art });
+    }
+    for (const q of own) for (const i of q.items) { seen.add(i.m); if (inPeriod(i.m, p)) items.push({ s: 'am', t: 'out', x: q.id, m: i.m, a: i.a, art: i.off ? '~off' : q.art.id }); }
+    let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01'];
+    const lines = [], V = {}, { tally, mix, tree, rowsOf, row0 } = PlanCore;
+    const part = (s, n, t, dims = ['g', 'art']) => { const l = items.filter(x => x.s === s); let nodes = tree(l, dims); if (nodes.length === 1 && nodes[0].sub.length && nodes[0].id) nodes = nodes[0].sub; V[s] = tally(l); lines.push(row0('s', n, V[s], { key: s, t, items: l, many: l.length > 0 })); rowsOf(lines, nodes, { t, lv: 1, up: [s], path: [n], name }); };
+    const result = (k, n, pc, ...list) => { V[k] = mix(...list); const v = {}; for (const m in V.rev) if (V.rev[m] > 0) v[m] = (V[k][m] || 0) / V.rev[m]; lines.push(row0('r', n, V[k], { key: k }), row0('p', pc, v, { key: k + '%' })); };
+    part('rev', 'Выручка', 'in'); part('cogs', 'Себестоимость', 'out'); result('gross', 'Валовая прибыль', 'Валовая рентабельность', [V.rev, 1], [V.cogs, -1]);
+    part('opex', 'Операционные расходы', 'out'); result('ebitda', 'Прибыль до амортизации (EBITDA)', 'Рентабельность по EBITDA', [V.gross, 1], [V.opex, -1]);
+    part('am', 'Амортизация', 'out', ['art']); result('oper', 'Операционная прибыль', 'Операционная рентабельность', [V.ebitda, 1], [V.am, -1]);
+    part('oinc', 'Прочие доходы', 'in'); part('oth', 'Банк, проценты, налоги', 'out'); result('net', 'Чистая прибыль', 'Чистая рентабельность', [V.oper, 1], [V.oinc, 1], [V.oth, -1]);
+    return { months, lines, V, rest, miss, bare: [...bare] };
   }
   /** Сумма по полю f (art, p, pr) за период: [{ id, in, out, n }] — крупные сверху. by — по какой дате. */
   function by(D, f, p, date = 'd') {
@@ -146,11 +172,12 @@ const CoCore = (() => {
     const next = new Set();
     return PlanCore.agenda([...D.repeat.values()], { now, to: lastDay(FinCore.addMonths(now.slice(0, 7), 12)), paid: paidFor(D), back }).filter(e => !e.paid && (e.late || !next.has(e.r.id) && next.add(e.r.id)));
   }
-  /** Для сводной таблицы: все доходы и расходы по дате оплаты (d) или месяцу начисления (m). Записи без статьи — вид '', статьи без вида — «~». */
-  function crossData(D, by, now) {
+  /** Для сводной таблицы и движения денег: доходы и расходы по дате оплаты (d) или месяцу начисления (m); s — раздел движения денег. Без статьи — вид '', статья без вида — «~». p — год или пусто. */
+  function crossData(D, by, now, p = '') {
     const miss = new Set(), items = [], seen = new Set([now.slice(0, 7)]);
-    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7); seen.add(m); if (MONEY(x)) items.push({ t: x.t, g: x.art ? artOf(D, x)?.g || '~' : '', i: x.art, m, a: val(D, x, miss) }); }
-    const months = FinCore.monthsOf(seen); return { items, months, rows: by === 'd' ? flow(D, months).rows : null, miss };
+    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7), art = artOf(D, x); seen.add(m); if (MONEY(x) && inPeriod(m, p)) items.push({ t: x.t, x: x.id, m, a: val(D, x, miss), g: x.art ? art?.g || '~' : '', art: x.art, p: x.p, pr: x.pr, w: x.w, s: cfOf(D, x.t, art) }); }
+    let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01'];
+    const f = by === 'd' && flow(D, months); if (f) for (const c of f.miss) miss.add(c); return { items, months, rows: f ? f.rows : null, miss };
   }
 
   /* ── Начальные справочники новой компании: названия общие, их можно переименовать ── */
@@ -180,6 +207,6 @@ const CoCore = (() => {
     const n = (k, id) => D[k].get(id)?.n || '';
     return '\ufeff' + [HEAD, ...ops.map(x => [x.d, x.tech ? (x.t === 'in' ? 'Технический приход' : 'Технический расход') : TYPES[x.t], dec(x.a), curOf(D, x.w), n('wallet', x.w), n('wallet', x.w2), x.a2 ? dec(x.a2) : '', x.w2 ? curOf(D, x.w2) : '', x.m, n('group', artOf(D, x)?.g), n('art', x.art), n('party', x.p), n('project', x.pr), x.n || '', x.link || '', (x.src || []).join(' | '), x.who || '', x.det || '', (x.at || '').slice(11)])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, inProfit, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, profit, by, invest, paid, paidBy, paidFor, crossData, dueDay, isDue, dues, seed, toCsv, low };
+  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, PL, LIFE, plOf, cfOf, isBuy, assets, profit, by, invest, paid, paidBy, paidFor, crossData, dueDay, isDue, dues, seed, toCsv, low };
 })();
 globalThis.CoCore = CoCore;

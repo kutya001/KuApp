@@ -2,13 +2,14 @@
 /* Сводная таблица и платёжный календарь компании: данные для общих экранов (apps/finance/js/plan-view.js), окно платежа. */
 const PLAN_ADD = [{ act: 'editRepeat', t: 'out', n: 'Платёж', ic: 'up' }, { act: 'editRepeat', t: 'in', n: 'Поступление', ic: 'income' }];
 
+const CROSS_DIMS = { g: 'Вид операции', art: 'Статья', p: 'Контрагент', pr: 'Проект', w: 'Кошелёк' }, CROSS_K = { g: ['group', 'Без статьи'], art: ['art', 'Без статьи'], p: ['party', 'Без контрагента'], pr: ['project', 'Без проекта'], w: ['wallet', 'Без кошелька'] };
+const crossName = (k, t, id) => !id ? CROSS_K[k][1] : id === '~' ? 'Без вида' : id === '~off' ? 'Списано досрочно' : nameOf(CROSS_K[k][0], id), crossOps = ({ ids, idn, t }) => { Ops.f = { ids, idn, ...(t === 'in' || t === 'out' ? { t } : {}) }; Grid.reset('co-ops'); opsTop(); go('ops'); };
+const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`, fileName = () => Store.name.replace(/[\\/:*?"<>|]/g, ' ').trim();
 function repCross(box) {
-  let miss;
   crossTable(box, {
-    get(by) { const q = CoCore.crossData(Store.D, by, now()); miss = q.miss; this.extra = noRate(miss); return q; }, heads: ['Вид операции', 'Статья'], file: Store.name.replace(/[\\/:*?"<>|]/g, ' ').trim(),
-    name: (t, g) => !g ? 'Без статьи' : g === '~' ? 'Без вида' : nameOf('group', g), item: (t, i) => i ? nameOf('art', i) : 'Без статьи',
-    open: ({ t, g, i, m, by }) => Acts.opsBy({ t, m, by, ...(g === '-' ? { art: '-' } : i ? { art: i } : g ? { g: g === '~' ? '-' : g } : {}) }),
-    hint: by => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции. ${by === 'd' ? 'Деньги стоят в том месяце, когда их заплатили или получили.' : 'Деньги стоят в том месяце, за который они начислены, поэтому остатков здесь нет.'} Переводы между своими кошельками не считаются.`
+    id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], dims: CROSS_DIMS, def: ['g', 'art'], heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: fileName() + ' по месяцам', label: 'Доходы и расходы по месяцам', open: crossOps,
+    build({ by, dims }) { const q = CoCore.crossData(Store.D, by, now()); return { months: q.months, lines: PlanCore.pivot(q.items, dims, q.rows, crossName), extra: noRate(q.miss) }; },
+    hint: by => `${SOMS()} ${by === 'd' ? 'Деньги стоят в том месяце, когда их заплатили или получили.' : 'Деньги стоят в том месяце, за который они начислены, поэтому остатков здесь нет.'} Переводы между своими кошельками не считаются.`
   });
 }
 

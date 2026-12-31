@@ -66,6 +66,7 @@ function editRef(l, id, preset = {}, done) {
   const s = openSheet({ title: id ? 'Изменить ' + I.one : I.add, cls: 'small', focus: '#r-n', body: `<form class="form"><label>Название<input id="r-n" maxlength="80" autocomplete="off" value="${esc(x.n || '')}"></label>
     ${up ? `<label>${l === 'items' ? 'Вид расхода' : 'Категория'}<select id="r-k">${opt(up, x.k, l === 'items' ? 'Без вида' : 'Без категории')}</select></label>` : ''}${l === 'parties' ? `<label>Вид контрагента<select id="r-k">${opt('pkinds', x.k, 'Не указан')}</select></label>` : ''}
     ${l === 'srcs' ? `<label>Вид операции<select id="r-t">${[['i', 'Выплата'], ['a', 'Начисление'], ['h', 'Удержание']].map(([v, t]) => `<option value="${v}" ${v === (x.t || 'i') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+    ${l === 'items' || l === 'srcs' ? `<label>Раздел в отчёте о движении денег<select id="r-cf"><option value="">Определить по названию</option>${Object.entries(PlanCore.FLOWS).map(([v, t]) => `<option value="${v}" ${v === x.cf ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
     ${l === 'kinds' ? `<label>Лимит в месяц, ${esc(cur())}<input id="r-b" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${x.b ? fmtShort(x.b) : ''}"></label>` : ''}
     ${l === 'wallets' ? `<label>Сальдо на начало учёта, ${esc(cur())}<input id="r-open" inputmode="text" autocomplete="off" placeholder="0" value="${x.open ? fmtShort(x.open) : ''}"></label><label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}${l === 'items' ? `<label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}
     ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>Скрыть из выбора (записи останутся)</label>` : ''}<button hidden></button></form>`,
@@ -81,7 +82,7 @@ function editRef(l, id, preset = {}, done) {
       let o = D.ref[l].find(o => o.id === id); if (!o) D.ref[l].push(o = { id: nid });
       o.n = name; const put = (f, val) => { if (val) o[f] = val; else delete o[f]; };
       if (k !== undefined) { if (l === 'items' && id && k !== (o.k || '')) for (let i = 0; i < D.tx.length; i++) if (D.tx[i].t === 'e' && D.tx[i].i === id) D.tx[i] = { ...D.tx[i], k }; put('k', k); }      // статья переехала — операции за ней
-      if (l === 'srcs') o.t = v('#r-t'); if (l === 'kinds') put('b', b);
+      if (l === 'srcs') o.t = v('#r-t'); if (s.$('#r-cf')) put('cf', v('#r-cf')); if (l === 'kinds') put('b', b);
       if (l === 'wallets') put('open', open);
       if (id) put('off', s.$('#r-off').checked ? 1 : 0);
       if (s.$('#r-def')) { if (s.$('#r-def').checked) markDef(D, l, nid); else delete o.def; }

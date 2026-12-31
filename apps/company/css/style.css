@@ -57,3 +57,6 @@
 .kind>.sub>.link{min-height:44px}
 .ops .seg button{min-height:44px}
 #ops-grid .pill span,#ops-tree .pill span{color:inherit}
+/* ОПУ, ОДДС, имущество */
+.as-form{margin-top:14px}
+@media (min-width:760px){.report .kpi{grid-template-columns:repeat(4,1fr)}}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const js = n => fs.readFileSync(new URL('../apps/' + n, import.meta.url), 'utf8');
-const { F, C, B } = new Function(['finance/js/engine.js', 'finance/js/plan-core.js', 'company/js/core.js', 'company/js/bank.js'].map(js).join('\n') + '; return { F: FinCore, C: CoCore, B: CoBank };')();
+const { F, C, B, X } = new Function(['finance/js/engine.js', 'finance/js/plan-core.js', 'company/js/core.js', 'company/js/bank.js'].map(js).join('\n') + '; return { F: FinCore, C: CoCore, B: CoBank, X: PlanCore };')();
 const sheet = (name, ...rows) => ({ name, rows: rows.map((c, i) => ({ r: i + 1, c })) }), row = (k, i, d, r = 1) => ({ k, i, r, d });
 const A1 = '1111222233334444', A2 = '5555666677778888', TECH = '9999000011112222', FIRM = 'ОсОО Ромашка';
 /** Выписка Бакай Банка: строки [дата, время, док, приход, расход, от кого, детали]. */
@@ -65,13 +65,41 @@ test('у кошелька нет начального остатка: сверк
 test('остатки, курсы, прибыль и движение денег', () => {
   const D = C.build([...REF, ...OPS]), b = C.balances(D); assert.deepEqual([b.get('k'), b.get('u')], [1000 + 100000 - 30000 + 770000 - 20000 - 700, 1200]);
   assert.deepEqual(['2026-01-01', '2026-02-28', '2026-03-01', '2027-01-01'].map(d => C.rate(D, 'USD', d)), [87.5, 87.5, 88, 88]); assert.equal(C.rate(D, 'EUR', '2026-01-01'), null);
-  const P = C.profit(D, ['2026-01', '2026-02']); assert.deepEqual([P.in.sum, P.out.sum, P.net], [[875000, 0], [30000, 700], [845000, -700]], 'по месяцу начисления; вложения и перевод не доход'); assert.deepEqual([P.rest.in, P.rest.out], [[100000, 0], [0, 20000]]);
+  const P = C.profit(D, '2026-02-28'); assert.deepEqual([P.V.net['2026-01'], P.V.net['2026-02'], P.V.net[''], P.rest], [845000, -700 - 0, 844300, { in: 100000, out: 20000 }], 'по месяцу начисления; вложения и перевод не доход'); assert.deepEqual(P.bare, ['8']);
   const { rows } = C.flow(D, ['2026-01', '2026-02', '2026-03']); for (const r of rows) assert.equal(r.was + r.in - r.out + r.tech + r.diff, r.now); assert.deepEqual([rows[0].was, rows[0].in, rows[1].out, rows[1].tech], [1000, 975000, 50700, 0]); assert.equal(rows[0].now, rows[1].was); assert.equal(rows[2].now, C.total(D, C.balances(D), '2026-03-31'));
   const w = C.wallets(D, '2026-02').find(r => r.w.id === 'k'); assert.equal(w.was + w.in - w.out + w.move + w.tech, w.now);
   assert.deepEqual(C.invest(D).rows.map(r => [r.id, r.in, r.out, r.n]), [['p1', 100000, 20000, 2]]); assert.equal(C.by(D, 'p', '2026').rows.find(r => r.id === 'p2').in, 875000);
 });
 test('без курса сумма не выдумывается, а валюта названа', () => {
-  const D = C.build([...REF.filter(x => x.k !== 'rate'), ...OPS]), miss = new Set(); C.total(D, C.balances(D), '2026-12-31', miss); assert.deepEqual([...miss], ['USD']); assert.ok(C.profit(D, ['2026-01']).miss.has('USD'));
+  const D = C.build([...REF.filter(x => x.k !== 'rate'), ...OPS]), miss = new Set(); C.total(D, C.balances(D), '2026-12-31', miss); assert.deepEqual([...miss], ['USD']); assert.ok(C.profit(D, '2026-01-31').miss.has('USD'));
+});
+const NAMES = [['g1', 'Продажи'], ['g2', 'Прочие доходы'], ['g3', 'Себестоимость'], ['g4', 'Зарплата'], ['g5', 'Банк и налоги'], ['g6', 'Крупные покупки'], ['g7', 'Возвраты и выплаты'], ['g8', 'Вложения']].map(([i, n]) => row('group', i, { n })), art = (i, n, t, g, o) => row('art', i, { n, t, g, ...o });
+const ARTS = [art('rev', 'Оплата от клиентов', 'in', 'g1'), art('oth', 'Проценты банка', 'in', 'g2'), art('cog', 'Подрядчики', 'out', 'g3'), art('sal', 'Взносы и налоги с зарплаты', 'out', 'g4'), art('tax', 'Комиссия банка', 'out', 'g5'), art('eq', 'Оборудование', 'out', 'g6', { np: 1 }), art('dev', 'Разработка продукта', 'out', 'g6', { np: 1 }), art('div', 'Дивиденды', 'out', 'g7', { np: 1 }), art('inv', 'Вложения инвестора', 'in', 'g8', { np: 1, inv: 1 }), art('mine', 'Подрядчики', 'out', '', { pl: 'oth', cf: 'fin' }), art('bad', 'Услуги', 'in', 'g1', { pl: 'cogs' })];
+const co = ops => C.build([row('wallet', 'w', { n: 'Счёт', cur: 'KGS' }), ...NAMES, ...ARTS, ...ops.map(([t, m, a, art, o], i) => row('op', 'x' + i, { t, d: m + '-10', m, a, w: 'w', art, ...o }))]), key = (P, k) => P.lines.find(l => l.key === k);
+test('ОПУ: статьи встают в строки по названию, своя строка сильнее', () => {
+  const D = co([]), pl = (i, t = D.art.get(i)?.t) => C.plOf(D, t, D.art.get(i)), cf = (i, t = D.art.get(i)?.t) => C.cfOf(D, t, D.art.get(i)); assert.deepEqual(['rev', 'oth', 'cog', 'sal', 'tax', 'mine', 'bad'].map(i => pl(i)), ['rev', 'oinc', 'cogs', 'opex', 'oth', 'oth', 'rev']); assert.deepEqual([pl('', 'in'), pl('', 'out')], ['oinc', 'opex']);
+  assert.deepEqual(['rev', 'sal', 'tax', 'eq', 'dev', 'div', 'inv', 'mine'].map(i => cf(i)), ['op', 'op', 'op', 'inv', 'inv', 'fin', 'fin', 'fin']);
+  const S = C.build(C.seed((n => () => 's' + ++n)(0)).map(x => ({ ...x, r: 1 }))), by = f => [...S.art.values()].filter(f).map(a => a.n); assert.deepEqual(by(a => a.np && C.cfOf(S, a.t, a) === 'inv'), ['Оборудование', 'Разработка продукта']); assert.deepEqual(by(a => !a.np && C.plOf(S, a.t, a) === 'cogs').length, 4); assert.deepEqual(by(a => !a.np && C.plOf(S, a.t, a) === 'oth'), ['Комиссия банка', 'Налоги']);
+});
+test('ОПУ: лестница прибыли сходится, проценты от выручки', () => {
+  const D = co([['in', '2026-01', 1000000, 'rev'], ['in', '2026-02', 500000, 'rev'], ['out', '2026-01', 200000, 'cog'], ['out', '2026-01', 300000, 'sal'], ['out', '2026-01', 50000, 'tax'], ['in', '2026-01', 7000, 'oth'], ['in', '2026-01', 900000, 'inv'], ['out', '2026-02', 40000, 'div'], ['out', '2026-02', 11000, '']]), P = C.profit(D, '2026-02-15'), v = (k, m = '') => P.V[k][m] || 0;
+  assert.deepEqual(['rev', 'cogs', 'gross', 'opex', 'ebitda', 'am', 'oper', 'oinc', 'oth', 'net'].map(k => v(k)), [1500000, 200000, 1300000, 311000, 989000, 0, 989000, 7000, 50000, 946000]); assert.equal(v('net', '2026-01') + v('net', '2026-02'), v('net')); assert.equal(v('net', '2026-Q1'), v('net')); assert.equal(key(P, 'gross%').v['2026-01'], .8); assert.deepEqual(P.rest, { in: 900000, out: 40000 });
+  const none = C.profit(co([['out', '2026-01', 5, 'sal']]), '2026-01-15'); assert.deepEqual(key(none, 'net%').v, {}, 'без выручки процентов нет'); assert.equal(new Set(P.lines.map(l => l.key)).size, P.lines.length); const Y = C.profit(D, '2026-02-15', '2025'); assert.deepEqual([Y.months, Y.V.net], [['2025-01'], {}]);
+  const lines = P.lines.filter(l => l.lv === 0 && l.items).map(l => l.key); assert.deepEqual(lines, ['rev', 'cogs', 'opex', 'am', 'oinc', 'oth']); for (const s of lines) assert.equal(P.lines.filter(l => l.lv === 1 && l.up[0] === s).reduce((a, l) => a + l.v[''], 0), v(s), s);
+});
+test('амортизация: поровну со следующего месяца, до копейки, сама заканчивается', () => {
+  const D = co([['out', '2026-01', 10000001, 'dev']]), [a] = C.assets(D, '2026-03'); assert.deepEqual([a.life, a.from, a.to, a.items.length, a.done, a.left], [36, '2026-02', '2029-01', 2, 555556, 9444445]); assert.equal(a.items[0].m, '2026-02'); const [z] = C.assets(D, '2040-01'); assert.deepEqual([z.items.length, z.done, z.left, z.items.at(-1).m], [36, 10000001, 0, '2029-01']); assert.ok(z.items.every(i => Math.abs(i.a - 10000001 / 36) < 1)); assert.deepEqual(C.assets(D, '2026-01')[0].items, []);
+  const P = C.profit(D, '2026-03-20'); assert.deepEqual([P.months, P.V.am['2026-01'], P.V.am['2026-02'], P.V.net[''], P.rest.out], [['2026-01', '2026-02', '2026-03'], undefined, 277778, -555556, 10000001]); assert.deepEqual(key(P, 'am').items.map(x => x.x), ['x0', 'x0'], 'сумма ведёт к покупке'); assert.equal(C.profit(D, '2027-05-20', '2027').V.am[''], C.assets(D, '2027-05')[0].items.filter(i => i.m.startsWith('2027')).reduce((s, i) => s + i.a, 0));
+});
+test('амортизация: порог, свой срок, продажа, займы и вложения имуществом не становятся', () => {
+  const ids = (ops, m = '2026-12') => C.assets(co(ops), m).map(a => a.id + ':' + a.life); assert.deepEqual(ids([['out', '2026-01', 999999, 'eq'], ['out', '2026-01', 1000000, 'eq'], ['out', '2026-01', 5000, 'eq', { life: 12 }], ['out', '2026-01', 9000000, 'div'], ['out', '2026-01', 9000000, 'sal'], ['out', '2026-01', 9000000, ''], ['out', '2026-01', 9000000, 'eq', { tech: 1 }]]), ['x1:36', 'x2:12']);
+  const P = C.profit(co([['out', '2026-01', 999999, 'eq']]), '2026-03-01'); assert.deepEqual([P.V.opex['2026-01'], P.V.am[''], P.rest.out], [999999, undefined, 0], 'мелкое — сразу расход');
+  const sold = (wo, now = '2026-06') => { const [a] = C.assets(co([['out', '2026-01', 3600000, 'eq', { wo }]]), now); return [a.items.map(i => i.m.slice(5) + (i.off ? '!' : '') + i.a / 100000).join(' '), a.left]; }; assert.deepEqual(sold('2026-04'), ['02' + '1 031 04!34', 0]); assert.deepEqual(sold('2026-01'), ['01!36', 0]); assert.deepEqual(sold('2025-05'), ['01!36', 0]); assert.equal(sold('2026-07')[1], 3100000, 'месяц продажи ещё не наступил');
+  const S = C.profit(co([['out', '2026-01', 3600000, 'eq', { wo: '2026-04' }]]), '2026-06-01'); assert.deepEqual(S.lines.filter(l => l.lv && l.up[0] === 'am').map(l => [l.n, l.v['']]), [['~off', 3400000], ['eq', 200000]]); assert.equal(S.V.am[''], 3600000);
+  const life = C.build([row('wallet', 'w', { n: 'С', cur: 'KGS' }), ...NAMES, art('eq', 'Станок', 'out', 'g6', { np: 1, life: 60 }), row('op', 'a', { t: 'out', d: '2026-01-10', m: '2026-01', a: 6000000, w: 'w', art: 'eq' }), row('op', 'b', { t: 'out', d: '2026-01-10', m: '2026-01', a: 6000000, w: 'w', art: 'eq', life: 24 })]); assert.deepEqual(C.assets(life, '2026-02').map(a => a.per), [100000, 250000]);
+});
+test('ОДДС: разделы дают всё движение, покупка — целиком в день оплаты', () => {
+  const D = co([['in', '2026-01', 1000000, 'rev'], ['in', '2026-01', 5000000, 'inv'], ['out', '2026-02', 3600000, 'eq'], ['out', '2026-02', 100000, 'div'], ['out', '2026-02', 70000, '']]), q = C.crossData(D, 'd', '2026-02-15'), L = X.cashflow(q.items, ['g', 'art'], q.rows, (k, t, i) => i), v = k => L.find(l => l.key === k).v; assert.deepEqual([v('op')[''], v('inv')['2026-02'], v('fin')[''], v('Чистый денежный поток')[''], v('Стало на конец')['']], [930000, -3600000, 4900000, 2230000, 2230000]); assert.equal(C.total(D, C.balances(D), '2026-02-28'), 2230000);
 });
 test('оплаты картой различаются по магазину, а не по общему тексту банка', () => {
   const pay = (n, shop) => [`${10 + n}.05.2026`, '10:00:00', String(100 + n), 0, 10 + n, `Банк ${TECH}`, `2026-05-0${n} 12:00:00 Оплата товаров и услуг. Карта VISA 111122******3333 Торговая точка другого банка ${shop}`];

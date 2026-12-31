@@ -71,7 +71,7 @@ Pages.more = {
   title: 'Ещё',
   draw(main) {
     const n = CoCore.dues(Store.D, now()).filter(x => x.late || x.d === now()).length, tile = (p, i, t, s, need) => need && !Store.edit ? '' : `<button type="button" class="card tile" data-act="go" data-page="${p}">${ic(i)}<b>${t}</b><small>${s}</small></button>`;
-    main.innerHTML = `<div class="narrow"><div class="tiles">${tile('load', 'income', 'Выписки', 'Загрузить из банка', 1)}${tile('calendar', 'calendar', 'Платёжный календарь', n ? `Ждут: ${n}` : 'Что и когда платить')}${tile('refs', 'tag', 'Справочники', 'Кошельки, статьи, контрагенты')}${tile('log', 'undo', 'История', 'Кто и что менял')}${tile('people', 'people', 'Компания и люди', 'Доступ и роли')}</div>
+    main.innerHTML = `<div class="narrow"><div class="tiles">${tile('load', 'income', 'Выписки', 'Загрузить из банка', 1)}${tile('calendar', 'calendar', 'Платёжный календарь', n ? `Ждут: ${n}` : 'Что и когда платить')}${tile('assets', 'goal', 'Имущество', 'Крупные покупки и амортизация')}${tile('refs', 'tag', 'Справочники', 'Кошельки, статьи, контрагенты')}${tile('log', 'undo', 'История', 'Кто и что менял')}${tile('people', 'people', 'Компания и люди', 'Доступ и роли')}</div>
       <section class="card rows"><button type="button" class="row nav-row" data-act="companies">${ic('layers')}<span>Другая компания</span>${ic('next')}</button><button type="button" class="row nav-row" data-act="allCsv">${ic('save')}<span>Выгрузить все операции в Excel</span></button><button type="button" class="row nav-row" data-act="lock">${ic('key')}<span>Код на вход</span></button><button type="button" class="row nav-row" data-act="theme">${ic('theme')}<span>Тема</span></button></section></div>`;
   }
 };

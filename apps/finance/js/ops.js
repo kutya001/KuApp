@@ -33,7 +33,7 @@ Pages.ops = {
   }
 };
 /** Что отобрано, кроме вида и поиска: [[подпись, поле]]. */
-const opsChips = f => [[f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && (f.k === '-' ? 'Без вида' : nameOf('kinds', f.k)), 'k'], [f.i && (f.i === '-' ? 'Без статьи' : (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n), 'i'], [f.p && (f.p === '-' ? 'Без контрагента' : nameOf('parties', f.p)), 'p'], [f.ps && f.pn, 'ps'],
+const opsChips = f => [[f.ids && f.idn, 'ids'], [f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && (f.k === '-' ? 'Без вида' : nameOf('kinds', f.k)), 'k'], [f.i && (f.i === '-' ? 'Без статьи' : (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n), 'i'], [f.p && (f.p === '-' ? 'Без контрагента' : nameOf('parties', f.p)), 'p'], [f.ps && f.pn, 'ps'],
   [(f.from || f.to) && (f.by === 'm' ? 'начислено: ' : '') + (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
 function drawOps() {
   if (Desk.on) return refresh();
@@ -58,9 +58,9 @@ function moreOps() {
   Ops.shown = end; box.insertAdjacentHTML('beforeend', h);
   if (Ops.io && end < Ops.list.length) { Ops.io.unobserve($('ops-end')); Ops.io.observe($('ops-end')); }      // конец всё ещё виден — просим следующую порцию
 }
-/** Открыть ленту с отбором: { t, w, k, i, l — список статьи, p, m — месяц или год }. */
+/** Открыть ленту с отбором: { t, w, k, i, l — список статьи, p, m — месяц или год, ids и idn — готовый список операций и его название }. */
 Acts.openOps = d => {
-  Ops.f = { type: d.t || '', q: '', w: d.w || '', k: d.k || '', i: d.i || '', il: d.l || (d.k || d.t === 'exp' ? 'items' : d.t && d.t !== 'mov' ? 'srcs' : ''), p: d.p || '', by: d.by || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
+  Ops.f = { type: d.t || '', q: '', w: d.w || '', ...(d.ids ? { ids: d.ids, idn: d.idn } : {}), k: d.k || '', i: d.i || '', il: d.l || (d.k || d.t === 'exp' ? 'items' : d.t && d.t !== 'mov' ? 'srcs' : ''), p: d.p || '', by: d.by || '', from: d.m ? d.m + (d.m.length === 4 ? '-01-01' : '-01') : '', to: d.m ? d.m + (d.m.length === 4 ? '-12-31' : '-31') : '' };
   Grid.reset('ops'); go('ops');
 };
 tabSwipe({ tabs: ['', 'exp', 'inc', 'mov'], now: opsTab, on: () => pageNow() === Pages.ops, pick: v => Acts.opsType({ v }) });

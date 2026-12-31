@@ -1,7 +1,7 @@
 'use strict';
 /* Операции: вкладки, отбор и срезы — по дням, месяцам, статьям, контрагентам, проектам, кошелькам. На телефоне срез — сворачиваемые группы, на компьютере — список слева и группы в таблице. */
 const Ops = { f: {}, show: 100, open: new Set(), shut: new Set(), act: [], more: new Map(), top: 0 };
-const FNAMES = { t: v => ({ in: 'Приход', out: 'Расход', move: 'Переводы', tech: 'Технические' })[v], w: v => nameOf('wallet', v), art: v => v === '-' ? 'Без статьи' : nameOf('art', v), g: v => v === '-' ? 'Без вида' : nameOf('group', v), p: v => v === '-' ? 'Без контрагента' : nameOf('party', v), ty: v => v === '-' ? 'Вид контрагента не указан' : nameOf('ptype', v), pr: v => v === '-' ? 'Без проекта' : nameOf('project', v), m: v => (Ops.f.by === 'm' ? 'начислено за ' : '') + perName(v) };
+const FNAMES = { ids: () => Ops.f.idn, t: v => ({ in: 'Приход', out: 'Расход', move: 'Переводы', tech: 'Технические' })[v], w: v => nameOf('wallet', v), art: v => v === '-' ? 'Без статьи' : nameOf('art', v), g: v => v === '-' ? 'Без вида' : nameOf('group', v), p: v => v === '-' ? 'Без контрагента' : nameOf('party', v), ty: v => v === '-' ? 'Вид контрагента не указан' : nameOf('ptype', v), pr: v => v === '-' ? 'Без проекта' : nameOf('project', v), m: v => (Ops.f.by === 'm' ? 'начислено за ' : '') + perName(v) };
 const OPS_TABS = [['', 'Все'], ['out', 'Расходы'], ['in', 'Приход'], ['move', 'Переводы']], NOMONEY = 'Переводы и технические';
 const opsTabs = () => seg('opsTab', OPS_TABS, Ops.f.t || '', 'Вид операций');
 /** Срез помнит устройство, как и порядок столбцов. */
@@ -9,7 +9,7 @@ const opsBy = () => { const b = Grid.look('co-ops').by; return CoCore.SLICES[b] 
 /** Показать с начала: отбор или срез сменился. */
 const opsTop = () => { Grid.flush(); const S = Grid.state('co-ops'); S.p = 0; S.top = 0; S.at = null; Ops.show = 100; Ops.more.clear(); };
 Acts.opsBy = d => { Ops.f = Object.fromEntries(['t', 'w', 'art', 'g', 'p', 'ty', 'pr', 'm', 'by'].filter(k => d[k]).map(k => [k, d[k]])); Grid.reset('co-ops'); opsTop(); go('ops'); };
-Acts.opsClear = d => { if (d.k) { delete Ops.f[d.k]; if (d.k === 'm') delete Ops.f.by; } else Ops.f = {}; opsTop(); refresh(); };
+Acts.opsClear = d => { if (d.k) { delete Ops.f[d.k]; if (d.k === 'm') delete Ops.f.by; if (d.k === 'ids') delete Ops.f.idn; } else Ops.f = {}; opsTop(); refresh(); };
 Acts.opsMore = () => { Ops.show += 200; refresh(); };
 Acts.opsTab = d => {
   const f = Ops.f, D = Store.D; if (d.v) f.t = d.v; else delete f.t;

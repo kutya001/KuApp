@@ -51,42 +51,60 @@ const PlanCore = (() => {
     };
   }
 
-  /* ── Сводная таблица ── */
-  /** items: [{ t: in | out, g вид, i статья, m «ГГГГ-ММ», a }], rows — движение денег по месяцам [{ m, was, now, tech, diff }].
-   *  Суммы лежат в v по ключам: месяц, год и '' — за всё время. */
-  function cross(items, months, rows = null) {
-    const line = id => ({ id, v: {} }), add = (o, m, a) => { for (const k of [m, m.slice(0, 4), '']) o.v[k] = (o.v[k] || 0) + a; };
-    const R = { months, years: [...new Set(months.map(m => m.slice(0, 4)))], in: { ...line('in'), groups: new Map() }, out: { ...line('out'), groups: new Map() }, net: line('net') };
-    for (const x of items) {
-      const s = R[x.t], g = x.g || '', i = x.i || ''; let G = s.groups.get(g); if (!G) s.groups.set(g, G = { ...line(g), arts: new Map() });
-      let A = G.arts.get(i); if (!A) G.arts.set(i, A = line(i)); for (const o of [s, G, A]) add(o, x.m, x.a); add(R.net, x.m, x.t === 'in' ? x.a : -x.a);
-    }
-    const sort = m => [...m.values()].sort((a, b) => !a.id - !b.id || b.v[''] - a.v['']);      // без вида и без статьи — в конце
-    for (const s of [R.in, R.out]) s.groups = sort(s.groups).map(g => ({ ...g, arts: sort(g.arts) }));
-    if (rows) {
-      for (const k of ['was', 'now', 'tech', 'diff']) R[k] = line(k);
-      for (const r of rows) { for (const k of [r.m, r.m.slice(0, 4), '']) { R.was.v[k] ??= r.was; R.now.v[k] = r.now; } add(R.tech, r.m, r.tech || 0); add(R.diff, r.m, r.diff || 0); }
-    }
-    return R;
+  /* ── Таблицы по месяцам: сводная и движение денег ── */
+  /** Операция для таблицы: { t: in | out, m «ГГГГ-ММ», a сумма, x номер операции, … поля, по которым группируем }.
+   *  Суммы лежат в v по ключам: месяц, квартал «2026-Q4», год и '' — за всё время. */
+  const quarter = m => `${m.slice(0, 4)}-Q${Math.ceil(+m.slice(5) / 3)}`, keysOf = m => [m, quarter(m), m.slice(0, 4), ''];
+  const tally = list => { const v = {}; for (const x of list) for (const k of keysOf(x.m)) v[k] = (v[k] || 0) + x.a; return v; };
+  /** Сложить суммы со знаком: mix([v, 1], [w, -1]). */
+  const mix = (...list) => { const r = {}; for (const [v, k] of list) for (const m in v) r[m] = (r[m] || 0) + v[m] * k; return r; };
+  /** Дерево по полям dims. Крупные сверху, «без вида» и «без статьи» — в конце. */
+  function tree(items, dims) {
+    if (!dims.length) return []; const [k, ...rest] = dims, m = new Map(); for (const x of items) { const id = x[k] || ''; if (m.has(id)) m.get(id).push(x); else m.set(id, [x]); }
+    return [...m].map(([id, l]) => ({ id, k, v: tally(l), items: l, sub: tree(l, rest) })).sort((a, b) => !a.id - !b.id || b.v[''] - a.v['']);
   }
-  /** Строки таблицы по порядку: { c вид строки, a, b — два столбца слева, v, t, g, i }. name(t, g), item(t, i) — названия. */
-  function lines(R, name, item) {
-    const out = [], one = (c, a, b, o, more) => out.push({ c, a, b, v: o.v, ...more });
-    for (const [t, n] of [['in', 'Доходы'], ['out', 'Расходы']]) {
-      one('s', n, '', R[t], { t });
-      for (const g of R[t].groups) if (g.arts.length === 1) one('g', name(t, g.id), item(t, g.arts[0].id), g, { t, g: g.id || '-', i: g.arts[0].id || '-' });
-        else { one('g', name(t, g.id), 'Всего', g, { t, g: g.id || '-', many: 1 }); for (const a of g.arts) one('a', name(t, g.id), item(t, a.id), a, { t, g: g.id || '-', i: a.id || '-' }); }
+  /** Строка: { c вид (s итог раздела, g группа, a внутри группы, r результат, p проценты, m остаток), lv уровень, key, up — внутри каких строк, n название, path — названия от раздела, v, items, t, many — есть что раскрыть }.
+   *  Узлы дерева → строки. У группы с единственной статьёй в таблице на два столбца оба названия стоят в одной строке (n2). */
+  function rowsOf(out, nodes, { t, lv, up, path, name, pair }) {
+    for (const x of nodes) {
+      const n = name(x.k, t, x.id), key = up.at(-1) + '/' + x.id, one = x.sub.length === 1 && !x.sub[0].sub.length ? x.sub[0] : null, base = { c: lv > 1 ? 'a' : 'g', lv, key, up, n, v: x.v, items: x.items, t };
+      if (one && pair) { const n2 = name(one.k, t, one.id); out.push({ ...base, n2, path: [...path, n, n2] }); continue; }
+      const sub = one && !one.id ? [] : x.sub; out.push({ ...base, path: [...path, n], many: sub.length > 0 });
+      rowsOf(out, sub, { t, lv: lv + 1, up: [...up, key], path: [...path, n], name });
     }
-    one('s', 'Разница', '', R.net);
-    if (R.was) { one('m', 'Было на начало', '', R.was); const some = o => Object.values(o.v).some(a => Math.abs(a) >= 50); if (some(R.tech)) one('m', 'Технические суммы', '', R.tech); if (some(R.diff)) one('m', 'Курсовая разница', '', R.diff); one('s', 'Стало на конец', '', R.now); }
-    return out;
   }
-  /** Та же таблица для Excel: в каждой строке оба названия, чтобы работали фильтры. */
-  function csv(R, list, heads) {
-    const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?\d+(,\d+)?$/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const cols = R.years.flatMap(y => [...R.months.filter(m => m.startsWith(y)), y]).concat(''), sum = a => ((a || 0) / 100).toFixed(2).replace('.', ',');
-    return '\ufeff' + [['Раздел', ...heads, ...cols.map(k => !k ? 'Всего' : k.length === 4 ? k + ', итог' : `${k.slice(5)}.${k.slice(0, 4)}`)], ...list.map(l => [l.t ? { in: 'Доходы', out: 'Расходы' }[l.t] : 'Итоги', l.c === 's' && l.t ? 'Всего' : l.a, l.b, ...cols.map(k => sum(l.v[k]))])].map(r => r.map(cell).join(';')).join('\r\n');
+  const SIDES = [['in', 'Доходы'], ['out', 'Расходы']], row0 = (c, n, v, more) => ({ c, lv: 0, key: n, up: [], n, path: [n], v, ...more }), some = v => Object.values(v).some(a => Math.abs(a) >= 50);
+  /** Остатки: на начало — первый месяц срока, на конец — последний. rows: [{ m, was, now, tech, diff }]. */
+  function rests(rows) {
+    const was = {}, now = {}; for (const r of rows) for (const k of keysOf(r.m)) { was[k] ??= r.was; now[k] = r.now; }
+    const sum = k => tally(rows.map(r => ({ m: r.m, a: r[k] || 0 }))), tech = sum('tech'), diff = sum('diff');
+    return { first: row0('m', 'Было на начало', was), last: [...(some(tech) ? [row0('m', 'Технические суммы', tech)] : []), ...(some(diff) ? [row0('m', 'Курсовая разница', diff)] : []), row0('s', 'Стало на конец', now)] };
   }
-  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, onceBy, matcher, cross, lines, csv };
+  /** Сводная таблица: доходы и расходы, внутри — по полям dims (от одного до трёх). name(поле, t, номер) — название. */
+  function pivot(items, dims, rows, name) {
+    const out = [], v = {}, R = rows && rests(rows);
+    for (const [t, n] of SIDES) { const l = items.filter(x => x.t === t); v[t] = tally(l); out.push(row0('s', n, v[t], { key: t, t, items: l, many: l.length > 0 })); rowsOf(out, tree(l, dims), { t, lv: 1, up: [t], path: [n], name, pair: dims.length === 2 }); }
+    out.push(row0('r', 'Разница', mix([v.in, 1], [v.out, -1]))); return R ? [...out, R.first, ...R.last] : out;
+  }
+  /** Отчёт о движении денег: деятельность (s у операции: op, inv, fin) → поступило и заплачено → dims. */
+  const FLOWS = { op: 'Операционная деятельность', inv: 'Инвестиционная деятельность', fin: 'Финансовая деятельность' };
+  function cashflow(items, dims, rows, name, net = 'Чистый денежный поток') {
+    const R = rests(rows), out = [R.first], all = [];
+    for (const s in FLOWS) {
+      const l = items.filter(x => x.s === s), side = t => l.filter(x => x.t === t), v = mix([tally(side('in')), 1], [tally(side('out')), -1]); all.push([v, 1]); out.push(row0('s', FLOWS[s], v, { key: s, items: l, many: l.length > 0 }));
+      for (const [t, n] of [['in', 'Поступило'], ['out', 'Заплачено']]) { const q = side(t); if (!q.length) continue; const key = s + '/' + t; out.push({ c: 'g', lv: 1, key, up: [s], n, path: [FLOWS[s], n], v: tally(q), items: q, t, many: true }); rowsOf(out, tree(q, dims), { t, lv: 2, up: [s, key], path: [FLOWS[s], n], name }); }
+    }
+    return [...out, row0('r', net, mix(...all)), ...R.last];
+  }
+  const yearsOf = months => [...new Set(months.map(m => m.slice(0, 4)))], quartersOf = (months, y) => [...new Set(months.filter(m => m.startsWith(y)).map(quarter))], inQuarter = (months, q) => months.filter(m => quarter(m) === q);
+  const ROMAN = ['I', 'II', 'III', 'IV'], quarterName = q => `${ROMAN[q.slice(6) - 1]} кв`;
+  /** Та же таблица для Excel: каждая группа — своим столбцом, чтобы работали фильтры. */
+  function csv(months, list, heads) {
+    const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && !/^-?\d+(,\d+)?%?$/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, dec = (a, n) => a.toFixed(n).replace('.', ',');
+    const cols = [...yearsOf(months).flatMap(y => [...quartersOf(months, y).flatMap(q => [...inQuarter(months, q), q]), y]), ''], title = k => !k ? 'Всего' : k.length === 4 ? k + ', итог' : k.includes('Q') ? `${quarterName(k)} ${k.slice(0, 4)}` : `${k.slice(5)}.${k.slice(0, 4)}`;
+    const names = l => { const p = l.many ? [...l.path, 'Всего'] : l.path; return heads.map((_, i) => p[i] || ''); }, sum = (l, k) => l.c === 'p' ? l.v[k] === undefined ? '' : dec(l.v[k] * 100, 1) + '%' : dec((l.v[k] || 0) / 100, 2);
+    return '\ufeff' + [[...heads, ...cols.map(title)], ...list.map(l => [...names(l), ...cols.map(k => sum(l, k))])].map(r => r.map(cell).join(';')).join('\r\n');
+  }
+  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, onceBy, matcher, quarter, keysOf, tally, mix, tree, rowsOf, row0, pivot, FLOWS, cashflow, yearsOf, quartersOf, inQuarter, quarterName, csv };
 })();
 globalThis.PlanCore = PlanCore;

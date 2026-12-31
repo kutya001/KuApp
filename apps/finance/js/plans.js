@@ -1,14 +1,22 @@
 'use strict';
 /* «Мой учёт»: сводная таблица по месяцам и платёжный календарь. Расчёты — plan-core.js, вид — plan-view.js (общие с «Учётом компаний»).
  * Платёж: { id, n, t: in (пусто — заплатить), a, ev (пусто — один раз), m, day, w, k, i, p, bell — напоминать, off } и отметки x2026-01: номер операции или «-» — пропущен. */
+const CROSS_DIMS = { k: 'Вид / от кого', i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }, crossOps = ({ ids, idn }) => { const t = new Set(Store.data.tx.filter(x => ids.includes(x.id)).map(x => x.t)); Acts.openOps({ ids, idn, t: t.size === 1 ? TYPE_TAB[[...t][0]] : t.has('e') ? '' : 'inc' }); };
+const crossName = (k, t, id) => k === 'i' ? nameOf(t === 'out' ? 'items' : 'srcs', id) || 'Без статьи' : k === 'w' ? id ? nameOf('wallets', id) : 'Без кошелька' : k === 'p' || t === 'in' ? id === '~' ? 'Доход' : nameOf('parties', id) || 'Без контрагента' : nameOf('kinds', id) || 'Без вида';
+const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`;
 function repCross(box) {
-  let calc = new Set(); const D = Store.data;
   crossTable(box, {
-    get(by) { const q = FinCore.crossData(D, by, FinCore.today()); calc = q.calc; return q; }, heads: ['Вид / от кого', 'Статья'], file: 'Мой учёт',
-    name: (t, g) => t === 'out' ? nameOf('kinds', g) || 'Без вида' : nameOf('parties', g) || 'Без контрагента', item: (t, i) => nameOf(t === 'out' ? 'items' : 'srcs', i) || 'Без статьи',
-    can: (l, by) => l.t === 'out' || by === 'd' || !!l.g || !calc.size,          // начисленное и выплаченное вместе одним отбором не показать
-    open: ({ t, g, i, m, by }) => Acts.openOps(t === 'out' ? { t: 'exp', k: g, i, m } : { t: by === 'd' ? 'pay' : calc.has(g === '-' ? '' : g) ? 'calc' : 'pay', p: g, i, m, by: by === 'm' ? 'm' : '' }),
-    hint: by => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции. ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.`
+    id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], dims: CROSS_DIMS, def: ['k', 'i'], heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам', open: crossOps,
+    build({ by, dims }) { const q = FinCore.crossData(Store.data, by, FinCore.today()), l = dims.includes('p') ? q.items.map(x => x.t === 'in' ? { ...x, k: '~' } : x) : q.items; return { months: q.months, lines: PlanCore.pivot(l, dims, q.rows, crossName) }; },      // контрагент выбран отдельно — второй раз под «от кого» его не повторяем
+    hint: by => `${SOMS()} ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.`
+  });
+}
+/** Движение денег: обычная жизнь, вложения, кредиты и займы. Раздел статьи меняется в её карточке. */
+function repCash(box) {
+  crossTable(box, {
+    id: 'cash', title: 'Движение денег по месяцам', heads: () => ['Раздел', 'Направление', 'Вид / от кого', 'Статья'], file: 'Движение денег', label: 'Движение денег по месяцам', lv: 2, open: crossOps,
+    build() { const q = FinCore.crossData(Store.data, 'd', FinCore.today()); return { months: q.months, lines: PlanCore.cashflow(q.items, ['k', 'i'], q.rows, crossName, 'Накоплено') }; },
+    hint: () => `${SOMS()} Операционная — обычные доходы и траты, инвестиционная — вклады и вложения, финансовая — кредиты, займы и долги. Раздел подобран по названию статьи, поменять его можно в карточке статьи.`
   });
 }
 
