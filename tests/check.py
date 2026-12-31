@@ -30,7 +30,7 @@ GROUPS = {
     'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps', 'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
     'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps',
     'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net',
-    'audit3': 'finance trainer tpb marketplace apps', 'market': 'marketplace', 'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps', 'online': 'tictac net',
+    'audit3': 'finance company diary trainer tpb marketplace apps', 'market': 'marketplace', 'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps', 'online': 'tictac net',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',
     'farm': 'farm', 'farm3d': 'farm', 'farmplay': 'farm', 'farmqueue': 'farm', 'farmtale': 'farm', 'farmtaleph': 'farm', 'farmlife': 'farm', 'farmlifeph': 'farm', 'farmback': 'farm',

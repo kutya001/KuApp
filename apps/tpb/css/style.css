@@ -199,3 +199,5 @@ select.inp { cursor: pointer; }
 .gen-field input { background: var(--bg2); border: 1.5px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; outline: none; font-family: monospace; font-size: 13px; width: 68px; text-align: center; }
 .gen-field input:focus { border-color: var(--accent); }
 html.ku-embedded .cms-head { padding-left: 70px !important; }   /* место под кнопку «←» платформы */
+
+.ku-overlay.ku-dialog { z-index: 600; }                    /* вопрос — поверх списка программ на телефоне, иначе его не нажать */
