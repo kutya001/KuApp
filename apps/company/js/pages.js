@@ -1,5 +1,5 @@
 'use strict';
-/* Экраны: начало, обзор, постоянные платежи, справочники, курсы, «Ещё». */
+/* Экраны: начало, обзор, постоянные платежи, курсы, «Ещё». */
 const fold = (n, v) => `<span>${esc(n)}: <b>${v}</b></span>`;
 Pages.start = {
   title: 'Учёт компаний',
@@ -19,7 +19,7 @@ Pages.home = {
     const months = CoCore.span(FinCore.addMonths(ym, -11), ym).filter(m => m >= firstMonth()), line = months.length > 1 ? CoCore.flow(D, months).rows.map(r => r.now) : [];
     const money = `<button type="button" class="card" data-act="go" data-page="rep" data-arg="flow"><small>${monthName(ym)}</small><dl class="trio"><div><dt><i class="key"></i>Пришло</dt><dd>${fmtShort(F.in)}</dd></div><div><dt><i class="key exp"></i>Ушло</dt><dd>${fmtShort(F.out)}</dd></div><div><dt>Разница</dt><dd>${signed(F.in - F.out)}</dd></div></dl></button>`;
     const sort = todo.length ? `<button type="button" class="card nav-row" data-act="opsBy" data-art="-">${ic('tag')}<span><b>Без статьи: ${todo.length}</b><small>Разнесите, чтобы отчёты были точными</small></span>${ic('next')}</button>` : '';
-    const pay = D.repeat.size ? `<section class="card"><div class="card-head"><h3>Платежи</h3><button type="button" class="link" data-act="go" data-page="calendar">Календарь</button></div>${due.slice(0, 4).map(e => dueRow(e, Store.edit)).join('') || '<p class="empty">Всё оплачено</p>'}</section>` : '';
+    const pay = [...D.repeat.values()].some(r => !r.no) ? `<section class="card"><div class="card-head"><h3>Платежи</h3><button type="button" class="link" data-act="go" data-page="calendar">Календарь</button></div>${due.slice(0, 4).map(e => dueRow(e, Store.edit)).join('') || '<p class="empty">Всё оплачено</p>'}</section>` : '';
     const recent = `<section class="card"><div class="card-head"><h3>Последние операции</h3>${D.ops.length ? '<button type="button" class="link" data-act="go" data-page="ops">Все</button>' : ''}</div>${last.map(x => txRow(x, true)).join('') || `<p class="empty">Операций пока нет. ${Store.edit ? 'Загрузите выписку или нажмите «+»' : ''}</p>${Store.edit ? '<button type="button" class="btn" data-act="go" data-page="load">Загрузить выписку</button>' : ''}`}</section>`;
     const wallets = `<div class="pairs wallets">${ws.map(w => `<button type="button" class="card" data-act="opsBy" data-w="${esc(w.id)}"><small>${esc(w.n)}</small><b class="sum">${fmtShort(bal.get(w.id))} ${esc(sign(w.cur))}</b></button>`).join('')}</div>`;
     main.innerHTML = `<div class="narrow"><button type="button" class="hero" data-act="go" data-page="rep" data-arg="wallets"><small>Денег у компании</small><span class="big">${fmtShort(all)} <small>${esc(cur())}</small></span><small class="usd">${usd(all, t)}</small>${line.length > 1 && new Set(line.map(x => x.v ?? x)).size > 1 ? Chart.spark(line, 'net') : ''}</button>${noRate(miss)}${wallets}${money}${sort}${pay}${recent}</div>`;
@@ -32,31 +32,7 @@ Acts.dueOpen = ({ id, m }) => {
   if (!edit) return; s.$('#d-pay').onclick = () => { s.close(); Acts.payDue({ id, m }); }; s.$('#d-skip').onclick = () => { s.close(); Acts.skipDue({ id, m }); }; s.$('#d-edit').onclick = () => { s.close(); editRepeat(r); };
 };
 
-/* ── Все платежи и поступления ── */
-Pages.repeats = {
-  title: 'Все платежи', tab: 'more', up: 'calendar', add: () => PLAN_ADD,
-  draw(main) {
-    const D = Store.D, due = CoCore.dues(D, now()), gone = r => r.off || !r.ev && CoCore.paid(D, r, r.m), list = visible('repeat').concat([...D.repeat.values()].filter(r => r.off)), all = [...list.filter(r => !gone(r)), ...list.filter(gone)], me = Store.list.find(c => c.id === Store.id);
-    main.innerHTML = `<div class="narrow">${all.length ? `<section class="card"><div class="card-head"><h3>Ждут оплаты</h3></div>${due.map(e => dueRow(e, Store.edit)).join('') || '<p class="empty">Всё оплачено</p>'}</section><section class="card rows"><div class="card-head"><h3>Все платежи</h3></div>${all.map(r => `<button type="button" class="row ref ${gone(r) ? 'off' : ''}" data-act="editRepeat" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${esc([r.t === 'in' && 'поступление', r.ev ? CoCore.EVERY[r.ev] + `, ${r.day} числа` : dateRu(CoCore.dueDay(r, r.m)), nameOf('party', r.p), r.off ? 'больше не нужен' : gone(r) && 'закрыт'].filter(Boolean).join(' · '))}</small></span><span class="sum">${r.ap ? APPROX : ''}${r.t === 'in' ? '+' : ''}${fmtShort(r.a)} ${esc(sign(CoCore.curOf(D, r.w)))}</span></button>`).join('')}</section>` : `<section class="card start"><p>Здесь — то, что компания должна заплатить или получить: каждый месяц или один раз. KuApp напомнит в этот день и сам отметит платёж, когда увидит его в выписке.</p>${Store.edit ? '<button type="button" class="btn main" data-act="editRepeat">Добавить платёж</button>' : ''}</section>`}
-      ${Store.edit && all.length ? `<section class="card"><label class="check"><input type="checkbox" id="rem" ${me?.remind !== false ? 'checked' : ''}><span>Напоминать мне в Telegram<small>для этого аккаунта; в сообщении нет ни названий, ни сумм</small></span></label></section>` : ''}</div>`;
-    if ($('rem')) $('rem').onchange = async e => { const on = e.target.checked, r = await busy(() => KuCloud.rpc('company_remind', { p_company: Store.id, p_on: on })); if (!r) { e.target.checked = !on; return; } if (me) me.remind = on; toast(!on ? 'Напоминать не буду' : r.telegram ? 'Буду напоминать' : 'Включено. Чтобы сообщения приходили, привяжите Telegram в профиле KuApp'); };
-  }
-};
-
-/* ── Справочники и курсы ── */
-Pages.refs = {
-  title: 'Справочники', tab: 'more', up: 'more',
-  draw(main) { main.innerHTML = `<div class="narrow"><div class="tiles">${Object.entries(REFS).map(([k, R]) => `<button type="button" class="card tile" data-act="go" data-page="ref" data-arg="${k}">${ic(R.ic)}<b>${R.n}</b><small>${Store.D[k].size}</small></button>`).join('')}<button type="button" class="card tile" data-act="go" data-page="rates">${ic('line')}<b>Курсы валют</b><small>${Object.keys(Store.D.rates).sort().join(', ') || 'пока нет'}</small></button></div>${Store.edit && !Store.D.art.size ? '<section class="card start"><p>Справочник статей пуст.</p><button type="button" class="btn main" data-act="seed">Заполнить обычными статьями</button></section>' : ''}</div>`; }
-};
-Acts.seed = () => put(CoCore.seed().filter(x => x.k !== 'wallet' || !Store.D.wallet.size), 'Справочники заполнены', '');
-Pages.ref = {
-  title: k => REFS[k].n, tab: 'refs', up: 'refs', add: () => [{ act: 'editRef', k: pageArg, n: REFS[pageArg].one }],
-  draw(main, k) {
-    const R = REFS[k], all = [...Store.D[k].values()].sort((a, b) => (a.off || 0) - (b.off || 0) || a.n.localeCompare(b.n, 'ru')), bal = k === 'wallet' && CoCore.balances(Store.D), row = x => `<button type="button" class="row ref ${x.off ? 'off' : ''}" data-act="editRef" data-k="${k}" data-id="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc([R.sub(x), x.off && 'скрыто'].filter(Boolean).join(' · '))}</small></span>${bal ? `<span class="sum">${fmtShort(bal.get(x.id))}</span>` : ''}</button>`;
-    const parts = k === 'art' ? [['Приход', all.filter(x => x.t === 'in')], ['Расход', all.filter(x => x.t === 'out')]] : [['', all]];
-    main.innerHTML = `<div class="narrow">${parts.map(([n, l]) => l.length ? `<section class="card rows">${n ? `<div class="card-head"><h3>${n}</h3></div>` : ''}${l.map(row).join('')}</section>` : '').join('') || `<section class="card"><p class="empty">Пока пусто${Store.edit ? ' — нажмите «+»' : ''}</p></section>`}</div>`;
-  }
-};
+/* ── Курсы. Справочники — refs.js ── */
 Pages.rates = {
   title: 'Курсы валют', tab: 'refs', up: 'refs', add: () => [{ act: 'newRate', n: 'Курс' }],
   draw(main) {

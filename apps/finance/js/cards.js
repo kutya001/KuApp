@@ -12,9 +12,9 @@ const facts = rows => `<dl class="facts">${rows.filter(r => r && r[1] !== '' && 
 const cardFoot = list => list.filter(Boolean).map(b => `<button type="button" class="btn ${b.cls || ''}" data-act="${b.act}" data-id="${esc(b.id)}" ${b.l ? `data-l="${b.l}"` : ''} ${b.icon ? `aria-label="${esc(b.n)}"` : ''}>${b.ic ? ic(b.ic) : ''}${b.icon ? '' : esc(b.n)}</button>`).join('');
 const dayFull = d => dateRu(d) + ', ' + ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'][new Date(d + 'T00:00:00Z').getUTCDay()];
 
-/** Двенадцать столбиков: сколько уходило (или приходило) по месяцам; месяц on выделен. */
+/** Двенадцать месяцев линиями: сколько уходило (или приходило) по месяцам; месяц on выделен. */
 function yearBars(s, list, cls, on) {
-  Chart.bars(s.$('.chart'), list.map(r => ({ key: r.m, name: r.m, tick: FinCore.monthShort(r.m), v: [r.a] })), { cls: [cls], label: 'По месяцам', on: on && list.some(r => r.m === on) ? on : list.at(-1).m, read: r => `<b>${monthName(r.key)}:</b> ${fmtShort(r.v[0])}` });
+  Chart.trend(s.$('.chart'), list.map(r => ({ key: r.m, name: r.m, tick: FinCore.monthShort(r.m), v: [r.a] })), { cls: [cls], label: 'По месяцам', on: on && list.some(r => r.m === on) ? on : list.at(-1).m, read: r => `<b>${monthName(r.key)}:</b> ${fmtShort(r.v[0])}` });
 }
 
 /* ── Операция ── */

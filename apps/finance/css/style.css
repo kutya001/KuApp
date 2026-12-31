@@ -256,14 +256,14 @@ td small,th small{display:block;white-space:normal}
 .sheet .card table{font-size:13px}.sheet .card th,.sheet .card td{padding-left:8px}.sheet .card th:first-child{padding-left:0}.sheet .card small{font-size:12px}
 th .link{min-height:28px;padding:0}
 .plain th{color:var(--text-soft)}
-.key{width:10px;height:10px;border-radius:3px;background:var(--inc)}.key.exp{background:var(--exp)}.key.prev{background:var(--muted)}
+.key{width:10px;height:10px;border-radius:3px;background:var(--inc)}.key.exp{background:var(--exp)}.key.gain{background:var(--good)}.key.prev{background:var(--muted)}
 .chart{margin:10px 0 4px}
 .chart svg{display:block;max-width:100%;overflow:visible}
 .chart text{font-size:12px;fill:var(--muted)}
 .chart .grid{stroke:var(--line);stroke-width:1}.chart .zero{stroke:var(--muted)}
 .chart path.inc{fill:var(--inc)}.chart path.exp{fill:var(--exp)}.chart path.net{fill:var(--accent)}
 :is(.chart,.spark){--c:var(--accent)}
-.exp{--c:var(--exp)}.inc{--c:var(--inc)}.net{--c:var(--accent)}.prev{--c:var(--muted)}
+.exp{--c:var(--exp)}.inc{--c:var(--inc)}.net{--c:var(--accent)}.prev{--c:var(--muted)}.gain{--c:var(--good)}.chart path.ln.gain{stroke-dasharray:6 5}
 .chart path.ln,.spark .ln{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .chart path.wash,.spark .wash{fill:var(--c);opacity:.11}
 .dot{fill:var(--c);stroke:var(--field);stroke-width:2}
@@ -271,7 +271,7 @@ th .link{min-height:28px;padding:0}
 .scrub{touch-action:pan-y;outline-offset:4px;border-radius:8px}
 .spark{display:block;width:100%}
 .band{cursor:pointer;outline:0}.band .hit{fill:transparent}
-.band.on .hit{fill:rgba(var(--hi-rgb),.06)}.band.on text{fill:var(--text);font-weight:600}
+.band .cross{opacity:0}.band.on .cross{opacity:1}.band .dot{pointer-events:none}.band:not(.on) .dot.far{opacity:0}.band.on .dot{r:5.5px}.band.on .hit{fill:rgba(var(--hi-rgb),.06)}.band.on text{fill:var(--text);font-weight:600}
 .band:focus-visible .hit{stroke:var(--accent);stroke-width:2}
 .read{min-height:36px;color:var(--text-soft)}
 .mini select{min-height:40px}
@@ -715,5 +715,23 @@ td:last-child:has(.g-ok){padding:0 6px}
 @media (min-width:1000px),(min-width:760px) and (orientation:landscape){.paycal{max-width:1180px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.pay-top{grid-column:1/-1}}
 @media (min-width:1000px){.due-r{flex-direction:row;align-items:center;gap:12px}}
 @media (max-width:379px){.paycal .card:has(>.cal){padding-inline:6px}.paycal .card>.cal{gap:2px}.paycal .legend{padding-inline:8px}.paycal .cell span{font-size:10.5px;padding:1px 2px}}
+/* календарь: на компьютере во всю ширину, в клетках названия платежей */
+.pay-two{display:grid;gap:12px;align-content:start;min-width:0}.pay-all{grid-column:1/-1}
+.desk .paycal{max-width:none;grid-template-columns:minmax(0,1fr)}.desk .pay-two{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto 1fr;align-items:start}.desk .pay-two>*{grid-column:1}.desk .pay-two>.pay-list{grid-area:1/2/3/3}.desk .paycal .cal{gap:6px}
+.paycal .cell.big{aspect-ratio:auto;max-height:none;height:100px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:6px;text-align:left}
+@media (min-height:900px){.paycal .cell.big{height:122px}}
+.cell.big em{font-style:normal;display:flex;gap:6px;align-items:baseline;min-width:0;border-radius:6px;padding:0 5px;font-size:12px;line-height:18px}.cell.big em.top{padding:0 2px;justify-content:space-between;line-height:16px}.cell.big small{font-size:11px;color:var(--text-soft);white-space:nowrap}.cell.big .rest{padding-left:6px;line-height:14px}
+.paycal .cell.big em>span{padding:0;font-size:inherit;color:inherit;background:none}.paycal .cell.big em>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.paycal .cell.big em>span:last-child{flex:none;font-weight:600}
+@media (max-width:759px){.paycal .cell{aspect-ratio:1/1.55;max-height:92px}}
+/* все платежи: таблица и карточки */
+.pay-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}.pay-tabs .seg{flex:1 1 280px;max-width:440px}.pay-tabs .seg button,.pay-tabs .link{min-height:44px}
+.paycal>.pay-all>h3{margin:6px 4px 8px}.pay-grid{display:flex;flex-direction:column;height:calc(var(--n)*36px + 150px)}.pay-grid .g-scroll .btn.mini{min-height:32px;padding:0 12px;border-radius:10px;font-size:13px}
+.k-skip,.k-off{--k:var(--muted)}.g-scroll .key:is(.k-late,.k-soon,.k-pay,.k-get,.k-done,.k-skip,.k-off){background:var(--k)}
+.row.pl{align-items:center;gap:10px;padding:6px 0 6px 12px;position:relative}.row.pl::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--k)}.row.pl.ap::before{background:repeating-linear-gradient(var(--k) 0 5px,transparent 5px 9px)}.row.pl>.act{flex:1;min-width:0;overflow-wrap:anywhere}
+/* повторяющиеся */
+.pf-l{max-width:720px;margin:0 auto;display:grid;gap:12px}.pf-l .card{margin:0}.pf-l>.hint{margin:0 6px}
+.pf-h{display:flex;align-items:center;gap:8px}.pf-h .check{flex:1;min-width:0}.pf-h .check span{min-width:0;overflow-wrap:anywhere}.pf-h .check b{display:block}.pf-h>.sum{flex:none;white-space:nowrap}.pf-h .icon-btn{flex:none;width:44px;height:44px}
+.pf .form{margin-top:12px}.pf h4{margin:16px 0 4px;font-size:14px}.pf-ops .line{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;border-bottom:1px solid var(--line)}.pf>.link{min-height:44px;margin-top:8px}
+.pf-bar{width:100%}.pf-bar .btn{width:100%;min-height:44px;border-radius:16px;box-shadow:none;margin:0}#dock:has(.pf-bar){max-width:none}.desk #dock:has(.pf-bar){flex:0 0 330px;background:none;border:0;box-shadow:none;backdrop-filter:none}
 .form .seg button[data-side]{min-height:44px}
 .row.late>:is(.act,.sum),.row.late>.act b{color:var(--bad)}.row.late>.act small{color:var(--text-soft)}

@@ -4,7 +4,7 @@
  * Операция: t in | out | move; d — дата оплаты, m — месяц начисления; a — сумма в сотых долях валюты кошелька w; у перевода w2 и, если валюты разные, a2.
  * tech — деньги банка на минуту (временное превышение остатка): остаток меняют, но это не доход и не расход. */
 const CoCore = (() => {
-  const KINDS = ['wallet', 'group', 'art', 'ptype', 'party', 'project', 'repeat', 'op'], BASE = 'KGS';
+  const KINDS = ['wallet', 'group', 'art', 'ptype', 'party', 'project', 'repeat', 'asset', 'set', 'op'], BASE = 'KGS';
   const CUR = { KGS: 'сом', USD: '$', EUR: '€', RUB: '₽', KZT: '₸', CNY: '¥', TRY: '₺', AED: 'AED', UZS: 'UZS' };
   const TYPES = { in: 'Приход', out: 'Расход', move: 'Перевод' }, { EVERY, span, lastDay, dueDay, isDue, side } = PlanCore;
   const empty = () => { const D = { base: BASE, rates: {}, ops: [] }; for (const k of KINDS) D[k] = new Map(); return D; };
@@ -101,6 +101,8 @@ const CoCore = (() => {
   }
   /* Строка ОПУ и раздел ОДДС: свои у статьи (pl, cf), а если не заданы — по названиям вида и статьи */
   const PL = { in: { rev: 'Выручка', oinc: 'Прочие доходы' }, out: { cogs: 'Себестоимость', opex: 'Операционные расходы', oth: 'Банк, проценты, налоги' } }, LIFE = 36, SMALL = 1000000;
+  /** Настройки амортизации компании: life — обычный срок в месяцах, min — дешевле этого сразу расход, same — списывать с месяца покупки, а не со следующего. */
+  const setOf = D => ({ life: LIFE, min: SMALL, ...D.set.get('assets') }), lifeOf = (D, art) => art?.life || setOf(D).life;
   const plOf = (D, t, a) => {
     if (!a) return t === 'in' ? 'oinc' : 'opex'; if (PL[t][a.pl]) return a.pl; const g = low(D.group.get(a.g)?.n), n = low(a.n);
     return t === 'in' ? /прочи[ей] доход|процент/.test(g + ' ' + n) ? 'oinc' : 'rev' : /себестоим/.test(g || n) ? 'cogs' : /банк|налог|процент/.test(g || n) ? 'oth' : 'opex';
@@ -108,27 +110,34 @@ const CoCore = (() => {
   const cfOf = (D, t, a) => a?.cf || (!a?.np ? 'op' : a.inv || t === 'in' || /займ|заем|кредит|дивид|вложен|возврат/.test(low((D.group.get(a.g)?.n || '') + ' ' + a.n)) ? 'fin' : 'inv');
   /** Крупная покупка: в прибыль попадает не сразу, а частями. */
   const isBuy = (D, x) => { const a = artOf(D, x); return MONEY(x) && x.t === 'out' && !!a?.np && !a.inv && cfOf(D, 'out', a) === 'inv'; };
-  /** Имущество на месяц upto: стоимость делится поровну на срок службы (life месяцев: у покупки, у статьи или 3 года), начиная со следующего месяца. Дешевле 10 000 — сразу расход, если срок не указан.
-   *  wo — месяц, когда продали или списали: остаток уходит в расход в этом месяце. items: [{ m, a, off }] — сколько списано по месяцам. */
+  /** Имущество на месяц upto. Крупная покупка попадает сюда сама; своя запись (asset) нужна, когда у вещи что-то задано вручную: ops — её покупки (несколько оплат — одна вещь), v и d — стоимость и дата, если покупки в учёте нет,
+   *  m — с какого месяца списывать, life — срок, res — сколько вещь будет стоить в конце срока, wo — месяц, когда продали или списали, got или приход sop — за сколько.
+   *  Стоимость без res делится поровну на срок. Списали — остаток уходит в расход, продали — в результат продажи. items: [{ m, a, off | sale, got }] — сколько списано по месяцам. */
   function assets(D, upto, miss) {
-    const out = [];
-    for (const x of D.ops) if (isBuy(D, x)) {
-      const v = val(D, x, miss), art = artOf(D, x); if (!v || !x.life && v < SMALL) continue;
-      const life = x.life || art.life || LIFE, gone = x.wo && x.wo <= upto ? x.wo < x.m ? x.m : x.wo : '', items = []; let done = 0;
-      for (let i = 1; i <= life; i++) { const m = FinCore.addMonths(x.m, i); if (m > upto || gone && m >= gone) break; const to = Math.round(v * i / life); items.push({ m, a: to - done }); done = to; }
-      if (gone && done < v) { items.push({ m: gone, a: v - done, off: 1 }); done = v; }
-      out.push({ id: x.id, x, art, v, life, per: Math.round(v / life), from: FinCore.addMonths(x.m, 1), to: FinCore.addMonths(x.m, life), done, left: v - done, gone, items });
-    }
+    const S = setOf(D), out = [], taken = new Set(), none = { id: '', n: '' };
+    const add = (id, r, ops, rec) => {
+      const v = ops.length ? ops.reduce((s, x) => s + val(D, x, miss), 0) : rec.v || 0; if (!v) return; const z = ops.at(-1), x = { ...(ops[0] || {}), ...(rec ? { n: rec.n, d: ops[0]?.d || rec.d, p: rec.p || ops[0]?.p, art: rec.art || ops[0]?.art } : {}) }, art = artOf(D, x) || none, bought = z ? z.m : rec.d.slice(0, 7);
+      const life = r.life || lifeOf(D, art), from = r.m || (S.same ? bought : FinCore.addMonths(bought, 1)), sop = r.sop && D.op.get(r.sop), wo = sop ? sop.m : r.wo, low = from < bought ? from : bought, gone = wo && wo <= upto ? wo < low ? low : wo : '', base = Math.max(0, v - (r.res || 0)), items = []; let done = 0;
+      for (let i = 0; i < life; i++) { const m = FinCore.addMonths(from, i); if (m > upto || gone && m >= gone) break; const to = Math.round(base * (i + 1) / life); items.push({ m, a: to - done }); done = to; }
+      const got = gone ? sop ? val(D, sop, miss) : r.got || 0 : 0, sale = got > 0 ? { got, rest: v - done, op: sop ? sop.id : '' } : null;
+      if (gone && (done < v || sale)) { items.push({ m: gone, a: v - done, ...(sale ? { sale: 1, got } : { off: 1 }) }); done = v; }
+      for (const q of ops) taken.add(q.id); out.push({ id, x, art, rec, ops, v, res: r.res || 0, life, per: Math.round(base / life), from, to: FinCore.addMonths(from, life - 1), done, left: v - done, gone, sale, items });
+    };
+    for (const r of D.asset.values()) { const ops = (r.ops || []).map(i => D.op.get(i)).filter(x => x && x.t === 'out' && MONEY(x) && !taken.has(x.id)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); if (ops.length || r.v && !r.ops?.length) add(r.id, r, ops, r); }
+    for (const x of D.ops) if (!taken.has(x.id) && isBuy(D, x) && (x.life || val(D, x, miss) >= S.min)) add(x.id, { life: x.life, wo: x.wo }, [x], null);
     return out;
   }
+  /** Чем показать сумму имущества в отчёте: покупка — одна операция, иначе вся вещь. */
+  const assetKey = a => a.ops.length === 1 ? a.ops[0].id : 'asset:' + a.id;
   /** Отчёт о прибылях и убытках по месяцу начисления: строки для таблицы (PlanCore.rowsOf). p — год или пусто; dims, sift, sort — группировка, отбор и порядок таблицы; rest — чего в прибыли нет: вложения, займы и покупки, которые списываются частями. */
   function profit(D, now, p = '', name = (k, t, id) => id, { dims = ['g', 'art'], sift = q => q, sort } = {}) {
-    const miss = new Set(), rest = { in: 0, out: 0 }, cm = now.slice(0, 7), seen = new Set([cm]), own = assets(D, cm, miss), big = new Set(own.map(a => a.id)), bare = new Set(); let items = [];
+    const miss = new Set(), rest = { in: 0, out: 0 }, cm = now.slice(0, 7), seen = new Set([cm]), own = assets(D, cm, miss), big = new Set(own.flatMap(a => a.ops.map(x => x.id))), sold = new Set(own.map(a => a.sale?.op).filter(Boolean)), first = D.ops.reduce((m, x) => x.m < m ? x.m : m, cm), bare = new Set(); let items = [];
     for (const x of D.ops) if (MONEY(x)) {
-      const art = artOf(D, x), small = isBuy(D, x) && !big.has(x.id), a = val(D, x, miss); seen.add(x.m); if (!inPeriod(x.m, p)) continue; if (!art) bare.add(x.id);
-      if (art?.np && !small) { rest[x.t] += a; continue; } items.push({ s: small ? 'opex' : plOf(D, x.t, art), t: x.t, x: x.id, m: x.m, a, g: art ? art.g || '~' : '', art: x.art, p: x.p, pr: x.pr });
+      const art = artOf(D, x), small = isBuy(D, x) && !big.has(x.id), a = val(D, x, miss); seen.add(x.m); if (!inPeriod(x.m, p) || sold.has(x.id)) continue; if (!art && !big.has(x.id)) bare.add(x.id);
+      if (big.has(x.id) || art?.np && !small) { rest[x.t] += a; continue; } items.push({ s: small ? 'opex' : plOf(D, x.t, art), t: x.t, x: x.id, m: x.m, a, g: art ? art.g || '~' : '', art: x.art, p: x.p, pr: x.pr });
     }
-    for (const q of own) for (const i of q.items) { seen.add(i.m); if (inPeriod(i.m, p)) items.push({ s: 'am', t: 'out', x: q.id, m: i.m, a: i.a, g: q.art.g || '~', art: i.off ? '~off' : q.art.id, p: q.x.p, pr: q.x.pr }); }
+    for (const q of own) for (const i of q.items) { if (!q.ops.length && i.m < first) continue;      // списанное до начала учёта в отчёт не идёт
+      seen.add(i.m); const at = { x: assetKey(q), m: i.m, g: q.art.id ? q.art.g || '~' : '', p: q.x.p, pr: q.x.pr }; if (inPeriod(i.m, p)) items.push(i.sale ? { ...at, x: 'asset:' + q.id, s: 'sale', t: 'in', a: i.got - i.a, art: q.art.id } : { ...at, s: 'am', t: 'out', a: i.a, art: i.off ? '~off' : q.art.id }); }
     let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01']; const all = items; ({ items, months } = sift({ items, months, rows: null }));
     const lines = [], V = {}, { tally, mix, tree, rowsOf, row0 } = PlanCore;
     const part = (s, n, t) => { const l = items.filter(x => x.s === s), nodes = tree(l, dims, sort); V[s] = tally(l); lines.push(row0('s', n, V[s], { key: s, t, items: l, many: l.length > 0 })); rowsOf(lines, nodes, { t, lv: 1, up: [s], path: [n], name }); };
@@ -136,7 +145,8 @@ const CoCore = (() => {
     part('rev', 'Выручка', 'in'); part('cogs', 'Себестоимость', 'out'); result('gross', 'Валовая прибыль', 'Валовая рентабельность', [V.rev, 1], [V.cogs, -1]);
     part('opex', 'Операционные расходы', 'out'); result('ebitda', 'Прибыль до амортизации (EBITDA)', 'Рентабельность по EBITDA', [V.gross, 1], [V.opex, -1]);
     part('am', 'Амортизация', 'out'); result('oper', 'Операционная прибыль', 'Операционная рентабельность', [V.ebitda, 1], [V.am, -1]);
-    part('oinc', 'Прочие доходы', 'in'); part('oth', 'Банк, проценты, налоги', 'out'); result('net', 'Чистая прибыль', 'Чистая рентабельность', [V.oper, 1], [V.oinc, 1], [V.oth, -1]);
+    if (own.some(a => a.sale)) part('sale', 'Результат от продажи имущества', 'in');
+    part('oinc', 'Прочие доходы', 'in'); part('oth', 'Банк, проценты, налоги', 'out'); result('net', 'Чистая прибыль', 'Чистая рентабельность', [V.oper, 1], [V.sale || {}, 1], [V.oinc, 1], [V.oth, -1]);
     return { months, lines, V, rest, miss, bare: [...bare], items: all };
   }
   /** Сумма по полю f (art, p, pr) за период: [{ id, in, out, n }] — крупные сверху. by — по какой дате. */
@@ -175,8 +185,8 @@ const CoCore = (() => {
   }
   /** Для сводной таблицы и движения денег: доходы и расходы по дате оплаты (d) или месяцу начисления (m); s — раздел движения денег. Без статьи — вид '', статья без вида — «~». p — год или пусто. */
   function crossData(D, by, now, p = '') {
-    const miss = new Set(), items = [], seen = new Set([now.slice(0, 7)]);
-    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7), art = artOf(D, x); seen.add(m); if (MONEY(x) && inPeriod(m, p)) items.push({ t: x.t, x: x.id, m, a: val(D, x, miss), g: x.art ? art?.g || '~' : '', art: x.art, p: x.p, pr: x.pr, w: x.w, s: cfOf(D, x.t, art) }); }
+    const miss = new Set(), items = [], seen = new Set([now.slice(0, 7)]), sold = new Set([...D.asset.values()].map(a => a.sop).filter(Boolean));
+    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7), art = artOf(D, x); seen.add(m); if (MONEY(x) && inPeriod(m, p)) items.push({ t: x.t, x: x.id, m, a: val(D, x, miss), g: x.art ? art?.g || '~' : '', art: x.art, p: x.p, pr: x.pr, w: x.w, s: sold.has(x.id) ? 'inv' : cfOf(D, x.t, art) }); }
     let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01'];
     const f = by === 'd' && flow(D, months); if (f) for (const c of f.miss) miss.add(c); return { items, months, rows: f ? f.rows : null, miss };
   }
@@ -208,6 +218,6 @@ const CoCore = (() => {
     const n = (k, id) => D[k].get(id)?.n || '';
     return '\ufeff' + [HEAD, ...ops.map(x => [x.d, x.tech ? (x.t === 'in' ? 'Технический приход' : 'Технический расход') : TYPES[x.t], dec(x.a), curOf(D, x.w), n('wallet', x.w), n('wallet', x.w2), x.a2 ? dec(x.a2) : '', x.w2 ? curOf(D, x.w2) : '', x.m, n('group', artOf(D, x)?.g), n('art', x.art), n('party', x.p), n('project', x.pr), x.n || '', x.link || '', (x.src || []).join(' | '), x.who || '', x.det || '', (x.at || '').slice(11)])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, PL, LIFE, plOf, cfOf, isBuy, assets, profit, by, invest, paid, paidBy, paidFor, crossData, dueDay, isDue, dues, seed, toCsv, low };
+  return { KINDS, BASE, CUR, TYPES, EVERY, HEAD, empty, build, rate, toBase, fromBase, curOf, val, balances, total, MONEY, artOf, text, filter, sum, SLICES, SLICE_F, slice, span, lastDay, flow, wallets, PL, LIFE, plOf, cfOf, isBuy, setOf, lifeOf, assets, assetKey, profit, by, invest, paid, paidBy, paidFor, crossData, dueDay, isDue, dues, seed, toCsv, low };
 })();
 globalThis.CoCore = CoCore;

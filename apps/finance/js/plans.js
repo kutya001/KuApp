@@ -32,18 +32,15 @@ function plansLine() { const l = plansSoon(0), late = l.filter(e => e.late).leng
 const planRow = e => payRow(e, { act: e.paid ? 'openTx' : 'planOpen', id: e.paid ? e.paid.id : e.r.id, who: nameOf('parties', e.r.p), sum: fmtShort(e.paid ? Math.abs(e.paid.a) : e.r.a), pay: 'planPay' });
 function plansCard() { const l = plansSoon(14); return l.length ? `<section class="card"><div class="card-head"><h3>Платежи</h3><button type="button" class="link" data-act="go" data-page="plans">Календарь</button></div>${l.slice(0, 4).map(planRow).join('')}</section>` : ''; }
 
-const PlanS = { all: false };
 Pages.plans = {
   title: 'Платёжный календарь', tab: 'more', up: 'more', add: () => [{ act: 'addPlan', t: 'out', n: 'Платёж', ic: 'up' }, { act: 'addPlan', t: 'in', n: 'Поступление', ic: 'income' }],
   draw(main) {
-    const D = Store.data, now = FinCore.today(), paid = planPaid(), gone = r => r.off || !r.ev && !!paid(r, r.m), all = [...D.plans].sort((a, b) => !!gone(a) - !!gone(b) || a.n.localeCompare(b.n, 'ru')); let money = 0; for (const a of FinCore.balances(D, now).values()) money += a;
+    const D = Store.data, now = FinCore.today(), list = D.plans.filter(r => !r.no); let money = 0; for (const a of FinCore.balances(D, now).values()) money += a;
     const facts = ym => new Map(FinCore.days(D.tx, ym).filter(r => r.c).map(r => [r.d, { in: r.inc, out: r.exp }]));
-    const row = r => `<button type="button" class="row ref ${gone(r) ? 'off' : ''}" data-act="editPlan" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${esc([r.t === 'in' && 'поступление', r.ev ? `${PlanCore.EVERY[r.ev]}, ${r.day} числа` : dateRu(PlanCore.dueDay(r, r.m)), nameOf('parties', r.p), r.off ? 'больше не нужен' : gone(r) && 'закрыт'].filter(Boolean).join(' · '))}</small></span><span class="sum">${r.ap ? APPROX : ''}${r.t === 'in' ? '+' : ''}${fmtShort(r.a)}</span></button>`;
-    payCalendar(main, { money, list: D.plans, paid, sum: r => r.a, got: x => Math.abs(x.a), facts, ops: d => D.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
-      foot: all.length ? `<section class="card rows"><button type="button" class="row nav-row" data-act="planAll" aria-expanded="${PlanS.all}">${ic('repeat')}<span><b>Все платежи</b><small>${all.length} в списке, нажмите, чтобы изменить</small></span>${ic(PlanS.all ? 'down' : 'next')}</button>${PlanS.all ? all.map(row).join('') : ''}${PlanBell.hint()}</section>` : '' });
+    payCalendar(main, { money, list, paid: planPaid(), sum: r => r.a, got: x => Math.abs(x.a), facts, ops: d => D.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
+      who: r => nameOf('parties', r.p), art: r => nameOf(r.t === 'in' ? 'srcs' : 'items', r.i), wal: r => nameOf('wallets', r.w), sign: () => '', editAct: 'editPlan', payAct: 'planPay', addAct: 'addPlan', foot: list.length ? PlanBell.hint() : '' });
   }
 };
-Acts.planAll = () => { PlanS.all = !PlanS.all; crossAgain('[data-act=planAll]'); };
 Acts.addPlan = d => editPlan(null, { t: d.t });
 Acts.calAdd = d => editPlan(null, { t: 'out', ev: 0, m: d.d.slice(0, 7), day: +d.d.slice(8) });
 Acts.editPlan = d => { const r = Store.data.plans.find(r => r.id === d.id); if (r) editPlan(r); };
@@ -70,8 +67,24 @@ Acts.planOpen = ({ id, m }) => {
 const onDay = (r, now) => { const d = PlanCore.dueDay(r, r.m); return r.ap && !r.ev ? r.on || (d < now ? d : now) : ''; };
 /** Из операции — постоянный платёж: всё уже заполнено, остаётся проверить. */
 Acts.planFrom = ({ id }) => { const x = Store.data.tx.find(x => x.id === id); if (!x) return; while (sheets.length) sheets.at(-1).close(); editPlan(null, { t: x.t === 'i' ? 'in' : 'out', n: itemName(x), a: x.a, ev: 1, m: PlanCore.firstMonth(x.d, FinCore.today()), day: +x.d.slice(8), i: x.i || '', p: x.p || '', w: x.w || '' }); };
-Acts.planFind = () => payFind(PlanCore.repeats(Store.data.tx.filter(x => x.t === 'e' || x.t === 'i').map(x => ({ t: x.t === 'i' ? 'in' : 'out', d: x.d, a: x.a, w: x.w, p: x.p, i: x.i })), Store.data.plans, FinCore.today()), {
-  name: planName, sum: q => fmtShort(q.a), add: l => Store.change(D => { for (const q of l) D.plans.push(Object.fromEntries(Object.entries({ id: FinCore.newId(), n: planName(q).slice(0, 80), t: q.t === 'in' ? 'in' : '', a: q.a, ap: q.ap, ev: 1, m: q.m, day: q.day, w: q.w, k: q.t === 'out' ? refs().items.get(q.i)?.k || '' : '', i: q.i, p: q.p, bell: q.t === 'out' ? 1 : 0 }).filter(e => e[1]))); }) });
+/** Повторяющиеся: то, что просили не предлагать, хранится среди платежей с отметкой no (off — чтобы ни календарь, ни напоминания его не видели). */
+Pages.planfind = {
+  title: 'Повторяющиеся', tab: 'more', up: 'plans', add: () => [], dock: () => findDock(),
+  draw(main) {
+    const D = Store.data, L = f => f === 'i' ? null : { p: 'parties', w: 'wallets' }[f], of = F => F.t === 'in' ? 'srcs' : 'items', pack = o => Object.fromEntries(Object.entries({ id: FinCore.newId(), ...o }).filter(e => e[1])), base = F => ({ n: F.n.slice(0, 80), t: F.t === 'in' ? 'in' : '', a: F.a, ev: F.ev, m: F.m, day: F.day, i: F.i, p: F.p, k: F.t === 'out' ? refs().items.get(F.i)?.k || '' : '' });
+    payFindPage(main, { own: crossOwn(), edit: true, back: 'plans', len: 80, hidden: D.plans.filter(r => r.no), name: planName, sign: () => cur(), opSum: x => fmtShort(x.a), opAct: 'openTx', parse: t => { const a = FinCore.parseMoney(t); return a > FinCore.MAX_SUM ? null : a; },
+      list: PlanCore.repeats(D.tx.filter(x => x.t === 'e' || x.t === 'i').map(x => ({ id: x.id, t: x.t === 'i' ? 'in' : 'out', d: x.d, a: x.a, w: x.w, p: x.p, i: x.i })), D.plans, FinCore.today()),
+      label: (f, F) => nameOf(L(f) || of(F), F[f]),
+      pick(f, F, done) {
+        const l = L(f) || of(F), all = visible(l, F[f]), kinds = l === 'items' ? visible('kinds') : [], loose = all.filter(x => !kinds.some(k => k.id === x.k));
+        openPicker({ title: { i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }[f], sel: F[f], none: { i: 'Не указана', p: 'Не указан', w: 'Решу при оплате' }[f], onPick: done, groups: [...kinds.map(k => ({ head: { n: k.n }, list: all.filter(x => x.k === k.id) })), { head: kinds.length ? { n: 'Без вида' } : null, list: loose }].filter(g => g.list.length) });
+      },
+      add: l => Store.change(D => { for (const F of l) D.plans.push(pack({ ...base(F), ap: F.ap, w: F.w, bell: F.bell })); }),
+      hide(q, F) { const r = pack({ ...base({ ...F, ...q, n: F.n || planName(q) }), off: 1, no: 1 }), drop = () => { if (Store.change(D => { D.plans = D.plans.filter(x => x.id !== r.id); })) refresh(); }; if (Store.change(D => { D.plans.push(r); })) { refresh(); toast('Больше не предложим', 'Отменить', drop); } },
+      show(id) { if (Store.change(D => { D.plans = D.plans.filter(x => x.id !== id); })) { refresh(); toast('Снова предлагаем'); } }
+    });
+  }
+};
 const planName = q => [nameOf(q.t === 'in' ? 'srcs' : 'items', q.i), nameOf('parties', q.p)].filter(Boolean).join(', ') || 'Платёж';
 /** Окно платежа. x — запись, без неё — новая с заготовкой. */
 function editPlan(x, preset) {
@@ -100,7 +113,7 @@ function editPlan(x, preset) {
     read(); const a = FinCore.parseMoney(F.sum); if (!F.n) { toast('Впишите, за что'); return q('n').focus(); } if (!a || a < 0 || a > FinCore.MAX_SUM) { toast(a ? 'Проверьте сумму' : 'Впишите сумму'); return q('a').focus(); }
     const { sum, ...o } = F, id = x?.id || FinCore.newId(), next = same({ ...o, id, a, t: F.t === 'in' ? 'in' : '', k: F.t === 'out' ? refs().items.get(F.i)?.k || '' : '', on: onDay(F, now) });
     if (!Store.change(D => { const i = D.plans.findIndex(r => r.id === id); if (i < 0) D.plans.push(next); else D.plans[i] = { ...Object.fromEntries(Object.entries(D.plans[i]).filter(([k]) => /^x\d/.test(k))), ...next }; })) return;
-    s.close(); if (!x && page === 'plans') { PayCal.m = next.m > FinCore.today().slice(0, 7) ? next.m : PayCal.m; } refresh(); toast(x ? 'Сохранено' : 'Добавлено в календарь');
+    s.close(); if (!x) PayCal.tab = next.ev ? 'reg' : 'once'; if (!x && page === 'plans') { PayCal.m = next.m > FinCore.today().slice(0, 7) ? next.m : PayCal.m; } refresh(); toast(x ? 'Сохранено' : 'Добавлено в календарь');
   };
   if (x) s.$('#p-del').onclick = () => { const at = Store.data.plans.findIndex(r => r.id === x.id), old = Store.data.plans[at]; if (at < 0 || !Store.change(D => { D.plans.splice(at, 1); })) return s.close(); s.close(); refresh(); toast(`«${old.n}» удалено`, 'Отменить', () => { if (Store.change(D => { D.plans.splice(at, 0, old); })) refresh(); }); };
 }

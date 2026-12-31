@@ -102,7 +102,7 @@ function editRef(k, x, more, done) {
   const artLines = () => {
     const D = { group: Store.D.group }, a = { ...F, pl: '', cf: '' }, opt = (v, n, on) => `<option value="${v}" ${on ? 'selected' : ''}>${esc(n)}</option>`, list = (id, label, all, now, auto) => `<label>${label}<select id="r-${id}">${opt('', `Определить по названию: ${all[auto].toLowerCase()}`, !now)}${Object.entries(all).map(([v, n]) => opt(v, n, v === now)).join('')}</select></label>`, PL = CoCore.PL[F.t];
     const buy = F.t === 'out' && F.np && !F.inv && (F.cf || CoCore.cfOf(D, F.t, a)) === 'inv';
-    return `${F.np ? '' : list('pl', 'Строка в ОПУ', PL, PL[F.pl] ? F.pl : '', CoCore.plOf(D, F.t, a))}${list('cf', 'Раздел в ОДДС', PlanCore.FLOWS, F.cf, CoCore.cfOf(D, F.t, a))}${buy ? `<label>Срок службы — на сколько делить покупку<select id="r-life">${lifeOpts(F.life, CoCore.LIFE)}</select></label>` : ''}`;
+    return `${F.np ? '' : list('pl', 'Строка в ОПУ', PL, PL[F.pl] ? F.pl : '', CoCore.plOf(D, F.t, a))}${list('cf', 'Раздел в ОДДС', PlanCore.FLOWS, F.cf, CoCore.cfOf(D, F.t, a))}${buy ? `<label>Срок службы — на сколько делить покупку<select id="r-life">${lifeOpts(F.life, CoCore.setOf(Store.D).life)}</select></label>` : ''}`;
   };
   const draw = () => {
     const used = x && Store.D.ops.some(o => o[k === 'wallet' ? 'w' : k] === x.id || k === 'wallet' && o.w2 === x.id);

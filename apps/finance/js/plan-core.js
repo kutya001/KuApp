@@ -54,19 +54,36 @@ const PlanCore = (() => {
     };
   }
 
-  /** Что повторяется из месяца в месяц: три месяца подряд и больше, до этого или прошлого месяца, примерно раз в месяц; уже заведённое не предлагаем.
-   *  ops по порядку дней: [{ t, d, a, w, p, i, c — валюта, если не основная }]. → [{ t, p, i, w, a, ap — суммы были разные, a средняя, day, m, n — сколько месяцев подряд }], крупные сверху. */
+  /** Что повторяется: каждый месяц — три месяца подряд и больше, до этого или прошлого месяца, примерно раз в месяц; раз в квартал — три оплаты через 76–107 дней;
+   *  раз в год — две и больше через 335–395 дней. Уже заведённое и то, что просили не предлагать (no), пропускаем.
+   *  ops по порядку дней: [{ t, d, a, w, p, i, c — валюта, если не основная }]. → [{ t, p, i, w, a, ap — суммы были разные, a средняя, day, ev, m — с какого месяца, n — сколько раз подряд, ops — эти операции }], крупные сверху. */
   function repeats(ops, plans, now) {
-    const cm = now.slice(0, 7), from = FinCore.addMonths(cm, -11) + '-01', groups = new Map(), out = [];
-    for (const x of ops) if (x.a > 0 && (x.p || x.i) && x.d >= from && x.d <= now) { const k = [x.t, x.p, x.i, x.c].map(v => v || '').join('/'); if (groups.has(k)) groups.get(k).push(x); else groups.set(k, [x]); }
+    const cm = now.slice(0, 7), from = FinCore.addMonths(cm, -11), old = FinCore.addMonths(cm, -61), groups = new Map(), out = [], days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
+    for (const x of ops) if (x.a > 0 && (x.p || x.i) && x.d >= old && x.d <= now) { const k = [x.t, x.p, x.i, x.c].map(v => v || '').join('/'); if (groups.has(k)) groups.get(k).push(x); else groups.set(k, [x]); }
     for (const l of groups.values()) {
-      const by = new Map(), run = []; for (const x of l) { const m = x.d.slice(0, 7); if (by.has(m)) by.get(m).push(x); else by.set(m, [x]); }
-      let n = 0; for (let m = by.has(cm) ? cm : FinCore.addMonths(cm, -1); by.has(m); m = FinCore.addMonths(m, -1)) { run.unshift(...by.get(m)); n++; }
-      const { t, p, i, c } = l[0]; if (n < 3 || run.length > n * 1.34 || plans.some(r => r.ev && !r.off && side(r) === t && (r.p ? r.p === p && (!r.i || r.i === i) : r.i && r.i === i))) continue;
-      const near = run.slice(-6), ap = near.some(x => x.a !== near[0].a), avg = near.reduce((s, x) => s + x.a, 0) / near.length, step = avg >= 100000 ? 1000 : 100, days = near.map(x => +x.d.slice(8)).sort((a, b) => a - b), w = near.at(-1).w || '';
-      out.push({ t, p: p || '', i: i || '', w: near.every(x => (x.w || '') === w) || c ? w : '', a: ap ? Math.max(step, Math.round(avg / step) * step) : near[0].a, ap: ap ? 1 : 0, day: days[days.length >> 1], m: cm, n });
+      const { t, p, i, c } = l[0], own = r => side(r) === t && (r.no ? (r.p || '') === (p || '') && (r.i || '') === (i || '') : r.ev && !r.off && (r.p ? r.p === p && (!r.i || r.i === i) : r.i && r.i === i)); if (plans.some(own)) continue;
+      const by = new Map(); for (const x of l) { const m = x.d.slice(0, 7); if (by.has(m)) by.get(m).push(x); else by.set(m, [x]); }
+      let ev = 0, n = 0, run = []; for (let m = by.has(cm) ? cm : FinCore.addMonths(cm, -1); m >= from && by.has(m); m = FinCore.addMonths(m, -1)) { run.unshift(...by.get(m)); n++; }
+      if (n >= 3) { if (run.length > n * 1.34) continue; ev = 1; }
+      /* Реже раза в месяц: идём от последней оплаты назад, пока промежутки похожи. Между ними других таких же операций быть не должно, а суммы — не слишком разные */
+      else for (const [e, lo, hi, min, k] of [[3, 76, 107, 3, 3], [12, 335, 395, 2, 1.5]]) {
+        run = [l.at(-1)]; for (let j = l.length - 2; j >= 0; j--) { const g = days(l[j].d, run[0].d); if (g < lo || g > hi) break; run.unshift(l[j]); }
+        const q = run.map(x => x.a), next = FinCore.addMonths(run.at(-1).d.slice(0, 7), e); if (run.length >= min && Math.max(...q) <= Math.min(...q) * k && next >= FinCore.addMonths(cm, -1)) { ev = e; n = run.length; break; }
+      }
+      if (!ev) continue;
+      const near = run.slice(-6), ap = near.some(x => x.a !== near[0].a), avg = near.reduce((s, x) => s + x.a, 0) / near.length, step = avg >= 100000 ? 1000 : 100, day = near.map(x => +x.d.slice(8)).sort((a, b) => a - b), w = near.at(-1).w || '', next = FinCore.addMonths(run.at(-1).d.slice(0, 7), ev);
+      out.push({ t, p: p || '', i: i || '', c: c || '', w: near.every(x => (x.w || '') === w) || c ? w : '', a: ap ? Math.max(step, Math.round(avg / step) * step) : near[0].a, ap: ap ? 1 : 0, day: day[day.length >> 1], ev, m: ev === 1 || next < cm ? cm : next, n, ops: run });
     }
     return out.sort((a, b) => b.a - a.a);
+  }
+  /** Что с платежом сейчас, для таблицы платежей: { k: wait — ждёт, done — разовый оплачен, skip — разовый убран, off — больше не нужен, ym, d, paid, late }.
+   *  У постоянного — самый старый неоплаченный срок (не дальше back месяцев назад), а если всё оплачено — следующий. */
+  function nextDue(r, { now, paid, back = 6 }) {
+    if (r.off) return { k: 'off' }; const at = ym => { const d = dueDay(r, ym); return { k: 'wait', ym, d, paid: null, late: d < now }; };
+    if (!r.ev) { const p = paid(r, r.m); return p === true ? { k: 'skip', ym: r.m, d: dueDay(r, r.m) } : p ? { ...at(r.m), k: 'done', paid: p, late: false } : at(r.m); }
+    const cm = now.slice(0, 7), a = FinCore.addMonths(cm, -back), z = FinCore.addMonths(r.m > cm ? r.m : cm, 25);
+    for (const ym of span(r.m > a ? r.m : a, z)) if (isDue(r, ym) && !paid(r, ym)) return at(ym);
+    return { k: 'skip' };
   }
   /** «Сделать постоянным» из операции за день d: первый месяц — её собственный, если она свежая, иначе ближайший, где срок ещё не прошёл. */
   const firstMonth = (d, now) => { const cm = now.slice(0, 7), m = d.slice(0, 7); return m >= cm ? m : now.slice(8) <= d.slice(8) ? cm : FinCore.addMonths(cm, 1); };
@@ -142,6 +159,6 @@ const PlanCore = (() => {
     const names = l => { const p = l.many ? [...l.path, 'Всего'] : l.path; return heads.map((_, i) => p[i] || ''); }, sum = (l, k) => l.pc || l.c === 'p' ? (l.pc || l.v)[k] === undefined ? '' : dec((l.pc || l.v)[k] * 100, 1) + '%' : dec((l.v[k] || 0) / 100, 2);
     return '\ufeff' + [[...heads, ...cols.map(title)], ...list.map(l => [...names(l), ...cols.map(k => sum(l, k))])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, since, onceBy, matcher, repeats, firstMonth, range, mark, sift, order, shares, quarter, keysOf, tally, mix, tree, rowsOf, row0, pivot, FLOWS, cashflow, yearsOf, quartersOf, inQuarter, quarterName, csv };
+  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, since, onceBy, matcher, repeats, nextDue, firstMonth, range, mark, sift, order, shares, quarter, keysOf, tally, mix, tree, rowsOf, row0, pivot, FLOWS, cashflow, yearsOf, quartersOf, inQuarter, quarterName, csv };
 })();
 globalThis.PlanCore = PlanCore;

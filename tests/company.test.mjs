@@ -202,3 +202,56 @@ test('начальные справочники: ссылки целы, влож
 });
 /** Разбор CSV для проверки. */
 function csvRows(s) { const rows = [], q = s.replace(/^\ufeff/, ''); let r = [], c = '', on = false; for (let i = 0; i < q.length; i++) { const x = q[i]; if (on) { if (x === '"') { if (q[i + 1] === '"') { c += '"'; i++; } else on = false; } else c += x; } else if (x === '"') on = true; else if (x === ';') { r.push(c); c = ''; } else if (x === '\n') { r.push(c); rows.push(r); r = []; c = ''; } else if (x !== '\r') c += x; } r.push(c); rows.push(r); return rows.map((c, i) => ({ r: i + 1, c })); }
+/* ── Справочники таблицей ── */
+const { R } = new Function(['finance/js/engine.js', 'finance/js/plan-core.js', 'company/js/core.js', 'company/js/refs-core.js'].map(js).join('\n') + '; return { R: RefCore };')();
+const refD = () => C.build([row('wallet', 'w', { n: 'Счёт', cur: 'KGS', acc: '11' }), row('wallet', 'u', { n: 'Доллары', cur: 'USD' }), row('group', 'gs', { n: 'Продажи' }), row('group', 'ga', { n: 'Офис' }), row('group', 'gb', { n: 'Крупные покупки' }), row('group', 'ge', { n: 'Пустой вид' }), row('group', 'gh', { n: 'Старый', off: 1 }),
+  row('art', 's', { n: 'Оплата', t: 'in', g: 'gs' }), row('art', 'r', { n: 'Аренда', t: 'out', g: 'ga', pl: 'cogs' }), row('art', 'c', { n: 'Чай', t: 'out', g: 'ga', off: 1 }), row('art', 'b', { n: 'Станки', t: 'out', g: 'gb', np: 1, life: 60 }), row('art', 'i', { n: 'Взнос', t: 'in', np: 1, inv: 1 }),
+  row('ptype', 't', { n: 'Клиенты' }), row('party', 'p', { n: 'Ромашка', ty: 't', det: 'Ёлка у входа' }), row('party', 'q', { n: 'Сосед' }), row('project', 'k', { n: 'Сайт', p: 'p' }),
+  row('op', '1', { t: 'out', d: '2026-05-02', m: '2026-05', w: 'w', a: 500, art: 'r', p: 'q' }), row('op', '2', { t: 'move', d: '2026-05-02', m: '2026-05', w: 'w', w2: 'u', a: 100, a2: 1 })]);
+test('справочники: правка тянет за собой нужное', () => {
+  const D = refD(), art = i => D.art.get(i), pick = (o, ...k) => k.map(f => o[f] || 0);
+  assert.deepEqual(pick(R.patch(D, 'art', art('r'), { inv: 1 }), 'np', 'inv', 'pl'), [1, 1, 0], 'вложения — всегда не в прибыли, строка ОПУ не нужна'); assert.deepEqual(pick(R.patch(D, 'art', art('i'), { np: 0 }), 'np', 'inv'), [0, 0]);
+  assert.equal(R.patch(D, 'art', art('r'), { t: 'in' }).pl, '', 'строки расходов у прихода нет'); assert.equal(R.patch(D, 'art', art('r'), { off: 1 }).pl, 'cogs');
+  assert.equal(R.patch(D, 'art', art('b'), { off: 1 }).life, 60); for (const p of [{ cf: 'fin' }, { np: 0 }, { inv: 1 }]) assert.equal(R.patch(D, 'art', art('b'), p).life, 0, 'срок — только у крупных покупок');
+  assert.deepEqual(['s', 'r', 'b', 'i'].map(i => R.buy(D, art(i))), [false, false, true, false]);
+});
+test('справочники: чего нельзя', () => {
+  const D = refD(), no = (k, i, p, u) => R.bad(D, k, { ...D[k].get(i), ...p }, i, u);
+  assert.equal(no('art', 'r', {}, 1), ''); assert.match(no('art', 'r', { n: '  ' }), /Впишите/); assert.match(no('art', 'r', { n: 'чай' }), /уже есть/); assert.equal(no('art', 's', { n: 'чай' }), '', 'приход и расход могут называться одинаково');
+  assert.match(no('art', 'r', { t: 'in' }, 1), /операции/); assert.equal(no('art', 'c', { t: 'in' }, 0), ''); assert.match(no('wallet', 'u', { acc: '11' }), /счёт/); assert.match(no('wallet', 'u', { cur: 'EUR' }, 1), /валюта/); assert.match(R.bad(D, 'party', { n: 'СОСЕД' }), /уже есть/);
+});
+test('справочники: группы, отбор, порядок, счётчики', () => {
+  const D = refD(), show = (k, o) => R.table(D, k, o).map(g => [g.n, g.rows.map(x => x.n).join()]);
+  assert.deepEqual(show('art', { by: 'g' }), [['Крупные покупки', 'Станки'], ['Офис', 'Аренда,Чай'], ['Продажи', 'Оплата'], ['Пустой вид', ''], ['Без вида', 'Взнос']].sort((a, b) => (a[0] === 'Без вида') - (b[0] === 'Без вида') || a[0].localeCompare(b[0], 'ru')), 'пустой вид виден, скрытый без статей — нет, скрытая статья — в конце');
+  assert.deepEqual(show('art', { by: 't' }), [['Приход', 'Взнос,Оплата'], ['Расход', 'Аренда,Станки,Чай']]); assert.deepEqual(show('art', { by: 'pl' }), [['Выручка', 'Оплата'], ['Себестоимость', 'Аренда'], ['Операционные расходы', 'Чай'], ['Не в прибыли', 'Взнос,Станки']]);
+  assert.deepEqual(show('art', { by: 'cf' }).map(g => g[1]), ['Аренда,Оплата,Чай', 'Станки', 'Взнос']); assert.deepEqual(show('wallet', { by: 'cur' }), [['KGS', 'Счёт'], ['USD', 'Доллары']]);
+  for (const k in R.BY) for (const by in R.BY[k]) assert.equal(R.table(D, k, { by }).reduce((s, g) => s + g.rows.length, 0), D[k].size, `${k} ${by}: каждая строка в одной группе`);
+  assert.deepEqual(show('art', { by: 'g', f: ['none'] }), [['Без вида', 'Взнос']]); assert.deepEqual(show('art', { by: 'g', f: ['off'] }), [['Офис', 'Чай']]); assert.deepEqual(show('art', { by: 'g', f: ['idle', 'off'], q: 'офис' }), [['Офис', 'Чай']]); assert.deepEqual(show('party', { by: '', q: 'елка' }), [['', 'Ромашка']]); assert.deepEqual(show('group', { f: ['idle'] }), [['', 'Пустой вид,Старый']]);
+  assert.deepEqual([...R.used(D, 'wallet')], [['w', 2], ['u', 1]]); assert.equal(R.used(D, 'group').get('ga'), 2); assert.equal(R.used(D, 'party').get('q'), 1);
+  assert.deepEqual(R.table(D, 'art', { by: 't', sort: { k: 'n', d: -1 }, val: (x, k) => x[k] })[1].rows.map(x => x.n), ['Чай', 'Станки', 'Аренда']);
+  const set = (by, id) => R.table(D, 'art', { by }).find(g => g.id === id).set; assert.deepEqual([set('g', 'gs'), set('g', 'ga'), set('pl', 'cogs'), set('cf', 'inv')], [{ g: 'gs', t: 'in' }, { g: 'ga', t: 'out' }, { t: 'out', pl: 'cogs' }, { t: 'out', cf: 'inv' }], 'новая строка сразу попадает в свою группу');
+});
+
+/* ── Имущество со своими настройками ── */
+const buy = (i, m, a, more) => row('op', i, { t: 'out', d: m + '-10', m, a, w: 'w', art: 'eq', ...more }), own = (rows, ...more) => C.build([row('wallet', 'w', { n: 'С', cur: 'KGS' }), ...NAMES, art('eq', 'Станок', 'out', 'g6', { np: 1 }), art('sell', 'Продажа', 'in', 'g1'), ...rows, ...more]);
+test('имущество: настройки компании — срок, порог, месяц начала; срок статьи и вещи важнее', () => {
+  const ops = [buy('a', '2026-01', 1200000), buy('b', '2026-01', 500000)], ids = (...more) => C.assets(own(ops, ...more), '2026-03').map(a => [a.id, a.life, a.from].join());
+  assert.deepEqual(ids(), ['a,36,2026-02']); assert.deepEqual(ids(row('set', 'assets', { life: 12, min: 500000, same: 1 })), ['a,12,2026-01', 'b,12,2026-01']); assert.deepEqual(ids(row('set', 'assets', { life: 12 }), row('asset', 'z', { n: 'Б', ops: ['b'], life: 24, m: '2026-03' })), ['z,24,2026-03', 'a,12,2026-02']);
+  const D = own(ops, row('set', 'assets', { min: 2000000 })), P = C.profit(D, '2026-03-01'); assert.deepEqual([P.V.opex[''], P.V.am['']], [1700000, undefined], 'порог выше — всё сразу расход'); assert.equal(C.lifeOf(own([], row('set', 'assets', { life: 48 })), { life: 6 }), 6);
+});
+test('имущество: несколько оплат — одна вещь, стоимость в конце срока остаётся', () => {
+  const D = own([buy('a', '2026-01', 300000), buy('b', '2026-02', 900000), buy('c', '2026-02', 9000000)], row('asset', 'z', { n: 'Станок', ops: ['a', 'b', 'нет'], life: 10, res: 200000 })), l = C.assets(D, '2026-04'), z = l.find(a => a.id === 'z');
+  assert.deepEqual([l.length, z.v, z.per, z.from, z.to, z.done, z.left], [2, 1200000, 100000, '2026-03', '2026-12', 200000, 1000000]); const end = C.assets(D, '2030-01').find(a => a.id === 'z'); assert.deepEqual([end.done, end.left, end.items.length], [1000000, 200000, 10]);
+  const P = C.profit(D, '2026-04-01'); assert.equal(P.rest.out, 10200000, 'оплаты вещи не считаются расходом дважды'); assert.equal(P.V.opex[''], undefined); assert.ok(P.items.some(i => i.x === 'asset:z')); assert.equal(C.assetKey(l.find(a => a.id === 'c')), 'c');
+  const two = C.assets(own([buy('a', '2026-01', 1500000)], row('asset', 'y', { n: 'Y', ops: ['a'] }), row('asset', 'z', { n: 'Z', ops: ['a'] })), '2026-04'); assert.deepEqual(two.map(a => a.id), ['y'], 'покупка только в одной вещи'); assert.deepEqual(C.assets(own([], row('asset', 'z', { n: 'Z', ops: ['x'] })), '2026-04'), [], 'покупку удалили');
+});
+test('имущество: вручную — списанное до начала учёта в прибыль не попадает', () => {
+  const D = own([row('op', 'i', { t: 'in', d: '2026-03-05', m: '2026-03', a: 5000000, w: 'w', art: 'sell' })], row('asset', 'z', { n: 'Стол', v: 1200000, d: '2025-12-20', life: 12 })), [a] = C.assets(D, '2026-04'); assert.deepEqual([a.done, a.left, a.ops.length], [400000, 800000, 0]);
+  const P = C.profit(D, '2026-04-10'); assert.deepEqual([P.months, P.V.am['']], [['2026-03', '2026-04'], 200000]); assert.equal(C.crossData(D, 'd', '2026-04-10').items.length, 1, 'денег не прибавилось и не убавилось');
+});
+test('имущество: продажа — отдельная строка, приход не задваивается', () => {
+  const inc = row('op', 'i', { t: 'in', d: '2026-04-15', m: '2026-04', a: 1500000, w: 'w', art: 'sell' }), base = [buy('a', '2026-01', 3600000), inc], at = (d, now = '2026-06-01') => { const D = own(base, row('asset', 'z', { n: 'Станок', ops: ['a'], ...d })); return [D, C.profit(D, now), C.assets(D, now.slice(0, 7))[0]]; };
+  const [D, P, a] = at({ sop: 'i' }); assert.deepEqual([a.gone, a.done, a.left, a.sale.got, a.sale.rest], ['2026-04', 3600000, 0, 1500000, 3400000]); assert.deepEqual([P.V.sale['2026-04'], P.V.am[''], P.V.rev[''], P.V.net['']], [-1900000, 200000, undefined, 1500000 - 3600000]); assert.equal(P.V.net[''], -200000 - 1900000);
+  assert.deepEqual(C.crossData(D, 'd', '2026-06-01').items.map(x => x.s), ['inv', 'inv'], 'в ОДДС продажа — инвестиционная'); const [, Q] = at({ wo: '2026-04', got: 5000000 }); assert.equal(Q.V.sale[''], 1600000); assert.equal(Q.V.rev[''], 1500000, 'сумма вписана вручную — приход остаётся как был');
+  const [, R] = at({ wo: '2026-04' }); assert.deepEqual([R.V.sale, R.V.am['']], [undefined, 3600000], 'списали без продажи'); assert.equal(at({ sop: 'i' }, '2026-03-01')[1].V.sale, undefined, 'продажа ещё впереди'); assert.equal(new Set(P.lines.map(l => l.key)).size, P.lines.length);
+});

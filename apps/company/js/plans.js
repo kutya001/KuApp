@@ -3,7 +3,9 @@
 const PLAN_ADD = [{ act: 'editRepeat', t: 'out', n: 'Платёж', ic: 'up' }, { act: 'editRepeat', t: 'in', n: 'Поступление', ic: 'income' }];
 
 const CROSS_DIMS = { g: 'Вид операции', art: 'Статья', p: 'Контрагент', pr: 'Проект', w: 'Кошелёк' }, CROSS_K = { g: ['group', 'Без статьи'], art: ['art', 'Без статьи'], p: ['party', 'Без контрагента'], pr: ['project', 'Без проекта'], w: ['wallet', 'Без кошелька'] };
-const crossName = (k, t, id) => !id ? CROSS_K[k][1] : id === '~' ? 'Без вида' : id === '~off' ? 'Списано досрочно' : nameOf(CROSS_K[k][0], id), crossOps = ({ ids, idn, t }) => { Ops.f = { ids, idn, ...(t === 'in' || t === 'out' ? { t } : {}) }; Grid.reset('co-ops'); opsTop(); go('ops'); };
+const crossName = (k, t, id) => !id ? CROSS_K[k][1] : id === '~' ? 'Без вида' : id === '~off' ? 'Списано досрочно' : nameOf(CROSS_K[k][0], id), crossOps = ({ ids, idn, t }) => {
+  if (ids.some(i => i.startsWith('asset:'))) { const own = new Map(CoCore.assets(Store.D, now().slice(0, 7)).map(a => ['asset:' + a.id, a])), l = ids.filter(i => own.has(i)), all = [...new Set(ids.flatMap(i => own.has(i) ? [...own.get(i).ops.map(x => x.id), own.get(i).sale?.op] : i))].filter(Boolean); if (!all.length) return l.length > 1 ? go('assets') : Acts.asset({ id: own.get(l[0])?.id }); ids = all; t = ''; }      // имущество показываем его покупками, а добавленное вручную — карточкой
+  Ops.f = { ids, idn, ...(t === 'in' || t === 'out' ? { t } : {}) }; Grid.reset('co-ops'); opsTop(); go('ops'); };
 const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`, fileName = () => Store.name.replace(/[\\/:*?"<>|]/g, ' ').trim();
 const CROSS = () => ({ own: Store.id, dims: CROSS_DIMS, def: ['g', 'art'], name: crossName, open: crossOps });
 function repCross(box) {
@@ -18,10 +20,11 @@ Pages.calendar = {
   title: 'Платёжный календарь', tab: 'more', up: 'more', add: () => PLAN_ADD,
   draw(main) {
     const D = Store.D, miss = new Set(), t = now(), base = r => { const c = CoCore.curOf(D, r.w), v = CoCore.toBase(D, r.a, c, t); if (v === null) { miss.add(c); return 0; } return v; };
-    const facts = ym => { const m = new Map(); for (const x of D.ops) if (CoCore.MONEY(x) && x.d.startsWith(ym)) { const f = m.get(x.d) || { in: 0, out: 0 }; f[x.t] += CoCore.val(D, x, miss); m.set(x.d, f); } return m; }, money = CoCore.total(D, CoCore.balances(D, t), t, miss), list = [...D.repeat.values()]; for (const r of list) base(r);
+    const facts = ym => { const m = new Map(); for (const x of D.ops) if (CoCore.MONEY(x) && x.d.startsWith(ym)) { const f = m.get(x.d) || { in: 0, out: 0 }; f[x.t] += CoCore.val(D, x, miss); m.set(x.d, f); } return m; }, money = CoCore.total(D, CoCore.balances(D, t), t, miss), list = [...D.repeat.values()].filter(r => !r.no), me = Store.list.find(c => c.id === Store.id); for (const r of list) base(r);
     payCalendar(main, { money, list, paid: CoCore.paidFor(D), sum: base, got: x => CoCore.val(D, x), facts, ops: d => D.ops.filter(x => x.d === d).reverse(), edit: Store.edit, extra: noRate(miss),
-      row: e => dueRow(e, Store.edit),
-      foot: `<section class="card rows"><button type="button" class="row nav-row" data-act="go" data-page="repeats">${ic('repeat')}<span><b>Все платежи</b><small>${list.length ? 'Изменить, убрать, напоминания' : 'Пока пусто'}</small></span>${ic('next')}</button></section>` });
+      row: e => dueRow(e, Store.edit), who: r => nameOf('party', r.p), art: r => nameOf('art', r.art), wal: r => nameOf('wallet', r.w), sign: r => { const c = CoCore.curOf(D, r.w); return c === D.base ? '' : sign(c); }, editAct: 'editRepeat', payAct: 'payDue', addAct: 'editRepeat',
+      foot: Store.edit && list.length ? `<section class="card"><label class="check"><input type="checkbox" id="rem" ${me?.remind !== false ? 'checked' : ''}><span>Напоминать мне в Telegram<small>для этого аккаунта; в сообщении нет ни названий, ни сумм</small></span></label></section>` : '' });
+    if ($('rem')) $('rem').onchange = async e => { const on = e.target.checked, r = await busy(() => KuCloud.rpc('company_remind', { p_company: Store.id, p_on: on })); if (!r) { e.target.checked = !on; return; } if (me) me.remind = on; toast(!on ? 'Напоминать не буду' : r.telegram ? 'Буду напоминать' : 'Включено. Чтобы сообщения приходили, привяжите Telegram в профиле KuApp'); };
   }
 };
 Acts.calAdd = ({ d }) => editRepeat(null, null, { ev: 0, m: d.slice(0, 7), day: +d.slice(8) });
@@ -53,6 +56,7 @@ function editRepeat(x, done, preset) {
     if (q('d') && !FinCore.isDate(q('d').value)) { toast('Проверьте дату'); return q('d').focus(); }
     read(); const a = readSum(F.sum ?? sumText(F.a)); if (!F.n) { toast('Впишите, за что'); return q('n').focus(); } if (!a) { toast('Впишите сумму'); return q('a').focus(); }
     const { sum, ...o } = F; if (o.t === 'out') delete o.t; const due = PlanCore.dueDay(o, o.m); o.on = o.ap && !o.ev ? o.on || (due < now() ? due : now()) : '';
+    if (!x?.id) PayCal.tab = o.ev ? 'reg' : 'once';      // созданный платёж сразу виден в таблице
     if (await put([{ k: 'repeat', i, d: clean({ ...o, a }), ...(x?.id ? { r: x.r } : {}) }], x?.id ? 'Сохранено' : 'Добавлено', '')) { s.close(); done?.(i); }
   };
   if (x?.id) s.$('#p-del').onclick = async () => { if (await KuArcade.confirm('Записи об оплате останутся.', { title: `Удалить «${x.n}»?`, ok: 'Удалить', danger: true }) && await put([{ k: 'repeat', i: x.id, r: x.r, d: null }], 'Удалено', '')) s.close(); };
@@ -63,7 +67,19 @@ Acts.payDue = ({ id, m }) => { const r = Store.D.repeat.get(id); if (r) opForm({
 /** Из операции — постоянный платёж. */
 Acts.planFrom = ({ id }) => { const x = Store.D.op.get(id); if (!x) return; while (sheets.length) sheets.at(-1).close(); editRepeat(null, null, { t: x.t, n: planName({ i: x.art, p: x.p }), a: x.a, ev: 1, m: PlanCore.firstMonth(x.d, now()), day: +x.d.slice(8), w: x.w, art: x.art || '', p: x.p || '' }); };
 const planName = q => [nameOf('art', q.i), nameOf('party', q.p)].filter(Boolean).join(', ') || 'Платёж';
-Acts.planFind = () => { const D = Store.D, c = w => { const v = CoCore.curOf(D, w); return v === D.base ? '' : v; };
-  payFind(PlanCore.repeats(D.ops.filter(x => CoCore.MONEY(x) && !x.rep).map(x => ({ t: x.t, d: x.d, a: x.a, w: x.w, p: x.p, i: x.art, c: c(x.w) })), [...D.repeat.values()].map(r => ({ ...r, i: r.art })), now()), {
-    name: planName, sum: q => `${fmtShort(q.a)} ${esc(sign(CoCore.curOf(D, q.w)))}`, add: l => put(l.map(q => ({ k: 'repeat', i: FinCore.newId(), d: clean({ n: planName(q).slice(0, 200), t: q.t === 'in' ? 'in' : '', a: q.a, ap: q.ap, ev: 1, m: q.m, day: q.day, w: q.w, art: q.i, p: q.p, quiet: q.t === 'in' ? 1 : 0 }) })), 'Добавлено', '') }); };
+/** Повторяющиеся: то, что просили не предлагать, — платёж с отметками off и no. */
+Pages.planfind = {
+  title: 'Повторяющиеся', tab: 'more', up: 'calendar', dock: () => findDock(),
+  draw(main) {
+    const D = Store.D, KIND = { i: 'art', p: 'party', w: 'wallet' }, foreign = w => { const v = CoCore.curOf(D, w); return v === D.base ? '' : v; }, plans = [...D.repeat.values()], pack = F => ({ n: F.n.slice(0, 200), t: F.t === 'in' ? 'in' : '', a: F.a, ev: F.ev, m: F.m, day: F.day, art: F.i, p: F.p });
+    payFindPage(main, { own: Store.id, edit: Store.edit, back: 'calendar', len: 200, hidden: plans.filter(r => r.no), name: planName, sign: F => sign(CoCore.curOf(D, F.w)), opSum: x => `${fmtShort(x.a)} ${esc(sign(CoCore.curOf(D, x.w)))}`, opAct: 'openOp', parse: readSum,
+      list: !Store.edit ? [] : PlanCore.repeats(D.ops.filter(x => CoCore.MONEY(x) && !x.rep).map(x => ({ id: x.id, t: x.t, d: x.d, a: x.a, w: x.w, p: x.p, i: x.art, c: foreign(x.w) })), plans.map(r => ({ ...r, i: r.art })), now()),
+      label: (f, F) => nameOf(KIND[f], F[f]),
+      pick(f, F, done) { openPicker({ title: { i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }[f], sel: F[f], none: { i: 'Любая', p: 'Не указан', w: 'Решу при оплате' }[f], groups: f === 'i' ? artGroups(F.t, F.i) : listOf(KIND[f], F[f]), onPick: done, onNew: n => f === 'w' ? editRef('wallet', null, null, done) : quickNew(KIND[f], n, f === 'i' ? { t: F.t } : {}, done) }); },
+      add: l => put(l.map(F => ({ k: 'repeat', i: FinCore.newId(), d: clean({ ...pack(F), ap: F.ap, w: F.w, quiet: F.bell ? 0 : 1 }) })), '', ''),
+      hide(q, F) { const i = FinCore.newId(); return put([{ k: 'repeat', i, d: clean({ ...pack({ ...F, ...q, n: F.n || planName(q) }), quiet: 1, off: 1, no: 1 }) }], 'Больше не предложим', '', () => [{ k: 'repeat', i, d: null }]); },
+      show: id => put([{ k: 'repeat', i: id, d: null }], 'Снова предлагаем', '')
+    });
+  }
+};
 Acts.skipDue = async ({ id, m }) => { const r = Store.D.repeat.get(id); if (r) await put([{ k: 'repeat', i: id, r: r.r, d: clean({ ...r, skip: [...(r.skip || []), m] }) }], r.ev ? `${monthName(m)} пропущен` : 'Убрано из календаря', '', () => [{ k: 'repeat', i: id, d: clean(r) }]); };

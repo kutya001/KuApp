@@ -13,19 +13,15 @@ const Chart = (() => {
   }
   const svg = (f, label, body, more = '') => `<svg viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" role="group" aria-label="${esc(label)}" ${more}>${body}</svg>`;
 
-  /** Столбцы. rows: [{ key, name, tick, v: [суммы] }], cls — класс каждого ряда; read(row) — строка под графиком, open(key) — Enter или второе касание. */
-  function bars(box, rows, { cls, label, read, open, on }) {
-    const f = frame(box, rows.flatMap(r => r.v)), bw = (f.W - f.L) / rows.length, k = cls.length, w = Math.max(3, Math.min(24, Math.floor((bw - 4) / k) - 2));
-    const col = (x, a, c) => {
-      const h = Math.abs(f.y(0) - f.y(a)); if (h < .5) return '';
-      const r = Math.min(4, h, w / 2), d = a > 0 ? -1 : 1;                                         // возвраты больше трат — столбец вниз
-      return `<path class="${c}" d="M${x} ${f.y(0)}v${d * (h - r)}q0 ${d * r} ${r} ${d * r}h${w - 2 * r}q${r} 0 ${r} ${-d * r}v${-d * (h - r)}z"/>`;
-    };
-    box.innerHTML = svg(f, label, f.grid + rows.map((r, i) => { const x = f.L + i * bw, c = x + bw / 2, from = c - (k * (w + 2) - 2) / 2;
-      return `<g class="band" role="button" tabindex="0" data-key="${esc(r.key)}" aria-label="${esc(read(r).replace(/<[^>]+>/g, ''))}"><rect class="hit" x="${x}" y="0" width="${bw}" height="${f.H}" rx="8"/>${r.v.map((a, n) => col(from + n * (w + 2), a, cls[n])).join('')}<text x="${c}" y="${f.H - 6}" text-anchor="middle">${esc(bw < 30 ? r.tick[0] : r.tick)}</text></g>`; }).join(''));
+  /** Линии по месяцам или годам: точка на каждый срок. rows: [{ key, name, tick, v: [суммы] }], cls — класс каждой линии; read(row) — строка под графиком, open(key) — Enter. Срок один — вместо линии остаётся точка. */
+  function trend(box, rows, { cls, label, read, open, on }) {
+    const f = frame(box, rows.flatMap(r => r.v)), bw = (f.W - f.L) / rows.length, at = i => (f.L + (i + .5) * bw).toFixed(1), y = a => f.y(a).toFixed(1), few = bw >= 16, skip = Math.max(1, Math.ceil(30 / bw));
+    const path = n => rows.map((r, i) => `${i ? 'L' : 'M'}${at(i)} ${y(r.v[n])}`).join(''), last = rows.length - 1;
+    box.innerHTML = svg(f, label, f.grid + (cls.length === 1 && last ? `<path class="wash ${cls[0]}" d="${path(0)}L${at(last)} ${y(0)}L${at(0)} ${y(0)}z"/>` : '') + (last ? cls.map((c, n) => `<path class="ln ${c}" d="${path(n)}"/>`).join('') : '') + rows.map((r, i) =>
+      `<g class="band" role="button" tabindex="0" data-key="${esc(r.key)}" aria-label="${esc(read(r).replace(/<[^>]+>/g, ''))}"><rect class="hit" x="${(f.L + i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${f.H}" rx="8"/><line class="cross" x1="${at(i)}" x2="${at(i)}" y1="${f.T}" y2="${f.H - f.B}"/>${r.v.map((a, n) => `<circle class="dot ${cls[n]}${few ? '' : ' far'}" cx="${at(i)}" cy="${y(a)}" r="${few ? 4 : 5}"/>`).join('')}${(last - i) % skip ? '' : `<text x="${at(i)}" y="${f.H - 6}" text-anchor="middle">${esc(r.tick)}</text>`}</g>`).join(''));
     const out = box.nextElementSibling, find = e => e.target.closest('.band');
     const show = g => { if (!g || g.classList.contains('on')) return; box.querySelectorAll('.band').forEach(b => b.classList.toggle('on', b === g)); out.innerHTML = read(rows.find(r => r.key === g.dataset.key)); };
-    box.onpointerover = e => show(find(e)); box.onfocusin = e => show(find(e)); box.onclick = e => show(find(e));
+    box.onpointerover = e => show(find(e)); box.addEventListener('focusin', e => show(find(e))); box.onclick = e => show(find(e));
     box.onkeydown = e => { const g = find(e); if (!g) return;
       if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(g.dataset.key); }
       else if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); const n = e.key === 'ArrowLeft' ? g.previousElementSibling : g.nextElementSibling; if (n?.classList.contains('band')) n.focus(); } };
@@ -57,5 +53,5 @@ const Chart = (() => {
     const lo = Math.min(...v), hi = Math.max(...v), y = a => (36 - (hi === lo ? 16 : (a - lo) / (hi - lo) * 32)).toFixed(1), d = v.map((a, i) => `${i ? 'L' : 'M'}${(i * 200 / (v.length - 1)).toFixed(1)} ${y(a)}`).join('');
     return `<svg class="spark ${cls}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="wash" d="${d}L200 40L0 40z"/><path class="ln" d="${d}"/></svg>`;
   }
-  return { bars, line, spark };
+  return { trend, line, spark };
 })();
