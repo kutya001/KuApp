@@ -1,0 +1,1024 @@
+# words-5 | Пятая тысяча | Редкие, но нужные слова | 🏔️
+// Слова отобраны, переведены и снабжены примерами для этого приложения.
+// Порядок «от частых к редким» подсказан открытыми данными FrequencyWords (Hermit Dave, 2018, по субтитрам OpenSubtitles):
+// https://github.com/hermitdave/FrequencyWords — лицензия CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+## 4001–4050
+* scold | ругать, отчитывать | v
+* import | ввоз; ввозить | v
+* extract | извлекать; отрывок | v
+* orphanage | детский дом | n
+* photography | фотография (занятие) | n
+* vengeance | месть | n
+* inappropriate | неуместный | adj
+* acquaintance | знакомый, знакомство | n
+* tutor | репетитор | n
+* lifestyle | образ жизни | n
+* sinner | грешник | n
+* manufacture | производить; производство | v
+* cracker | крекер, хлопушка | n
+* interior | внутренний; интерьер | adj
+* physician | врач | n
+* chapel | часовня | n
+* desperately | отчаянно | adv
+* riddle | загадка | n
+* hose | шланг | n
+* fragment | обломок, отрывок | n
+* sneeze | чихать | v
+* scoop | черпак, шарик (мороженого) | n
+* delightful | восхитительный | adj
+* intellectual | интеллектуальный | adj
+* ruler | линейка, правитель | n
+* regain | вернуть себе | v
+* emotionally | эмоционально | adv
+* assembly | собрание, сборка | n
+* automatic | автоматический | adj
+* unnecessary | ненужный | adj
+* authorize | уполномочивать, разрешать | v
+* organise | организовывать (брит.) | v
+* visible | видимый | adj
+* Easter | Пасха | n
+* hurricane | ураган | n
+* ignorant | невежественный | adj
+* salvation | спасение | n
+* maintenance | обслуживание, уход | n
+* disco | дискотека | n
+* tobacco | табак | n
+* underwater | подводный | adj
+* instruct | обучать, давать указания | v
+* retrieve | вернуть, достать | v
+* yoga | йога | n
+* modest | скромный | adj
+* essentially | по существу | adv
+* berry | ягода | n
+* subtle | тонкий, едва заметный | adj
+* joker | шутник | n
+* transmit | передавать | v
+## 4051–4100
+* handful | горсть | n
+* lounge | гостиная, зал ожидания | n
+* roller | валик, ролик | n
+* caption | подпись (к картинке) | n
+* reflection | отражение | n
+* impose | навязывать, налагать | v
+* dagger | кинжал | n
+* corruption | коррупция | n
+* kitten | котёнок | n
+* burial | погребение | n
+* refresh | освежать, обновлять | v
+* outcome | исход, результат | n
+* verify | проверять, подтверждать | v
+* dove | голубь (белый) | n
+* carrier | перевозчик, носитель | n
+* postpone | откладывать | v
+* voyage | морское путешествие | n
+* crunch | хруст; хрустеть | v
+* ambitious | честолюбивый | adj
+* rapid | быстрый | adj
+* guidance | руководство, наставление | n
+* hence | следовательно | adv
+* scramble | карабкаться, перемешивать | v
+* inevitable | неизбежный | adj
+* bandage | бинт, повязка | n
+* dominate | господствовать | v
+* irritate | раздражать | v
+* breakdown | поломка, срыв | n
+* tablet | таблетка, планшет | n
+* deadline | крайний срок | n
+* shred | клочок; измельчать | n
+* impulse | порыв, импульс | n
+* defy | бросать вызов, не подчиняться | v
+* sewer | канализация | n
+* restrain | сдерживать | v
+* distribute | распределять, раздавать | v
+* province | провинция, область | n
+* jelly | желе | n
+* satisfaction | удовлетворение | n
+* critic | критик | n
+* historical | исторический | adj
+* altar | алтарь | n
+* cane | трость | n
+* uncover | раскрывать, обнаруживать | v
+* sour | кислый | adj
+* disappointment | разочарование | n
+* freely | свободно | adv
+* achievement | достижение | n
+* supermarket | супермаркет | n
+* raven | ворон | n
+## 4101–4150
+* protective | защитный | adj
+* airline | авиакомпания | n
+* sensation | ощущение, сенсация | n
+* trainer | тренер, инструктор | n
+* pasta | макароны | n
+* itch | зуд; чесаться | v
+* instantly | мгновенно | adv
+* strand | прядь, нить | n
+* stroll | прогулка; прогуливаться | v
+* offence | правонарушение, обида (брит.) | n
+* interrogate | допрашивать | v
+* sharply | резко | adv
+* superhero | супергерой | n
+* magnetic | магнитный | adj
+* tackle | браться за (задачу) | v
+* survey | опрос, обследование | n
+* elf | эльф | n
+* outstanding | выдающийся | adj
+* essence | суть, сущность | n
+* wardrobe | шкаф (для одежды), гардероб | n
+* disappearance | исчезновение | n
+* lump | комок, шишка | n
+* starter | закуска, стартёр | n
+* cupcake | кекс | n
+* grease | жир, смазка | n
+* attraction | притяжение, достопримечательность | n
+* thankful | благодарный | adj
+* compassion | сострадание | n
+* investor | инвестор | n
+* unload | разгружать | v
+* additional | дополнительный | adj
+* veil | вуаль, завеса | n
+* gorilla | горилла | n
+* inject | вводить (укол) | v
+* reckless | безрассудный | adj
+* pause | пауза | n
+* glance | взглянуть; быстрый взгляд | v
+* rustle | шелестеть | v
+* whereas | тогда как | conj
+* heavenly | небесный, божественный | adj
+* dislike | не любить | v
+* anticipate | предвидеть, предвкушать | v
+* blaze | пламя, пожар | n
+* classmate | одноклассник | n
+* casual | повседневный, небрежный | adj
+* classroom | класс (комната) | n
+* footprint | след (ноги) | n
+* muffin | маффин, кекс | n
+* overlook | упускать из виду | v
+* shallow | мелкий, поверхностный | adj
+## 4151–4200
+* cramp | судорога | n
+* respectable | уважаемый, приличный | adj
+* lid | крышка | n
+* intruder | незваный гость, взломщик | n
+* nag | пилить, придираться | v
+* tuna | тунец | n
+* departure | отъезд, отправление | n
+* outsider | посторонний | n
+* treaty | договор (между странами) | n
+* fang | клык | n
+* popcorn | попкорн | n
+* courtroom | зал суда | n
+* pointless | бессмысленный | adj
+* portal | портал, врата | n
+* loosen | ослаблять | v
+* enforcement | обеспечение соблюдения (закона) | n
+* penetrate | проникать | v
+* rapidly | быстро | adv
+* shin | голень | n
+* workshop | мастерская, практическое занятие | n
+* artery | артерия | n
+* efficient | эффективный, умелый | adj
+* contribution | вклад | n
+* server | сервер | n
+* outrageous | возмутительный | adj
+* gracious | любезный | adj
+* recommendation | рекомендация | n
+* sway | качаться, склонять | v
+* hay | сено | n
+* protein | белок | n
+* legendary | легендарный | adj
+* occupation | занятие, профессия, оккупация | n
+* shack | лачуга | n
+* terminal | терминал; смертельный (о болезни) | n
+* spine | позвоночник | n
+* mentor | наставник | n
+* mechanical | механический | adj
+* chorus | припев, хор | n
+* stripe | полоса | n
+* artificial | искусственный | adj
+* sparkle | сверкать | v
+* instructor | инструктор | n
+* detention | задержание | n
+* yield | уступать, приносить (урожай) | v
+* exhibition | выставка | n
+* lightly | слегка, легко | adv
+* prosecute | преследовать по суду | v
+* formation | образование, построение | n
+* remark | замечание | n
+* poll | опрос | n
+## 4201–4250
+* souvenir | сувенир | n
+* countryside | сельская местность | n
+* boost | повышать, усиливать | v
+* lethal | смертельный | adj
+* rookie | новичок | n
+* identification | опознание, удостоверение | n
+* disconnect | отключать, разъединять | v
+* construct | строить, сооружать | v
+* substitute | замена; заменять | n
+* visa | виза | n
+* partnership | партнёрство | n
+* definition | определение | n
+* loneliness | одиночество | n
+* salon | салон | n
+* parrot | попугай | n
+* overhear | подслушать, случайно услышать | v
+* epic | эпический, грандиозный | adj
+* gladly | охотно | adv
+* fury | ярость | n
+* registration | регистрация | n
+* filter | фильтр | n
+* crate | ящик | n
+* constitution | конституция | n
+* narrate | рассказывать, вести рассказ | v
+* spaceship | космический корабль | n
+* veteran | ветеран | n
+* facial | лицевой | adj
+* spa | спа, курорт с водами | n
+* asylum | убежище | n
+* blunt | тупой, прямолинейный | adj
+* battlefield | поле боя | n
+* petition | прошение, петиция | n
+* nevertheless | тем не менее | adv
+* carnival | карнавал | n
+* portion | порция, доля | n
+* temptation | искушение | n
+* slash | резать, сокращать; косая черта | v
+* comedian | комик | n
+* supposedly | якобы, предположительно | adv
+* paw | лапа | n
+* edition | издание | n
+* disposal | утилизация, распоряжение | n
+* mustache | усы (амер.) | n
+* viewer | зритель | n
+* thoughtful | вдумчивый, внимательный | adj
+* syndrome | синдром | n
+* hairy | волосатый | adj
+* gem | драгоценный камень | n
+* fortress | крепость | n
+* employer | работодатель | n
+## 4251–4300
+* childish | ребяческий | adj
+* unstable | неустойчивый | adj
+* slipper | тапочка | n
+* universal | всеобщий | adj
+* bunker | бункер | n
+* waltz | вальс | n
+* betrayal | предательство | n
+* nod | кивать; кивок | v
+* backpack | рюкзак | n
+* exotic | экзотический | adj
+* extent | степень, протяжённость | n
+* eighth | восьмой | adj
+* selection | выбор, отбор | n
+* preacher | проповедник | n
+* distort | искажать | v
+* wheat | пшеница | n
+* proposition | предложение, утверждение | n
+* culprit | виновник | n
+* spaghetti | спагетти | n
+* prospect | перспектива | n
+* contestant | участник конкурса | n
+* federation | федерация | n
+* flock | стая, отара | n
+* ribbon | лента | n
+* vitamin | витамин | n
+* aisle | проход (между рядами) | n
+* noisy | шумный | adj
+* twilight | сумерки | n
+* godfather | крёстный отец | n
+* tyre | шина (брит.) | n
+* waist | талия | n
+* caller | звонящий | n
+* microphone | микрофон | n
+* refrigerator | холодильник | n
+* primitive | примитивный, первобытный | adj
+* curry | карри | n
+* grove | роща | n
+* ominous | зловещий | adj
+* sunlight | солнечный свет | n
+* trench | траншея, окоп | n
+* overseas | за рубежом, заморский | adv
+* resent | обижаться, возмущаться | v
+* mosquito | комар | n
+* confine | ограничивать, заточать | v
+* precaution | предосторожность | n
+* ferry | паром | n
+* urine | моча | n
+* probation | испытательный срок | n
+* calf | телёнок, икра (ноги) | n
+* startle | напугать, заставить вздрогнуть | v
+## 4301–4350
+* extension | продление, добавочный номер | n
+* freezer | морозильник | n
+* cupboard | шкаф (для посуды) | n
+* admission | вход, приём, признание | n
+* dispose | избавляться, располагать | v
+* utterly | совершенно | adv
+* ironic | ироничный | adj
+* overall | в целом, общий | adv
+* caution | осторожность | n
+* reconsider | пересматривать (решение) | v
+* jog | бегать трусцой | v
+* telescope | телескоп | n
+* mat | коврик | n
+* advisor | советник | n
+* meaningless | бессмысленный | adj
+* brew | варить (пиво), заваривать | v
+* thoroughly | тщательно | adv
+* dart | дротик | n
+* equation | уравнение | n
+* compose | сочинять, составлять | v
+* crave | жаждать | v
+* resemble | походить на | v
+* doughnut | пончик | n
+* mechanism | механизм | n
+* dispute | спор | n
+* psychology | психология | n
+* hamburger | гамбургер | n
+* astonish | изумлять | v
+* motivate | побуждать, мотивировать | v
+* restless | беспокойный | adj
+* marvellous | изумительный (брит.) | adj
+* exposure | воздействие, разоблачение | n
+* improvement | улучшение | n
+* bathe | купать(ся) | v
+* medic | медик | n
+* opposition | сопротивление, оппозиция | n
+* lace | кружево, шнурок | n
+* token | жетон, знак | n
+* misfortune | несчастье | n
+* miner | шахтёр | n
+* porch | крыльцо | n
+* rooster | петух | n
+* clumsy | неуклюжий | adj
+* curl | завиток; завивать | n
+* hormone | гормон | n
+* garlic | чеснок | n
+* ammunition | боеприпасы | n
+* norm | норма | n
+* introduction | введение, знакомство | n
+* cherish | дорожить, лелеять | v
+## 4351–4400
+* crocodile | крокодил | n
+* initiative | инициатива | n
+* greed | жадность | n
+* unlucky | невезучий | adj
+* dorm | общежитие (амер.) | n
+* triangle | треугольник | n
+* handwriting | почерк | n
+* moustache | усы (брит.) | n
+* endanger | подвергать опасности | v
+* postcard | открытка | n
+* petrol | бензин (брит.) | n
+* flap | хлопать (крыльями); клапан | v
+* savior | спаситель (амер.) | n
+* naval | морской, военно-морской | adj
+* sunrise | восход солнца | n
+* arena | арена | n
+* flyer | листовка | n
+* cling | цепляться | v
+* dye | краска; красить (волосы, ткань) | n
+* alongside | рядом, вдоль | prep
+* fundamental | основной, коренной | adj
+* democratic | демократический | adj
+* packet | пакет, пачка | n
+* oyster | устрица | n
+* lively | оживлённый | adj
+* sticky | липкий | adj
+* reminder | напоминание | n
+* dwell | обитать | v
+* peculiar | своеобразный, странный | adj
+* tame | ручной; приручать | adj
+* inheritance | наследство | n
+* bulb | лампочка, луковица | n
+* weave | ткать, плести | v
+* recognition | узнавание, признание | n
+* clutch | сцепление; сжимать | n
+* competitor | конкурент, соперник | n
+* offender | правонарушитель | n
+* artistic | художественный | adj
+* liberate | освобождать | v
+* archive | архив | n
+* category | категория | n
+* potion | зелье | n
+* barber | мужской парикмахер | n
+* wink | подмигивать | v
+* atomic | атомный | adj
+* immigrant | иммигрант | n
+* defensive | оборонительный | adj
+* cube | куб, кубик | n
+* urban | городской | adj
+* psychologist | психолог | n
+## 4401–4450
+* timer | таймер | n
+* thorough | тщательный | adj
+* nightclub | ночной клуб | n
+* specimen | образец, экземпляр | n
+* conservative | консервативный | adj
+* user | пользователь | n
+* janitor | уборщик, дворник | n
+* confirmation | подтверждение | n
+* mend | чинить, штопать | v
+* perish | погибать | v
+* adoption | усыновление, принятие | n
+* lighten | облегчать, осветлять | v
+* revolt | восстание | n
+* cheerful | бодрый, весёлый | adj
+* acceptable | приемлемый | adj
+* realistic | реалистичный | adj
+* sufficient | достаточный | adj
+* banner | знамя, баннер | n
+* cosmic | космический | adj
+* rebellion | мятеж | n
+* toad | жаба | n
+* warmth | тепло, теплота | n
+* gardener | садовник | n
+* semester | семестр | n
+* terrace | терраса | n
+* burglar | взломщик | n
+* calculation | расчёт | n
+* conceive | задумать, зачать | v
+* scanner | сканер | n
+* app | приложение (программа) | n
+* overtime | сверхурочная работа | n
+* glimpse | мельком увидеть; проблеск | n
+* tailor | портной | n
+* compartment | купе, отделение | n
+* ruthless | безжалостный | adj
+* vegetarian | вегетарианец | n
+* fin | плавник | n
+* blog | блог | n
+* heap | куча | n
+* prophecy | пророчество | n
+* essay | сочинение, эссе | n
+* injustice | несправедливость | n
+* ration | паёк, норма | n
+* heroic | героический | adj
+* buckle | пряжка | n
+* merit | достоинство, заслуга | n
+* recite | читать наизусть | v
+* correction | исправление | n
+* resignation | отставка | n
+* addiction | зависимость | n
+## 4451–4500
+* shiver | дрожать (от холода) | v
+* sincerely | искренне | adv
+* spicy | острый (о еде) | adj
+* panther | пантера | n
+* sheer | полнейший, отвесный | adj
+* valve | клапан | n
+* sibling | родной брат или сестра | n
+* willow | ива | n
+* rental | прокат, аренда | n
+* fireman | пожарный | n
+* virtually | фактически, практически | adv
+* trim | подстригать, подравнивать | v
+* paddle | весло; грести | n
+* consultant | консультант | n
+* unemployed | безработный | adj
+* masterpiece | шедевр | n
+* slit | щель, разрез | n
+* insight | понимание, проницательность | n
+* hysterical | истеричный | adj
+* employment | занятость, работа | n
+* contractor | подрядчик | n
+* publisher | издатель | n
+* mop | швабра | n
+* enable | давать возможность | v
+* tribute | дань | n
+* thrust | толчок; толкать | v
+* liberal | либеральный | adj
+* eighteen | восемнадцать | num
+* plumber | сантехник | n
+* hometown | родной город | n
+* discreet | осмотрительный | adj
+* thrive | процветать | v
+* dread | страшиться; ужас | v
+* agony | мучительная боль | n
+* highlight | выделять; лучший момент | v
+* creator | создатель | n
+* lone | одинокий, единственный | adj
+* detector | датчик, детектор | n
+* monument | памятник | n
+* reassure | успокаивать | v
+* gambler | игрок (на деньги) | n
+* detain | задерживать | v
+* void | пустота; недействительный | n
+* sixteen | шестнадцать | num
+* dome | купол | n
+* establishment | учреждение, заведение | n
+* pioneer | первопроходец | n
+* dental | зубной | adj
+* sixty | шестьдесят | num | An hour has sixty minutes. | В часе шестьдесят минут.
+* infinite | бесконечный | adj
+## 4501–4550
+* cavalry | кавалерия | n
+* dictate | диктовать | v
+* parallel | параллельный | adj
+* meadow | луг | n
+* irrelevant | не относящийся к делу | adj
+* poppy | мак | n
+* thorn | шип, колючка | n
+* carpenter | плотник, столяр | n
+* perfection | совершенство | n
+* blush | краснеть | v
+* enthusiasm | энтузиазм | n
+* hardware | оборудование, скобяные товары | n
+* greatly | очень, значительно | adv
+* irresponsible | безответственный | adj
+* summit | вершина, встреча на высшем уровне | n
+* audio | звуковой; звук | adj
+* mineral | минерал; минеральный | n
+* cloak | плащ | n
+* babysitter | няня (на несколько часов) | n
+* beetle | жук | n
+* bundle | связка, узел | n
+* napkin | салфетка | n
+* bedtime | время ложиться спать | n
+* stem | стебель | n
+* prejudice | предубеждение | n
+* vocal | голосовой | adj
+* sanctuary | убежище, заповедник | n
+* surgical | хирургический | adj
+* purely | чисто, исключительно | adv
+* elderly | пожилой | adj
+* eyebrow | бровь | n
+* cleanse | очищать | v
+* profound | глубокий (о мысли) | adj
+* slot | щель, место в расписании | n
+* careless | небрежный | adj
+* fossil | окаменелость | n
+* terminate | прекращать, расторгать | v
+* sloppy | небрежный, неряшливый | adj
+* foam | пена | n
+* hideous | безобразный | adj
+* recorder | записывающее устройство | n
+* accelerate | ускорять(ся) | v
+* separation | разделение, разлука | n
+* broker | посредник, брокер | n
+* tractor | трактор | n
+* monastery | монастырь | n
+* complication | осложнение | n
+* superb | превосходный | adj
+* canvas | холст | n
+* sponge | губка | n
+## 4551–4600
+* refuge | убежище | n
+* righteous | праведный | adj
+* overlap | частично совпадать | v
+* assumption | предположение | n
+* academic | учебный, академический | adj
+* weaken | ослаблять | v
+* thirst | жажда | n
+* rational | разумный, рациональный | adj
+* mute | немой, без звука | adj
+* sculpture | скульптура | n
+* grandparent | дедушка или бабушка | n
+* streak | полоса, прожилка | n
+* cunning | хитрый | adj
+* panda | панда | n
+* entrust | поручать, доверять | v
+* competitive | конкурентный | adj
+* immune | невосприимчивый | adj
+* regularly | регулярно | adv
+* transition | переход | n
+* vase | ваза | n
+* nursery | детская комната, ясли | n
+* chore | домашняя обязанность | n
+* dynasty | династия | n
+* infant | младенец | n
+* traveler | путешественник (амер.) | n
+* thirteen | тринадцать | num
+* mustard | горчица | n
+* expire | истекать (о сроке) | v
+* transportation | перевозка, транспорт (амер.) | n
+* interference | вмешательство, помехи | n
+* transaction | сделка, операция | n
+* gradually | постепенно | adv
+* cereal | хлопья, крупа | n
+* immigration | иммиграция | n
+* housewife | домохозяйка | n
+* lantern | фонарь | n
+* partial | частичный, пристрастный | adj
+* elementary | начальный, элементарный | adj
+* decoration | украшение | n
+* scooter | самокат, мотороллер | n
+* dissolve | растворять(ся) | v
+* definite | определённый | adj
+* criticize | критиковать | v
+* diagnose | ставить диагноз | v
+* metaphor | метафора | n
+* lemonade | лимонад | n
+* flour | мука | n
+* cement | цемент | n
+* biology | биология | n
+* dusty | пыльный | adj
+## 4601–4650
+* advocate | сторонник; выступать за | n
+* playground | детская площадка | n
+* successfully | успешно | adv
+* potentially | потенциально | adv
+* magnet | магнит | n
+* wrinkle | морщина | n
+* handkerchief | носовой платок | n
+* flashlight | фонарик (амер.) | n
+* authentic | подлинный | adj
+* microwave | микроволновка | n
+* relay | эстафета; передавать | n
+* regime | режим (власти) | n
+* permanently | навсегда, постоянно | adv
+* translator | переводчик | n
+* allergy | аллергия | n
+* swift | быстрый, стремительный | adj
+* pajamas | пижама (амер.) | n
+* prescribe | выписывать (лекарство) | v
+* temporarily | временно | adv
+* poisonous | ядовитый | adj
+* diagnosis | диагноз | n
+* ninth | девятый | adj
+* limp | хромать | v
+* insert | вставлять | v
+* upgrade | улучшать, обновлять | v
+* hospitality | гостеприимство | n
+* broom | метла | n
+* memorize | заучивать | v
+* cozy | уютный (амер.) | adj
+* philosopher | философ | n
+* slope | склон | n
+* baggage | багаж (амер.) | n
+* indication | признак, показатель | n
+* cabbage | капуста | n
+* crumble | крошить(ся) | v
+* breakthrough | прорыв | n
+* flea | блоха | n
+* retain | удерживать, сохранять | v
+* gadget | полезное устройство, гаджет | n
+* whilst | пока, в то время как (брит.) | conj
+* elaborate | сложный, продуманный | adj
+* flute | флейта | n
+* idle | праздный, бездействующий | adj
+* bankrupt | банкрот; разорившийся | adj
+* tile | плитка, черепица | n
+* kite | воздушный змей | n
+* involvement | участие, причастность | n
+* parachute | парашют | n
+* wilderness | дикая местность | n
+* olympic | олимпийский | adj
+## 4651–4700
+* plunge | нырять, погружаться | v
+* disk | диск | n
+* toothbrush | зубная щётка | n
+* weekly | еженедельный | adj
+* courier | курьер | n
+* tighten | затягивать | v
+* currency | валюта | n
+* bathtub | ванна (амер.) | n
+* mild | мягкий (о погоде, вкусе) | adj
+* fourteen | четырнадцать | num
+* chancellor | канцлер | n
+* knit | вязать | v
+* countless | бесчисленный | adj
+* specialize | специализироваться | v
+* kettle | чайник | n
+* compass | компас | n
+* preliminary | предварительный | adj
+* restrict | ограничивать | v
+* fiber | волокно, клетчатка (амер.) | n
+* sow | сеять | v
+* roughly | примерно, грубо | adv
+* compensation | возмещение, компенсация | n
+* yawn | зевать | v
+* arch | арка | n
+* diver | ныряльщик, водолаз | n
+* environmental | экологический | adj
+* diplomatic | дипломатический | adj
+* reef | риф | n
+* context | контекст | n
+* nuisance | помеха, неприятность | n
+* terrorism | терроризм | n
+* ungrateful | неблагодарный | adj
+* neutral | нейтральный | adj
+* presidential | президентский | adj
+* revelation | откровение, открытие | n
+* pastry | выпечка | n
+* surprisingly | на удивление | adv
+* automatically | автоматически | adv
+* gasoline | бензин (амер.) | n
+* cockroach | таракан | n
+* component | составная часть | n
+* denial | отрицание, отказ | n
+* capsule | капсула | n
+* comparison | сравнение | n
+* blackout | отключение света | n
+* allowance | пособие, карманные деньги | n
+* gutter | водосток, канавка | n
+* slavery | рабство | n
+* coverage | освещение (в новостях), охват | n
+* specially | специально | adv
+## 4701–4750
+* frontier | граница, рубеж | n
+* chunk | большой кусок | n
+* debris | обломки, мусор | n
+* intervention | вмешательство | n
+* disturbance | беспокойство, нарушение порядка | n
+* rewrite | переписывать | v
+* harassment | домогательство, травля | n
+* inventory | опись, запасы | n
+* hassle | хлопоты, морока | n
+* enhance | улучшать, усиливать | v
+* govern | править, управлять | v
+* imaginary | воображаемый | adj
+* mosque | мечеть | n
+* irony | ирония | n
+* exceptional | исключительный | adj
+* humour | юмор (брит.) | n
+* chimney | дымовая труба | n
+* suppress | подавлять | v
+* handicap | помеха, недостаток | n
+* bliss | блаженство | n
+* equip | оснащать | v
+* slick | гладкий, ловкий | adj
+* banquet | банкет | n
+* outrage | возмущение | n
+* yearn | тосковать, жаждать | v
+* harness | упряжь | n
+* fingernail | ноготь (на руке) | n
+* attendant | служитель, дежурный | n
+* regional | областной, региональный | adj
+* stern | строгий, суровый | adj
+* pharmacy | аптека | n
+* worldwide | во всём мире | adv
+* manuscript | рукопись | n
+* curly | кудрявый | adj
+* performer | исполнитель | n
+* scorpion | скорпион | n
+* contempt | презрение | n
+* altitude | высота (над уровнем моря) | n
+* vaccine | вакцина | n
+* allegation | голословное обвинение | n
+* relatively | относительно | adv
+* cathedral | собор | n
+* inspect | осматривать, проверять | v
+* builder | строитель | n
+* supernatural | сверхъестественный | adj
+* scope | размах, рамки | n
+* leopard | леопард | n
+* slippery | скользкий | adj
+* gulf | залив (большой), пропасть | n
+* numerous | многочисленный | adj
+## 4751–4800
+* founder | основатель | n
+* invincible | непобедимый | adj
+* cafeteria | столовая, кафетерий | n
+* sane | в здравом уме | adj
+* radius | радиус | n
+* convey | передавать, выражать | v
+* leftover | остаток (еды) | n
+* keyboard | клавиатура | n
+* scroll | свиток; прокручивать | n
+* mercury | ртуть | n
+* revive | оживлять, возрождать | v
+* newly | недавно, заново | adv
+* impatient | нетерпеливый | adj
+* accessory | аксессуар | n
+* quiz | викторина, короткий тест | n
+* prevail | преобладать, побеждать | v
+* ignorance | невежество | n
+* civilized | цивилизованный | adj
+* dynamic | динамичный | adj
+* distribution | распределение | n
+* unbearable | невыносимый | adj
+* remedy | средство (от чего-то) | n
+* juicy | сочный | adj
+* merge | сливать(ся), объединять(ся) | v
+* unpack | распаковывать | v
+* apparent | явный, видимый | adj
+* devour | пожирать | v
+* grim | мрачный | adj
+* medieval | средневековый | adj
+* stimulate | стимулировать | v
+* sentiment | чувство, настроение | n
+* patent | патент | n
+* driveway | подъездная дорожка | n
+* intervene | вмешиваться | v
+* stool | табурет | n
+* architecture | архитектура | n
+* organism | организм | n
+* proportion | доля, пропорция | n
+* unacceptable | неприемлемый | adj
+* interpret | толковать, переводить устно | v
+* ethics | этика | n
+* devotion | преданность | n
+* recycle | перерабатывать (отходы) | v
+* convenience | удобство | n
+* plum | слива | n
+* collective | коллективный | adj
+* heritage | наследие | n
+* renew | продлевать, возобновлять | v
+* lime | лайм, известь | n
+* blur | размытое пятно; размывать | n
+## 4801–4850
+* appreciation | признательность | n
+* historic | исторический (важный) | adj
+* antibiotic | антибиотик | n
+* loaf | буханка | n
+* valid | действительный, обоснованный | adj
+* researcher | исследователь | n
+* plaster | штукатурка, пластырь | n
+* hazard | опасность | n
+* shortcut | короткий путь | n
+* absent | отсутствующий | adj
+* machinery | машины, механизмы | n
+* catastrophe | катастрофа | n
+* knuckle | костяшка пальца | n
+* deprive | лишать | v
+* expertise | знания, компетентность | n
+* hiccup | икота, заминка | n
+* embarrassment | смущение | n
+* vanilla | ваниль | n
+* queue | очередь (брит.) | n
+* strengthen | укреплять | v
+* polar | полярный | adj
+* undergo | подвергаться, проходить через | v
+* understandable | понятный | adj
+* publicly | публично | adv
+* defect | дефект, недостаток | n
+* disrupt | нарушать, срывать | v
+* acquaint | знакомить | v
+* syrup | сироп | n
+* marathon | марафон | n
+* unpredictable | непредсказуемый | adj
+* suspension | приостановка, подвеска | n
+* quarantine | карантин | n
+* firearm | огнестрельное оружие | n
+* cautious | осторожный | adj
+* seller | продавец | n
+* supporter | сторонник, болельщик | n
+* vulgar | вульгарный, грубый | adj
+* crisp | хрустящий; чипсы (мн. ч., брит.) | adj
+* cone | конус, шишка | n
+* blouse | блузка | n
+* spectacle | зрелище | n
+* bakery | пекарня, булочная | n
+* faculty | факультет, преподаватели | n
+* dent | вмятина | n
+* modify | изменять | v
+* perceive | воспринимать | v
+* tropical | тропический | adj
+* automobile | автомобиль | n
+* frustration | досада, разочарование | n
+* empress | императрица | n
+## 4851–4900
+* unarmed | безоружный | adj
+* technician | техник | n
+* tactical | тактический | adj
+* prohibit | запрещать | v
+* wool | шерсть | n
+* crib | детская кроватка | n
+* priceless | бесценный | adj
+* perception | восприятие | n
+* considerable | значительный | adj
+* sidewalk | тротуар (амер.) | n
+* vague | неясный, расплывчатый | adj
+* partly | частично | adv
+* crust | корка | n
+* supervise | руководить, присматривать | v
+* percentage | процентная доля | n
+* ripe | спелый | adj
+* mist | лёгкий туман, дымка | n
+* dim | тусклый | adj
+* gigantic | гигантский | adj
+* conductor | проводник, дирижёр | n
+* tenth | десятый | adj
+* steep | крутой (о склоне) | adj
+* quantity | количество | n
+* compensate | возмещать | v
+* trend | тенденция | n
+* motivation | мотивация | n
+* chilly | прохладный | adj
+* feedback | отзыв, обратная связь | n
+* repeatedly | неоднократно | adv
+* exquisite | изысканный | adj
+* vanity | тщеславие | n
+* socialist | социалистический | adj
+* arctic | арктический | adj
+* secondary | второстепенный, средний (о школе) | adj
+* necessity | необходимость | n
+* resolution | решение, разрешение (экрана) | n
+* motto | девиз | n
+* moss | мох | n
+* collision | столкновение | n
+* voter | избиратель | n
+* lava | лава | n
+* monthly | ежемесячный | adj
+* bead | бусина | n
+* notorious | печально известный | adj
+* equivalent | равноценный | adj
+* propaganda | пропаганда | n
+* doorstep | порог | n
+* bronze | бронза | n
+* trader | торговец | n
+* fearless | бесстрашный | adj
+## 4901–4950
+* bouquet | букет | n
+* briefly | кратко | adv
+* unfinished | незаконченный | adj
+* experimental | экспериментальный | adj
+* mainland | материк, большая земля | n
+* evaluation | оценка | n
+* vine | лоза | n
+* gender | пол, род | n
+* seventeen | семнадцать | num
+* openly | открыто | adv
+* amendment | поправка | n
+* tendency | склонность, тенденция | n
+* pillar | столп, колонна | n
+* dense | плотный, густой | adj
+* unity | единство | n
+* thesis | диссертация, тезис | n
+* harbour | гавань (брит.) | n
+* likewise | так же, подобным образом | adv
+* sunglasses | солнечные очки | n
+* assessment | оценка | n
+* apprentice | подмастерье, ученик | n
+* hydrogen | водород | n
+* adjustment | настройка, поправка | n
+* severely | сурово, сильно | adv
+* rainy | дождливый | adj
+* emerald | изумруд | n
+* linger | задерживаться | v
+* kindergarten | детский сад | n
+* characteristic | характерный; свойство | adj
+* clarify | прояснять, уточнять | v
+* improvise | импровизировать | v
+* rotate | вращать(ся), чередовать | v
+* moth | моль, мотылёк | n
+* isolation | изоляция | n
+* transformation | преобразование | n
+* nominate | выдвигать (кандидата) | v
+* consist | состоять (из) | v
+* exceed | превышать | v
+* melon | дыня | n
+* descendant | потомок | n
+* yogurt | йогурт | n
+* secondly | во-вторых | adv
+* damp | сырой, влажный | adj
+* homemade | домашнего приготовления | adj
+* genuinely | искренне, по-настоящему | adv
+* apron | фартук | n
+* requirement | требование | n
+* courageous | мужественный | adj
+* determination | решимость | n
+* declaration | заявление, декларация | n
+## 4951–5000
+* spiral | спираль | n
+* molecule | молекула | n
+* moreover | более того | adv
+* truce | перемирие | n
+* suburb | пригород | n
+* incapable | неспособный | adj
+* statistic | статистический показатель | n
+* germ | микроб | n
+* fright | испуг | n
+* exclude | исключать | v
+* speculation | предположение, спекуляция | n
+* parcel | посылка | n
+* supplier | поставщик | n
+* poorly | плохо | adv
+* bamboo | бамбук | n
+* firmly | твёрдо, крепко | adv
+* boast | хвастаться | v
+* decay | гниение, упадок | n
+* inconvenience | неудобство | n
+* calmly | спокойно | adv
+* mathematics | математика | n
+* strategic | стратегический | adj
+* immense | огромный | adj
+* heartless | бессердечный | adj
+* criticism | критика | n
+* tumble | падать, кувыркаться | v
+* pineapple | ананас | n
+* esteem | уважение | n
+* weary | утомлённый | adj
+* extensive | обширный | adj
+* urgently | срочно | adv
+* optimistic | оптимистичный | adj
+* maze | лабиринт | n
+* paste | паста; вставлять | n
+* fireplace | камин | n
+* stupidity | глупость | n
+* mixture | смесь | n
+* frequent | частый | adj
+* rust | ржавчина | n
+* shampoo | шампунь | n
+* mammal | млекопитающее | n
+* snail | улитка | n
+* excess | излишек | n
+* dictionary | словарь | n
+* eighty | восемьдесят | num
+* cucumber | огурец | n
+* seventy | семьдесят | num
+* nineteen | девятнадцать | num
+* beverage | напиток | n
+* ninety | девяносто | num
