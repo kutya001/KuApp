@@ -59,6 +59,7 @@
     <div class="fm-joy" id="joy" aria-hidden="true" hidden><i></i></div>
     <button class="fm-act" id="btn-act" hidden><span id="act-i"></span><b id="act-t"></b></button>
     <div class="fm-coach" id="coach" role="status" hidden><span id="coach-p"></span><div><b>Бакай ата</b><p id="coach-t"></p><div><button class="ku-btn sm green" id="coach-go">Показать</button><button class="ku-btn sm ghost" id="coach-x">Понятно</button></div></div></div>
+    <div class="fm-alarm" id="alarm" role="status" hidden></div>
     <section class="fm-panel" id="panel" aria-labelledby="p-title"><header><h2 id="p-title"></h2><button class="ku-btn icon ghost" id="p-x" aria-label="Закрыть">✕</button></header><div id="p-body"></div></section>
     <nav class="fm-dock" id="dock">
       <button data-p="shop" id="dock-shop"><span>🛒</span>Магазин<kbd>B</kbd></button><button data-p="orders" id="dock-orders"><span>📋</span>Заказы<em hidden></em><kbd>O</kbd></button><button data-p="market"><span>⚖️</span>Базар<kbd>M</kbd></button><button data-p="barn"><span>📦</span>Амбар<kbd>I</kbd></button><button data-p="quests" id="dock-quests"><span>⭐</span>Задания<em hidden></em><kbd>J</kbd></button>
@@ -82,6 +83,9 @@
   <label class="ku-switch-row"><span>Густая трава</span><input type="checkbox" id="set-grass"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Облёт долины при входе</span><input type="checkbox" id="set-intro"><span class="ku-switch"></span></label>
   <label class="ku-switch-row"><span>Экономный режим: проще картинка, зато плавнее</span><input type="checkbox" id="set-low"><span class="ku-switch"></span></label>
+  <h3>Набеги</h3>
+  <label class="ku-switch-row"><span>Мирная жизнь: без набегов и волков</span><input type="checkbox" id="set-peace"><span class="ku-switch"></span></label>
+  <div class="ku-set-row"><span>Сила набегов</span><div class="ku-seg" id="set-raid" role="group" aria-label="Сила набегов"><button data-v="0">Лёгкие</button><button data-v="1">Обычные</button><button data-v="2">Суровые</button></div></div>
   <h3>От лица фермера</h3>
   <div class="ku-set-row"><span>Чувствительность взгляда</span><input type="range" id="set-sens" min="0.2" max="3" step="0.05" aria-label="Чувствительность взгляда"><b id="sens-v"></b></div>
   <label class="ku-switch-row"><span>Инверсия взгляда по вертикали</span><input type="checkbox" id="set-invY"><span class="ku-switch"></span></label>
@@ -89,7 +93,7 @@
   <button class="ku-btn danger wide" id="btn-reset" style="margin-top:14px">Начать ферму заново</button></div></div></div>
 <div class="ku-overlay" id="ov-rules"><div class="ku-modal" role="dialog" aria-modal="true" aria-label="Правила"><header><h2>📖 Правила</h2><button class="ku-btn icon ghost" data-close aria-label="Закрыть">✕</button></header><div class="ku-body">
   <h3>Хозяйство</h3><ul class="ku-rules">
-    <li><b>Всё делает фермер.</b> Нажми на место, грядку или постройку: он подойдёт и сделает. Базар, доска и амбар открываются, когда он дошёл.</li>
+    <li><b>Всё делает фермер.</b> Нажми на место, грядку или постройку: он подойдёт и сделает. Окна магазина, базара, заказов и амбара открываются сразу, откуда угодно.</li>
     <li><b>Грядки.</b> Нажми на пустую, выбери семена и веди пальцем по остальным. Спелое собирай так же, одним движением.</li>
     <li><b>Полив</b> ускоряет рост на 28 %, дождь и дождеватель поливают сами. <b>Компост</b> от животных даёт +1 к урожаю.</li>
     <li><b>Животным</b> нужен корм с мельницы. <b>Деревья и ульи</b> плодоносят сами, снова и снова.</li>
@@ -97,7 +101,7 @@
   <h3>Очередь дел</h3><ul class="ku-rules">
     <li>Каждое нажатие записывает дело в очередь, на земле появляется его номер. Одинаковые дела подряд собраны в одну строку.</li>
     <li>Порядок меняй стрелками ↑ ↓ или перетаскивай строку за ⠿. ✕ — убрать, ⏸ — пауза, значок маршрута расставит дела от ближнего к дальнему.</li>
-    <li>На телефоне список открывается кнопкой 📜 под заданием, на компьютере он всегда слева. Окна и разговоры идут вне очереди.</li>
+    <li>На телефоне список открывается кнопкой 📜 под заданием, на компьютере он всегда слева. Окна и разговоры идут вне очереди. Нажал мимо разговора — он закончится, а нажатие выполнится.</li>
     <li>Амбар полон или нет монет — очередь ждёт и продолжится сама.</li></ul>
   <h3>Соседи и торговля</h3><ul class="ku-rules">
     <li>У айыла живут аксакал, мастерица, чабан, кузнец и акын, а по всей долине — люди сказания: Бакай, Манас, Каныкей, Кошой, Алмамбет, Сыргак и другие. Купец с караваном приезжает к дороге на 12 минут из каждых 20.</li>
@@ -112,6 +116,14 @@
     <li>У каждого своё имя и привязанность. Подойди, погладь, почисти, угости любимым. Ласковое стадо даёт больше товара и приносит малышей.</li>
     <li>Скот можно кормить с мельницы или днём выпустить на луг. Ночью животные спят.</li>
     <li><b>Тайган</b> сторожит, приносит палку и гонит волка. <b>Волк</b> приходит ночью: нажми на него, и фермер его прогонит. Скот не гибнет, но обижается.</li></ul>
+  <h3>Набеги</h3><ul class="ku-rules">
+    <li>Приходят с 6-го уровня, если есть скот, и всегда с предупреждением. <b>Волки</b> пугают стадо, <b>барымтачи</b> уводят скот, <b>соперники</b> уносят немного товара из амбара.</li>
+    <li><b>Нажми на врага</b> — герой стреляет издали, а рядом щёлкает камчой. Или нажми «Защищать»: он сам найдёт ближнего. Враг не гибнет: теряет смелость, бросает добычу и удирает.</li>
+    <li>Помогают <b>башня</b> (раньше предупредит и стреляет), <b>частокол</b> у загона, <b>тобет</b> и <b>джигиты</b>, если накормить их хлебом. Всё это — в магазине, вкладка «Дозор».</li>
+    <li>Угнанный скот вернётся сам, а с погоней — быстрее. В настройках выбирают силу набегов или «Мирную жизнь».</li></ul>
+  <h3>Сезоны и события</h3><ul class="ku-rules">
+    <li>Сезон длится три дня фермы. Весной быстрее всходы, летом стада скорее наедаются, осенью дороже заказы, зимой — шерсть, мех и горячая еда.</li>
+    <li><b>Той:</b> гонец зовёт на праздник. Собери угощение — будут монеты, дружба и дорогие заказы. <b>Буря:</b> закрепи отмеченные постройки, пока не началась, и получишь награду.</li></ul>
   <h3>Экономика</h3><ul class="ku-rules">
     <li><b>Заказы</b> платят больше рынка. Красивая ферма прибавляет к ним до 25 %.</li>
     <li><b>Базар:</b> цена падает, если продавать много одного товара, и потом восстанавливается. 🔥 — повышенный спрос.</li>
@@ -137,6 +149,7 @@
 <script src="js/walk.js"></script>
 <script src="js/herd.js"></script>
 <script src="js/minigames.js"></script>
+<script src="js/raid.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/story.js"></script>
 <script src="js/game.js"></script>

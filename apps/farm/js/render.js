@@ -34,7 +34,7 @@ function groundAt(px, py) {
   const top = Math.max(0, (r.o[1] - 9) / -r.d[1]), far = Math.min((r.o[1] + 1.5) / -r.d[1], 160 / Math.hypot(...r.d)), n = 40; let a = top, b = -1; if (H(a) > 0) for (let i = 1; i <= n; i++) { const t = top + (far - top) * i / n; if (H(t) <= 0) { b = t; break; } a = t; } if (b < 0) return g;
   for (let i = 0; i < 12; i++) { const t = (a + b) / 2; H(t) > 0 ? a = t : b = t; } const q = at(b); return g[0] > -1 && g[1] > -1 && g[0] < N + 1 && g[1] < N + 1 && Math.hypot(q[0] - g[0], q[1] - g[1]) < 1 ? g : q;
 }
-const TALL = { house: 1.9, barn: 1.7, stall: 1.5, board: 1.3, mill: 2, bakery: 1.15, dairy: 1.45, press: 1.35, kitchen: 1.2, loom: 1.25, yurt: 1.8, hive: .75, lamp: 1.4, fir: 1.8, well: 1.2, scare: 1.2, fount: .6, swing: 1.5, sign: 1.25, arch: 1.5, garl: 1.3, gazebo: 1.7, tub: .7, wagon: .8,
+const TALL = { tower: 2.7, stake: .8, kennel: .8, camp: 1.3, house: 1.9, barn: 1.7, stall: 1.5, board: 1.3, mill: 2, bakery: 1.15, dairy: 1.45, press: 1.35, kitchen: 1.2, loom: 1.25, yurt: 1.8, hive: .75, lamp: 1.4, fir: 1.8, well: 1.2, scare: 1.2, fount: .6, swing: 1.5, sign: 1.25, arch: 1.5, garl: 1.3, gazebo: 1.7, tub: .7, wagon: .8,
   kazan: .5, mama: 1.1, balbal: 1, tunduk: 1.1, saba: 1.1, tuur: 1.05, tug: 1.9, camel_d: 1, yurt_b: 1.25, yurt_k: 2.2 };
 /** Что под пальцем: постройка (по объёму) или клетка земли. */
 function pick(px, py) {
@@ -60,17 +60,17 @@ const vis = o => {
   else if (D.tree) { q.st = F.stage(o); q.id = o.id % 3 + 1; key += `:${q.st}${o.k === 'hive' ? '' : q.id}`; }
   else if (D.pen) { q.l = o.l; q.f = o.f && !F.ready(o); q.eg = F.ready(o) ? o.f : 0; key += `:${o.l}${q.f ? 1 : 0}${q.eg}`; }
   else if (D.fac) { q.l = o.l; key += ':' + o.l; } else if (o.k === 'house') { q.lv = S.house; key += ':' + S.house; } else if (o.k === 'barn') { q.lv = S.barn; key += ':' + S.barn; }
-  else if (o.k === 'fence') { q.nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((n, [a, b], i) => { const p = F.at(o.x + a, o.z + b); return n + (p && p.k === 'fence' ? 1 << i : 0); }, 0); key += ':' + q.nb; }
+  else if (o.k === 'fence') { q.nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].reduce((n, [a, b], i) => { const p = F.at(o.x + a, o.z + b); return n + (p && p.k === 'fence' ? 1 << i : 0); }, 0); key += ':' + q.nb; } else if (o.k === 'stake') { q.nb = [[1, 0], [0, 1]].reduce((n, [a, b], i) => n + ([1, -1].some(s => { const p = F.at(o.x + a * s, o.z + b * s); return p && (p.k === 'stake' || p.k === 'tower'); }) ? 1 << i : 0), 0); key += ':' + q.nb; }
   else if (o.k === 'shyrdak') { q.id = o.id % 3; key += ':' + q.id; } else if (o.k === 'path') { q.x = o.x & 3; q.z = o.z & 3; key += `:${q.x}${q.z}`; } else if (o.k === 'flowers') { q.id = o.id % 4 + 3; key += ':' + q.id; }
   return { k: o.k, q, key };
 };
 const meshes = new Map(); const meshOf = v => { let m = meshes.get(v.key); if (!m) { if (meshes.size > 700) meshes.clear(); meshes.set(v.key, m = build(v.k, v.q)); } return m; };
 
 // ── свет по времени суток: ночь 0…1, закат 0…1
-let night = 0, dusk = 0, wx = 'sun', gloom = 0, wet = 0, mist = 0;      // wet — земля мокрая от дождя, mist — утренняя дымка
+let sea = 0, night = 0, dusk = 0, wx = 'sun', gloom = 0, wet = 0, mist = 0;      // wet — земля мокрая от дождя, mist — утренняя дымка
 function daylight(dt) {
   const h = (S.clock / MIN) % 24, s = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }; const n = cfg.night ? Math.max(1 - s(4.5, 7, h), s(19, 21.5, h)) : 0, d = cfg.night ? Math.max(0, 1 - Math.abs(h - 6) / 1.6, 1 - Math.abs(h - 19.2) / 1.6) : 0, k = Math.min(1, dt * 2);
-  night = neon ? .9 : n; dusk = neon ? 0 : Math.min(1, d); wx = F.weather(); gloom += ((wx === 'rain' ? 1 : wx === 'cloud' ? .5 : 0) - gloom) * k; wet += ((wx === 'rain' ? 1 : 0) - wet) * Math.min(1, dt * (wx === 'rain' ? .3 : .025)); mist = cfg.night && !neon ? smooth(4.4, 5.6, h) * (1 - smooth(6.4, 8, h)) * (cam.walk ? .8 : .3) : 0;
+  night = neon ? .9 : n; dusk = neon ? 0 : Math.min(1, d); wx = F.weather(); sea += (neon ? -sea : [0, 0, -1, 1][F.season()] - sea) * (sea === 0 && tNow < 5 ? 1 : k * .3); gloom += ((wx === 'rain' ? 1 : wx === 'cloud' ? .5 : 0) - gloom) * k; wet += ((wx === 'rain' ? 1 : 0) - wet) * Math.min(1, dt * (wx === 'rain' ? .3 : .025)); mist = cfg.night && !neon ? smooth(4.4, 5.6, h) * (1 - smooth(6.4, 8, h)) * (cam.walk ? .8 : .3) : 0;
 }
 // вид графики: original — дневная природа, neon — тот же мир ночью: лиловое небо, светящиеся сетка и кромки
 let neon = window.KuTheme ? KuTheme.art() === 'neon' : false; addEventListener('ku-art', () => { neon = KuTheme.art() === 'neon'; shadowDirty = true; shAt.x = 1e9; });
@@ -86,7 +86,7 @@ function lights() {
 
 /* ── Кадр ── */
 let lastGL = 0, frameNo = 0; /* свет ночью: [высота, сила, сдвиг вперёд от середины в долях половины клетки, вправо] */
-const NIGHTL = { lamp: [1.3, 1.5], garl: [1.1, .8], gazebo: [1.1, 1], house: [.8, .9, 1.05], stall: [1, .8, 1.05], bakery: [.45, .9, .75, .6], kitchen: [.4, 1, .75, .55], kazan: [.4, 1.2], yurt_k: [.6, 1, .95], yurt: [.7, .5, 1] }, VFIRE = { lamp: 1.3, camp: .4, forge: .7, kazan: .4 }, VLAMPS = PROPS.filter(o => VFIRE[o.k]);
+const NIGHTL = { tower: [2.4, 1.1], camp: [.3, 1.2, .3], lamp: [1.3, 1.5], garl: [1.1, .8], gazebo: [1.1, 1], house: [.8, .9, 1.05], stall: [1, .8, 1.05], bakery: [.45, .9, .75, .6], kitchen: [.4, 1, .75, .55], kazan: [.4, 1.2], yurt_k: [.6, 1, .95], yurt: [.7, .5, 1] }, VFIRE = { lamp: 1.3, camp: .4, forge: .7, kazan: .4 }, VLAMPS = PROPS.filter(o => VFIRE[o.k]);
 /** Шесть ближайших огней ночью: фонари, окна, гирлянды. */
 function lampsNow() {
   if (night <= .04) return []; const d = v => Math.hypot(v[0] - cam.x, v[2] - cam.z); const a = VLAMPS.map(o => [o.x, VFIRE[o.k] + (o.ly ?? (o.ly = o.y === undefined ? landY(o.x, o.z) : o.y)), o.z, 1.5 * night]);
@@ -108,7 +108,7 @@ function renderGL() { LEAFQ.length = 0;
   const lm = lampsNow(), ln = lm.length ? 1 : 0; while (lm.length < 6) lm.push([0, -99, 0, 0]); const LM = new Float32Array(lm.flat()), fog = d3 ? walk ? 16 : Math.min(cam.dist + 20, 62) : 0, nr = walk ? hideMan ? .35 : Math.min(1.9, wk.D * .62) : 0, pl = planes(VP); let cur = null;
   /** Включить программу: общее для кадра ставится ей один раз. s — тени, tint — доля подкраски. */
   const use = (p, s = sh, tint = 0) => {
-    const u = p.u; if (cur !== p) { gl.useProgram(p.p); cur = p; if (p.fr !== frameNo) { p.fr = frameNo; gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, reduced ? 0 : tNow); gl.uniform3fv(u.uD, sunD); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uSm, 1 / sm.s); gl.uniform1f(u.uNe, neon ? 1 : 0); gl.uniform1f(u.uDy, dy ? 1 : 0); gl.uniform3f(u.uF, farmer.x, farmer.z, .5); gl.uniform1f(u.uLn, ln); gl.uniform4fv(u.uLm, LM); gl.uniform1f(u.uNr, nr); gl.uniform4f(u.uW, wet, mist, rain, 0); if (u.uFw) gl.uniform3f(u.uFw, .006, -.05, 0); } }
+    const u = p.u; if (cur !== p) { gl.useProgram(p.p); cur = p; if (p.fr !== frameNo) { p.fr = frameNo; gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uL, false, LVP); gl.uniform1f(u.uT, reduced ? 0 : tNow); gl.uniform3fv(u.uD, sunD); gl.uniform3fv(u.uSun, L.sun); gl.uniform3fv(u.uAmb, L.amb); gl.uniform3fv(u.uFog, L.hor); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uSm, 1 / sm.s); gl.uniform1f(u.uNe, neon ? 1 : 0); gl.uniform1f(u.uDy, dy ? 1 : 0); gl.uniform3f(u.uF, farmer.x, farmer.z, .5); gl.uniform1f(u.uLn, ln); gl.uniform4fv(u.uLm, LM); gl.uniform1f(u.uNr, nr); gl.uniform4f(u.uW, wet, mist, rain, sea); if (u.uFw) gl.uniform3f(u.uFw, .006, -.05, 0); } }
     gl.uniform4f(u.uP, s ? 1 : 0, Math.max(night, gloom * .3), tint, fog);
   };
   // предметы — от ближних к дальним: закрытое ими видеокарта уже не раскрашивает
@@ -139,6 +139,7 @@ function viewHand(L) {
 /** Всё, что движется: животные, люди, крылья мельниц, жизнь вокруг. pl — плоскости кадра; part: 1 — только те, кто у самой камеры, 2 — остальные. */
 const MILLS = PROPS.filter(o => o.k === 'mill');
 function movers(p, pl, hide, shade, part = 0) {
+  if (!shade && cur) gl.uniform4f(cur.u.uW, wet, mist, 0, 0);   // снег ложится на землю и крыши, не на зверей
   const lw = low(), go = (x, y, z, R) => { if (!seesAt(pl, x, y + R * .6, z, R)) return -1; const d = Math.hypot(x - eye[0], y + .5 - eye[1], z - eye[2]); return part && (d < 3) !== (part === 1) ? -1 : d; };
   for (const a of agents) { if (hide && a === farmer) continue; const d = go(a.x, a.y || 0, a.z, .9); if (d < 0 || shade && d > (cam.walk ? 12 : 34)) continue; draw(agentMesh(a, shade || lw || d > (cam.walk ? 9 : 16) ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); if (a.rider !== undefined) draw(riderMesh(a, shade || lw || d > 16 ? .5 : 1), p, matY(a.x, a.y || 0, a.z, a.ry, a.s || 1)); }
   for (const o of LIVE) { const d = go(o.x, o.y, o.z, o.R); if (d >= 0 && d < 60 && !(d < 8 && o.y > 3)) draw(o.r, p, matY(o.x, o.y, o.z, o.ry, o.s)); }
@@ -177,7 +178,7 @@ function buildGround2() {
 function render2D() {
   bakeEnd = performance.now() + 24;
   const w = Math.round(W * DPR), h = Math.round(H * DPR); if (cv2.width !== w || cv2.height !== h) { cv2.width = w; cv2.height = h; } if (landDirty || !ground2) { buildGround2(); landDirty = false; } dirty.clear();
-  const T = T2(), g = c2, ox = W / 2 - cam.x * T, oy = H / 2 - cam.z * T; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#6fb14b'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.drawImage(ground2, ox - 7 * T, oy - 7 * T, 40 * T, 40 * T);
+  const T = T2(), g = c2, ox = W / 2 - cam.x * T, oy = H / 2 - cam.z * T; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#6fb14b'; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.drawImage(ground2, ox - 7 * T, oy - 7 * T, 40 * T, 40 * T); if (Math.abs(sea) > .02) { g.fillStyle = sea > 0 ? `rgba(238,244,252,${.5 * sea})` : `rgba(206,132,30,${-.2 * sea})`; g.fillRect(0, 0, W, H); }
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, T * .05); g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const z = ((i * 1.55 + tNow * .5) % 40) - 7, x = RIVER(z) + Math.sin(i * 7.3) * 1.15; g.beginPath(); g.moveTo(ox + (x - .25) * T, oy + z * T); g.quadraticCurveTo(ox + x * T, oy + (z + .13) * T, ox + (x + .25) * T, oy + z * T); g.stroke(); }
   const vw = (x, z, r) => { const X = ox + x * T, Y = oy + z * T; return X > -r * T && X < W + r * T && Y > -r * T && Y < H + (r + 1.6) * T; }, L = [], G = F.grid();
   for (const o of S.objs) { const D = KINDS[o.k], s = D.s / 2, x = o.x + s, z = o.z + s; if (vw(x, z, s + 1)) L.push({ z: o.k === 'path' || o.k === 'shyrdak' || o.k === 'bed' && !o.c ? o.z - 90 : D.pen ? z - s + .1 : z + s * .55, x, y: z, o, v: vis(o) }); }

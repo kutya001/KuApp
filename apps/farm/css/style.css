@@ -160,3 +160,9 @@ html:is([data-theme=light],[data-theme=warm]) .fm-lvl b{color:#2b1800}
 /* подсказка не мешает нажимать на землю под ней */
 #coach{pointer-events:none} #coach button{pointer-events:auto}
 @media (max-height:345px){#btn-map{position:absolute;right:50px;top:0}} /* самый низкий экран: карта — рядом с меню */
+
+/* Набег, буря, той: полоска над нижней панелью */
+.fm-alarm{position:fixed;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 80px);transform:translateX(-50%);z-index:3;width:max-content;max-width:min(400px,calc(100vw - 20px));display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:14px;background:rgba(var(--lo-rgb),.9);border:1px solid rgba(var(--y-rgb),.5);color:var(--text)}
+.fm-alarm[hidden]{display:none} .fm-alarm.bad{border-color:var(--bad-soft)} .fm-alarm>button:first-child{display:grid;gap:1px;min-height:40px;align-content:center;background:none;border:0;padding:0;color:inherit;font:600 14px/1.2 var(--font-body);text-align:left;cursor:pointer} .fm-alarm small{font-weight:500;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums} .fm-alarm .ku-btn{white-space:nowrap;min-height:40px}
+.alarmed .fm-coach{display:none} .walk .fm-alarm{bottom:auto;top:calc(max(10px,env(safe-area-inset-top,0px)) + 44px);margin-left:0} @media (orientation:landscape) and (max-height:560px){.fm-alarm{bottom:66px}}
+@media (max-width:899px){.has-panel .fm-alarm{display:none}}

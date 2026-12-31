@@ -119,6 +119,11 @@ const KINDS = {
   petro:  { n: 'Камень с рисунками предков', g: 'decor', s: 1, lvl: 1, tale: 4, cost: 1200, b: 13 },
   tuu:    { n: 'Алый стяг Манаса', g: 'decor', s: 1, lvl: 1, tale: 5, cost: 2400, b: 20 },
   tent_k: { n: 'Шатёр баатыра', g: 'decor', s: 3, lvl: 1, tale: 7, cost: 12000, b: 65 },
+  // оборона: max — сколько можно поставить
+  tower:  { n: 'Дозорная башня', g: 'guard', s: 2, lvl: 5, cost: 700, b: 5, max: 3, d: 'Предупредит раньше и отгоняет врагов стрелами вокруг себя' },
+  stake:  { n: 'Частокол', g: 'guard', s: 1, lvl: 5, cost: 20, b: .3, d: 'Чем больше ограды у загона и амбара, тем дольше враг возится' },
+  kennel: { n: 'Конура тобета', g: 'guard', s: 1, lvl: 6, cost: 520, b: 3, max: 3, d: 'Большой пастуший пёс сам гонит чужих от скота' },
+  camp:   { n: 'Стан джигитов', g: 'guard', s: 2, lvl: 8, cost: 2200, b: 10, max: 2, d: 'Два всадника. Накорми хлебом — и сторожат айыл два дня' },
   house:  { n: 'Боз үй', s: 3, fixed: 1 }, barn: { n: 'Амбар', s: 3, fixed: 1 }, stall: { n: 'Базар', s: 2, fixed: 1 }, board: { n: 'Доска заказов', s: 1, fixed: 1 }
 };
 const PENS = {
@@ -186,6 +191,13 @@ const PETS = {
   horse: { n: 'Жээрде', k: 'Конь', e: '🐎', like: ['apple', 'carrot', 'arpa', 'corn'], d: 'Приходит на свист и везёт в дальние места. Чем больше любит, тем быстрее скачет' }
 };
 const LIKES = { hen: ['wheat', 'corn', 'arpa'], cow: ['corn', 'carrot', 'cabb', 'pump'], goat: ['cabb', 'apple', 'carrot', 'taruu'], sheep: ['arpa', 'carrot', 'cabb', 'wheat'], horse: ['apple', 'carrot', 'arpa', 'corn'], yak: ['arpa', 'taruu', 'cabb', 'potato'] };
+/* ── Сезоны: три дня фермы каждый; у каждого своя небольшая выгода, вреда нет ── */
+const SEASONS = [{ n: 'Весна', k: 'Жаз', e: '🌱', d: 'посевы растут быстрее на 10 %' }, { n: 'Лето', k: 'Жай', e: '🌻', d: 'стада на лугу наедаются быстрее' }, { n: 'Осень', k: 'Күз', e: '🍂', d: 'за заказы платят на 10 % больше' }, { n: 'Зима', k: 'Кыш', e: '❄️', d: 'шерсть, мех и горячая еда дороже на пятую часть' }];
+const WARM = { wool: 1, yarn: 1, felt: 1, rug: 1, fur: 1, chai: 1, borsch: 1, lagman: 1 };
+/* ── Набеги: кто приходит; every — минут между набегами, n — сколько их, love — сила обиды стада ── */
+const RAID_LV = [{ n: 'Лёгкие', every: 32, n_: .7, pay: .8 }, { n: 'Обычные', every: 22, n_: 1, pay: 1 }, { n: 'Суровые', every: 15, n_: 1.4, pay: 1.5 }], RAID_MIN = 6;
+const RAIDERS = { wolves: { n: 'Волчья стая', e: '🐺', who: 'wolf', t: 'Стая спускается с перевала к стаду' }, thieves: { n: 'Барымтачи', e: '🐎', who: 'thief', t: 'Угонщики едут за скотом' }, rivals: { n: 'Соперники', e: '🚩', who: 'rival', t: 'Соседний род едет к амбару помериться удалью' } };
+const TOI = ['Женится сын чабана Азата', 'Выдают замуж дочь кузнеца', 'У мастерицы Сайры родился внук', 'Акын Жеңиш собирает друзей', 'Первый раз сажают на коня внука аксакала', 'Соседи поставили новую юрту'];
 const LOVE = [0, 15, 32, 52, 74, 95], WILDS = ['herb', 'berry', 'mush'], WILD_N = 16;
 const ROADS = [{ n: 'Фергана', t: 5, k: 1.4, g: ['apri', 'nut'] }, { n: 'Кашгар', t: 9, k: 1.6, g: ['silk'] }, { n: 'Самарканд', t: 16, k: 1.85, g: ['silk', 'nut', 'grape'] }];
 const HEARTS = [0, 4, 10, 20, 35, 55], DAY = 24 * MIN;      // очки дружбы для 0…5 сердец; день фермы
@@ -218,7 +230,9 @@ const QUESTS = [
   Q('Выполни 50 заказов', S => [S.st.orders, 50], 1000, 200, 'board'), Q('Свари 5 чаш шорпо', S => [cnt(S.st.got, 'borsch'), 5], 1000, 200, 'kitchen'),
   Q('Заведи 4 овцы', S => [cnt(S.st.animals, 'sheep'), 4], 1200, 220, 'sheep'), Q('Сотки 2 шырдака', S => [cnt(S.st.got, 'rug'), 2], 2000, 300, 'loom'),
   Q('Поставь белую юрту', S => [cnt(S.st.built, 'yurt'), 1], 2500, 400, 'shop'), Q('Приготовь 6 пиал кумыса', S => [cnt(S.st.got, 'kumis'), 6], 3000, 500, 'dairy'),
-  Q('Купи всю землю', S => [S.land.reduce((a, b) => a + b, 0), 16], 10000, 1500, 'land'), Q('Заработай 250 000 монет', S => [S.st.earned, 250000], 20000, 2500, null)
+  Q('Купи всю землю', S => [S.land.reduce((a, b) => a + b, 0), 16], 10000, 1500, 'land'), Q('Заработай 250 000 монет', S => [S.st.earned, 250000], 20000, 2500, null),
+  Q('Поставь дозорную башню', S => [cnt(S.st.built, 'tower'), 1], 1500, 300, 'shop'), Q('Угости соседей на трёх тоях', S => [S.st.toi, 3], 3000, 500, null),
+  Q('Отрази 5 набегов', S => [S.raid.off ? 5 : S.st.raids, 5], 5000, 800, null)
 ];
 
 /* ═══ СКАЗАНИЕ: времена Манаса глазами дыйкана (землепашца). Семь глав; шаги: talk — поговорить, bring — принести, go — дойти, do — сделать ═══
@@ -279,7 +293,7 @@ const TALE = [
 
 function newState(seed) {
   const S = { v: 1, seed: (seed || 1) >>> 0, clock: 8 * MIN, coins: 60, xp: 0, barn: 1, house: 1, nid: 1, land: Array(16).fill(0), objs: [], inv: { wheat: 4, feed: 6 },
-    press: {}, orders: [], quest: 0, day: null, led: [], npc: {}, song: 0, plan: [], pets: { dog: mkPet('dog'), cat: mkPet('cat'), horse: null }, tale: { c: 0, s: 0, b: 0 }, trips: [], van: null, wild: { s: -1, got: [] }, lim: { d: -1 }, guard: 0, rain: 0, wolf: -1, st: { beds: 0, water: 0, orders: 0, sold: 0, ups: 0, earned: 0, spent: 0, planted: {}, built: {}, animals: {}, got: {}, play: 0, trades: 0, care: 0, wolves: 0, fish: 0, races: 0, wins: 0, jamby: 0, trips: 0, hunts: 0, forage: 0, graze: 0, seen: {} } };
+    press: {}, orders: [], quest: 0, day: null, led: [], npc: {}, song: 0, plan: [], pets: { dog: mkPet('dog'), cat: mkPet('cat'), horse: null }, tale: { c: 0, s: 0, b: 0 }, raid: { lv: 0, off: 0, next: 0, n: 0, men: 0, gone: [] }, toi: null, storm: null, evd: -1, trips: [], van: null, wild: { s: -1, got: [] }, lim: { d: -1 }, guard: 0, rain: 0, wolf: -1, st: { beds: 0, water: 0, orders: 0, sold: 0, ups: 0, earned: 0, spent: 0, planted: {}, built: {}, animals: {}, got: {}, play: 0, trades: 0, care: 0, wolves: 0, fish: 0, races: 0, wins: 0, jamby: 0, trips: 0, hunts: 0, forage: 0, graze: 0, raids: 0, beat: 0, toi: 0, tied: 0, seen: {} } };
   for (const c of [5, 6, 9, 10]) S.land[c] = 1;
   const F = farm(S), put = (k, x, z, e) => S.objs.push(Object.assign({ id: S.nid++, k, x, z }, F.fresh(k), e));
   put('house', 7, 7); put('barn', 14, 7); put('stall', 11, 7); put('board', 11, 10);
@@ -322,7 +336,8 @@ function farm(S) {
   const take = need => { for (const k in need) { S.inv[k] -= need[k]; if (S.inv[k] <= 0) delete S.inv[k]; } };
   F.has = need => { for (const k in need) if ((S.inv[k] || 0) < need[k]) return false; return true; };
   // ── погода: отрезки по 15 минут, одинаковы для всех видов
-  F.weather = c => { const s = Math.floor((c === undefined ? S.clock : c) / SLOT); const t = c === undefined ? S.clock : c; if (S.rain > t && t >= S.rain - 5 * MIN) return 'rain'; if (s < 1) return 'sun'; const h = hash(s, 77); return h < .2 ? 'rain' : h < .38 ? 'cloud' : 'sun'; };
+  F.weather = c => { const s = Math.floor((c === undefined ? S.clock : c) / SLOT); const t = c === undefined ? S.clock : c; if (S.rain > t && t >= S.rain - 5 * MIN || S.storm && t >= S.storm.at && t < S.storm.end) return 'rain'; if (s < 1) return 'sun'; const h = hash(s, 77); return h < .2 ? 'rain' : h < .38 ? 'cloud' : 'sun'; };
+  F.season = c => Math.floor((c === undefined ? S.clock : c) / (3 * DAY)) % 4;
   const wet = (o, at) => { if (o.w || !o.c) return; const left = o.e - at; if (left <= 0) return; o.w = 1; o.e = Math.round(at + left * .72); };
   F.sprinkled = o => S.objs.some(p => p.k === 'sprink' && Math.abs(p.x - o.x) <= 2 && Math.abs(p.z - o.z) <= 2);
   // ── время
@@ -342,10 +357,11 @@ function farm(S) {
     for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const id = g[(z + b) * N + x + a]; if (!S.land[chunkOf(x + a, z + b)] || (id && id !== skip)) return false; }
     return true;
   };
-  F.price = k => k === 'bed' ? bedCost(F.count('bed')) : KINDS[k].pen || KINDS[k].fac ? Math.round(KINDS[k].cost * Math.pow(2.2, F.count(k))) : KINDS[k].cost;
+  F.price = k => k === 'bed' ? bedCost(F.count('bed')) : KINDS[k].pen || KINDS[k].fac || KINDS[k].max ? Math.round(KINDS[k].cost * Math.pow(2.2, F.count(k))) : KINDS[k].cost;
   F.canBuy = k => {
     const l = F.lvl(); if (KINDS[k].tale > S.tale.c) return no('Откроется после главы ' + KINDS[k].tale); if (l < KINDS[k].lvl) return no('Откроется на уровне ' + KINDS[k].lvl);
     if (k === 'bed' && F.count('bed') >= bedMax(l)) return no('Больше грядок — на уровне ' + (l + 1));
+    if (KINDS[k].max && F.count(k) >= KINDS[k].max) return no('Больше ставить незачем');
     if (S.coins < F.price(k)) return no('Не хватает монет: нужно ' + F.price(k));
     return yes();
   };
@@ -370,7 +386,7 @@ function farm(S) {
   F.stage = o => { if (S.clock >= o.e) return 3; const d = KINDS[o.k], T = (o.c ? CROPS[o.c].t : d.t) * MIN; return Math.max(0, Math.min(2, Math.floor((1 - (o.e - S.clock) / T) * 3))); };
   F.plant = (o, c) => {
     const d = CROPS[c]; if (o.k !== 'bed' || o.c) return no('Грядка занята'); if (F.lvl() < d.lvl) return no('Откроется на уровне ' + d.lvl); if (S.coins < d.cost) return no('Не хватает монет на семена');
-    book('семена', -d.cost); o.c = c; o.s = S.clock; o.e = S.clock + d.t * MIN; o.w = 0; o.m = 0; bump(S.st.planted, c, 1); goal('plant', c, 1);
+    book('семена', -d.cost); o.c = c; o.s = S.clock; o.e = Math.round(S.clock + d.t * MIN * (F.season() ? 1 : .9)); o.w = 0; o.m = 0; bump(S.st.planted, c, 1); goal('plant', c, 1);
     if (F.weather() === 'rain' || F.sprinkled(o)) wet(o, S.clock); return yes();
   };
   F.water = o => { if (!o.c || F.ready(o)) return no('Поливать нечего'); if (o.w) return no('Уже полито'); wet(o, S.clock); S.st.water++; goal('water', '', 1); return yes(); };
@@ -406,7 +422,7 @@ function farm(S) {
   F.rename = (a, n) => { n = String(n || '').replace(/[<>&"]/g, '').trim().slice(0, 16); if (!n) return no('Имя пустое'); a.n = n; return yes(); };
   F.hour = () => S.clock / MIN % 24;
   /** Выпас: днём стадо уходит на луг и кормится само, но дольше, чем с кормом. */
-  F.graze = o => { const p = PENS[KINDS[o.k].pen], h = F.hour(); if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Сейчас сыты'); if (h < 5 || h > 18.5) return no('Пасти можно днём, с 5 до 18 часов'); o.f = o.n; o.s = S.clock; o.e = o.g = S.clock + p.t * MIN * SPEED[o.l] * 1.6; for (const a of F.herd(o)) a.l = Math.min(100, a.l + 3); S.st.graze++; return yes({ n: o.n }); };
+  F.graze = o => { const p = PENS[KINDS[o.k].pen], h = F.hour(); if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Сейчас сыты'); if (h < 5 || h > 18.5) return no('Пасти можно днём, с 5 до 18 часов'); o.f = o.n; o.s = S.clock; o.e = o.g = S.clock + p.t * MIN * SPEED[o.l] * (F.season() === 1 ? 1.25 : 1.6); for (const a of F.herd(o)) a.l = Math.min(100, a.l + 3); S.st.graze++; return yes({ n: o.n }); };
   F.feed = o => { const p = PENS[KINDS[o.k].pen]; if (!o.n) return no('Сначала посели животных'); if (o.f) return no('Уже накормлены'); if (!S.inv.feed) return no('Нет корма: смели на мельнице'); const n = Math.min(o.n, S.inv.feed); take({ feed: n }); delete o.g; o.f = n; o.s = S.clock; o.e = S.clock + p.t * MIN * SPEED[o.l]; return yes({ n }); };
   F.collect = o => {
     const p = PENS[KINDS[o.k].pen]; if (!o.f || S.clock < o.e) return no('Ещё не готово'); if (F.space() < o.f) return no('Амбар полон');
@@ -428,7 +444,7 @@ function farm(S) {
   F.upgrade = o => { const u = F.upCost(o); if (!u) return no('Улучшать дальше некуда'); if (F.lvl() < u.lvl) return no('Откроется на уровне ' + u.lvl); if (S.coins < u.cost) return no('Не хватает монет: нужно ' + u.cost); book('улучшения', -u.cost); if (o.k === 'barn') S.barn++; else { if (o.k === 'house') S.house++; else o.l++; S.st.ups++; } xp(Math.ceil(Math.pow(u.cost, .6) / 2)); return yes(); };
   // ── рынок: цена = база × настроение × спрос / (1 + давление продаж)
   F.hot = () => { const s = Math.floor(S.clock / HOT), a = F.can().filter(k => k !== 'compost' && k !== 'feed'); return a.length < 3 ? [] : [a[Math.floor(hash(s, 5) * a.length)], a[Math.floor(hash(s, 9) * a.length)]]; };
-  F.mood = k => 1 + .15 * Math.sin(S.clock / (37 * MIN) * 6.283 + ITEMS[k].p * 1.7);
+  F.mood = k => 1 + .15 * Math.sin(S.clock / (37 * MIN) * 6.283 + ITEMS[k].p * 1.7) + (WARM[k] && F.season() === 3 ? .2 : 0);
   F.rate = (k, hot) => F.mood(k) * ((hot || F.hot()).includes(k) ? 1.5 : 1) / (1 + (S.press[k] || 0));
   F.quote = (k, n) => { const m = F.rate(k) * (1 + (S.press[k] || 0)); let q = S.press[k] || 0, sum = 0; for (let i = 0; i < n; i++) { sum += ITEMS[k].p * m / (1 + q); q += 1 / ITEMS[k].vol; } return Math.max(n ? 1 : 0, Math.round(sum)); };
   F.sell = (k, n) => { n = Math.min(n | 0, S.inv[k] || 0); if (n < 1) return no('Нечего продавать'); const c = F.quote(k, n); take({ [k]: n }); S.press[k] = (S.press[k] || 0) + n / ITEMS[k].vol; book('рынок', c); S.st.sold += n; goal('sell', '', n); return yes({ c, n }); };
@@ -456,7 +472,7 @@ function farm(S) {
     let v = 0; for (const k in need) v += need[k] * ITEMS[k].p; const fast = l > 3 && rnd() < .18, who = Math.floor(rnd() * FOLK.length);
     const o = { who, need, coins: Math.round(v * (fast ? 2 : 1.45) + 4), xp: Math.max(3, Math.round(v / 5)) }; if (fast) o.till = S.clock + 20 * MIN; return o;
   };
-  F.orderPay = o => Math.round(o.coins * (1 + F.bonus()) * (S.song > S.clock ? 1.1 : 1));
+  F.orderPay = o => Math.round(o.coins * (1 + F.bonus()) * (S.song > S.clock ? 1.1 : 1) * (F.season() === 2 ? 1.1 : 1));
   F.fill = i => { const o = S.orders[i]; if (!o || !o.need) return no('Заказа нет'); if (!F.has(o.need)) return no('Не всё собрано'); take(o.need); const c = F.orderPay(o); book('заказы', c); S.st.orders++; goal('order', '', 1); S.orders[i] = { at: S.clock + 20000 }; xp(o.xp); return yes({ c, xp: o.xp }); };
   F.drop = i => { if (!S.orders[i] || !S.orders[i].need) return no('Заказа нет'); S.orders[i] = { at: S.clock + 2 * MIN }; return yes(); };
   // ── соседи: разговор, подарок, просьба — раз в день фермы; мена — новые предложения каждые 12 минут
@@ -522,8 +538,48 @@ function farm(S) {
   F.sendHunt = () => { if (F.trip('hunt')) return no('Беркут уже в небе'); if (F.hearts('berkut') < 1) return no('Сначала подружись с беркутчи'); if (!S.inv.egg && !S.inv.bread && !S.inv.fish) return no('Беркуту нужна еда: яйцо, хлеб или форель'); take({ [S.inv.egg ? 'egg' : S.inv.fish ? 'fish' : 'bread']: 1 }); const g = { fur: rnd() < .25 ? 2 : 1 }; if (rnd() < .5) g.mush = 1 + Math.floor(rnd() * 2); S.trips.push({ t: 'hunt', s: S.clock, e: S.clock + 7 * MIN, c: 0, g }); return yes(); };
   F.unload = t => { const q = F.trip(t); if (!q) return no('Встречать некого'); if (S.clock < q.e) return no('Ещё в пути'); let n = 0; for (const k in q.g) n += q.g[k]; if (F.space() < n) return no('Амбар полон'); for (const k in q.g) got(k, q.g[k]); if (q.c) book('караван', q.c); S.trips.splice(S.trips.indexOf(q), 1); S.st[t === 'van' ? 'trips' : 'hunts']++; xp(t === 'van' ? 12 + Math.round(q.c / 14) : 14); return yes({ q }); };
   // ── волк приходит ночью, не чаще раза в сутки
-  F.wolfDue = () => { const h = F.hour(), d = F.today(), t = F.tale(), want = t && t.st && t.st.wolf && !t.done; return (want || S.wolf < d) && S.guard < S.clock && S.objs.some(o => o.n) && (want || F.lvl() >= 4 && (h > 21.5 || h < 3.5) && hash(d, 61) < .7); };
+  F.wolfDue = () => { if (S.raid.off && !(F.tale() && F.tale().st && F.tale().st.wolf)) return false; const h = F.hour(), d = F.today(), t = F.tale(), want = t && t.st && t.st.wolf && !t.done; return (want || S.wolf < d) && S.guard < S.clock && S.objs.some(o => o.n) && (want || F.lvl() >= 4 && (h > 21.5 || h < 3.5) && hash(d, 61) < .7); };
   F.wolfEnd = (o, ok) => { S.wolf = F.today(); if (ok) { S.st.wolves++; const c = 10 + 6 * F.lvl(); book('награды', c); xp(12); S.pets.dog.l = Math.min(100, S.pets.dog.l + 5); return yes({ c }); } if (o && o.n) for (const a of F.herd(o)) a.l = Math.max(0, a.l - 6); return yes({ c: 0 }); };
+  // ── набеги: сам бой — raid.js, здесь — когда приходят, что уносят и чем кончилось
+  const herds = () => S.objs.filter(o => o.n), every = () => RAID_LV[S.raid.lv].every * MIN;
+  F.raidOk = () => !S.raid.off && F.lvl() >= RAID_MIN && S.guard < S.clock && herds().length > 0;
+  F.raidDue = () => F.raidOk() && S.clock >= S.raid.next;
+  /** Не раньше чем через ms: вход в игру, конец боя, новая ферма. */
+  F.raidWait = ms => { S.raid.next = Math.max(S.raid.next, S.clock + ms); };
+  /** Кто идёт: два-три захода, врагов — по уровню фермы и сложности; первый набег всегда лёгкий. */
+  F.raidPlan = k => {
+    const l = F.lvl(), R = S.raid, D = RAID_LV[R.lv], first = !R.n; k = k || (first ? 'wolves' : ['wolves', 'thieves', 'rivals'][Math.floor(rnd() * 3)]); const all = first ? 2 : Math.max(2, Math.min(14, Math.round((2.6 + (l - RAID_MIN) * .32) * D.n_))), w = first ? 1 : all > 7 ? 3 : 2, waves = [];
+    for (let i = 0, left = all; i < w; i++) { const n = i === w - 1 ? left : Math.max(1, Math.floor(all / w)); waves.push(n); left -= n; } return { k, waves, all, lv: R.lv, grit: first ? 0 : Math.floor(l / 10) + (R.lv === 2 ? 1 : 0), warn: 45 + 25 * Math.min(1, F.count('tower')) + 10 * Math.max(0, F.count('tower') - 1) };
+  };
+  F.fences = o => { const s = KINDS[o.k].s; let n = 0; for (const p of S.objs) if ((p.k === 'fence' || p.k === 'stake') && p.x >= o.x - 2 && p.z >= o.z - 2 && p.x < o.x + s + 2 && p.z < o.z + s + 2) n += p.k === 'stake' ? 1 : .6; return Math.min(12, n); };
+  F.steal = o => { if (!o.n) return null; F.herd(o); const a = o.a.pop(); o.n--; const f = o.f > o.n ? 1 : 0; if (f) o.f = o.n; return { k: KINDS[o.k].pen, id: o.id, a, f }; };
+  /** Вернуть животное: в свой загон, в любой такого же вида, а если мест нет — деньгами. */
+  F.bring = q => { const ok = o => o && KINDS[o.k].pen === q.k && o.n < F.penCap(o), o = ok(F.byId(q.id)) ? F.byId(q.id) : S.objs.find(ok); if (!o) { const c = PENS[q.k].cost; book('животные', c); return yes({ c }); } F.herd(o); o.n++; o.a.push(q.a); if (q.f && o.f && o.f < o.n) o.f++; return yes({ o }); };
+  F.grab = () => { const a = Object.keys(S.inv); if (!a.length) return null; const it = a[Math.floor(rnd() * a.length)], n = Math.max(1, Math.min(6, Math.floor(S.inv[it] * .15))); take({ [it]: n }); return { it, n }; };
+  F.ungrab = q => { bump(S.inv, q.it, q.n); };
+  F.gone = q => { S.raid.gone.push({ k: q.k, id: q.id, a: q.a, e: S.clock + 16 * MIN }); };
+  F.scared = o => { if (o && o.n) for (const a of F.herd(o)) a.l = Math.max(0, a.l - 3); };
+  F.raidEnd = r => { const R = S.raid, l = F.lvl(), k = r.beat / Math.max(1, r.all), c = Math.round((25 + 9 * l) * RAID_LV[r.lv].pay * (.4 + .6 * k) * (1 + r.all * .06)), x = Math.round((8 + l * 1.5) * (.4 + .6 * k)); R.n++; S.st.beat += r.beat; if (k >= .5) S.st.raids++; book('награды', c); xp(x); R.next = S.clock + Math.round(every() * (.85 + rnd() * .3)); return yes({ c, xp: x, win: k >= .5 }); };
+  F.menOn = () => S.raid.men > S.clock ? F.count('camp') * 2 : 0;
+  F.feedMen = () => { const n = 3 * F.count('camp'); if (!n) return no('Сначала поставь стан джигитов'); if (S.raid.men > S.clock + DAY) return no('Джигиты сыты и на посту'); if ((S.inv.bread || 0) < n) return no('Нужен хлеб: ' + n); take({ bread: n }); S.raid.men = S.clock + 2 * DAY; return yes({ n }); };
+  /** Послать погоню: угнанный скот вернётся за две минуты, а не за шестнадцать. */
+  F.chase = () => { const G = S.raid.gone.filter(q => q.e > S.clock + 2 * MIN); if (!G.length) return no('Погоня уже в пути'); if (!F.menOn() && !S.pets.horse) return no('Нужны джигиты или свой конь'); for (const q of G) q.e = S.clock + 2 * MIN; return yes({ n: G.length }); };
+  F.home = () => { const G = S.raid.gone, r = []; for (let i = G.length - 1; i >= 0; i--) if (S.clock >= G[i].e) { const q = G.splice(i, 1)[0], b = F.bring(q); r.push({ n: q.a.n, c: b.c || 0 }); } return r; };
+  // ── события дня: той или буря; днём и только пока игрок на ферме
+  F.dayEvent = () => { const d = F.today(), h = F.hour(); if (S.evd >= d || F.lvl() < 4 || S.toi || S.storm || h < 7 || h > 16) return null; S.evd = d; const r = hash(d, 91); return r < .42 ? F.makeToi() : r < .8 ? F.makeStorm() : null; };
+  F.makeToi = () => {
+    const l = F.lvl(), can = F.can().filter(k => !['compost', 'feed', 'silk', 'fur', 'wool', 'yarn', 'felt', 'rug', 'flour', 'straw'].includes(k)), need = {}, B = 26 + 13 * Math.pow(l, 1.4); let v = 0, left = B;
+    for (let i = 0; i < 3; i++) { const pool = can.filter(k => !need[k] && ITEMS[k].p <= left * 1.2).sort((a, b) => ITEMS[b].p - ITEMS[a].p); if (!pool.length) break; const k = pool[Math.floor(Math.pow(rnd(), 1.5) * pool.length)], n = Math.max(1, Math.min(12, Math.round(left / (3 - i) / ITEMS[k].p))); need[k] = n; left -= n * ITEMS[k].p; v += n * ITEMS[k].p; } if (!v) { need.wheat = 6; v = 18; }
+    S.toi = { w: Math.floor(rnd() * TOI.length), need, c: Math.round(v * 1.7) + 5, till: S.clock + 16 * MIN, on: 0 }; return { t: 'toi' };
+  };
+  F.giveToi = () => { const T = S.toi; if (!T || T.on) return no('Той уже прошёл'); if (!F.has(T.need)) return no('Не всё собрано'); take(T.need); T.on = S.clock + 4 * MIN; book('той', T.c); S.st.toi++; xp(10 + F.lvl() * 2); S.song = Math.max(S.song, S.clock + 10 * MIN); for (const id of ['aksakal', 'apa', 'herder', 'smith', 'akyn']) friend(id, 2); return yes({ c: T.c }); };
+  F.makeStorm = () => { const L = S.objs.filter(o => o.n || KINDS[o.k].fac || o.k === 'house' || o.k === 'stall' || o.k === 'yurt').sort((a, b) => hash(a.id, S.evd) - hash(b.id, S.evd)).slice(0, Math.min(6, 3 + (F.lvl() >> 3))); S.storm = { at: S.clock + 80000, end: S.clock + 115000, ids: L.map(o => o.id), ok: [] }; return { t: 'storm' }; };
+  F.untied = () => S.storm && S.clock < S.storm.at ? S.storm.ids.filter(id => !S.storm.ok.includes(id)).map(F.byId).filter(Boolean) : [];
+  F.tie = o => { if (!F.untied().includes(o)) return no('Уже закреплено'); S.storm.ok.push(o.id); S.st.tied++; return yes(); };
+  /** Буря прошла: за каждую закреплённую постройку — награда; в незакреплённых загонах скот напуган. */
+  F.eventEnd = () => {
+    if (S.toi && S.clock >= (S.toi.on || S.toi.till)) { const on = S.toi.on; S.toi = null; return { t: 'toiend', on }; } const T = S.storm; if (!T || S.clock < T.end) return null; S.storm = null; const n = T.ok.length, m = T.ids.length, c = n * (6 + 3 * F.lvl()); for (const id of T.ids) if (!T.ok.includes(id)) F.scared(F.byId(id)); if (c) { book('награды', c); xp(n * 3); } return { t: 'stormend', n, m, c };
+  };
   F.visit = p => { if (S.st.seen[p]) return false; S.st.seen[p] = 1; xp(10); return true; };
   // ── сказание
   /** Где мы в сказании: { ch, st, a, b, done } или { ch, wait } — ждёт уровня; null — всё пройдено. */
@@ -561,7 +617,7 @@ function loadState(d) {
   S.inv = map(d.inv, item, 1); S.press = map(d.press, item);
   const st = d.st || {}; for (const k in S.st) S.st[k] = typeof S.st[k] === 'object' ? map(st[k], () => true, 1) : num(st[k], 0, big, 0);
   const pet = (a, k) => { a = a || {}; const n = typeof a.n === 'string' ? a.n.replace(/[<>&"]/g, '').slice(0, 16) : '', T = S.clock, r = { n: n || (k ? PETS[k].n : 'Кашка'), l: num(a.l, 0, 100, 0), t: num(a.t, 0, T + 2 * MIN, 0), b: num(a.b, -1, Math.floor(T / DAY), -1) | 0, f: num(a.f, 0, T + 5 * MIN, 0) }; if (a.y > T) r.y = Math.min(a.y, T + 2 * DAY); if (k && a.m === 'guard') r.m = 'guard'; return r; };
-  const seen = {}, T = S.clock, end = (e, t) => num(e, 0, T + t * MIN, T); S.objs = []; S.nid = 1; const F = farm(S);
+  const seen = {}, idm = {}, T = S.clock, end = (e, t) => num(e, 0, T + t * MIN, T); S.objs = []; S.nid = 1; const F = farm(S);
   for (const o of d.objs) {
     const D = o && KINDS[o.k]; if (!D || !Number.isInteger(o.x) || !Number.isInteger(o.z) || (D.fixed && seen[o.k])) continue; F.changed(); if (!F.fits(o.k, o.x, o.z)) continue;
     const r = Object.assign({ id: S.nid++, k: o.k, x: o.x, z: o.z }, F.fresh(o.k));
@@ -572,7 +628,7 @@ function loadState(d) {
     if (D.pen) { r.n = num(o.n, 0, PEN_CAP[r.l], 0) | 0; r.f = num(o.f, 0, r.n, 0) | 0; r.e = end(o.e, PENS[D.pen].t * 1.6); if (r.f && o.g > 0 && o.g === r.e) r.g = r.e; if (Array.isArray(o.a)) r.a = o.a.slice(0, r.n).map(a => pet(a, 0)); if (r.a && r.a.length < r.n) F.herd(r); }
     if (r.c || D.tree || r.f) r.s = num(o.s, 0, r.e, Math.min(T, r.e));
     if (D.fac && Array.isArray(o.q)) { let acc = 0; r.q = o.q.filter(q => q && RECIPES[q.r] && RECIPES[q.r].at === o.k).slice(0, FAC_SLOTS[r.l]).map(q => { acc += RECIPES[q.r].t; const e = end(q.e, acc); return { r: q.r, s: Math.min(e, num(q.s, 0, e, e)), e }; }); }
-    seen[o.k] = 1; S.objs.push(r);
+    seen[o.k] = 1; S.objs.push(r); if (Number.isInteger(o.id)) idm[o.id] = r.id;
   }
   F.changed();
   for (const k in PETS) if (d.pets && d.pets[k]) S.pets[k] = pet(d.pets[k], k);
@@ -587,6 +643,10 @@ function loadState(d) {
   if (d.tale && typeof d.tale === 'object') { const c = num(d.tale.c, 0, TALE.length, 0) | 0, ch = TALE[c], q = num(d.tale.s, 0, ch ? ch.steps.length - 1 : 0, 0) | 0; S.tale = { c, s: q, b: num(d.tale.b, 0, big, 0) }; if (PLACES[d.tale.at]) S.tale.at = d.tale.at; if ((c > 0 || q > 3) && !S.pets.horse) S.pets.horse = mkPet('horse'); }
   S.trips = (Array.isArray(d.trips) ? d.trips : []).filter(q => q && (q.t === 'van' || q.t === 'hunt')).slice(0, 2).map(q => { const r = { t: q.t, s: num(q.s, 0, T, T), e: num(q.e, 0, T + 16 * MIN, T), c: Math.floor(num(q.c, 0, 1e6, 0)), g: map(q.g, item, 1) }; if (q.t === 'van') r.r = num(q.r, 0, 2, 0) | 0; return r; });
   if (d.van && Array.isArray(d.van.of) && d.van.of.length === 3) { const of = d.van.of.map((o, r) => { const x = { r, need: map(o && o.need, item, 1), c: Math.floor(num(o && o.c, 1, 1e6, 10)), g: o && ITEMS[o.g] ? o.g : 'nut', m: num(o && o.m, 1, 20, 1) | 0 }; if (o && o.x) x.x = 1; return x; }); if (of.every(o => Object.keys(o.need).length)) S.van = { s: num(d.van.s, -1, big, -1), of }; }
+  const R = d.raid; if (R && typeof R === 'object') S.raid = { lv: num(R.lv, 0, 2, 0) | 0, off: R.off ? 1 : 0, next: num(R.next, 0, T + 60 * MIN, 0), n: Math.floor(num(R.n, 0, 1e6, 0)), men: num(R.men, 0, T + 2 * DAY, 0), gone: (Array.isArray(R.gone) ? R.gone : []).filter(q => q && PENS[q.k]).slice(0, 40).map(q => ({ k: q.k, id: idm[q.id] || 0, a: pet(q.a), e: num(q.e, 0, T + 16 * MIN, T) })) };
+  S.evd = num(d.evd, -1, Math.floor(T / DAY), -1) | 0; const ids = a => (Array.isArray(a) ? a : []).map(i => idm[i]).filter(Boolean).slice(0, 6);
+  if (d.toi && typeof d.toi === 'object') { const need = map(d.toi.need, item, 1); if (Object.keys(need).length) S.toi = { w: num(d.toi.w, 0, TOI.length - 1, 0) | 0, need, c: Math.floor(num(d.toi.c, 0, 1e6, 10)), till: num(d.toi.till, 0, T + 16 * MIN, T), on: num(d.toi.on, 0, T + 4 * MIN, 0) }; }
+  if (d.storm && typeof d.storm === 'object') S.storm = { at: num(d.storm.at, 0, T + 80000, T), end: num(d.storm.end, 0, T + 115000, T), ids: ids(d.storm.ids), ok: ids(d.storm.ok) };
   if (d.wild && Array.isArray(d.wild.got)) S.wild = { s: num(d.wild.s, -1, big, -1), got: d.wild.got.filter(i => Number.isInteger(i) && i >= 0 && i < WILD_N).slice(0, WILD_N) };
   if (d.lim && typeof d.lim === 'object') { S.lim = { d: num(d.lim.d, -1, Math.floor(T / DAY), -1) | 0 }; for (const k of ['fish', 'race', 'jamby']) if (d.lim[k] > 0) S.lim[k] = num(d.lim[k], 0, 99, 0) | 0; }
   // очередь дел фермера (tasks.js): t — дело, x, z — клетка, k / c / r — постройка, культура, рецепт

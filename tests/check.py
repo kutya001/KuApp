@@ -33,7 +33,7 @@ GROUPS = {
     'market': 'marketplace', 'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps', 'online': 'tictac net',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',
-    'farm': 'farm', 'farm3d': 'farm', 'farmplay': 'farm', 'farmqueue': 'farm', 'farmtale': 'farm', 'farmtaleph': 'farm', 'farmlife': 'farm', 'farmlifeph': 'farm', 'farmback': 'farm',
+    'farm': 'farm', 'farm3d': 'farm', 'farmplay': 'farm', 'farmqueue': 'farm', 'farmraid': 'farm', 'farmtale': 'farm', 'farmtaleph': 'farm', 'farmlife': 'farm', 'farmlifeph': 'farm', 'farmback': 'farm',
     # одинаковое для многих приложений: открываются только изменённые
     'launch': '* 4 apps', 'back': '* apps', 'art': '* apps', 'gametheme': 'игры 4 apps', 'finish': 'игры trainer apps', 'realxp': 'игры apps',
     # оболочка: к приложениям не относится
