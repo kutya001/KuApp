@@ -3,7 +3,7 @@
 .acc-tools{flex-wrap:nowrap}.acc-tools .inp{min-width:0;flex:0 1 320px}
 .acc-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:13px;color:var(--text-2)}.acc-leg>span{display:flex;align-items:center;gap:7px}.acc-leg .cell{width:auto;height:auto}
 .acc-new{margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--accent);font-size:14px}.acc-none{padding:16px}.acc-pages{margin-top:12px;align-items:center}
-.acc{--nm:218px;overflow:auto;border:1px solid var(--border);border-radius:16px;background:var(--surface);max-height:max(320px,calc(100dvh - 250px));overscroll-behavior:contain;scrollbar-width:thin}
+.acc{--nm:218px;overflow:auto;border:1px solid var(--border);border-radius:16px;background:var(--isle);max-height:max(320px,calc(100dvh - 250px));overscroll-behavior:contain;scrollbar-width:thin}
 .acc table{border-collapse:separate;border-spacing:0;width:max-content;font-size:14px}
 .acc :is(th,td){padding:0;border:0;border-bottom:1px solid var(--border);background:var(--surface);position:static;vertical-align:middle;max-width:none}
 .acc thead th{position:sticky;z-index:2}

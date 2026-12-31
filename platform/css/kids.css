@@ -8,17 +8,17 @@
 #kids h1{flex:1;min-width:0;font:400 22px/1.2 var(--display);overflow-wrap:anywhere}
 #kids h2{margin:22px auto 12px;font-size:20px}
 .kid-b{display:flex;gap:6px}
-.kid-t{order:5;flex-basis:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);font-size:16px}
+.kid-t{order:5;flex-basis:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-radius:16px;background:var(--isle);border:1px solid var(--border);font-size:16px}
 .kid-t>svg{color:var(--accent)}.kid-t>span{white-space:nowrap}
 .kid-t>i{flex:1;height:10px;border-radius:5px;background:rgba(var(--hi-rgb),.1);overflow:hidden}.kid-t>i>i{display:block;height:100%;border-radius:5px;background:var(--good)}
 .kid-t.low>svg{color:var(--bad)}.kid-t.low>i>i{background:var(--bad)}
 .kid-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
-.kid-c{display:grid;justify-items:center;align-content:start;gap:10px;min-width:0;padding:14px 10px;border-radius:24px;background:var(--surface);border:1px solid var(--border);transition:transform .15s}
+.kid-c{display:grid;justify-items:center;align-content:start;gap:10px;min-width:0;padding:14px 10px;border-radius:24px;background:var(--isle);border:1px solid var(--border);transition:transform .15s}
 .kid-c .art{width:92px;height:92px;font-size:52px;border-radius:26px}
 .kid-c b{font-size:17px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .kid-c:active{transform:scale(.97)}
 .kid-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.kid-f button{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border-radius:20px;background:var(--surface);border:1px solid var(--border);text-align:left;min-width:0}
+.kid-f button{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border-radius:20px;background:var(--isle);border:1px solid var(--border);text-align:left;min-width:0}
 .kid-f .avatar{width:44px;height:44px}.kid-f button>span:last-child{min-width:0}.kid-f b{display:block;font-size:16px;overflow-wrap:anywhere}.kid-f small{color:var(--muted)}
 .kid-end{display:grid;justify-items:center;align-content:center;gap:10px;min-height:52vh;text-align:center;font-size:18px;color:var(--text-2)}
 .kid-end svg{width:64px;height:64px;color:var(--accent)}#kids .kid-end h2{margin:0;font-size:26px;color:var(--text)}.kid-end p{max-width:30ch}

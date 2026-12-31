@@ -92,6 +92,19 @@ test('Service Worker: файлы оболочки существуют', () => {
   for (const m of list.matchAll(/'\.\/([^']+)'/g)) assert.ok(has(m[1]), m[1]);
 });
 
+test('инструкции: файлы разбираются, шаги заполнены, лишних нет', () => {
+  const good = (g, name) => {
+    assert.ok(g.about && g.about.length <= 120, name + ': about'); assert.ok(g.steps.length >= 3 && g.steps.length <= 6, name + ': шагов от 3 до 6');
+    for (const s of g.steps) { assert.ok(s.icon && s.title && s.text, name + ': пустой шаг'); assert.ok(s.title.length <= 40 && Math.max(s.text.length, (s.pc || '').length) <= 230, `${name}: длинный шаг «${s.title}»`); }
+    assert.ok((g.tips || []).length <= 4, name + ': советов не больше четырёх');
+  };
+  for (const f of fs.readdirSync(path.join(ROOT, 'shared/guides'))) {
+    const id = f.replace(/\.json$/, ''), g = JSON.parse(read('shared/guides/' + f));
+    assert.ok(id === 'platform' || apps.includes(id), 'нет приложения ' + id); good(g, id);
+    if (id === 'platform') { assert.equal(new Set(g.topics.map(t => t.id)).size, g.topics.length); for (const t of g.topics) { assert.ok(t.id && t.icon && t.title); good(t, t.id); } }
+  }
+});
+
 test('версии: номера и даты по порядку, записи заполнены, ссылки ведут на приложения', () => {
   const list = new Function(read('platform/js/changelog.js').match(/const CHANGELOG = \[[\s\S]*?\n\];/)[0] + 'return CHANGELOG')();
   const num = v => v.split('.').reduce((s, p, i) => s + p * 1e6 / 1e3 ** i, 0);

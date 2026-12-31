@@ -14,7 +14,7 @@ function renderProfile() {
     <div class="prof-body"><div class="prof-col xp" id="xp-col"></div><div class="prof-col acct">
       ${u ? `<div class="panel rows">${rowB('pen', 'Имя', esc(u.name || ''), 'data-act="name"')}${rowB('key', 'Сменить пароль', '', 'data-act="password"')}</div>` : ''}
       ${u && tg ? '<div id="tg-profile"></div>' : ''}
-      <div class="panel rows">${rowB('gear', 'Настройки', 'Тема, экран, ярлыки, память', 'data-go="settings"')}${admin ? rowB('shield', 'Управление', 'Пользователи, доступ, журнал', 'data-go="admin"') : ''}</div>
+      <div class="panel rows">${rowB('gear', 'Настройки', 'Тема, экран, ярлыки, память', 'data-go="settings"')}${rowB('help', 'Инструкции', 'Как играть и как всё устроено', 'data-go="guides"')}${admin ? rowB('shield', 'Управление', 'Пользователи, доступ, журнал', 'data-go="admin"') : ''}</div>
       ${u ? `<div class="panel rows">${rowB('exit', 'Выйти', '', 'data-act="logout"')}${admin ? `<button class="row-b" disabled>${icon('trash')}<span><b>Удалить аккаунт</b><small>Администратора удалить нельзя</small></span></button>` : rowB('trash', 'Удалить аккаунт', '', 'data-act="remove"', 'danger')}</div>` : ''}
     </div></div></div>`;
   if ($('tg-profile')) try { tg($('tg-profile')); } catch (e) { console.error(e); }

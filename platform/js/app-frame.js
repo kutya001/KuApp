@@ -72,6 +72,7 @@ function mountFrame(src) {
     fr.setAttribute('sandbox', SANDBOX);
     fr.allowFullscreen = true;
     fr.addEventListener('load', () => {
+      if (session) { const { appId, first } = session; Later.use(() => Guides.first(appId, first)); }
       hideSplash(); SaveMark.hello(); FullScreen.watch(fr); Back.watch(fr); Saves.watch(fr);
       try { fr.focus({ preventScroll: true }); fr.contentWindow.focus(); } catch {}      // клавиатура работает сразу
     }, { once: true });
@@ -121,8 +122,8 @@ function launchApp(appId, intent) {
   if (appOpen()) closeApp('switch');
   Wanted.clear(); Solo.installing = false;
   window.KuIntent = intent || null;
-  const mine = session = { appId, startTime: Date.now() };
-  const d = store.json(LS.launches, {}); d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
+  const d = store.json(LS.launches, {}), mine = session = { appId, startTime: Date.now(), first: !d[appId] };
+  d[appId] = Date.now(); store.set(LS.launches, JSON.stringify(d));
   $('update-bar').classList.remove('show');
   showSplash(g); SaveMark.start(appId);
   $('app-view').classList.add('open');

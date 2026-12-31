@@ -1,38 +1,48 @@
-/* Каркас: боковое меню, шапка, страницы, нижнее меню телефона */
-.shell{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;height:100%}
-.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+/* Каркас: содержимое на весь экран, шапка и меню — острова, которые плавают над ним.
+ * --head и --foot — сколько места они занимают: страница отступает на столько же и проезжает под ними */
+.shell{height:100%;--gap:12px;--pad:12px;--head:calc(76px + env(safe-area-inset-top,0px));--foot:calc(88px + env(safe-area-inset-bottom,0px))}
+.shell.catalog-page{--head:calc(128px + env(safe-area-inset-top,0px))}
+.main{position:relative;height:100%;display:flex;flex-direction:column;min-width:0}
 .side{display:none}
-.brand{display:flex;align-items:center;gap:10px;font:400 19px/1 var(--display);letter-spacing:.03em}
-.brand b{font-weight:400}
-.brand-ico{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.01em}
+.brand b{font-weight:700}
+.brand-ico{width:38px;height:38px;border-radius:13px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
 
-.top{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;flex:none}
-.top-title{font:400 22px/1.2 var(--display)}
+.top{position:absolute;z-index:20;left:var(--gap);right:var(--gap);top:calc(8px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:6px;border-radius:var(--r-isle)}
+.top .brand{padding-left:4px}
+.top-title{font-size:20px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 .shell:not(.catalog-page) .top .brand{display:none}
-.top-l{display:flex;align-items:center;gap:8px;min-width:0}
+.top-l{display:flex;align-items:center;gap:4px;min-width:0;min-height:44px}
 .top-l .top-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#btn-up{margin:0 -4px 0 -10px}
-.top-actions{grid-area:1/2;display:flex;align-items:center;gap:4px;margin-left:auto}
-.search{grid-area:2/1/3/3;display:flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border);color:var(--text-3)}
-.search:focus-within{border-color:var(--accent)}
+#btn-up[hidden]+.brand+.top-title{padding-left:12px}
+.top-actions{grid-area:1/2;display:flex;align-items:center;gap:0;margin-left:auto}
+.top .icon-btn{border-radius:20px}
+.search{grid-area:2/1/3/3;display:flex;align-items:center;gap:10px;height:46px;padding:0 1px 0 14px;border-radius:20px;background:var(--ctl);border:1px solid var(--line);color:var(--text-3)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .search input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;font-size:16px;color:var(--text);-webkit-appearance:none;appearance:none}
 .search input::placeholder{color:var(--text-3);opacity:1}
 .search input::-webkit-search-cancel-button{display:none}
-.search button{width:36px;height:36px;display:grid;place-items:center;border-radius:9px}
-.search button svg{width:16px;height:16px}
+.search button{width:44px;height:44px;display:grid;place-items:center;border-radius:19px}
+#apps-search-clear{margin-right:-10px}#apps-search-clear svg{width:16px;height:16px}
 
-.page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 24px;scrollbar-width:thin}
+.page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--head) var(--pad) var(--foot);scroll-padding:var(--head) 0 var(--foot);scrollbar-width:thin;scrollbar-color:var(--border-hi) transparent}
 .page.narrow>*{max-width:760px}
-#tab-profile>*{max-width:1120px}#tab-settings>*{max-width:1060px}
-.net-seg{margin:0 16px 12px;max-width:760px;flex:none}
-.shell:not(.catalog-page) :is(.search,#btn-random){display:none}
+#tab-profile>*{max-width:1120px}#tab-settings>*{max-width:1060px}#tab-guides>*{max-width:1120px}
+/* строка между шапкой и страницей («чужими глазами», вкладки «Онлайн») встаёт под шапку, странице остаётся небольшой отступ */
+.net-seg{margin:var(--head) var(--pad) 10px;max-width:760px;flex:none}
+.peek:not([hidden])~.page,.net-seg:not([hidden])~.page{padding-top:4px;scroll-padding-top:4px}
+.shell .peek{margin:var(--head) var(--pad) 10px;border-radius:20px}
+.peek:not([hidden])~.page{--head:4px}
+.shell:not(.catalog-page) .search:not(.gd-q){display:none}
 
-.bnav{display:flex;background:var(--bar);border-top:1px solid var(--border);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
-.bnav button{flex:1;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(10.5px,3vw,12px);font-weight:500;color:var(--text-3);border-radius:12px;min-width:0}
-.bnav button[aria-current]{color:var(--accent)}
+.bnav{position:absolute;z-index:20;left:var(--gap);right:var(--gap);bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;height:64px;display:flex;padding:5px;border-radius:var(--r-isle)}
+/* ширина пункта — по его надписи: так на узком телефоне помещаются и шесть */
+.bnav button{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 3px;font-size:clamp(10.5px,3vw,12px);font-weight:500;color:var(--text-2);border-radius:21px;min-width:44px;transition:background .15s}
+.bnav button[aria-current]{color:var(--accent);color:color-mix(in srgb,var(--accent) 76%,var(--text));background:rgba(var(--a1-rgb),.13)}
+.bnav button:focus-visible{outline-offset:-3px}
 
-.theme-pop{position:fixed;z-index:200;width:236px;padding:8px;border-radius:16px;background:var(--surface);border:1px solid var(--border-hi);box-shadow:0 18px 50px rgba(var(--sh-rgb),.45);display:grid;gap:2px}
-.theme-opt{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;font-weight:500;text-align:left;min-height:46px}
+.theme-pop{position:fixed;z-index:200;width:236px;padding:7px;border-radius:var(--r-card);display:grid;gap:2px}
+.theme-opt{display:flex;align-items:center;gap:12px;padding:8px;border-radius:var(--r-btn);font-weight:500;text-align:left;min-height:46px}
 .theme-opt svg{margin-left:auto;color:var(--accent);visibility:hidden}
 .theme-opt[aria-pressed=true]{background:rgba(var(--hi-rgb),.07)}.theme-opt[aria-pressed=true] svg{visibility:visible}
 /* образец темы: фон, поверхность и акцент её настоящих цветов */
@@ -42,41 +52,40 @@
 .swatch.neon{--sw-bg:#070b24;--sw-sf:#1a2150;--sw-ac:#00e5ff}.swatch.light{--sw-bg:#dfe7f4;--sw-sf:#fff;--sw-ac:#1565d8}
 .swatch.dark{--sw-bg:#131417;--sw-sf:#2b2e36;--sw-ac:#7ab0ff}.swatch.warm{--sw-bg:#f0dbbd;--sw-sf:#fff8ec;--sw-ac:#ac3e28}
 
-/* Телефон в альбоме: одна строка шапки, меню сбоку */
+/* Телефон в альбоме: шапка в одну строку, меню — столбиком сбоку */
 @media(max-height:480px) and (max-width:959px){
-  .shell{grid-template-columns:auto 1fr;grid-template-rows:1fr}
-  .bnav{order:-1;flex-direction:column;border-top:0;border-right:1px solid var(--border);justify-content:flex-start;padding:8px 6px;padding-left:max(6px,env(safe-area-inset-left,0px));width:calc(88px + env(safe-area-inset-left,0px));overflow-y:auto;scrollbar-width:none}
-  .bnav button{flex:none;font-size:11px}
-  .top{display:flex;padding-top:8px;padding-bottom:6px}.shell.catalog-page .top-l{display:none}.search{flex:1;height:42px}
+  .shell,.shell.catalog-page{--rail:calc(88px + env(safe-area-inset-left,0px));--head:66px;--foot:calc(14px + env(safe-area-inset-bottom,0px));padding-left:calc(var(--rail) + 8px);padding-right:env(safe-area-inset-right,0px)}
+  .bnav{right:auto;left:calc(8px + env(safe-area-inset-left,0px));top:8px;bottom:8px;margin:0;width:84px;height:auto;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+  .bnav button{flex:1 0 50px;font-size:11px;padding:0}
+  .top{display:flex;padding:3px;top:8px;left:4px}.shell.catalog-page .top-l{display:none}.search{flex:1;height:44px}
   .toast{bottom:12px}
 }
 @media(min-width:600px) and (max-width:959px) and (min-height:481px){
-  .top{display:flex}.search{flex:1}
+  .shell.catalog-page{--head:calc(80px + env(safe-area-inset-top,0px))}.top{display:flex}.search{flex:1}
 }
 @media(min-width:960px){
-  .shell{grid-template-columns:248px 1fr;grid-template-rows:1fr}
-  .side{display:flex;flex-direction:column;gap:18px;padding:20px 14px 14px;border-right:1px solid var(--border);background:var(--bar);min-height:0}
-  .side .brand{padding:0 8px}
-  .bnav,.top .brand,.top-actions .gear,.shell.catalog-page .top-l{display:none}
-  .top{display:flex;padding:18px 28px 14px;gap:16px}
+  .shell,.shell.catalog-page{--gap:16px;--pad:16px;--head:86px;--foot:32px;display:grid;grid-template-columns:262px minmax(0,1fr)}
+  .side{display:flex;flex-direction:column;gap:16px;margin:14px 0 14px 16px;padding:14px 10px 10px;border-radius:var(--r-isle);background:var(--isle);border:1px solid var(--rim);box-shadow:var(--lift);min-height:0}
+  .side .brand{padding:0 6px}
+  .bnav,.top .brand,.top-actions :is(.gear,.howto),.shell.catalog-page .top-l{display:none}
+  .top{display:flex;top:14px}
   .search{flex:0 1 480px;margin-right:auto}
-  .page{padding:0 28px 36px}.net-seg{margin:0 28px 14px}
   .toast,.update-bar{bottom:28px}
 }
 .side-nav{display:grid;gap:2px;align-content:start;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
-.side-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-top:1px solid var(--border);padding-top:12px}
-.side button.item{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 10px;border-radius:11px;color:var(--text-2);font-weight:500;text-align:left;width:100%}
-.side button.item[aria-current]{background:rgba(var(--hi-rgb),.09);color:var(--text)}
+.side-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}#side-sett{order:-1;display:grid;gap:2px}
+.side button.item{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;border-radius:16px;color:var(--text-2);font-weight:500;text-align:left;width:100%}
+.side button.item[aria-current]{background:rgba(var(--a1-rgb),.13);color:var(--text)}
 .side button.item[aria-current] svg{color:var(--accent)}
 @media(hover:hover){.side button.item:hover,.user-card:hover{background:rgba(var(--hi-rgb),.06);color:var(--text)}}
-.user-card{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;text-align:left;width:100%;border:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px;border-radius:18px;text-align:left;width:100%;background:var(--ctl);border:1px solid var(--line)}
 .user-card[aria-current]{border-color:var(--accent);background:rgba(var(--hi-rgb),.06)}
 .user-card div{min-width:0}.user-card b,.user-card small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-card b{font-weight:600}.user-card small{color:var(--muted);font-size:12.5px}
 /* внутренняя страница телефона («Настройки», «Управление»): место нужно заголовку */
-.shell:has(#btn-up:not([hidden])) :is(.gear,#btn-news){display:none}
+.shell:has(#btn-up:not([hidden])) :is(.gear,#btn-news,.howto){display:none}
 @media(max-width:380px){.shell:has(#btn-up:not([hidden])) .top-title{font-size:18px}}
 /* одно приложение по адресу /a/<id>/: общего меню нет */
-.solo .shell{grid-template-columns:1fr}.solo :is(.side,.top,.bnav,.chips-bar){display:none}.solo .page{padding-top:16px}
+.solo .shell{grid-template-columns:1fr;padding-left:0}.solo :is(.side,.top,.bnav,.chips-bar){display:none}.solo .page{padding-top:16px;padding-bottom:24px}
 /* узкий телефон: кнопок в шапке много — остаётся только знак платформы */
 @media(max-width:399px){.top:has(#btn-install:not([hidden])) .brand b{display:none}}

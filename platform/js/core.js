@@ -1,7 +1,7 @@
 'use strict';
 /* Общее для модулей платформы: ключи хранилища, состояние, мелкие функции.
  * Модули — обычные скрипты с общей областью видимости; порядок подключения — в index.html. */
-const LS = { access: 'kuapp_access', launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen', art: 'kuapp_art', turn: 'kuapp_turn', mine: 'kuapp_private_owner', xpQueue: 'kuapp_xp_queue' };
+const LS = { access: 'kuapp_access', launches: 'mcg_launches', favs: 'kuapp_favs', guest: 'kuapp_guest', guestScores: 'mcg_guest_scores', view: 'kuapp_view', sync: 'kuapp_sync', theme: 'kuapp_theme', news: 'kuapp_news', full: 'kuapp_fullscreen', art: 'kuapp_art', turn: 'kuapp_turn', mine: 'kuapp_private_owner', xpQueue: 'kuapp_xp_queue', guides: 'kuapp_guides', noGuide: 'kuapp_noguide', glass: 'kuapp_glass' };
 /* Ключи самой платформы: «очистить данные игр» их не трогает */
 const PLATFORM_KEYS = new Set([...Object.values(LS), 'kuapp_user', 'kuapp_pid', 'kuapp_auth', 'kuapp_lock']);
 
@@ -48,6 +48,33 @@ function initials(name) {
 }
 const isAdmin = () => KuCloud.isAdmin();
 
+/* ── Скрипты, которые не нужны на первом экране ──
+ * В index.html они записаны как <link rel="later" href="…">. Грузятся по порядку, когда меню уже видно, или раньше, если понадобились:
+ * Later.use(() => renderAdmin()) — сразу, если уже загружены, иначе после загрузки. */
+const Later = {
+  done: false, job: null,
+  load() {
+    return this.job ||= Promise.all([...document.querySelectorAll('link[rel=later]')].map(l => new Promise((ok, no) => {
+      if (l.href.endsWith('.css')) { l.onload = ok; l.onerror = () => { l.rel = 'later'; no(new Error('Нет связи: ' + l.href)); }; l.rel = 'stylesheet'; return; }
+      const s = document.createElement('script');
+      s.async = false; s.src = l.href; s.onload = () => { l.remove(); ok(); }; s.onerror = () => { s.remove(); no(new Error('Нет связи: ' + l.href)); };
+      document.body.append(s);
+    }))).then(() => { this.done = true; }).catch(e => { this.job = null; throw e; });
+  },
+  use(fn) { if (this.done) return fn(); this.load().then(fn, () => toast('Нет связи — попробуйте ещё раз', 'err')); }
+};
+
+/* Чьё обучение человек уже видел: { id: 1 }. Общее для всех устройств (saves.js); 'platform' — знакомство с самим KuApp.
+ * Настройка kuapp_noguide = 1 — ничего не показывать самому (её же ставят автоматические проверки). */
+const Seen = {
+  all() { const o = store.json(LS.guides, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; },
+  has(id) { return store.get(LS.noGuide) === '1' || !!this.all()[id]; },
+  add(id) { const o = this.all(); if (!o[id]) store.set(LS.guides, JSON.stringify({ ...o, [id]: 1 })); }
+};
+/** Матовые панели можно выключить: на слабом телефоне без размытия плавнее. */
+const Glass = { get on() { return store.get(LS.glass) !== '0'; }, set(v) { store.set(LS.glass, v ? '1' : '0'); this.apply(); }, apply() { document.documentElement.dataset.glass = this.on ? 'on' : 'off'; } };
+Glass.apply();
+
 /* ── Страницы ── */
 let page = 'home';
 const PAGES = {
@@ -56,9 +83,10 @@ const PAGES = {
   tools:    { label: 'Приложения', icon: 'grid', catalog: true },
   online:   { label: 'Онлайн',     icon: 'net',  render: () => Online.render() },
   stats:    { label: 'Рейтинг',    icon: 'cup',  render: () => renderStats(), up: 'online' },          // вкладка «Онлайн»
-  admin:    { label: 'Управление', icon: 'shield', render: () => renderAdmin(), admin: true, up: 'profile' },
+  admin:    { label: 'Управление', icon: 'shield', render: () => Later.use(() => { if (page === 'admin') renderAdmin(); }), admin: true, up: 'profile' },
   profile:  { label: 'Профиль',    icon: 'user', render: () => renderProfile() },
-  settings: { label: 'Настройки',  icon: 'gear', render: () => renderSettings(), up: 'profile', back: () => settBack() }
+  settings: { label: 'Настройки',  icon: 'gear', render: () => renderSettings(), up: 'profile', back: () => settBack() },
+  guides:   { label: 'Инструкции', icon: 'help', render: () => Later.use(() => { if (page === 'guides') Guides.render(); }), up: 'home', back: () => Later.done && Guides.back() }
 };
 /** Компьютер: слева есть меню. */
 const wide = matchMedia('(min-width:960px)');
@@ -70,7 +98,7 @@ function go(name) {
   page = name;
   $('shell').dataset.page = name;
   $('shell').classList.toggle('catalog-page', !!p.catalog);
-  for (const id of ['apps', 'online', 'stats', 'admin', 'profile', 'settings']) $('tab-' + id).hidden = id !== tab;
+  document.querySelectorAll('.main>.page').forEach(el => { el.hidden = el.id !== 'tab-' + tab; });
   $('net-seg').hidden = name !== 'online' && name !== 'stats';
   $('net-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
   renderTitle();
@@ -82,19 +110,20 @@ function renderTitle() {
   const p = PAGES[page];
   $('page-title').hidden = !!p.catalog;
   $('page-title').textContent = page === 'stats' ? PAGES.online.label : page === 'settings' && settOpen && !wide.matches ? SETT[settTab][1] : p.label;
-  $('btn-up').hidden = p.up !== 'profile' || wide.matches;
+  $('btn-up').hidden = !p.up || p.up === 'online' || wide.matches;
 }
 wide.addEventListener('change', () => { renderTitle(); if (page === 'settings' && !appOpen()) renderSettings(); });
 function renderNav() {
   const now = page === 'stats' ? 'online' : page;
-  const html = (cls, ids, on = now) => ids.map(id => `<button class="${cls}" data-go="${id}"${id === on ? ' aria-current="page"' : ''}>${icon(PAGES[id].icon)}<span>${PAGES[id].label}</span></button>`).join('');
-  $('side-nav').innerHTML = html('item', ['home', 'games', 'tools', 'online', ...(isAdmin() ? ['admin'] : [])]);
-  $('side-sett').innerHTML = html('item', ['settings']);
+  // раздел «Чат» появится в меню сам, как только его модуль добавит PAGES.chat
+  const html = (cls, ids, on = now) => ids.filter(id => PAGES[id]).map(id => `<button class="${cls}" data-go="${id}"${id === on ? ' aria-current="page"' : ''}>${icon(PAGES[id].icon)}<span>${PAGES[id].label}</span></button>`).join('');
+  $('side-nav').innerHTML = html('item', ['home', 'games', 'tools', 'online', 'chat', ...(isAdmin() ? ['admin'] : [])]);
+  $('side-sett').innerHTML = html('item', ['guides', 'settings']);
   $('side-user').toggleAttribute('aria-current', page === 'profile');
   // на телефоне «Управление» и «Настройки» открываются из профиля
-  $('bnav').innerHTML = html('', ['home', 'games', 'tools', 'online', 'profile'], PAGES[page].up === 'profile' ? 'profile' : now);
+  $('bnav').innerHTML = html('', ['home', 'games', 'tools', 'online', 'chat', 'profile'], PAGES[page].up && page !== 'stats' ? PAGES[page].up : now);
 }
-$('btn-up').addEventListener('click', () => { if (!PAGES[page].back?.()) go('profile'); });
+$('btn-up').addEventListener('click', () => { if (!PAGES[page].back?.()) go(PAGES[page].up || 'home'); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-go]');
   if (b) { e.preventDefault(); Wanted.clear(); Solo.leave(); go(b.dataset.go); }

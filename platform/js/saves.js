@@ -15,7 +15,7 @@ const SAVE_KEYS = {
   sudoku: ['sudoku_', 'sudoku2_settings', 'sudoku2_stats', 'sudoku2_camp', 'sudoku2_sent', 'sudoku2_save'], tetris: ['t_'], tictac: ['tictac_'],
   arrows: ['arrows_'], ballrun: ['ballrun_'], checkers: ['checkers_'], chess: ['chess_'], colorfill: ['colorfill_'], dots: ['dots_'], durak: ['durak_'], escape: ['escape_'], flapball: ['flapball_'], helix: ['helix_'], kidschool: ['kidschool_'],
   onefill: ['onefill_'], paintmaze: ['paintmaze_'], sand: ['sand_'], tower: ['tower_'], woodblock: ['woodblock_'],
-  trainer: ['mcgill_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs, 'kuapp_lock']
+  trainer: ['mcgill_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs, 'kuapp_lock', 'kuapp_guides']
 };
 const Saves = (() => {
   const MAX = 900000;                       // знаков в одном значении
@@ -181,12 +181,13 @@ const Saves = (() => {
           if (v === r.value) st.keys[r.key] = { rev: r.rev, h: hash(v) };
           else if (s?.rev === r.rev) continue;                        // изменилось только здесь — уйдёт ниже
           else if (!mine) { take(st, r.key, r.value, r.rev); if (money(r.key)) got = true; }
-          else conflicts.push({ key: r.key, mine: v, cloud: r.value, rev: r.rev });
+          else if (!joinSeen(st, r)) conflicts.push({ key: r.key, mine: v, cloud: r.value, rev: r.rev });
         }
         save(st); if (got) tell(); if (!playing()) pulled = Date.now();
       }
       const skip = new Set(conflicts.map(c => c.key));
       conflicts = conflicts.concat(await send(st, changed(st).filter(i => !skip.has(i.key))));
+      if (conflicts.some(c => joinSeen(st, { key: c.key, value: c.cloud, rev: c.rev }))) { conflicts = conflicts.filter(c => c.key !== LS.guides); await send(st, changed(st).filter(i => i.key === LS.guides)); }
       if (conflicts.some(c => money(c.key)) && await unite(st)) conflicts = conflicts.filter(c => !money(c.key));
       await Base.keep(st);
       if (conflicts.length && playing()) { setStatus('Прогресс уточним после выхода из игры', 'wait'); return; }
@@ -195,6 +196,13 @@ const Saves = (() => {
       setStatus('Сохранено в облаке, ' + formatTs(st.at), 'ok');
       if (pull && PAGES[page].catalog && !appOpen()) renderCatalog();
     } catch (e) { e.code === 'OFFLINE' ? setStatus('Нет связи — отправим позже', 'offline') : setStatus('Не удалось: ' + e.message, 'error'); }
+  }
+  /** Просмотренное обучение с двух устройств складывается: спрашивать об этом незачем. Остальное сверх облака уйдёт обычной отправкой. */
+  function joinSeen(st, r) {
+    if (r.key !== LS.guides) return false;
+    let cloud = {}; try { cloud = JSON.parse(r.value) || {}; } catch {}
+    store.set(r.key, JSON.stringify({ ...cloud, ...Seen.all() })); st.keys[r.key] = { rev: r.rev, h: hash(r.value) }; save(st);
+    return true;
   }
   /** Запуски не накладываются: пока идёт один, следующий ждёт его. */
   function queue(pull) {

@@ -143,9 +143,10 @@ function renderCatalog() {
   const favList = favs().filter(canPlay).map(id => appMeta[id]);
   const hint = !KuCloud.user && KuCloud.configured ? `<div class="hint"><p>Создайте аккаунт — появятся игры по сети, рейтинг и сохранения в облаке.</p><button class="btn sm primary" data-login="register">Создать</button></div>` : '';
   const g = gameList().length, a = toolList().length;
-  el.innerHTML = section('Последние', last.length ? `<div class="lasts">${last.map(x => lastCard(x, t[x.id])).join('')}</div>` : '<p class="muted blank">Здесь появятся четыре последние игры или приложения, которые вы открывали.</p>')
+  const meet = Seen.has('platform') || last.length ? '' : '<div class="hint meet"><p><b>Впервые здесь?</b> Покажем за полминуты, что где находится.</p><button class="btn sm primary" data-meet="open">Показать</button><button class="icon-btn sm" data-meet="no" aria-label="Больше не предлагать">' + icon('close') + '</button></div>';
+  el.innerHTML = meet + section('Последние', last.length ? `<div class="lasts">${last.map(x => lastCard(x, t[x.id])).join('')}</div>` : '<p class="muted blank">Здесь появятся четыре последние игры или приложения, которые вы открывали.</p>')
     + section('Избранное', favList.length ? `<div class="grid home">${favList.map(tile).join('')}</div>` : '<p class="muted blank">Нажмите звёздочку на игре или приложении — ярлык появится здесь.</p>')
-    + `<div class="doors">${door('games', `${g} ${plural(g, 'игра', 'игры', 'игр')}`)}${door('tools', `${a} ${plural(a, 'приложение', 'приложения', 'приложений')}`)}</div>` + hint;
+    + `<div class="doors">${door('games', `${g} ${plural(g, 'игра', 'игры', 'игр')}`)}${door('tools', `${a} ${plural(a, 'приложение', 'приложения', 'приложений')}`)}${door('guides', 'Как играть и как всё устроено')}</div>` + hint;
 }
 
 /** Сброс поиска и фильтра при переходе между страницами. */
@@ -181,6 +182,8 @@ $('apps-body').addEventListener('click', e => {
   const fav = e.target.closest('[data-fav]');
   if (fav) { toggleFav(fav.dataset.fav); return; }
   if (e.target.closest('[data-more]')) return;                // окно приложения — shortcuts.js
+  const meet = e.target.closest('[data-meet]')?.dataset.meet;
+  if (meet) { Seen.add('platform'); renderCatalog(); if (meet === 'open') Later.use(() => Guides.open('platform')); return; }
   if (e.target.closest('[data-clear]')) { catalogBack(); return; }
   const lg = e.target.closest('[data-login]');
   if (lg) { openLogin(lg.dataset.login); return; }

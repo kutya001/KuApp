@@ -28,7 +28,6 @@ if (/\.github\.io$/.test(location.hostname)) document.querySelector('link[rel=ma
 if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links/' + KuSolo + '-192.png'], ['apple-touch-icon', 'links/' + KuSolo + '-192.png']].forEach(function (l) { document.querySelector('link[rel="' + l[0] + '"]').href = l[1]; });
 </script>
 <link rel="preload" href="shared/fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="shared/fonts/russo-one-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="shared/js/theme.js"></script>
 <link rel="stylesheet" href="shared/css/themes.css">
 <link rel="stylesheet" href="platform/css/base.css">
@@ -54,7 +53,7 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
   </aside>
 
   <main class="main">
-    <header class="top">
+    <header class="top glass">
       <div class="top-l">
         <button class="icon-btn" id="btn-up" hidden aria-label="Назад" data-icon="back"></button>
         <a class="brand" href="#" data-go="home" aria-label="KuApp — на главную"><span class="brand-ico" data-icon="logo"></span><b>KuApp</b></a>
@@ -64,12 +63,13 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
         <span data-icon="search"></span>
         <input type="search" id="apps-search" placeholder="Найти игру или приложение" autocomplete="off" enterkeyhint="search" aria-label="Поиск игры или приложения">
         <button id="apps-search-clear" hidden aria-label="Очистить поиск" data-icon="close"></button>
+        <button class="icon-btn" id="btn-random" title="Случайная игра" aria-label="Случайная игра" data-icon="dice"></button>
       </div>
       <div class="top-actions">
         <button class="icon-btn" id="btn-install" hidden title="Установить приложение" aria-label="Установить приложение" data-icon="install"></button>
-        <button class="icon-btn" id="btn-random" title="Случайная игра" aria-label="Случайная игра" data-icon="dice"></button>
+        <button class="icon-btn howto" data-go="guides" title="Инструкции" aria-label="Инструкции" data-icon="help"></button>
         <button class="icon-btn chat-top" data-chat hidden title="Чат" aria-label="Чат"><span data-icon="chat"></span><b class="kc-n" data-chat-n hidden></b></button>
-        <button class="icon-btn" id="btn-news" title="Что нового" aria-label="Что нового" aria-haspopup="dialog" data-icon="help"></button>
+        <button class="icon-btn" id="btn-news" title="Что нового" aria-label="Что нового" aria-haspopup="dialog" data-icon="bell"></button>
         <button class="icon-btn" id="btn-theme" title="Тема оформления" aria-label="Тема оформления" aria-haspopup="true" aria-expanded="false" data-icon="theme"></button>
         <button class="icon-btn gear" data-go="settings" title="Настройки" aria-label="Настройки" data-icon="gear"></button>
       </div>
@@ -87,13 +87,14 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
     <section class="page" id="tab-admin" hidden><div class="seg" id="admin-tabs"></div><div id="admin-body"></div><div id="tab-data" hidden></div></section>
     <section class="page" id="tab-profile" hidden></section>
     <section class="page" id="tab-settings" hidden></section>
+    <section class="page" id="tab-guides" hidden></section>
   </main>
 
   <!-- Нижнее меню — телефон -->
-  <nav class="bnav" id="bnav" aria-label="Разделы"></nav>
+  <nav class="bnav glass" id="bnav" aria-label="Разделы"></nav>
 </div>
 
-<div class="theme-pop" id="theme-pop" hidden role="group" aria-label="Тема оформления"></div>
+<div class="theme-pop glass" id="theme-pop" hidden role="group" aria-label="Тема оформления"></div>
 
 <!-- Вход и регистрация -->
 <dialog class="dlg login" id="login">
@@ -139,6 +140,10 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
 <div class="update-bar" id="update-bar" role="status"><span>Доступно обновление</span><button class="btn sm primary" id="btn-update">Обновить</button></div>
 
 <script src="shared/js/config.js"></script>
+<script>
+/* Без ответа сервера меню не построить: библиотеку Supabase просим сразу, не дожидаясь остальных скриптов */
+if ((window.KUAPP_CONFIG || {}).supabaseUrl) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'shared/vendor/supabase-2.121.0.min.js'; document.head.appendChild(l); }
+</script>
 <script src="shared/js/cloud.js"></script>
 <script src="platform/js/core.js"></script>
 <script src="platform/js/icons.js"></script>
@@ -159,13 +164,17 @@ if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links
 <script src="platform/js/online.js"></script>
 <script src="platform/js/profile.js"></script>
 <script src="platform/js/stats.js"></script>
-<script src="platform/js/data.js"></script>
-<script src="platform/js/admin.js"></script>
-<script src="platform/js/admin-access.js"></script>
-<script src="platform/js/devguide.js"></script>
-<script src="platform/js/changelog.js"></script>
 <script src="platform/js/settings.js"></script>
 <script src="platform/js/kids.js"></script>
 <script src="platform/js/main.js"></script>
+<!-- На первом экране не нужны: по порядку подключает Later (core.js), когда меню уже видно. sw.js сохраняет их вместе с остальными -->
+<link rel="later" href="platform/js/data.js">
+<link rel="later" href="platform/js/admin.js">
+<link rel="later" href="platform/js/admin-access.js">
+<link rel="later" href="platform/js/devguide.js">
+<link rel="later" href="platform/js/changelog.js">
+<link rel="later" href="shared/css/ku-guide.css">
+<link rel="later" href="shared/js/ku-guide.js">
+<link rel="later" href="platform/js/guides.js">
 </body>
 </html>

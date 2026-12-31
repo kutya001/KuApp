@@ -14,6 +14,9 @@ themeBtn.addEventListener('click', e => {
 });
 document.addEventListener('click', e => { if (!themePop.hidden && !themePop.contains(e.target)) closeThemePop(); });
 
+/* Окно «Что нового» догружается после меню: первое нажатие может его опередить (дальше кнопку слушает changelog.js) */
+$('btn-news').addEventListener('click', () => { if (!Later.done) Later.use(openNews); });
+
 /* ── Клавиатура ── */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!themePop.hidden) closeThemePop(); else if (appOpen() && !document.querySelector('dialog[open]')) Back.step(); return; }
@@ -53,6 +56,7 @@ function precacheApps() {
   if (Solo.id) pages.splice(0, 99, ...pages.filter(p => p.includes(`/${Solo.id}/`)));      // отдельно открытому приложению остальные ни к чему
   (Solo.id && Solo.id !== 'trainer' ? Promise.resolve([]) : fetch('./workouts/index.json').then(r => r.json())).catch(() => [])
     .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
+    .then(files => [...files, ...pages.map(p => './shared/guides/' + p.split('/')[2] + '.json')])
     .then(files => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'PRECACHE', pages, files }))).catch(() => {});
 }
 
@@ -79,14 +83,15 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   const q = new URLSearchParams(location.search), deep = Solo.id || q.get('app') || decodeURIComponent(location.hash.slice(1));     // прямая ссылка: …/a/snake/, прежние: …/#snake и ярлык …/?app=snake
   history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', Solo.id ? `${ROOT}a/${Solo.id}/` : location.pathname);
   renderUser();
-  if (q.get('go') === 'admin') adminTab = 'telegram';          // кнопка «Открыть в Управлении» из Telegram
-  go(['online', 'admin'].includes(q.get('go')) ? q.get('go') : 'home');
+  if (q.get('go') === 'admin') Later.use(() => { adminTab = 'telegram'; go('admin'); });          // кнопка «Открыть в Управлении» из Telegram
+  go(q.get('go') === 'online' ? 'online' : 'home');
   const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
   Solo.named();
   await access;                                               // по ссылке открываем, только когда известно, что доступно
   if (Solo.installing) renderCatalog(); else if (deep) launchApp(deep); else Online.arrive(q);
   Xp.flush();
+  (window.requestIdleCallback || setTimeout)(() => Later.load().catch(() => {}));      // меню на экране — можно догружать остальное
   await profile;
   Online.start();
   Saves.sync();

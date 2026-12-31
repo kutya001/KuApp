@@ -41,7 +41,7 @@ GROUPS = {
     # одинаковое для многих приложений: открываются только изменённые
     'launch': '* 4 apps', 'back': '* apps', 'art': '* apps', 'gametheme': 'игры 4 apps', 'finish': 'игры trainer apps', 'realxp': 'игры apps',
     # оболочка: к приложениям не относится
-    **dict.fromkeys(('platform', 'menu', 'access', 'kids', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'cache', 'offline'), ''),
+    **dict.fromkeys(('platform', 'menu', 'access', 'kids', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'guide', 'cache', 'offline'), ''),
 }
 MARKS = ('4', 'apps', 'net')
 CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
@@ -58,12 +58,13 @@ NODE = {
 }
 # общий файл (начало пути): группы, которые проверяют именно его. Приложения, которые его подключают, проходят ещё и сквозные группы
 SHARED = {
+    'shared/js/ku-guide': 'guide', 'shared/css/ku-guide': 'guide', 'shared/guides/': 'guide n:project',
     'shared/js/ku-game': 'kit kitrace kitall kitnets n:race', 'shared/css/ku-game': 'kit kitall', 'shared/js/ku-chat': 'chat chatfit n:chat', 'shared/css/ku-chat': 'chat chatfit', 'shared/js/kunet': 'online chat kitrace kitnets battlenet duraknet chessnet back',
     'shared/js/lock': 'diary finance', 'shared/js/theme': 'themes shell', 'shared/css/themes': 'themes shell', 'shared/js/cloud': 'platform saves access online', 'shared/js/config': 'platform',
 }
 # файл оболочки: его группы; остальные файлы оболочки — вся оболочка
 PLATFORM = {
-    'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
+    'platform/js/guides.js': 'guide', 'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
     'platform/js/admin.js': 'platform access kids', 'platform/js/chat.js': 'chat', 'platform/css/chat.css': 'chat', 'platform/js/telegram.js': 'telegram',
     'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform',
     'platform/js/save-mark.js': 'progress', 'platform/js/kids.js': 'kids n:kids', 'platform/css/kids.css': 'kids',

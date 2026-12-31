@@ -18,8 +18,8 @@ const SETT = {
   links: ['install', 'Ярлыки', 'Игра отдельным значком', settLinks],
   tg: ['send', 'Уведомления Telegram', 'Что присылать', settTelegram],
   memory: ['db', 'Память', 'Сохранения и облако', settMemory],
-  update: ['redo', 'Обновление', 'Версия и проверка', settUpdate],
-  guide: ['code', 'Разработчику', 'Памятка', settGuide]
+  update: ['redo', 'Обновление', 'Версия и проверка', c => Later.use(() => settUpdate(c))],
+  guide: ['code', 'Разработчику', 'Памятка', c => Later.use(() => settGuide(c))]
 };
 const settShown = id => id === 'guide' ? isAdmin() : id === 'tg' ? !!KuCloud.user && !!window.KuTelegram?.notifyBlock : id === 'screen' ? FullScreen.touch.matches : true;
 function renderSettings() {
@@ -41,7 +41,9 @@ function settBack() {
 function settView(c) {
   c.innerHTML = `<div class="panel"><h3>Тема оформления</h3><div class="themes">${themeButtons()}</div><p class="muted small">Действует на меню, игры и приложения.</p></div>
     <div class="panel"><h3>Графика игр</h3><div class="seg" id="art-seg"><button data-act="art-original" class="${KuTheme.art() === 'original' ? 'on' : ''}">Оригинальная</button><button data-act="art-neon" class="${KuTheme.art() === 'neon' ? 'on' : ''}">Неон</button></div>
-      <p class="muted small">Оригинальная: у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>`;
+      <p class="muted small">Оригинальная: у каждой игры свой классический вид. Можно выбрать отдельно в настройках самой игры.</p></div>
+    <div class="panel"><h3>Матовые панели</h3><div class="seg" id="glass-seg"><button data-act="glass-on" class="${Glass.on ? 'on' : ''}">Прозрачные</button><button data-act="glass-off" class="${Glass.on ? '' : 'on'}">Сплошные</button></div>
+      <p class="muted small">Если меню листается рывками, выберите сплошные.</p></div>`;
 }
 function settScreen(c) {
   c.innerHTML = `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
@@ -126,7 +128,7 @@ $('tab-settings').addEventListener('click', e => {
   if (d.sett) { settTab = d.sett; settOpen = true; editKey = null; renderSettings(); $('tab-settings').scrollTop = 0; }
   else if (d.key !== undefined) { editKey = d.key; renderSettings(); }
   else ({
-    sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: openNews, reinstall: reinstall,
+    sync: () => Saves.sync(), 'clear-games': clearGames, reset: resetAll, update: checkForUpdate, news: () => openNews(), 'glass-on': () => { Glass.set(true); renderSettings(); }, 'glass-off': () => { Glass.set(false); renderSettings(); }, reinstall: reinstall,
     'art-original': () => { KuTheme.setArt('original'); renderSettings(); }, 'art-neon': () => { KuTheme.setArt('neon'); renderSettings(); },
     'full-on': () => { store.set(LS.full, '1'); renderSettings(); }, 'full-off': () => { store.set(LS.full, '0'); renderSettings(); },
     'key-close': () => { editKey = null; renderSettings(); },

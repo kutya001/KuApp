@@ -6,7 +6,7 @@ T = sys.modules['__main__']
 THEMES = ('light', 'dark', 'neon', 'warm')
 FIT = """() => { const w = innerWidth, out = [], box = document.querySelector('dialog[open]') || document.querySelector('.page:not([hidden])');
   if (document.documentElement.scrollWidth > w) out.push('страница шире экрана');
-  for (const e of box.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.chips,svg,.tbl-wrap,#admin-tabs')) continue;
+  for (const e of box.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.chips,svg,.tbl-wrap,#admin-tabs,.kg-p[aria-hidden=true]')) continue;
     if (r.right > w + 1 || r.left < -1) out.push('за краем: ' + (e.className || e.tagName));
     if (/^(BUTTON|A)$/.test(e.tagName) && matchMedia('(pointer:coarse)').matches && r.height < 43.5) out.push('мелкая кнопка ' + Math.round(r.height) + ': ' + (e.className || e.innerText)); }
   const side = document.querySelector('.side'); if (side.offsetWidth && [...side.querySelectorAll('button')].some(e => e.getBoundingClientRect().right > side.getBoundingClientRect().right)) out.push('меню слева шире своего места');
