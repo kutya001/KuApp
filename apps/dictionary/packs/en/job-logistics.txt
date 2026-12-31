@@ -1,0 +1,103 @@
+# job-logistics | Логистика и перевозки | Склад, груз, транспорт, документы и таможня | 🚚
+## Люди и транспорт
+* driver | водитель
+* dispatcher | диспетчер
+* courier | курьер
+* loader | грузчик
+* freight forwarder | экспедитор
+* carrier | перевозчик
+* truck | грузовик
+* trailer | прицеп
+* van | фургон
+* cargo ship | грузовое судно
+* freight train | грузовой поезд
+* cargo plane | грузовой самолёт
+* container | контейнер
+* refrigerated truck | грузовик-рефрижератор
+* fleet | парк машин
+* fuel | топливо
+## Груз
+* cargo | груз
+* shipment | отправка, партия груза
+* parcel | посылка
+* pallet | поддон
+* crate | ящик (деревянный)
+* gross weight | вес брутто, с упаковкой
+* net weight | вес нетто, без упаковки
+* volume | объём
+* dimensions | размеры
+* fragile | хрупкий
+* perishable goods | скоропортящийся товар
+* dangerous goods | опасный груз
+* oversized cargo | негабаритный груз
+* packing | упаковка
+* label | этикетка
+* seal | пломба
+* damaged | повреждённый
+## Склад
+* warehouse | склад
+* loading dock | погрузочная площадка
+* forklift | вилочный погрузчик
+* hand truck | ручная тележка
+* rack | стеллаж
+* storage | хранение
+* inventory | запасы на складе
+* stock level | уровень запасов
+* picking | сборка заказа
+* sorting | сортировка
+* scanner | сканер
+* shift | смена
+* to load | грузить
+* to unload | разгружать
+* to stack | складывать стопкой
+* to store | хранить
+## Доставка
+* route | маршрут
+* delivery time | время доставки
+* delay | задержка
+* pick-up point | пункт выдачи
+* destination | место назначения
+* departure | отправление
+* arrival | прибытие
+* tracking number | номер для отслеживания
+* express delivery | срочная доставка
+* last mile | последний отрезок доставки
+* proof of delivery | подтверждение доставки
+* recipient | получатель
+* sender | отправитель
+* toll road | платная дорога
+* detour | объезд
+* breakdown | поломка
+* return load | обратный груз
+## Документы и таможня
+* waybill | накладная
+* packing list | упаковочный лист
+* bill of lading | коносамент, морская накладная
+* invoice | счёт
+* customs | таможня
+* customs declaration | таможенная декларация
+* customs duty | таможенная пошлина
+* import | ввоз
+* export | вывоз
+* certificate of origin | сертификат происхождения
+* permit | разрешение
+* insurance | страхование
+* inspection | досмотр
+* border crossing | пункт пересечения границы
+* freight rate | тариф на перевозку
+* warehouse receipt | складская расписка
+## Рабочие фразы
+> Where should I unload the goods? | Где разгружать товар?
+> The truck is running two hours late. | Грузовик опаздывает на два часа.
+> Please sign here for the delivery. | Распишитесь здесь за доставку, пожалуйста.
+> What is the tracking number? | Какой номер для отслеживания?
+> Two boxes are damaged. | Две коробки повреждены.
+> Handle with care, it's fragile. | Осторожно, это хрупкое.
+> How much does the cargo weigh? | Сколько весит груз?
+> The shipment is stuck at customs. | Груз застрял на таможне.
+> We need the documents before loading. | Документы нужны нам до погрузки.
+> The pallet is missing a label. | На поддоне нет этикетки.
+> Can you deliver it by Thursday? | Сможете доставить до четверга?
+> There is an accident on the route. | На маршруте авария.
+> The warehouse is full. | Склад заполнен.
+> I'll be there in twenty minutes. | Я буду на месте через двадцать минут.
