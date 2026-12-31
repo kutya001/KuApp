@@ -83,3 +83,6 @@ import.sql
 # Проверки: что уже прошло и вывод последнего запуска
 tests/.state.json
 tests/.out/
+
+# Рабочие копии помощников
+.claude/worktrees/
