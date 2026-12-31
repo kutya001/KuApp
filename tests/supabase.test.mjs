@@ -134,7 +134,7 @@ t('доступ: общие правила, личные отметки, нов�
     // таблица
     const d = await rpc(a.token, 'admin_access', { p_find: p.login }); assert.equal(d.total, 1); assert.deepEqual(d.rows[0].own, { diary: false, snake: false, tictac: false }); assert.deepEqual(d.rules.farm, { guest: false, user: true });
     const own = await rpc(a.token, 'admin_access', { p_own: true }); assert.deepEqual(own.rows.map((x) => x.id), [p.playerId]); assert.equal((await rpc(a.token, 'admin_access')).rows[0].admin, true);
-    assert.deepEqual((await rpc(a.token, 'admin_access_app', { p_app: 'snake' })).rows, [{ id: p.playerId, name: 'Первый', open: false }]);
+    assert.deepEqual((await rpc(a.token, 'admin_access_app', { p_app: 'snake' })).rows, [{ id: p.playerId, name: 'Первый', open: false, kid: false }]);
     // всё или ничего, администратору закрыть нельзя
     for (const bad of [[['user', 'tetris', false], ['P-НЕТ', 'tetris', false]], [['user', 'tetris', null]], [[a.playerId, 'tetris', false]], [['user', '', true]], []]) await assert.rejects(set(...bad));
     assert.ok((await mine(q)).open.includes('tetris'));

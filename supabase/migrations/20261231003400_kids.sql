@@ -241,6 +241,14 @@ begin
   perform private.delete_account(v_player);
 end $$;
 
+-- Признак в профиле: детский вид включается сразу, даже если ответ о доступе не пришёл
+create or replace function private.profile_json(p_id text) returns jsonb
+language sql stable set search_path = ''
+as $$
+  select jsonb_build_object('login', p.login, 'playerId', p.id, 'name', p.name, 'role', p.role, 'total_xp', p.total_xp, 'rated_xp', p.rated_xp, 'created_at', p.created_at, 'kid', private.is_kid(p.id))
+  from public.players p where p.id = p_id
+$$;
+
 /* ── Меню: добавлен детский список и поле kid ── */
 create or replace function public.my_access() returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -320,7 +328,7 @@ begin
     'own', case when coalesce(v_kid.active, false) then (select coalesce(jsonb_object_agg(a.app_id, true), '{}') from private.kid_apps a where a.player_id = p_id)
       else (select coalesce(jsonb_object_agg(o.app_id, o.open), '{}') from private.access_own o where o.player_id = p_id) end,
     'rules', (select coalesce(jsonb_object_agg(r.app_id, jsonb_build_object('guest', r.guest, 'user', r.member)), '{}') from private.access_rules r),
-    'state', private.kid_state(p_id),
+    'first', to_jsonb(private.kid_first()), 'state', private.kid_state(p_id),
     'days', (select coalesce(jsonb_agg(jsonb_build_object('day', d.day, 'seconds', d.seconds) order by d.day desc), '[]') from (select * from private.kid_days where player_id = p_id order by day desc limit 7) d),
     'tg', jsonb_build_object('on', (select t.status <> 'off' from private.telegram t), 'name', (select l.name from private.tg_links l where l.player_id = p_id),
       'exempt', coalesce((select s.exempt from private.tg_people s where s.player_id = p_id), false), 'asked', exists (select 1 from private.tg_people s where s.player_id = p_id and s.asked_at is not null and not s.exempt)));
@@ -400,7 +408,7 @@ as $$
 begin
   perform private.require_admin();
   return (select jsonb_build_object('can', count(*) filter (where private.can_open(p.id, p_app)), 'players', count(*),
-      'rows', coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'open', case when private.is_kid(p.id) then true else o.open end) order by p.name, p.id)
+      'rows', coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'kid', private.is_kid(p.id), 'open', case when private.is_kid(p.id) then true else o.open end) order by p.name, p.id)
         filter (where p.role <> 'admin' and case when private.is_kid(p.id) then private.can_open(p.id, p_app) else o.open is not null end), '[]'))
     from public.players p left join private.access_own o on o.player_id = p.id and o.app_id = p_app);
 end $$;
