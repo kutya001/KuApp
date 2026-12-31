@@ -1,0 +1,111 @@
+# job-medicine | Медицина | Приём, симптомы, лечение и разговор с пациентом | 🩺
+## Люди и места
+* physician | врач (терапевт)
+* surgeon | хирург
+* nurse | медсестра
+* paramedic | фельдшер скорой помощи
+* pharmacist | аптекарь, фармацевт
+* pediatrician | детский врач
+* dentist | стоматолог
+* patient | пациент
+* ward | палата, отделение
+* operating room | операционная
+* emergency room | приёмный покой, неотложная помощь
+* intensive care | реанимация
+* waiting room | комната ожидания
+* pharmacy | аптека
+* clinic | поликлиника, клиника
+* maternity hospital | роддом
+## Симптомы
+* symptom | симптом
+* fever | жар, высокая температура
+* cough | кашель
+* sore throat | боль в горле
+* runny nose | насморк
+* headache | головная боль
+* stomach ache | боль в животе
+* nausea | тошнота
+* dizziness | головокружение
+* rash | сыпь
+* swelling | отёк
+* bleeding | кровотечение
+* shortness of breath | одышка
+* chest pain | боль в груди
+* weakness | слабость
+* insomnia | бессонница
+* to vomit | рвать (о рвоте)
+* to faint | упасть в обморок
+## Болезни и травмы
+* flu | грипп
+* pneumonia | воспаление лёгких
+* diabetes | диабет
+* asthma | астма
+* allergy | аллергия
+* high blood pressure | повышенное давление
+* heart attack | сердечный приступ, инфаркт
+* stroke | инсульт
+* infection | инфекция
+* inflammation | воспаление
+* ulcer | язва
+* fracture | перелом
+* sprain | растяжение
+* bruise | синяк, ушиб
+* burn | ожог
+* food poisoning | пищевое отравление
+* chronic disease | хроническая болезнь
+* concussion | сотрясение мозга
+## Осмотр и анализы
+* check-up | профилактический осмотр
+* examination | осмотр
+* blood test | анализ крови
+* urine test | анализ мочи
+* X-ray | рентген
+* ultrasound | УЗИ
+* blood pressure | артериальное давление
+* pulse | пульс
+* heart rate | частота сердечных сокращений
+* diagnosis | диагноз
+* medical history | история болезни
+* test results | результаты анализов
+* stethoscope | стетоскоп
+* thermometer | термометр, градусник
+* to examine | осматривать
+* to diagnose | ставить диагноз
+## Лечение
+* treatment | лечение
+* prescription | рецепт
+* medication | лекарство, препарат
+* pill | таблетка
+* ointment | мазь
+* drops | капли
+* injection | укол
+* vaccine | вакцина
+* antibiotic | антибиотик
+* painkiller | обезболивающее
+* dose | доза
+* side effect | побочное действие
+* surgery | операция
+* anesthesia | наркоз, обезболивание
+* stitches | швы
+* bandage | бинт, повязка
+* plaster cast | гипс
+* drip | капельница
+* recovery | выздоровление
+* to prescribe | выписывать (лекарство)
+* to discharge | выписывать (из больницы)
+* sick leave | больничный
+## Рабочие фразы
+> What seems to be the problem? | Что вас беспокоит?
+> Where does it hurt? | Где болит?
+> How long have you had this pain? | Как давно у вас эта боль?
+> Are you allergic to any medicine? | У вас есть аллергия на лекарства?
+> Take a deep breath, please. | Сделайте глубокий вдох, пожалуйста.
+> I'm going to take your blood pressure. | Сейчас я измерю вам давление.
+> Please roll up your sleeve. | Закатайте рукав, пожалуйста.
+> Take one tablet twice a day after meals. | Принимайте по одной таблетке два раза в день после еды.
+> You need to drink plenty of water. | Вам нужно много пить.
+> We need to do a blood test. | Нужно сделать анализ крови.
+> Your test results are normal. | Ваши анализы в норме.
+> Are you taking any other medication? | Вы принимаете другие лекарства?
+> Come back in a week for a check-up. | Приходите через неделю на осмотр.
+> Call an ambulance immediately. | Срочно вызовите скорую.
