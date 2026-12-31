@@ -80,7 +80,11 @@ test('ярлыки: у каждого приложения есть описан
     for (const i of own.icons) assert.ok(has('links/a/' + i.src), i.src);
     assert.ok([undefined, 'landscape', 'portrait'].includes(g.orient), g.id);
   }
-  for (const s of JSON.parse(read('manifest.json')).shortcuts) assert.ok(has(s.icons[0].src), s.name);
+  const all = JSON.parse(read('manifest.json')), old = JSON.parse(read('links/pages.json'));
+  for (const s of all.shortcuts) { assert.ok(has(s.icons[0].src), s.name); assert.ok(s.url.startsWith(all.scope), s.name + ': ярлык вне области'); }
+  assert.deepEqual([all.id, all.start_url, all.scope], ['./', './app/', './app/'], 'область KuApp не должна накрывать /a/<id>/: иначе отдельные приложения не ставятся');
+  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r => r.source === '/app/')); assert.equal(old.id, './');
+  for (const s of old.shortcuts) assert.ok(has('links/' + s.icons[0].src), s.name);
 });
 
 test('Service Worker: файлы оболочки существуют', () => {

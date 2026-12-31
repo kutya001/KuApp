@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <script>
-/* Адрес одного приложения …/a/<id>/: та же страница, но пути считаются от корня сайта. До всех ссылок ниже */
+/* Адреса …/a/<id>/ (одно приложение) и …/app/ (установленный KuApp): та же страница, но пути считаются от корня сайта. До всех ссылок ниже */
 (function () {
-  var m = /^(.*\/)a\/([\w-]+)\/?$/.exec(location.pathname);
+  var m = /^(.*\/)(?:a\/([\w-]+)|app)\/?$/.exec(location.pathname);
   if (!m) return;
-  window.KuSolo = m[2]; document.documentElement.classList.add('solo');
+  if (m[2]) { window.KuSolo = m[2]; document.documentElement.classList.add('solo'); }
   if (!document.querySelector('base')) { var b = document.createElement('base'); b.href = m[1]; document.head.appendChild(b); }
 })();
 </script>
@@ -23,7 +23,8 @@
 <link rel="icon" type="image/png" href="icon-256.png">
 <link rel="apple-touch-icon" href="icon-256.png">
 <script>
-/* У отдельно установленного приложения — своё описание, имя и значок */
+/* У отдельно установленного приложения — своё описание, имя и значок. На копии GitHub Pages адреса /app/ нет — там прежнее описание */
+if (/\.github\.io$/.test(location.hostname)) document.querySelector('link[rel=manifest]').href = 'links/pages.json';
 if (window.KuSolo) [['manifest', 'links/a/' + KuSolo + '.json'], ['icon', 'links/' + KuSolo + '-192.png'], ['apple-touch-icon', 'links/' + KuSolo + '-192.png']].forEach(function (l) { document.querySelector('link[rel="' + l[0] + '"]').href = l[1]; });
 </script>
 <link rel="preload" href="shared/fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>

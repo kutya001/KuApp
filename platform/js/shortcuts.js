@@ -2,6 +2,8 @@
 /* Прямая ссылка, «Поделиться» и отдельная установка каждого приложения.
  * Адрес …/a/<id>/ отдаёт ту же index.html (перенаправление в vercel.json), но сразу открывает приложение и показывает своё
  * описание links/a/<id>.json: своё имя, значок и область адресов — поэтому игры ставятся на телефон и компьютер порознь.
+ * Сам KuApp устанавливается по адресу …/app/: области адресов не должны вкладываться. Пока он занимал весь сайт, браузер считал
+ * каждое приложение уже установленным и установку не предлагал.
  * На копии сайта без таких перенаправлений (GitHub Pages) остаются прежние ссылки …/?app=<id> и страница link.html. */
 const ROOT = new URL('./', document.baseURI).pathname, DIRECT = !/\.github\.io$/.test(location.hostname);
 const isStandalone = () => matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true;
@@ -12,7 +14,7 @@ const Wanted = { id: '', set(id) { this.id = id; }, clear() { this.id = ''; deni
 
 /** Режим одного приложения: адрес /a/<id>/, общего меню нет. */
 const Solo = {
-  id: window.KuSolo || '', installing: !!window.KuSolo && new URLSearchParams(location.search).has('install'), done: false,
+  id: window.KuSolo || '', stuck: false, installing: !!window.KuSolo && new URLSearchParams(location.search).has('install'), done: false,
   /** Перейти в обычный KuApp, не перезагружая страницу. */
   leave() {
     if (!this.id) return;
@@ -28,12 +30,14 @@ const Solo = {
     this.leave(); closeApp(); go('home');
   },
   named() { const g = appMeta[this.id]; if (g) { document.title = g.name; document.querySelector('meta[name=apple-mobile-web-app-title]').content = g.name; } },
+  /** Нажали «Установить», а браузер не ответил: что сделать руками. */
+  stuckHtml: () => `<div class="inst-help" role="status"><b>Браузер не показал окно установки</b>${steps(thisDevice(), true)}<p class="muted small">Такого пункта нет? Если KuApp установлен давно, откройте его один раз и вернитесь сюда.${thisDevice() === 'android' ? ' Не помогло — удалите значок KuApp и установите KuApp заново: данные аккаунта останутся на сервере.' : ''}</p></div>`,
   installed() { if (this.installing) { this.done = true; renderCatalog(); } },
   installHtml() {
     const g = appMeta[this.id];
     if (!g) return '<div class="empty"><b>Такого приложения нет</b>Возможно, в ссылке ошибка.<br><button class="btn sm" data-go="home">Открыть KuApp</button></div>';
     return `<div class="inst panel" style="${cardVars(g)}">${art(g)}<h2>${esc(g.name)}</h2>${this.done ? '<p class="muted">Готово: значок появится через несколько секунд.</p>'
-      : `<p class="muted">Свой значок и своё окно, без меню KuApp.</p>${installEvt ? '<button class="btn primary" data-install>Установить</button>' : steps(thisDevice(), true)}`}
+      : `<p class="muted">Свой значок и своё окно, без меню KuApp.</p>${thisDevice() === 'ios' ? steps('ios', true) : `<button class="btn primary" data-install>Установить</button>${this.stuck ? this.stuckHtml() : ''}`}`}
       <button class="btn" data-id="${esc(g.id)}">Открыть сейчас</button></div>`;
   }
 };
@@ -47,10 +51,14 @@ const STEPS = {
 };
 const steps = (dev, here) => `<ol class="steps">${STEPS[dev][1].slice(here ? 1 : 0).map(s => `<li><span>${s}</span></li>`).join('')}</ol>`;
 
+/** Дождаться, пока браузер разрешит установку: он сообщает об этом только после первого нажатия на странице. */
+const installReady = (ms = 4000) => new Promise(ok => { const t0 = Date.now(), look = () => installEvt || Date.now() - t0 > ms ? ok(!!installEvt) : setTimeout(look, 100); look(); });
+
 /** Страница установки. Из установленного KuApp новый значок не поставить — на Android просим открыть обычный Chrome. */
 function openInstall(id) {
   const url = new URL(DIRECT ? appLink(id) + '?install' : 'link.html?app=' + encodeURIComponent(id), document.baseURI);
   if (isStandalone() && thisDevice() === 'android') location.href = `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${url.protocol.slice(0, -1)};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+  else if (isStandalone() && thisDevice() === 'ios') location.href = 'x-safari-' + url.href;      // из значка на iPhone страницу открывает Safari
   else window.open(url.href, '_blank', 'noopener');
 }
 async function copyLink(id) {
@@ -71,9 +79,9 @@ function appSheet(id) {
   const head = `<button type="button" class="icon-btn dlg-x" data-k="close" aria-label="Закрыть">${icon('close')}</button><div class="app-h" style="${cardVars(g)}">${art(g)}<div><h2>${esc(g.name)}</h2><span class="muted small">${isTools(cat) ? 'Приложение' : esc(catLabel(cat))}</span></div></div>`;
   const main = () => { d.innerHTML = `${head}<span class="link-box">${esc(appLink(id))}</span><div class="rows">${rowB('play', 'Открыть', '', 'data-k="open"')}${rowB('link', 'Скопировать ссылку', 'Сразу открывает это приложение', 'data-k="copy"', '', '')}${rowB('share', 'Поделиться', 'Отправить ссылку другу', 'data-k="share"', '', '')}${rowB('install', 'Установить отдельно', 'Свой значок и своё окно, без меню KuApp', 'data-k="inst"')}${rowB('star', favs().includes(id) ? 'Убрать из избранного' : 'В избранное', '', 'data-k="fav"', '', '')}</div>`; };
   const inst = dev => {
-    const here = dev === mine && !(mine === 'ios' && isStandalone());       // на другом устройстве помогает только ссылка
+    const here = dev === mine;       // на другом устройстве помогает только ссылка
     d.innerHTML = `${head}<h3>Установить отдельно</h3><div class="seg">${Object.entries(STEPS).map(([k, s]) => `<button data-dev="${k}" class="${k === dev ? 'on' : ''}">${s[0]}</button>`).join('')}</div>${steps(dev)}
-      <button class="btn primary wide" data-k="${here ? 'install' : 'copy'}">${here ? 'Открыть страницу установки' : 'Скопировать ссылку'}</button><button class="btn ghost wide" data-k="main">Назад</button>`;
+      <button class="btn primary wide" data-k="${here ? 'install' : 'copy'}">${here ? 'Открыть страницу установки' : 'Скопировать ссылку'}</button>${here && mine === 'ios' ? '<p class="muted small">Не открылся Safari? Скопируйте ссылку и вставьте её в Safari.</p><button class="btn wide" data-k="copy">Скопировать ссылку</button>' : ''}<button class="btn ghost wide" data-k="main">Назад</button>`;
   };
   const show = fn => (...a) => { fn(...a); d.scrollTop = 0; };
   const act = { close: () => d.close(), open: () => { d.close(); launchApp(id); }, copy: () => copyLink(id), share: () => shareLink(id), inst: () => show(inst)(mine), main: show(main), install: () => { d.close(); openInstall(id); }, fav: () => { toggleFav(id); main(); } };

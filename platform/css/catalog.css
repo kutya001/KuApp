@@ -87,5 +87,6 @@ html:is([data-theme=light],[data-theme=warm]) .art.txt{color:color-mix(in srgb,r
 .steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--hi-rgb),.09);font-size:14px;font-weight:600}
 .steps li span{padding-top:3px}
 @media(max-width:599px){.dlg.app{margin:auto auto 0;width:100vw;max-width:100vw;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+.inst-help{display:grid;gap:8px;justify-items:start;text-align:left;width:100%}.inst-help p{margin:0}
 .inst{max-width:420px!important;margin:max(4vh,0px) auto;justify-items:center;text-align:center;padding:26px 22px}.inst .art{width:104px;height:104px;font-size:58px;border-radius:28px}.inst .art.txt{font-size:32px}.inst .btn{width:100%}.inst .steps{text-align:left;width:100%;margin:4px 0}
 .deny .btns{justify-content:center}

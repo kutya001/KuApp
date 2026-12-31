@@ -1,0 +1,1024 @@
+# words-3 | Третья тысяча | Книги, новости, разговоры без словаря | 🌳
+// Слова отобраны, переведены и снабжены примерами для этого приложения.
+// Порядок «от частых к редким» подсказан открытыми данными FrequencyWords (Hermit Dave, 2018, по субтитрам OpenSubtitles):
+// https://github.com/hermitdave/FrequencyWords — лицензия CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+## 2001–2050
+* being | существо, бытие | n
+* tire | шина (амер.); утомлять | n
+* reading | чтение | n
+* kidnap | похищать | v
+* buzz | жужжать, гудеть | v
+* alien | инопланетянин, чужой | n
+* disgust | отвращение | n
+* jerk | дёргать; придурок | v
+* butt | окурок, зад | n
+* complicate | усложнять | v
+* engage | привлекать, заниматься | v
+* sob | рыдать, всхлипывать | v
+* betray | предавать | v
+* neighbourhood | район, округа | n
+* revenge | месть | n
+* sue | подавать в суд | v
+* investigate | расследовать | v
+* painting | картина, живопись | n
+* goodness | доброта; боже мой | n
+* Europe | Европа | n
+* honour | честь (брит.) | n
+* chick | цыплёнок | n
+* demon | демон | n
+* scary | страшный | adj
+* gut | кишка, чутьё | n
+* lower | опускать, снижать; нижний | v
+* loser | неудачник, проигравший | n
+* siren | сирена | n
+* boom | гул, подъём (в экономике) | n
+* sexual | половой, сексуальный | adj
+* comrade | товарищ | n
+* yourselves | себя, сами (вы) | pron
+* prime | главный, основной | adj
+* stab | ударить ножом, заколоть | v
+* sneak | красться, проскальзывать | v
+* hunter | охотник | n
+* snap | щёлкать, ломаться с треском | v
+* aside | в сторону, отдельно | adv
+* stink | вонять | v
+* starve | голодать | v
+* troop | отряд, войска (мн. ч.) | n
+* sail | парус; плыть под парусом | v
+* assault | нападение, штурм | n
+* blast | взрыв, порыв | n
+* subtitle | субтитр, подзаголовок | n
+* dramatic | драматический, резкий | adj
+* vampire | вампир | n
+* announcer | диктор | n
+* champagne | шампанское | n
+* bow | лук (оружие), бант; кланяться | n
+## 2051–2100
+* terrorist | террорист | n
+* moan | стонать | v
+* fourth | четвёртый | adj
+* roar | рёв; реветь | v
+* emperor | император | n
+* merry | весёлый | adj
+* squad | отряд, команда | n
+* coward | трус | n
+* forbid | запрещать | v
+* alert | бдительный; тревога | adj
+* slap | шлёпать, дать пощёчину | v
+* gamble | играть на деньги, рисковать | v
+* stake | кол, ставка | n
+* senator | сенатор | n
+* theater | театр (амер.) | n
+* bound | связанный, обязанный | adj
+* mummy | мумия; мамочка | n
+* joint | сустав; совместный | n
+* leak | утечка; протекать | n
+* ash | зола, пепел | n
+* chill | холодок; расслабляться | v
+* dealer | торговец, дилер | n
+* rumor | слух (амер.) | n
+* revolution | революция | n
+* beloved | любимый, возлюбленный | adj
+* actual | фактический, действительный | adj
+* proceed | продолжать, приступать | v
+* recall | вспоминать, отзывать | v
+* chamber | палата, камера | n
+* flesh | плоть, мякоть | n
+* hostage | заложник | n
+* federal | федеральный | adj
+* bail | залог (за освобождение) | n
+* float | плавать (на поверхности) | v
+* emotional | эмоциональный | adj
+* fighter | боец, истребитель | n
+* concentrate | сосредоточиться | v
+* favour | одолжение (брит.) | n
+* bump | столкнуться; шишка | v
+* extraordinary | необыкновенный | adj
+* noble | благородный | adj
+* tribe | племя | n
+* traitor | предатель | n
+* ally | союзник | n
+* duke | герцог | n
+* flip | переворачивать | v
+* breast | грудь | n
+* custody | опека, арест | n
+* closet | стенной шкаф | n
+* swallow | глотать; ласточка | v
+## 2101–2150
+* policeman | полицейский | n
+* brief | краткий | adj
+* potential | потенциал; возможный | adj
+* terrify | приводить в ужас | v
+* heavily | сильно, тяжело | adv
+* impressive | впечатляющий | adj
+* crystal | кристалл, хрусталь | n
+* bee | пчела | n
+* pitch | подача, высота звука | n
+* deck | палуба, колода карт | n
+* skull | череп | n
+* fuel | топливо | n
+* locate | находить, располагать | v
+* resist | сопротивляться | v
+* monk | монах | n
+* clown | клоун | n
+* drama | драма | n
+* graduate | выпускник; окончить вуз | v
+* drill | дрель, учение | n
+* wander | бродить | v
+* dirt | грязь, земля | n
+* punishment | наказание | n
+* basement | подвал | n
+* whip | кнут; взбивать | n
+* ranger | лесник, егерь | n
+* couch | диван | n
+* testify | давать показания | v
+* crawl | ползать | v
+* hammer | молоток | n
+* unique | уникальный | adj | Every person is unique. | Каждый человек уникален.
+* wallet | кошелёк, бумажник | n | I left my wallet at home. | Я оставил кошелёк дома.
+* cage | клетка | n | The bird is in the cage. | Птица в клетке.
+* classic | классический; классика | adj | It is a classic film. | Это классический фильм.
+* accent | акцент | n | He speaks with an accent. | Он говорит с акцентом.
+* tradition | традиция | n | It is a family tradition. | Это семейная традиция.
+* rub | тереть | v | Don't rub your eyes. | Не три глаза.
+* script | сценарий | n
+* sniff | нюхать | v
+* associate | связывать; партнёр | v
+* misunderstand | неправильно понять | v
+* complaint | жалоба | n | I want to make a complaint. | Я хочу подать жалобу.
+* ski | лыжа; кататься на лыжах | v | We ski every winter. | Мы катаемся на лыжах каждую зиму.
+* outfit | наряд, комплект одежды | n
+* gene | ген | n
+* transport | транспорт | n | The transport here is cheap. | Транспорт здесь дешёвый.
+* massive | массивный, огромный | adj
+* pathetic | жалкий | adj
+* fence | забор | n | The dog jumped over the fence. | Собака перепрыгнула через забор.
+* species | вид (биологический) | n | This species of bird is rare. | Этот вид птиц редкий.
+* mighty | могучий | adj
+## 2151–2200
+* corpse | труп | n
+* conduct | проводить; поведение | v
+* entrance | вход | n
+* function | функция; работать | n | This button has two functions. | У этой кнопки две функции.
+* review | обзор, отзыв | n | The film got good reviews. | Фильм получил хорошие отзывы.
+* fever | жар, лихорадка | n
+* communication | общение, связь | n | Good communication is important. | Хорошее общение важно.
+* method | метод, способ | n | It is a simple method. | Это простой способ.
+* self | сам, личность | n
+* drum | барабан | n | He plays the drums. | Он играет на барабанах.
+* religion | религия | n | People of every religion live here. | Здесь живут люди всех религий.
+* navy | военно-морской флот | n
+* admire | восхищаться | v | I admire your patience. | Я восхищаюсь твоим терпением.
+* organize | организовывать | v | We organized a picnic. | Мы организовали пикник.
+* unknown | неизвестный | adj | The reason is unknown. | Причина неизвестна.
+* occasion | случай, повод | n | I keep this dress for a special occasion. | Я берегу это платье для особого случая.
+* passenger | пассажир | n | All passengers are on board. | Все пассажиры на борту.
+* sweep | подметать | v | Sweep the floor, please. | Подмети пол, пожалуйста.
+* exhaust | изнурять; выхлоп | v
+* producer | продюсер, производитель | n
+* slide | скользить; горка | v | The door slides to the left. | Дверь сдвигается влево.
+* division | деление, отдел | n | We learned division at school. | В школе мы учили деление.
+* refer | ссылаться, относиться | v | This refers to all of you. | Это относится ко всем вам.
+* fox | лиса | n | A fox came to the garden. | В сад пришла лиса.
+* log | бревно, журнал записей | n
+* plastic | пластик; пластиковый | n | The toy is made of plastic. | Игрушка сделана из пластика.
+* motive | мотив | n
+* shy | застенчивый | adj | My son is shy. | Мой сын застенчивый.
+* bush | куст | n | The cat is behind the bush. | Кот за кустом.
+* shave | бриться | v | He shaves every morning. | Он бреется каждое утро.
+* element | элемент | n | Water is an element of nature. | Вода — стихия природы.
+* dive | нырять | v | Don't dive here, it is shallow. | Не ныряй здесь, тут мелко.
+* mobile | мобильный | adj | My mobile phone is off. | Мой мобильный телефон выключен.
+* sensitive | чувствительный | adj | I have sensitive skin. | У меня чувствительная кожа.
+* hopefully | надеюсь | adv | Hopefully, it will be sunny. | Надеюсь, будет солнечно.
+* appeal | обращение, привлекательность | n
+* slam | захлопнуть | v
+* establish | основывать, устанавливать | v | The firm was established in 1990. | Фирма основана в 1990 году.
+* dancer | танцор | n
+* thrill | волнение, восторг | n
+* cent | цент | n
+* pit | яма | n
+* swell | распухать | v
+* approve | одобрять | v
+* suspicious | подозрительный | adj
+* maintain | поддерживать, обслуживать | v | It is hard to maintain a big house. | Большой дом трудно содержать.
+* baseball | бейсбол | n
+* elephant | слон | n | Elephants never hurry. | Слоны никогда не спешат.
+* fantasy | фантазия | n
+* turtle | черепаха | n
+## 2201–2250
+* steady | устойчивый, постоянный | adj
+* patrol | патруль | n
+* virus | вирус | n
+* crisis | кризис | n
+* particularly | особенно | adv
+* flee | бежать, спасаться | v
+* improve | улучшать(ся) | v | I want to improve my English. | Я хочу улучшить свой английский.
+* shelter | убежище, приют | n | We found shelter from the rain. | Мы нашли укрытие от дождя.
+* tend | иметь склонность | v | I tend to talk too much. | Я склонен слишком много говорить.
+* collapse | рушиться; крах | v
+* ad | объявление, реклама | n
+* passport | паспорт | n | My passport is in my bag. | Мой паспорт в сумке.
+* publish | публиковать, издавать | v | She published her first book. | Она издала свою первую книгу.
+* contest | конкурс | n | He won a drawing contest. | Он выиграл конкурс рисунков.
+* fascinate | очаровывать | v
+* civil | гражданский | adj
+* June | июнь | n | School ends in June. | Учёба заканчивается в июне.
+* session | сеанс, заседание | n | The session lasts an hour. | Сеанс длится час.
+* golf | гольф | n
+* motion | движение | n
+* imagination | воображение | n | Children have a rich imagination. | У детей богатое воображение.
+* lifetime | вся жизнь, срок жизни | n
+* miserable | несчастный, жалкий | adj
+* cliff | утёс, обрыв | n | The house stands on a cliff. | Дом стоит на утёсе.
+* declare | объявлять, заявлять | v | They declared a holiday. | Объявили праздник.
+* cabin | хижина, каюта | n
+* valuable | ценный | adj | This stamp is valuable. | Эта марка ценная.
+* arrangement | договорённость, расположение | n | We have an arrangement. | У нас есть договорённость.
+* gross | валовой; отвратительный | adj
+* depress | угнетать | v
+* toe | палец ноги | n | I hurt my toe. | Я ушиб палец на ноге.
+* confession | признание, исповедь | n
+* trunk | ствол, багажник, хобот | n
+* stable | стабильный; конюшня | adj | Prices are stable. | Цены стабильны.
+* terribly | ужасно | adv
+* grass | трава | n | Don't walk on the grass. | Не ходите по траве.
+* battery | батарея, аккумулятор | n | The battery is dead. | Батарея села.
+* permit | разрешать; пропуск | v | Smoking is not permitted here. | Курить здесь не разрешается.
+* height | высота, рост | n | What is your height? | Какой у вас рост?
+* nuclear | ядерный | adj
+* praise | хвалить; похвала | v | The teacher praised her work. | Учитель похвалил её работу.
+* response | ответ, реакция | n | I am waiting for a response. | Я жду ответа.
+* thick | толстый, густой | adj | The walls are thick. | Стены толстые.
+* delight | восторг, радость | n
+* scale | масштаб, шкала, весы | n | This is work on a large scale. | Это работа большого масштаба.
+* deputy | заместитель | n
+* procedure | процедура, порядок | n | The procedure is simple. | Процедура простая.
+* gym | спортзал | n | I go to the gym twice a week. | Я хожу в спортзал два раза в неделю.
+* anytime | в любое время | adv
+* centre | центр (брит.) | n | The centre is full of tourists. | В центре полно туристов.
+## 2251–2300
+* candle | свеча | n | Light a candle. | Зажги свечу.
+* Bible | Библия | n
+* turkey | индейка | n
+* escort | сопровождать | v
+* fifth | пятый | adj | Our flat is on the fifth floor. | Наша квартира на пятом этаже.
+* hail | град | n
+* angle | угол (геометрический) | n | Look at it from another angle. | Посмотри на это под другим углом.
+* sauce | соус | n | The sauce is too spicy. | Соус слишком острый.
+* branch | ветка, филиал | n | A bird sat on the branch. | На ветке сидела птица.
+* therapy | лечение, терапия | n
+* choke | душить, давиться | v
+* port | порт | n | The ship left the port. | Корабль покинул порт.
+* mysterious | таинственный | adj
+* marine | морской; морской пехотинец | adj
+* aboard | на борту | adv
+* clinic | клиника | n | The clinic is closed on Sunday. | В воскресенье клиника закрыта.
+* fairy | фея | n
+* signature | подпись | n | I need your signature. | Мне нужна ваша подпись.
+* afterwards | потом, впоследствии | adv
+* blade | лезвие | n
+* plot | сюжет, заговор | n
+* fetch | сходить и принести | v | Fetch me a towel, please. | Принеси мне полотенце, пожалуйста.
+* rocket | ракета | n | The rocket went into space. | Ракета улетела в космос.
+* melt | таять, плавить | v | The ice cream is melting. | Мороженое тает.
+* purse | кошелёк, сумочка | n
+* pile | куча, стопка | n | There is a pile of books on the floor. | На полу стопка книг.
+* organization | организация | n | The organization helps animals. | Организация помогает животным.
+* hop | прыгать на одной ноге | v
+* vice | порок; вице- | n
+* territory | территория | n | The territory is large. | Территория большая.
+* bid | ставка, предложение цены | n
+* rumble | громыхать | v
+* spill | пролить, рассыпать | v
+* routine | распорядок; обыденный | n
+* instruction | инструкция, указание | n | Read the instructions first. | Сначала прочитай инструкцию.
+* mistress | хозяйка, любовница | n
+* nephew | племянник | n
+* scan | сканировать, просматривать | v
+* poem | стихотворение | n | He wrote a poem for her. | Он написал для неё стихотворение.
+* pole | столб, полюс | n
+* gentle | нежный, мягкий | adj | She has a gentle voice. | У неё нежный голос.
+* meter | счётчик; метр (амер.) | n
+* personality | личность, характер | n | She has a strong personality. | Она сильная личность.
+* advise | советовать | v | I advise you to rest. | Советую тебе отдохнуть.
+* injure | ранить, травмировать | v
+* selfish | эгоистичный | adj | Don't be selfish. | Не будь эгоистом.
+* brush | щётка, кисть; чистить | v | Brush your teeth. | Почисти зубы.
+* defendant | обвиняемый, ответчик | n
+* creep | ползти, подкрадываться | v
+* toss | подбрасывать, кидать | v
+## 2301–2350
+* throughout | на протяжении, повсюду | prep | It rained throughout the day. | Дождь шёл в течение всего дня.
+* toward | к, по направлению к | prep
+* towel | полотенце | n | The towel is wet. | Полотенце мокрое.
+* squeeze | сжимать, выжимать | v
+* helicopter | вертолёт | n
+* homework | домашнее задание | n | I have done my homework. | Я сделал домашнее задание.
+* practically | практически | adv | The work is practically done. | Работа практически закончена.
+* steel | сталь | n | The bridge is made of steel. | Мост сделан из стали.
+* financial | финансовый | adj | We need financial help. | Нам нужна финансовая помощь.
+* ease | лёгкость; облегчать | n
+* distract | отвлекать | v
+* footstep | шаг (звук) | n
+* sheep | овца | n | The sheep are on the hill. | Овцы на холме.
+* goat | коза, козёл | n
+* principal | главный; директор школы | adj | The principal reason is money. | Главная причина — деньги.
+* chemical | химический; химикат | adj | It is a chemical reaction. | Это химическая реакция.
+* painful | болезненный | adj | The treatment is not painful. | Лечение не болезненное.
+* wreck | обломки, крушение | n
+* bubble | пузырь | n
+* consequence | последствие | n | Think about the consequences. | Подумай о последствиях.
+* drawing | рисунок | n
+* headache | головная боль | n | I have a headache. | У меня болит голова.
+* facility | сооружение, объект, удобство | n | The hotel has sports facilities. | В отеле есть условия для спорта.
+* interfere | вмешиваться | v
+* actress | актриса | n | The actress is very young. | Актриса очень молода.
+* bend | сгибать(ся) | v | Bend your knees. | Согните колени.
+* faint | упасть в обморок; слабый | v
+* attractive | привлекательный | adj | It is an attractive offer. | Это привлекательное предложение.
+* construction | строительство | n | The construction will take a year. | Строительство займёт год.
+* beef | говядина | n
+* environment | окружающая среда | n | We must protect the environment. | Мы должны беречь окружающую среду.
+* payment | оплата, платёж | n | The payment didn't go through. | Платёж не прошёл.
+* scar | шрам | n
+* commercial | коммерческий; реклама | adj | It is a commercial building. | Это коммерческое здание.
+* hip | бедро | n
+* shield | щит | n
+* recent | недавний | adj | It is a recent photo. | Это недавняя фотография.
+* sacred | священный | adj
+* tan | загар | n
+* novel | роман (книга) | n | I am reading a novel. | Я читаю роман.
+* dial | набирать (номер); циферблат | v
+* sack | мешок; уволить | n
+* goodnight | спокойной ночи | int
+* reject | отвергать | v
+* adopt | усыновлять, перенимать | v | They adopted a child. | Они усыновили ребёнка.
+* invitation | приглашение | n | Thank you for the invitation. | Спасибо за приглашение.
+* makeup | макияж | n
+* rage | ярость | n
+* examine | осматривать, изучать | v | The doctor examined me. | Врач меня осмотрел.
+* obey | подчиняться, слушаться | v
+## 2351–2400
+* tube | трубка, тюбик | n
+* profile | профиль | n | Update your profile. | Обновите свой профиль.
+* distant | далёкий | adj
+* electricity | электричество | n | The village has no electricity. | В деревне нет электричества.
+* haunt | преследовать, являться (о призраке) | v
+* math | математика (амер.) | n | I am good at math. | Мне легко даётся математика.
+* technique | приём, техника | n | He has a good running technique. | У него хорошая техника бега.
+* hack | взламывать | v
+* mount | садиться верхом, подниматься | v
+* status | статус, положение | n | Check the status of your order. | Проверьте статус заказа.
+* rifle | винтовка | n
+* symbol | символ | n | The dove is a symbol of peace. | Голубь — символ мира.
+* bully | обидчик; травить | n
+* possess | обладать | v
+* observe | наблюдать | v
+* audition | прослушивание, пробы | n
+* execute | казнить, выполнять | v
+* frankly | откровенно говоря | adv
+* festival | фестиваль | n
+* pulse | пульс | n
+* average | средний | adj | The average age is thirty. | Средний возраст — тридцать лет.
+* greeting | приветствие | n
+* pat | похлопывать | v
+* everyday | повседневный | adj | These are everyday words. | Это повседневные слова.
+* generous | щедрый | adj | He is a generous man. | Он щедрый человек.
+* indicate | указывать, показывать | v | The arrow indicates the way. | Стрелка указывает путь.
+* brake | тормоз; тормозить | n | The brakes don't work. | Тормоза не работают.
+* jet | реактивный самолёт, струя | n
+* salad | салат | n | I ordered a salad. | Я заказал салат.
+* bishop | епископ, слон (в шахматах) | n
+* underground | метро; подземный | n | I take the underground to work. | Я езжу на работу на метро.
+* hood | капюшон, капот | n
+* principle | принцип | n | It is a matter of principle. | Это дело принципа.
+* brick | кирпич | n
+* religious | религиозный | adj | It is a religious holiday. | Это религиозный праздник.
+* tick | тикать; галочка | v
+* rank | звание, ранг | n
+* western | западный | adj
+* surveillance | наблюдение, слежка | n
+* lean | прислоняться, наклоняться | v | Don't lean on the door. | Не прислоняйтесь к двери.
+* attach | прикреплять | v | Attach the file to the letter. | Прикрепите файл к письму.
+* shed | сарай; проливать | n
+* flood | наводнение; затоплять | n | The flood destroyed the bridge. | Наводнение разрушило мост.
+* programme | программа (брит.) | n
+* tag | ярлык, бирка | n
+* booth | кабинка, будка | n
+* underneath | под, внизу | prep
+* belly | живот | n | The cat has a white belly. | У кошки белый живот.
+* headquarters | штаб, главный офис | n
+* seed | семя | n | Plant the seeds in April. | Посадите семена в апреле.
+## 2401–2450
+* echo | эхо | n
+* scout | разведчик | n
+* surgeon | хирург | n
+* incredibly | невероятно | adv
+* favourite | любимый (брит.) | adj | Red is my favourite colour. | Красный — мой любимый цвет.
+* electric | электрический | adj | He bought an electric car. | Он купил электромобиль.
+* complex | сложный; комплекс | adj | It is a complex problem. | Это сложная проблема.
+* anniversary | годовщина | n
+* pirate | пират | n
+* doorbell | дверной звонок | n
+* impact | влияние, удар | n | Sport has a good impact on health. | Спорт хорошо влияет на здоровье.
+* ward | палата, подопечный | n
+* Wednesday | среда | n | The museum is closed on Wednesday. | В среду музей закрыт.
+* needle | игла, иголка | n | I need a needle and thread. | Мне нужны иголка с ниткой.
+* widow | вдова | n
+* objection | возражение | n
+* patience | терпение | n | Teaching takes patience. | Преподавание требует терпения.
+* foolish | глупый | adj
+* stroke | инсульт, удар; гладить | n
+* smooth | гладкий, плавный | adj | The stone is smooth. | Камень гладкий.
+* judgment | суждение, решение суда | n
+* compromise | компромисс | n
+* bake | печь | v | I bake bread at home. | Я пеку хлеб дома.
+* boil | кипеть, варить | v | Boil the eggs for ten minutes. | Варите яйца десять минут.
+* appearance | внешность, появление | n | His appearance has changed. | Его внешность изменилась.
+* feature | черта, особенность | n | The phone has a new feature. | У телефона новая функция.
+* awkward | неловкий | adj
+* structure | структура, строение | n | The structure of the text is clear. | Структура текста понятна.
+* filthy | грязный, мерзкий | adj
+* backup | резервная копия, поддержка | n
+* someplace | где-нибудь (амер.) | adv
+* conscience | совесть | n
+* rebel | бунтарь, повстанец | n
+* basic | основной, простейший | adj | I know the basic rules. | Я знаю основные правила.
+* possession | владение, имущество | n
+* pleasant | приятный | adj | It was a pleasant evening. | Это был приятный вечер.
+* weigh | весить, взвешивать | v | How much do you weigh? | Сколько ты весишь?
+* patch | заплатка | n
+* relieve | облегчать | v
+* forth | вперёд, наружу | adv
+* gray | серый (амер.) | adj | He has gray hair. | У него седые волосы.
+* album | альбом | n | The band has a new album. | У группы новый альбом.
+* homicide | убийство (юр.) | n
+* organ | орган | n
+* fingerprint | отпечаток пальца | n
+* survivor | выживший | n
+* encourage | ободрять, поощрять | v | My parents encourage me. | Родители меня поддерживают.
+* guilt | вина | n
+* humiliate | унижать | v
+* react | реагировать | v | How did he react? | Как он отреагировал?
+## 2451–2500
+* minor | незначительный | adj | It is a minor problem. | Это незначительная проблема.
+* burst | лопаться, врываться | v
+* shore | берег (моря, озера) | n | We walked along the shore. | Мы гуляли по берегу.
+* officially | официально | adv
+* superior | превосходящий, высший | adj
+* offense | обида, нарушение (амер.) | n
+* clay | глина | n
+* unhappy | несчастный | adj | He looks unhappy. | Он выглядит несчастным.
+* dismiss | отпускать, увольнять | v
+* lap | колени (сидящего), круг | n
+* atmosphere | атмосфера | n | The cafe has a nice atmosphere. | В кафе приятная атмосфера.
+* compliment | комплимент | n
+* slight | небольшой, лёгкий | adj | I have a slight cold. | У меня лёгкая простуда.
+* behalf | имя (on behalf of — от имени) | n
+* reasonable | разумный, приемлемый | adj | The price is reasonable. | Цена приемлемая.
+* polish | полировать; лак | v
+* beard | борода | n | My grandfather has a beard. | У моего деда борода.
+* statue | статуя | n | There is a statue in the square. | На площади стоит статуя.
+* beside | рядом с | prep | Sit beside me. | Сядь рядом со мной.
+* commission | комиссия, комиссионные | n
+* earl | граф | n
+* candidate | кандидат | n | We have five candidates. | У нас пять кандидатов.
+* nearby | поблизости | adv | Is there a bank nearby? | Поблизости есть банк?
+* extreme | крайний, чрезвычайный | adj | The cold was extreme. | Холод был чрезвычайный.
+* motor | мотор | n | The motor is quiet. | Мотор тихий.
+* offend | обижать | v
+* net | сеть, сетка | n | The ball hit the net. | Мяч попал в сетку.
+* native | родной, местный | adj
+* cable | кабель | n
+* prick | уколоть | v
+* vanish | исчезать | v
+* unlike | в отличие от | prep | Unlike me, she likes heat. | В отличие от меня, она любит жару.
+* relation | отношение, родство | n
+* convict | осуждённый; осудить | v
+* content | содержание | n | I like the content of the book. | Мне нравится содержание книги.
+* kit | набор | n
+* steak | стейк | n
+* thus | таким образом | adv
+* await | ожидать | v
+* divide | делить, разделять | v | Divide the cake into six pieces. | Раздели торт на шесть кусков.
+* instinct | инстинкт | n
+* cowboy | ковбой | n
+* loyal | верный, преданный | adj
+* blanket | одеяло | n | Give me a warm blanket. | Дай мне тёплое одеяло.
+* fade | блёкнуть, угасать | v
+* reduce | уменьшать, сокращать | v | We must reduce costs. | Мы должны сократить расходы.
+* downtown | центр города (амер.) | n
+* pope | папа римский | n
+* rotten | гнилой | adj
+* paradise | рай | n
+## 2501–2550
+* eliminate | устранять | v
+* meantime | тем временем | n
+* powder | порошок, пудра | n
+* tent | палатка | n | We slept in a tent. | Мы спали в палатке.
+* development | развитие, разработка | n | Play is important for a child's development. | Игра важна для развития ребёнка.
+* chant | скандировать, распевать | v
+* shove | пихать | v
+* reserve | запас; бронировать | v
+* tragedy | трагедия | n | It was a terrible tragedy. | Это была ужасная трагедия.
+* banana | банан | n | The bananas are still green. | Бананы ещё зелёные.
+* heel | пятка, каблук | n
+* slightly | слегка, немного | adv | I am slightly tired. | Я слегка устал.
+* laundry | стирка, бельё | n
+* pan | сковорода | n
+* lousy | паршивый | adj
+* existence | существование | n | They discussed the existence of life on Mars. | Они обсуждали существование жизни на Марсе.
+* fifty | пятьдесят | num | My mother is fifty. | Моей маме пятьдесят.
+* counsel | юрист, совет | n
+* chew | жевать | v
+* strategy | стратегия | n | We need a new strategy. | Нам нужна новая стратегия.
+* spider | паук | n | There is a spider on the wall. | На стене паук.
+* theatre | театр | n | We went to the theatre. | Мы ходили в театр.
+* assignment | задание, назначение | n
+* chairman | председатель | n
+* circus | цирк | n | The circus came to town. | В город приехал цирк.
+* eagle | орёл | n | An eagle flew over the valley. | Над долиной летел орёл.
+* confident | уверенный (в себе) | adj | I feel confident. | Я чувствую себя уверенно.
+* expense | расход, трата | n | Food is our main expense. | Еда — наш главный расход.
+* uncomfortable | неудобный | adj | These shoes are uncomfortable. | Эти туфли неудобные.
+* recognise | узнавать, признавать (брит.) | v
+* population | население | n | The population is growing. | Население растёт.
+* deed | поступок, дело | n
+* precisely | точно, именно | adv
+* walker | ходок, пешеход | n
+* merely | всего лишь | adv | He is merely a child. | Он всего лишь ребёнок.
+* underwear | нижнее бельё | n
+* romance | роман, романтика | n
+* pearl | жемчужина | n
+* privilege | привилегия | n
+* farewell | прощание | n
+* raid | налёт, рейд | n
+* satellite | спутник | n
+* deposit | задаток, вклад | n
+* intelligent | умный, разумный | adj
+* liberty | свобода | n | The people fought for liberty. | Народ боролся за свободу.
+* protest | протест; протестовать | v | People protest against the new law. | Люди протестуют против нового закона.
+* lick | лизать | v
+* relief | облегчение | n | What a relief! | Какое облегчение!
+* footage | отснятый материал | n
+* mud | грязь | n | My boots are covered in mud. | Мои сапоги в грязи.
+## 2551–2600
+* engagement | помолвка, обязательство | n
+* lecture | лекция | n | The lecture was interesting. | Лекция была интересной.
+* palm | ладонь, пальма | n
+* burger | бургер | n
+* beam | луч, балка | n
+* bounce | подпрыгивать, отскакивать | v
+* belief | вера, убеждение | n | I respect your beliefs. | Я уважаю твои убеждения.
+* thirty | тридцать | num | There are thirty days in June. | В июне тридцать дней.
+* alibi | алиби | n
+* hers | её (без существительного) | pron
+* arrow | стрела, стрелка | n
+* rely | полагаться | v | You can rely on me. | Ты можешь на меня положиться.
+* fulfill | выполнять, осуществлять | v
+* missile | ракета (военная) | n
+* dine | ужинать, обедать | v
+* curtain | занавеска, занавес | n | Close the curtains, please. | Задёрни шторы, пожалуйста.
+* humanity | человечество, человечность | n
+* reverse | обратный; давать задний ход | v
+* instance | пример, случай | n
+* blackmail | шантаж | n
+* loyalty | верность | n
+* encounter | столкнуться, встретить | v | We encountered some problems. | Мы столкнулись с некоторыми проблемами.
+* greet | приветствовать | v | She greets everyone. | Она здоровается со всеми.
+* drain | сток; осушать | v
+* rattle | греметь, дребезжать | v
+* highway | шоссе | n | The highway is empty at night. | Ночью шоссе пустое.
+* resource | ресурс | n | Water is a valuable resource. | Вода — ценный ресурс.
+* noon | полдень | n | We meet at noon. | Мы встречаемся в полдень.
+* diet | диета, питание | n | She is on a diet. | Она на диете.
+* alley | переулок | n
+* previous | предыдущий | adj | The previous lesson was easier. | Предыдущий урок был легче.
+* tense | напряжённый; время (в грамматике) | adj
+* lemon | лимон | n | I like tea with lemon. | Я люблю чай с лимоном.
+* beneath | под | prep | The boat went beneath the bridge. | Лодка прошла под мостом.
+* dock | причал | n
+* deaf | глухой | adj
+* bucket | ведро | n | The bucket is full of water. | Ведро полно воды.
+* grey | серый | adj
+* necklace | ожерелье | n
+* conflict | конфликт | n | The conflict is over. | Конфликт закончился.
+* journalist | журналист | n | The journalist wrote about us. | Журналист написал о нас.
+* vessel | судно, сосуд | n
+* embrace | обнимать; объятия | v
+* twelve | двенадцать | num | A year has twelve months. | В году двенадцать месяцев.
+* corn | кукуруза | n | They grow corn. | Они выращивают кукурузу.
+* quote | цитировать; цитата | v | He likes to quote poets. | Он любит цитировать поэтов.
+* technically | технически, формально | adv
+* shatter | разбивать вдребезги | v
+* steam | пар | n | The bathroom is full of steam. | Ванная полна пара.
+* puppy | щенок | n
+## 2601–2650
+* expression | выражение | n | What does this expression mean? | Что значит это выражение?
+* accomplish | достигать, выполнять | v
+* oxygen | кислород | n
+* locker | шкафчик | n
+* custom | обычай | n
+* discovery | открытие | n
+* slice | ломтик | n
+* mill | мельница | n
+* scientific | научный | adj
+* chaos | хаос | n | There was chaos at the airport. | В аэропорту был хаос.
+* pursue | преследовать, стремиться | v | She wants to pursue a career in law. | Она хочет строить карьеру юриста.
+* stubborn | упрямый | adj | My son is very stubborn. | Мой сын очень упрямый.
+* burden | бремя, груз | n | I don't want to be a burden. | Я не хочу быть обузой.
+* salary | зарплата | n | My salary is paid monthly. | Мне платят зарплату раз в месяц.
+* August | август | n | We rest in August. | Мы отдыхаем в августе.
+* intense | сильный, интенсивный | adj | The heat was intense. | Жара была сильной.
+* communicate | общаться, передавать | v | We communicate by email. | Мы общаемся по электронной почте.
+* galaxy | галактика | n
+* absolute | абсолютный | adj
+* decade | десятилетие | n | He worked here for a decade. | Он проработал здесь десять лет.
+* instrument | инструмент (музыкальный), прибор | n | Do you play an instrument? | Вы играете на каком-нибудь инструменте?
+* pose | поза; позировать | v
+* civilian | гражданский, штатский | n
+* ideal | идеальный | adj | It is an ideal place for a picnic. | Это идеальное место для пикника.
+* academy | академия | n | He studies at a police academy. | Он учится в академии полиции.
+* compete | соревноваться, конкурировать | v | Ten teams compete for the prize. | За приз борются десять команд.
+* badge | значок, жетон | n
+* unable | неспособный | adj | I was unable to sleep. | Я не мог заснуть.
+* invest | вкладывать, инвестировать | v | They invested in a cafe. | Они вложили деньги в кафе.
+* pierce | прокалывать | v
+* neighbour | сосед | n | My neighbour is a doctor. | Мой сосед — врач.
+* foundation | фундамент, основа | n | The house has a strong foundation. | У дома прочный фундамент.
+* obsess | завладевать мыслями | v
+* creepy | жуткий | adj
+* nest | гнездо | n | There are three eggs in the nest. | В гнезде три яйца.
+* conclusion | вывод, заключение | n | What is your conclusion? | Каков ваш вывод?
+* meanwhile | тем временем | adv | Meanwhile, the soup got cold. | Тем временем суп остыл.
+* blonde | блондинка | n
+* fort | форт, крепость | n
+* region | регион, область | n | Our region is famous for apples. | Наш регион славится яблоками.
+* weakness | слабость | n | Chocolate is my weakness. | Шоколад — моя слабость.
+* whale | кит | n
+* explosive | взрывчатый; взрывчатка | adj
+* drawer | выдвижной ящик | n | The spoons are in the drawer. | Ложки в ящике.
+* jazz | джаз | n
+* suitcase | чемодан | n | My suitcase is too heavy. | Мой чемодан слишком тяжёлый.
+* worthy | достойный | adj
+* display | показ, дисплей; выставлять | n
+* labor | труд (амер.) | n | This is hard labor. | Это тяжёлый труд.
+* furniture | мебель | n | We need new furniture. | Нам нужна новая мебель.
+## 2651–2700
+* warehouse | склад | n
+* stamp | марка, печать | n | The letter has no stamp. | На письме нет марки.
+* withdraw | снимать (деньги), отзывать | v
+* breed | порода; разводить | n
+* softly | мягко, тихо | adv | She spoke softly. | Она говорила тихо.
+* vegetable | овощ | n | Eat more vegetables. | Ешьте больше овощей.
+* snack | перекус, закуска | n | I had a quick snack. | Я быстро перекусил.
+* worm | червь | n
+* catholic | католический | adj
+* dessert | десерт | n
+* soap | мыло | n | Wash your hands with soap. | Мойте руки с мылом.
+* remote | отдалённый; пульт | adj | They live in a remote village. | Они живут в отдалённой деревне.
+* retreat | отступать; отступление | v
+* communist | коммунист | n
+* waiter | официант | n | The waiter brought the menu. | Официант принёс меню.
+* destruction | разрушение | n
+* lightning | молния | n | Lightning hit the tree. | Молния ударила в дерево.
+* core | ядро, суть | n | This is the core of the problem. | В этом суть проблемы.
+* trauma | травма (психическая) | n
+* priority | приоритет | n | Family is my priority. | Семья для меня на первом месте.
+* cheek | щека | n | She kissed him on the cheek. | Она поцеловала его в щёку.
+* concept | понятие, концепция | n | It is a difficult concept. | Это сложное понятие.
+* fascinating | увлекательный | adj
+* proposal | предложение (план) | n | We discussed your proposal. | Мы обсудили ваше предложение.
+* exhausted | измученный | adj
+* investment | вложение, инвестиция | n | A good book is a good investment. | Хорошая книга — хорошее вложение.
+* politician | политик | n | The politician spoke for an hour. | Политик говорил целый час.
+* soil | почва | n | The soil here is rich. | Почва здесь плодородная.
+* deadly | смертельный | adj
+* crane | кран (подъёмный), журавль | n
+* junk | хлам | n
+* ancestor | предок | n
+* ambassador | посол | n
+* horror | ужас | n | I don't watch horror films. | Я не смотрю фильмы ужасов.
+* southern | южный | adj | I love southern fruit. | Я люблю южные фрукты.
+* July | июль | n | July is very hot. | В июле очень жарко.
+* speaker | оратор, колонка | n
+* typical | типичный | adj | It was a typical Monday. | Это был типичный понедельник.
+* soda | газировка, сода | n
+* lamb | ягнёнок, баранина | n
+* medication | лекарство | n
+* discussion | обсуждение | n | The discussion was useful. | Обсуждение было полезным.
+* medal | медаль | n | She won a gold medal. | Она выиграла золотую медаль.
+* ace | туз, ас | n
+* rot | гнить | v
+* divine | божественный | adj
+* sandy | песчаный | adj
+* guardian | опекун, страж | n
+* frog | лягушка | n | The frog jumped into the water. | Лягушка прыгнула в воду.
+* jewel | драгоценный камень | n
+## 2701–2750
+* entry | вход, запись | n | Entry is free for children. | Вход для детей бесплатный.
+* pillow | подушка | n | I need another pillow. | Мне нужна ещё одна подушка.
+* serial | серийный | adj
+* rubbish | мусор, чепуха | n | Put the rubbish in the bin. | Выбрось мусор в ведро.
+* feather | перо (птицы) | n
+* chapter | глава | n | I read the first chapter. | Я прочитал первую главу.
+* wagon | повозка, фургон | n
+* sailor | моряк | n | The sailor told us a story. | Моряк рассказал нам историю.
+* helpful | полезный, готовый помочь | adj | The staff was very helpful. | Персонал нам очень помог.
+* worship | поклоняться | v
+* clan | клан | n
+* supper | ужин | n
+* addict | зависимый человек, наркоман | n
+* comedy | комедия | n | Let's watch a comedy. | Давай посмотрим комедию.
+* fraud | мошенничество | n
+* description | описание | n | Read the description of the product. | Прочитайте описание товара.
+* bruise | синяк | n
+* balloon | воздушный шар | n | The child lost his balloon. | Ребёнок упустил свой шарик.
+* moral | моральный, нравственный | adj | It is a moral question. | Это нравственный вопрос.
+* throne | трон | n
+* grief | горе | n
+* thirsty | испытывающий жажду | adj | I am very thirsty. | Я очень хочу пить.
+* restore | восстанавливать | v | They restored the old church. | Они восстановили старую церковь.
+* extend | продлевать, расширять | v | I want to extend my visa. | Я хочу продлить визу.
+* prosecutor | прокурор | n
+* random | случайный | adj
+* bout | приступ, схватка | n
+* massage | массаж | n
+* testimony | показания (в суде) | n
+* active | активный | adj | She is an active child. | Она активный ребёнок.
+* executive | руководитель; исполнительный | n
+* bitter | горький | adj | The medicine is bitter. | Лекарство горькое.
+* musical | музыкальный | adj | He has musical talent. | У него музыкальный талант.
+* safely | безопасно, благополучно | adv
+* oppose | выступать против | v | Many people oppose the plan. | Многие против этого плана.
+* invisible | невидимый | adj
+* internal | внутренний | adj | It is an internal document. | Это внутренний документ.
+* pub | паб, пивная | n
+* peaceful | мирный, спокойный | adj | The village is peaceful. | В деревне спокойно.
+* rehearsal | репетиция | n
+* talented | талантливый | adj | He is a talented artist. | Он талантливый художник.
+* spike | шип, резкий скачок | n
+* explore | исследовать | v | We explored the old town. | Мы исследовали старый город.
+* upper | верхний | adj | The book is on the upper shelf. | Книга на верхней полке.
+* suggestion | предложение, совет | n | Do you have any suggestions? | У вас есть предложения?
+* goddess | богиня | n
+* dedicate | посвящать | v
+* baker | пекарь | n
+* puzzle | головоломка | n
+* seize | хватать, захватывать | v
+## 2751–2800
+* negotiate | вести переговоры | v
+* accompany | сопровождать | v
+* groom | жених | n
+* resistance | сопротивление | n
+* eternal | вечный | adj
+* comic | комический; комикс | adj
+* temper | нрав, вспыльчивость | n
+* European | европейский | adj
+* fabulous | сказочный, потрясающий | adj
+* motel | мотель | n
+* vow | клятва | n
+* plug | вилка, пробка | n
+* naughty | непослушный | adj
+* mall | торговый центр | n
+* global | мировой, глобальный | adj
+* resident | житель | n
+* label | этикетка, ярлык | n
+* sorrow | печаль | n
+* constantly | постоянно | adv
+* promote | продвигать, повышать | v
+* nicely | мило, хорошо | adv
+* roommate | сосед по комнате | n
+* broadcast | передача; транслировать | n
+* entertain | развлекать | v
+* survival | выживание | n
+* tourist | турист | n
+* barrel | бочка, ствол | n
+* lamp | лампа | n
+* stall | прилавок, киоск | n
+* elder | старший | adj
+* assign | назначать, поручать | v
+* chin | подбородок | n
+* appropriate | подходящий, уместный | adj
+* fold | складывать, сгибать | v
+* fist | кулак | n
+* wealth | богатство | n
+* broad | широкий, обширный | adj
+* fond | любящий (fond of) | adj
+* rig | буровая установка, снаряжение | n
+* bunny | зайчик | n
+* bargain | выгодная покупка; торговаться | n
+* narrow | узкий | adj
+* editor | редактор | n
+* fifteen | пятнадцать | num | The break lasts fifteen minutes. | Перерыв длится пятнадцать минут.
+* poet | поэт | n
+* cycle | цикл; ездить на велосипеде | n
+* parade | парад | n
+* honeymoon | медовый месяц | n
+* casino | казино | n
+* critical | критический, решающий | adj
+## 2801–2850
+* infect | заражать | v
+* September | сентябрь | n | Classes start in September. | Занятия начинаются в сентябре.
+* illness | болезнь | n
+* enormous | громадный | adj
+* debate | дебаты, спор | n
+* diary | дневник | n
+* cherry | вишня, черешня | n
+* cinema | кино, кинотеатр | n | Let's go to the cinema. | Пойдём в кино.
+* web | паутина, сеть | n
+* doom | гибель, рок | n
+* happily | счастливо, с радостью | adv
+* peanut | арахис | n
+* ram | баран; таранить | n
+* counter | прилавок, счётчик | n
+* ditch | канава; бросить (кого-то) | n
+* erase | стирать, удалять | v
+* cart | тележка, повозка | n
+* teenager | подросток | n
+* recruit | новобранец; вербовать | v
+* raw | сырой | adj
+* purchase | покупка | n
+* flush | смывать; краснеть | v
+* management | управление, руководство | n
+* conquer | завоёвывать | v
+* budget | бюджет | n
+* phase | фаза, этап | n
+* shrink | сжиматься, садиться (об одежде) | v
+* remarkable | замечательный | adj
+* cooperate | сотрудничать | v
+* disguise | маскировка; переодевать | n
+* sum | сумма | n
+* fridge | холодильник | n
+* reply | ответ; отвечать | v
+* designer | дизайнер | n
+* awfully | ужасно, очень | adv
+* differently | по-другому | adv
+* magnificent | великолепный | adj
+* application | заявление, приложение | n
+* spray | спрей; распылять | n
+* menu | меню | n
+* email | электронная почта | n
+* reception | приём, стойка администратора | n
+* ritual | обряд | n
+* barn | амбар, сарай | n
+* currently | в настоящее время | adv
+* stream | ручей, поток | n
+* shooter | стрелок | n
+* depressed | подавленный | adj
+* scheme | схема, замысел | n
+* summon | вызывать, созывать | v
+## 2851–2900
+* daisy | ромашка, маргаритка | n
+* poetry | поэзия | n
+* nap | короткий сон | n
+* multiple | многочисленный | adj
+* shortly | вскоре | adv
+* kidney | почка (орган) | n
+* anxious | встревоженный | adj
+* basketball | баскетбол | n
+* orphan | сирота | n
+* ultimate | окончательный, высший | adj
+* tissue | ткань (тела), салфетка | n
+* musician | музыкант | n
+* sausage | колбаса, сосиска | n
+* pork | свинина | n
+* paperwork | бумажная работа | n
+* celebration | праздник, празднование | n
+* lazy | ленивый | adj
+* celebrity | знаменитость | n
+* bribe | взятка | n
+* magical | волшебный | adj
+* gig | концерт, подработка | n
+* basket | корзина | n
+* madness | безумие | n
+* rap | рэп | n
+* flirt | флиртовать | v
+* suspend | приостанавливать, подвешивать | v
+* stir | размешивать | v
+* skirt | юбка | n | She bought a blue skirt. | Она купила синюю юбку.
+* inhale | вдыхать | v
+* wrist | запястье | n
+* error | ошибка | n
+* halfway | на полпути | adv
+* niece | племянница | n
+* strain | напряжение, растяжение | n
+* cruise | круиз | n
+* pepper | перец | n
+* sober | трезвый | adj
+* roast | жарить (в духовке) | v
+* carpet | ковёр | n
+* thumb | большой палец (руки) | n
+* reference | ссылка, справка | n
+* suspicion | подозрение | n
+* sew | шить | v
+* occupy | занимать | v
+* qualify | получать право, квалификацию | v
+* stain | пятно | n
+* fleet | флот | n
+* gossip | сплетни | n
+* resign | подать в отставку | v
+* photographer | фотограф | n
+## 2901–2950
+* tease | дразнить | v
+* promotion | повышение, продвижение | n
+* homeless | бездомный | adj
+* clap | хлопать (в ладоши) | v
+* pace | темп, шаг | n
+* unfortunate | несчастный, неудачный | adj
+* howl | выть | v
+* combat | бой | n
+* detect | обнаруживать | v
+* cellphone | мобильный телефон (амер.) | n
+* select | выбирать, отбирать | v
+* privacy | личная жизнь, уединение | n
+* wisdom | мудрость | n
+* coffin | гроб | n
+* translate | переводить (на другой язык) | v
+* temporary | временный | adj
+* rib | ребро | n
+* effective | эффективный | adj
+* analysis | анализ | n
+* grip | хватка; сжимать | n
+* butcher | мясник | n
+* butterfly | бабочка | n
+* blessing | благословение | n
+* basis | основа | n
+* combination | сочетание | n
+* inner | внутренний | adj
+* necessarily | обязательно | adv
+* envelope | конверт | n
+* zoo | зоопарк | n
+* terror | ужас, террор | n
+* lame | хромой, неубедительный | adj
+* rocky | каменистый | adj
+* creative | творческий | adj
+* various | различный | adj
+* amuse | забавлять | v
+* grandson | внук | n
+* blank | пустой, незаполненный | adj
+* humble | скромный | adj
+* amber | янтарь | n
+* vast | обширный | adj
+* alliance | союз | n
+* deceive | обманывать | v
+* helmet | шлем | n
+* expand | расширять(ся) | v
+* avenue | проспект | n
+* preserve | сохранять | v
+* reservation | бронь, оговорка | n
+* sore | больной, воспалённый | adj
+* plead | умолять, заявлять (в суде) | v
+* finance | финансы | n
+## 2951–3000
+* asset | актив, ценное качество | n
+* transform | преобразовывать | v
+* coordinate | согласовывать; координата | v
+* constant | постоянный | adj
+* gravity | сила тяжести | n
+* abroad | за границей, за границу | adv
+* symptom | симптом | n
+* entertainment | развлечение | n
+* predict | предсказывать | v
+* solar | солнечный (о Солнце) | adj
+* dot | точка | n
+* mug | кружка | n
+* activate | включать, активировать | v
+* announcement | объявление | n
+* ranch | ранчо | n
+* goose | гусь | n
+* difficulty | трудность | n
+* wage | заработная плата | n
+* independent | независимый | adj
+* fuss | суета, шум из-за пустяков | n
+* hut | хижина | n
+* halt | остановка; останавливаться | v
+* collar | воротник, ошейник | n
+* wade | идти вброд | v
+* October | октябрь | n | Leaves fall in October. | В октябре падают листья.
+* nanny | няня | n
+* scandal | скандал | n
+* chart | таблица, график | n
+* inn | постоялый двор | n
+* persuade | уговаривать, убеждать | v
+* conspiracy | заговор | n
+* update | обновлять; обновление | v
+* sunshine | солнечный свет | n
+* undercover | тайный, под прикрытием | adj
+* operator | оператор | n
+* contrary | противоположный | adj
+* poker | покер, кочерга | n
+* arrival | прибытие | n
+* stun | ошеломлять | v
+* leap | прыжок; прыгать | v
+* assist | помогать | v
+* depth | глубина | n
+* counselor | консультант, советник | n
+* tragic | трагический | adj
+* commitment | обязательство, преданность | n
+* tennis | теннис | n
+* traditional | традиционный | adj
+* delicate | нежный, хрупкий | adj
+* weep | плакать | v
+* cocktail | коктейль | n

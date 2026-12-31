@@ -1,0 +1,107 @@
+# job-it | IT и разработка | Код, серверы, задачи и общение в команде | 💻
+## Команда и работа
+* developer | разработчик
+* tester | тестировщик
+* system administrator | системный администратор
+* data analyst | аналитик данных
+* project manager | руководитель проекта
+* product owner | владелец продукта
+* team lead | руководитель команды
+* task | задача
+* requirement | требование
+* deadline | крайний срок
+* estimate | оценка (сроков)
+* sprint | спринт, короткий этап работы
+* backlog | список отложенных задач
+* stand-up | короткая ежедневная встреча
+* milestone | важный этап
+* remote work | удалённая работа
+## Код
+* source code | исходный код
+* variable | переменная
+* function | функция
+* loop | цикл
+* condition | условие
+* array | массив
+* string | строка
+* library | библиотека
+* framework | каркас для разработки, фреймворк
+* algorithm | алгоритм
+* comment | комментарий
+* repository | хранилище кода, репозиторий
+* branch | ветка
+* commit | сохранённое изменение, коммит
+* merge | слияние
+* pull request | запрос на слияние
+* code review | проверка кода
+* to compile | собирать, компилировать
+* to refactor | переписывать код без смены поведения
+## Ошибки и проверка
+* bug | ошибка
+* crash | сбой, падение
+* error message | сообщение об ошибке
+* debugging | отладка
+* log | журнал событий
+* test case | проверочный сценарий
+* workaround | обходной путь
+* fix | исправление
+* release | выпуск
+* version | версия
+* feature | новая возможность
+* to reproduce | воспроизвести (ошибку)
+* to roll back | откатить
+* to deploy | выкладывать, разворачивать
+* staging | тестовый стенд
+* production | рабочая среда
+## Серверы и сеть
+* server | сервер
+* database | база данных
+* query | запрос
+* table | таблица
+* index | индекс
+* backup | резервная копия
+* cloud | облако
+* network | сеть
+* bandwidth | пропускная способность
+* firewall | межсетевой экран
+* domain name | доменное имя
+* hosting | размещение сайта, хостинг
+* load | нагрузка
+* downtime | время простоя
+* cache | кэш, быстрая память
+* latency | задержка
+* response time | время ответа
+## Пользователь и безопасность
+* user interface | пользовательский интерфейс
+* user account | учётная запись
+* login | вход в систему
+* password | пароль
+* access rights | права доступа
+* encryption | шифрование
+* two-factor authentication | вход с двойной проверкой
+* data leak | утечка данных
+* malware | вредоносная программа
+* update | обновление
+* settings | настройки
+* layout | расположение, вёрстка
+* button | кнопка
+* drop-down list | выпадающий список
+* notification | уведомление
+* mobile app | мобильное приложение
+* to upload | загружать (на сервер)
+* to download | скачивать
+## Рабочие фразы
+> Can you share your screen? | Можешь показать свой экран?
+> I can't reproduce this bug. | Не могу воспроизвести эту ошибку.
+> It works on my machine. | У меня на компьютере работает.
+> The server is down. | Сервер не работает.
+> Could you review my code? | Можешь проверить мой код?
+> I'll push the changes in an hour. | Я отправлю изменения через час.
+> Have you tried restarting it? | Вы пробовали перезапустить?
+> What does the log say? | Что написано в журнале?
+> We need to roll back the last release. | Нужно откатить последний выпуск.
+> How long will this task take? | Сколько времени займёт эта задача?
+> I'm stuck and I need some help. | Я застрял, мне нужна помощь.
+> Let's discuss it after the stand-up. | Обсудим это после утренней встречи.
+> Please don't send passwords in chat. | Пожалуйста, не отправляйте пароли в чат.
+> The new version will go live tonight. | Новая версия выйдет сегодня вечером.

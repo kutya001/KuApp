@@ -1,0 +1,105 @@
+# job-tourism | Туризм и гостиницы | Бронь, заселение, экскурсии и помощь гостям | 🧳
+## Гостиница
+* front desk | стойка регистрации
+* receptionist | администратор
+* guest | гость, постоялец
+* porter | носильщик
+* housekeeping | служба уборки номеров
+* single room | одноместный номер
+* double room | двухместный номер
+* twin room | номер с двумя кроватями
+* suite | люкс
+* key card | ключ-карта
+* reservation | бронь
+* vacancy | свободный номер
+* fully booked | мест нет
+* check-in | заселение
+* check-out | выезд
+* deposit | залог
+* room service | обслуживание в номере
+* wake-up call | звонок-будильник
+* luggage storage | камера хранения
+* hostel | хостел
+* guest house | гостевой дом
+## Удобства
+* amenities | удобства
+* air conditioning | кондиционер
+* heating | отопление
+* towel | полотенце
+* bed linen | постельное бельё
+* safe | сейф
+* laundry service | прачечная
+* breakfast included | завтрак включён
+* buffet | шведский стол
+* swimming pool | бассейн
+* parking | парковка
+* view | вид из окна
+## Поездка
+* travel agency | турагентство
+* itinerary | план поездки
+* package tour | пакетный тур
+* round-trip ticket | билет туда и обратно
+* one-way ticket | билет в одну сторону
+* boarding pass | посадочный талон
+* hand luggage | ручная кладь
+* layover | пересадка, стоянка
+* delay | задержка
+* cancellation | отмена
+* visa | виза
+* travel insurance | страховка для поездки
+* currency exchange | обмен валюты
+* high season | высокий сезон
+* low season | низкий сезон
+* transfer | трансфер, доставка из аэропорта
+* car rental | прокат машин
+## Экскурсии
+* tour guide | экскурсовод
+* sightseeing | осмотр достопримечательностей
+* landmark | достопримечательность
+* entrance fee | плата за вход
+* guided tour | экскурсия с гидом
+* meeting point | место встречи
+* group | группа
+* free time | свободное время
+* souvenir | сувенир
+* brochure | буклет
+* map | карта
+* local food | местная кухня
+* hiking | пеший поход
+* horse riding | катание на лошадях
+* campsite | место для палаток
+* viewpoint | смотровая площадка
+* national park | национальный парк
+* yurt camp | юрточный лагерь
+* hot springs | горячие источники
+* life jacket | спасательный жилет
+* trail | тропа
+* crafts | народные промыслы
+## Просьбы и проблемы
+* complaint | жалоба
+* lost property | потерянные вещи
+* overbooking | бронь сверх числа мест
+* upgrade | перевод в номер получше
+* extra bed | дополнительная кровать
+* noise | шум
+* to book | бронировать
+* to cancel | отменять
+* to confirm | подтверждать
+* to recommend | советовать
+* tip | чаевые
+## Рабочие фразы
+> Do you have a reservation? | У вас есть бронь?
+> May I see your passport, please? | Можно ваш паспорт, пожалуйста?
+> Breakfast is served from seven to ten. | Завтрак подают с семи до десяти.
+> Check-out is at noon. | Выезд в полдень.
+> Here is your key card, room two hundred and five. | Вот ваша ключ-карта, номер двести пять.
+> I'm afraid we are fully booked tonight. | К сожалению, на сегодня мест нет.
+> Would you like a room with a mountain view? | Хотите номер с видом на горы?
+> Is there anything else I can do for you? | Могу ещё чем-нибудь помочь?
+> We meet at the entrance at nine o'clock. | Встречаемся у входа в девять часов.
+> Please stay with the group. | Пожалуйста, не отставайте от группы.
+> The entrance fee is included. | Входной билет включён в стоимость.
+> You can leave your luggage here. | Можете оставить багаж здесь.
+> I'm sorry about the noise, we'll change your room. | Простите за шум, мы поменяем вам номер.
+> How would you like to pay? | Как вам удобно оплатить?
+> Enjoy your stay! | Приятного отдыха!
