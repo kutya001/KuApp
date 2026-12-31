@@ -6,7 +6,7 @@ btnMain.addEventListener('click', () => state.isRunning ? pauseTimer() : startTi
 btnNext.addEventListener('click', () => { if (!btnNext.disabled) nextStep(); });
 btnPrev.addEventListener('click', () => { if (!btnPrev.disabled) prevStep(); });
 btnReset.addEventListener('click', async () => {
-    const inProgress = state.isRunning || state.stepIdx < protocol.length && (state.stepIdx > 0 || state.timeLeft > 0);
+    const inProgress = state.isRunning || (state.stepIdx > 0 || state.timeLeft > 0) && !(protocol.length && state.stepIdx >= protocol.length);
     if (inProgress && !await KuArcade.confirm('Начать тренировку заново?', { ok: 'Заново' })) return;
     if (state.stepIdx < protocol.length && (state.stepIdx > 0 || state.timeLeft > 0)) saveHistory({done:false});
     _hardStop(); resetUI();
