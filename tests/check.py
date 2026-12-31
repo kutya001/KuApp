@@ -34,6 +34,7 @@ GROUPS = {
     'chat': 'tictac net', 'chatfit': 'arrows ballrun battleship billiard checkers chess colorfill dots durak escape flapball helix onefill paintmaze reversi sand sudoku tictac tower wallrush woodblock apps net', 'market': 'marketplace',
     'worlds': 'kucraft', 'kucraft': 'kucraft', 'builder': 'tpb trainer',
     'utils': 'tpb trainer apps', 'online': 'tictac net', 'audit3': 'finance company diary trainer tpb marketplace apps',
+    'audit2': 'blockblast mathcross 2048 fifteen sudoku minesweeper watersort memory snakepuzzle tictac reversi battleship chess durak spider wallrush wordle apps net',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'audit1': 'tetris snake breakout bounce pacman flappy dino kucraft pong basketball billiard apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',

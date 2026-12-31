@@ -55,6 +55,8 @@ function netApply(room) {
     if (G.cells[i] === prev.cells[i]) continue;
     if (!prev.cells[i]) added.push(i); else broken = true;
   }
+  // пришло сразу два знака (ответ на мой ход потерялся, соперник уже ответил): первым был знак того, чья очередь
+  added.sort((i, j) => (G.cells[j] === prev.turn) - (G.cells[i] === prev.turn));
   if (broken) { net.moves = []; for (let i = 0; i < G.n; i++) if (G.cells[i]) net.moves.push(i); }
   else added.forEach(i => net.moves.push(i));
   if (G.last < 0) G.last = added.length === 1 ? added[0] : (prev.last >= 0 && G.cells[prev.last] === prev.cells[prev.last] ? prev.last : -1);
