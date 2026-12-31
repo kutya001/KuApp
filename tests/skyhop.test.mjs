@@ -22,7 +22,7 @@ function climb(seed, goal) {
       const src = P[c0] || [], q = { ...s, foes: F[c0] || [], ev: [], plats: src.map((p) => p.t === 'ice' || p.t === 'crumb' ? { ...p, hit: s.hits.has(p) ? s.hits.get(p) : -1 } : p) }; for (let i = 0; i < 12 && !q.dead; i++) Sky.step(q, DT, c, rnd); if (q.dead || q.dizzy) continue;
       const k = `${q.stand}|${Math.round(q.x / 5)}|${Math.round(q.y / 5)}|${Math.round(q.vy / 40)}|${Math.round(q.vx / 50)}`; if (m.has(k)) continue; m.set(k, q); src.forEach((p, i) => { const h = q.plats[i].hit; if (h >= 0 && h !== s.hits.get(p)) { q.hits = new Map(q.hits); q.hits.set(p, h); } });
     } }
-    l = [...m.values()]; if (!l.length) return { ok: false, best }; best = Math.max(...l.map((s) => Sky.metres(s))); if (l.length > 36) { l.sort((a, b) => b.stand - a.stand || b.y - a.y); const n = {}; l = l.filter((s) => (n[s.stand] = (n[s.stand] || 0) + 1) <= 16).slice(0, 48); }
+    l = [...m.values()]; if (!l.length) return { ok: false, best }; best = Math.max(...l.map((s) => Sky.metres(s))); if (l.length > 36) { l = l.map((s, i) => [s, i * 7919 % 1009]).sort((a, b) => b[0].stand - a[0].stand || a[1] - b[1]).map((q) => q[0]); const n = {}; l = l.filter((s) => (n[s.stand] = (n[s.stand] || 0) + 1) <= 24).slice(0, 120); }
   }
   return { ok: best >= goal, best, t: l[0].t };
 }
