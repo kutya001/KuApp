@@ -2,7 +2,7 @@
 /* Обучение: уроки, дебюты и задачи на одной доске. Шаги уроков описаны в lessons.js.
  * Q — то, что идёт сейчас: { kind: 'les' | 'pz' | 'op', title, face, steps, i, S, n — сколько ходов цепочки сделано, miss — ошибок на шаге, wait, back }. */
 let Q = null, tab = 'les'; const FLAT = LESSONS.flatMap(s => s.list.map(l => ({ ...l, sec: s })));
-const T = new Board($('t-board'), { can: i => canMove() && Q.S.b[i] * Q.S.s > 0 && (step().t !== 'go' || i === Q.at), moves: i => canMove() ? C.moves(Q.S).filter(m => C.from(m) === i).map(C.to) : [], move: (a, b) => tryMove(a, b), miss: i => { if (Q && !Q.wait && step().t === 'pick') pickSq(i); } });
+const T = new Board($('t-board'), { can: i => canMove() && Q.S.b[i] * Q.S.s > 0 && (step().t !== 'go' || i === Q.at), moves: i => canMove() ? C.moves(Q.S).filter(m => C.from(m) === i && Math.abs(Q.S.b[C.to(m)]) !== 6).map(C.to) : [], move: (a, b) => tryMove(a, b), miss: i => { if (Q && !Q.wait && step().t === 'pick') pickSq(i); } });
 const step = () => Q.steps[Q.i], canMove = () => !!Q && !Q.wait && ['move', 'line', 'go'].includes(step().t), sleep = ms => new Promise(r => setTimeout(r, calm() ? ms * .6 : ms));
 
 /* ── Список уроков и дебютов ── */
