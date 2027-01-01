@@ -35,7 +35,7 @@ GROUPS = {
     'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps',
     'online': 'tictac net', 'audit3': 'finance company diary trainer tpb marketplace apps', 'audit2': 'blockblast mathcross 2048 fifteen sudoku minesweeper watersort memory snakepuzzle tictac reversi battleship chess durak spider wallrush wordle apps net',
     'skyhop': 'skyhop 4',
-    'rubezh': 'rubezh',
+    'rubezh': 'rubezh 4',
     'blockblast': 'blockblast', 'mathcross': 'mathcross', 'billiard': 'billiard', 'pong': 'pong', 'arcade': 'tetris snake apps', 'puzzles': 'watersort snakepuzzle memory tictac 4 apps',
     'audit1': 'tetris snake breakout bounce pacman flappy dino kucraft pong basketball billiard apps',
     'runners': 'pacman flappy dino basketball 4 apps', 'classic': 'minesweeper sudoku breakout bounce dino flappy apps', 'touch': '2048 basketball pacman memory fifteen apps', 'controls': 'bounce snake pacman dino flappy 4 apps',
@@ -60,7 +60,7 @@ NODE = {
     'packs': 'dictionary',
     'battleship': 'battleship net', 'spider': 'spider', 'race': 'tower net', 'games': 'snakepuzzle blockblast mathcross 2048 billiard farm', 'kitarcade': 'flapball ballrun helix', 'kitblocks': 'sand woodblock escape',
     'audit3': 'finance company', 'kitduo': 'checkers dots', 'kitpuzzle': 'onefill colorfill arrows paintmaze',
-    'skyhop': 'skyhop',
+    'skyhop': 'skyhop', 'rubezh': 'rubezh',
 }
 # общий файл (начало пути): группы, которые проверяют именно его. Приложения, которые его подключают, проходят ещё и сквозные группы
 SHARED = {

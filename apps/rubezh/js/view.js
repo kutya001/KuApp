@@ -1,0 +1,212 @@
+'use strict';
+/* Отрисовка боя: сцена, камера, бойцы, оружие в руках, последние проходы.
+ * Качество: «Низкая» рисует сразу на экран; «Средняя» и «Высокая» — в промежуточный кадр со сглаживанием, свечением и обработкой цвета.
+ * Разрешение подстраивается само: если устройство не успевает, картинка становится чуть мягче, а не дёргается. */
+class View {
+  constructor(canvas, quality) {
+    const low = quality === 'low', Q = { low: [0.5, 1.15, 2048, 512], medium: [0.5, 1.5, 2048, 512], high: [0.55, 2, 4096, 1024] }[quality];
+    this.quality = quality; this.low = low; this.minScale = Q[0]; this.maxRatio = Q[1]; this.shadowSize = Q[2]; this.skySize = Q[3];
+    this.three = new THREE.WebGLRenderer({ canvas, antialias: low && hasTouch(), powerPreference: 'high-performance', alpha: false, stencil: false });
+    // Сглаживание на «Низкой» — только телефонам: их видеокарты делают его почти даром, а у слабых компьютеров это четверть кадра
+    this.three.toneMapping = THREE.ACESFilmicToneMapping; this.three.toneMappingExposure = low ? 1.18 : 1.05; this.three.shadowMap.enabled = true; this.three.shadowMap.type = THREE.PCFShadowMap; this.three.info.autoReset = false;
+    this.scene = new THREE.Scene(); this.viewScene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(75, 1, 0.08, 600); this.viewCamera = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
+    this.soldiers = new Map(); this.nades = new Map(); this.flags = []; this.gunRoot = new THREE.Group(); this.viewScene.add(this.gunRoot); this.gunKey = ''; this.armsKey = -1; this.arms = [];
+    Object.assign(this, { map: null, level: null, gun: null, flashTime: 0, kick: 0, bob: 0, shake: 0, hurtLevel: 0, time: 0, eyeY: 0, fov: 78, scale: 1, autoScale: true, land: 0, here: 1, sunHere: 1, checkIn: 0, slow: 0, fast: 0, lockUp: 0, seen: 0, seenTime: 0 });
+    this.sway = { x: 0, y: 0, lastYaw: 0, lastPitch: 0 }; this.v = new THREE.Vector3();
+    Light.setup(quality); Models.forget(); this.post();
+    const star = new THREE.PlaneGeometry(0.34, 0.34); this.flash = new THREE.Group();
+    const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { map: { value: Effects.atlas() } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main(){ float a = texture2D( map, vec2( ( u.x * 0.98 + 1.01 ) * 0.25, u.y ) ).a; gl_FragColor = vec4( vec3( 6.0, 3.0, 1.0 ) * a + vec3( 6.0 ) * a * a * a, a );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    const f1 = new THREE.Mesh(star, fm), f2 = new THREE.Mesh(star, fm); f2.rotation.y = Math.PI / 2; f2.scale.x = 1.4; f2.position.z = -0.1; this.flash.add(f1, f2); this.flash.visible = false; this.gunLight = new THREE.PointLight(0xffa050, 0, 3, 2); this.gunLight.position.set(0.1, 0, -0.9); this.viewScene.add(this.gunLight);
+    this.knife = Models.knife(); this.knife.visible = false; this.viewScene.add(this.knife);
+    this.bomb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.3), new THREE.MeshStandardMaterial({ color: 0x3a3f36, emissive: 0x330000, roughness: 0.6 }));
+    this.nadeGeo = new THREE.CapsuleGeometry(0.045, 0.05, 4, 10); this.nadeMat = { frag: 0x3f4a30, flash: 0xa8aeb4, smoke: 0x6a7480 }; for (const k in this.nadeMat) this.nadeMat[k] = new THREE.MeshStandardMaterial({ color: this.nadeMat[k], metalness: 0.5, roughness: 0.45 });
+  }
+
+  // ——— Последние проходы: свечение ярких мест и общая обработка кадра одним шейдером
+  post() {
+    this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad);
+    const V = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', mat = (f, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...o });
+    const GRADE = `c = mix( vec3( dot( c, vec3( 0.299, 0.587, 0.114 ) ) ), c, 1.0 - hurt * 0.85 ); c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.28 );`;
+    const TAIL = `float r = dot( u - 0.5, u - 0.5 ); `;
+    this.over = mat(`uniform float hurt, flash; varying vec2 u; void main(){ ${TAIL} float a = hurt * smoothstep( 0.05, 0.42, r ) * 0.85; gl_FragColor = vec4( mix( vec3( 0.42, 0.02, 0.0 ), vec3( 1.0 ), flash ), max( a, flash ) ); }`, { hurt: { value: 0 }, flash: { value: 0 } }, { transparent: true });
+    if (this.low) return;
+    const U = (o) => Object.fromEntries(Object.entries({ map: null, px: new THREE.Vector2(), ...o }).map(([k, v]) => [k, { value: v }]));
+    this.down = mat(`uniform sampler2D map; uniform vec2 px; uniform float cut; varying vec2 u; vec3 s( vec2 o ){ vec3 c = min( texture2D( map, u + o * px ).rgb, vec3( 12.0 ) ); float b = max( c.r, max( c.g, c.b ) ); return c * mix( 1.0, max( 0.0, b - 1.1 ) / max( b, 0.001 ), cut ); }
+void main(){ gl_FragColor = vec4( s( vec2( 0.0 ) ) * 0.2 + ( s( vec2( -1.0 ) ) + s( vec2( 1.0 ) ) + s( vec2( 1.0, -1.0 ) ) + s( vec2( -1.0, 1.0 ) ) ) * 0.2, 1.0 ); }`, U({ cut: 0 }));
+    this.up = mat(`uniform sampler2D map; uniform vec2 px; varying vec2 u; void main(){ vec3 c = vec3( 0.0 ); for ( int i = 0; i < 4; i++ ) { vec2 o = vec2( i < 2 ? -0.75 : 0.75, ( i == 0 || i == 2 ) ? -0.75 : 0.75 ); c += texture2D( map, u + o * px ).rgb; } gl_FragColor = vec4( c * 0.25, 1.0 ); }`, U(), { transparent: true, blending: THREE.AdditiveBlending });
+    this.final = mat(`uniform sampler2D map, bloom; uniform vec2 px; uniform float hurt, flash, time, glare, sharp; uniform vec3 sun, sunCol; uniform float toneMappingExposure; varying vec2 u;
+#define saturate( a ) clamp( a, 0.0, 1.0 )
+vec3 fit( vec3 v ) { vec3 a = v * ( v + 0.0245786 ) - 0.000090537, b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081; return a / b; }
+vec3 film( vec3 c ) { c *= toneMappingExposure / 0.6; c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c; c = fit( c ); return saturate( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * c ); }
+void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
+  vec3 n = ( texture2D( map, u + vec2( px.x, 0.0 ) ).rgb + texture2D( map, u - vec2( px.x, 0.0 ) ).rgb + texture2D( map, u + vec2( 0.0, px.y ) ).rgb + texture2D( map, u - vec2( 0.0, px.y ) ).rgb ) * 0.25;
+  c = max( c + clamp( ( c - n ) * sharp, -0.12 * c - 0.01, 0.12 * c + 0.01 ), 0.0 ); c += texture2D( bloom, u ).rgb * 0.13;
+  if ( glare > 0.0 ) { vec2 d = ( u - sun.xy ) * vec2( sun.z, 1.0 ); float l = length( d ); c += sunCol * glare * ( 0.05 / ( 0.03 + l * l * 9.0 ) * 0.12 + 0.05 * smoothstep( 0.9, 0.0, l ) ); vec2 g = ( u - 0.5 ) * 2.0, s = ( sun.xy - 0.5 ) * 2.0; for ( int i = 1; i < 4; i++ ) { float k = -0.35 * float( i ); c += sunCol * glare * 0.012 * smoothstep( 0.02, 0.0, abs( length( ( g - s * k ) * vec2( sun.z, 1.0 ) ) - 0.06 * float( i ) ) - 0.03 * float( i ) ); } }
+  c = film( c ); c = mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); ${GRADE}
+  c *= 1.0 - r * 0.42; c = mix( c, vec3( 0.42, 0.02, 0.0 ), hurt * smoothstep( 0.06, 0.45, r ) * 0.85 );
+  c += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy + time * 60.0, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) * 0.014; gl_FragColor = vec4( mix( c, vec3( 1.0 ), flash ), 1.0 ); }`,
+      U({ bloom: null, hurt: 0, flash: 0, time: 0, glare: 0, sharp: 0.35, sun: new THREE.Vector3(), sunCol: new THREE.Color(), toneMappingExposure: 1.05 }));
+  }
+  pass(mat, target) { this.quad.material = mat; this.three.setRenderTarget(target); this.three.render(this.quadScene, this.quadCam); }
+
+  load(map, mode) {
+    this.dispose();
+    const th = map.theme, q = this.quality, U = Light.U;
+    this.sky = Light.sky(this.three, th, this.skySize); const sun = this.sky.sunDir; this.scene.add(this.sky.mesh);
+    this.air = Light.skyVolume(map); U.uSky.value = this.air.texture; U.uSkyMin.value.set(...this.air.min); U.uSkySize.value.set(...this.air.size);
+    U.uNoise.value = Surfaces.noiseTexture(); U.uSunDir.value.copy(sun); U.uSunFog.value.set(th.sun).multiplyScalar(0.06 * th.sunIntensity); U.uWet.value = th.weather === 'rain' ? 1 : 0; U.uSnow.value = th.weather === 'snow' ? 1 : 0;
+    U.uSoil.value.set({ sand: 0xc8a878, grass: 0x7a6a50, snow: 0xa8b0b8 }[th.ground] || 0x8a8278); U.uBounce.value.set({ sand: 0xb89468, snow: 0x8e98a8, grass: 0x6e6a58 }[th.ground] || 0x75777a).multiplyScalar(0.62);
+    this.scene.fog = new THREE.FogExp2(th.fog, th.fogDensity * 0.9); this.viewScene.environment = this.sky.env; this.scene.environment = this.low ? null : this.sky.env; this.envPower = th.ambient * 0.72; this.scene.environmentIntensity = this.envPower;
+    const dusk = clamp(sun.y * 2.2, 0.8, 1), bounce = new THREE.Color(U.uSoil.value).multiplyScalar(0.55);
+    this.hemi = new THREE.HemisphereLight(th.skyHorizon, bounce, th.ambient * (this.low ? 1.75 : 1) * dusk); this.viewHemi = new THREE.HemisphereLight(th.skyHorizon, bounce, 1);
+    const power = th.sunIntensity * 1.06;
+    this.sun = new THREE.DirectionalLight(th.sun, power); this.near = new THREE.DirectionalLight(0x000000, 0); this.viewSun = new THREE.DirectionalLight(th.sun, power); this.sunPower = power; this.hemiPower = th.ambient * dusk;
+    this.sun.position.copy(sun).multiplyScalar(110); this.sun.castShadow = this.near.castShadow = true;
+    // Карта теней мира обжимается точно по карте, считается один раз и больше не стоит ничего
+    const cam = this.sun.shadow.camera; cam.position.copy(this.sun.position); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); const box = [1e9, -1e9, 1e9, -1e9]; for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 13]) { this.v.set(x * (map.half.x + 2), y, z * (map.half.z + 2)).applyMatrix4(cam.matrixWorldInverse); box[0] = Math.min(box[0], this.v.x); box[1] = Math.max(box[1], this.v.x); box[2] = Math.min(box[2], this.v.y); box[3] = Math.max(box[3], this.v.y); }
+    const set = (l, size, [a, b, c, d], near, far, layer) => { const s = l.shadow; s.mapSize.set(size, size); Object.assign(s.camera, { left: a, right: b, bottom: c, top: d, near, far }); s.camera.updateProjectionMatrix(); s.camera.layers.set(layer); };
+    set(this.sun, this.shadowSize, box, 20, 220, 1); set(this.near, this.low ? 512 : 1024, [-24, 24, -24, 24], 5, 90, 2); const texel = (box[1] - box[0]) / this.shadowSize;
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.02 + texel * 1.1; this.sun.shadow.radius = this.low ? 1 : 1.6; this.near.shadow.bias = -0.0012; this.near.shadow.normalBias = 0.03; this.near.shadow.radius = 1.3; this.sun.shadow.autoUpdate = false; this.sun.shadow.needsUpdate = true;
+    this.scene.add(this.hemi, this.sun, this.near, this.near.target); this.viewScene.add(this.viewHemi, this.viewSun);
+
+    const L = Level.build(map, q); this.mats = Level.materials(L, q, this.low ? 2 : Math.min(q === 'high' ? 8 : 4, this.three.capabilities.getMaxAnisotropy())); this.level = new THREE.Group(); this.grass = [];
+    const put = (list, mat, shadow, far) => list.forEach((g) => { const m = new THREE.Mesh(g, mat); m.castShadow = shadow; m.receiveShadow = !far; m.matrixAutoUpdate = false; if (shadow) m.layers.enable(1); this.level.add(m); if (shadow === null) this.grass.push(m); });
+    this.three.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || (a.object.far || 0) - (b.object.far || 0) || a.id - b.id);      // ближнее — первым: закрытое им видеокарта уже не считает
+    put(L.world, this.mats.world, true); put(L.far, this.mats.world, false, true); put(L.leaves, this.mats.leaf, true); put(L.grass, this.mats.leaf, null); put(L.glass, this.mats.glass, false); this.scene.add(this.level);
+
+    this.sunny = 0.3 + th.ambient * 0.28 + th.sunIntensity * 0.1; this.effects = new Effects(this.scene, q, this.sunny); this.effects.setWeather(th.weather); this.effects.mat.uniforms.fogC.value.set(th.fog); this.effects.mat.uniforms.fogD.value = th.fogDensity;
+    this.scene.add(this.bomb); this.bomb.visible = false; this.flags = [];
+    if (mode === 'dom' || mode === 'bomb') for (const p of mode === 'dom' ? map.points : map.sites) {
+      const g = new THREE.Group(), mk = (geo, o) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false })), ring = mk(new THREE.RingGeometry(3.32, 3.5, 56).rotateX(-Math.PI / 2), 0.6), beam = mk(new THREE.CylinderGeometry(0.05, 0.05, 7, 8), 0.3), cloth = mk(new THREE.PlaneGeometry(1.1, 0.65, 6, 1).translate(0.58, 0, 0), 0.75);
+      ring.position.y = 0.05; beam.position.y = 3.5; cloth.position.y = 6.55; cloth.material.side = THREE.DoubleSide; g.add(ring, beam, cloth); g.cloth = cloth; g.position.set(p.pos.x, 0, p.pos.z); this.scene.add(g); this.flags.push(g);
+    }
+    this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.map = map; this.slow = this.fast = 0; this.warm(); this.resize();
+  }
+  // Шейдеры готовим до боя: иначе первый выстрел и первый боец дали бы заметную паузу
+  warm() { const s = Models.soldier(0); Models.giveGun(s, 'ar15s', 'none'); s.root.position.set(0, -50, 0); this.scene.add(s.root); this.three.compile(this.scene, this.camera); this.scene.remove(s.root); s.dispose(); }
+
+  resize() {
+    const c = this.three.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight, ratio = Math.min(devicePixelRatio || 1, this.maxRatio), k = ratio * this.scale;
+    this.three.setPixelRatio(this.low ? k : ratio); this.three.setSize(w, h, false); this.camera.aspect = this.viewCamera.aspect = w / h; this.viewCamera.updateProjectionMatrix();
+    if (this.low) return;
+    const W = Math.max(64, Math.round(w * k)), H = Math.max(64, Math.round(h * k)); if (this.frame?.width === W && this.frame.height === H) return;
+    this.freeTargets(); this.frame = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : 2 }); this.chain = [];
+    for (let i = 2; i <= 6; i++) this.chain.push(new THREE.WebGLRenderTarget(Math.max(4, W >> i), Math.max(4, H >> i), { type: THREE.HalfFloatType, depthBuffer: false }));
+  }
+  freeTargets() { this.frame?.dispose(); this.chain?.forEach((t) => t.dispose()); this.frame = null; this.chain = []; }
+  // Держим плавность: две секунды просадки — меньше точек, долгий запас — снова больше
+  adapt(ms) {
+    if (!this.autoScale || ms > 400) return; this.seen++; this.seenTime += ms; if (this.seenTime < 1000) return;
+    const avg = this.seenTime / this.seen; this.seen = this.seenTime = 0; this.lockUp--;
+    if (avg > 21) { this.fast = 0; if (++this.slow >= 2 && this.scale > this.minScale) { this.scale = Math.max(this.minScale, this.scale * (avg > 32 ? 0.75 : 0.87)); this.slow = 0; this.lockUp = 45; this.resize(); } }
+    else { this.slow = 0; if (avg < 17.6 && ++this.fast >= 8 && this.scale < 1 && this.lockUp <= 0) { this.scale = Math.min(1, this.scale * 1.12); this.fast = 0; this.resize(); } }
+  }
+
+  onEvents(events, me, actors) {
+    for (const r of events)
+      if (r.e === 'impact') this.effects.impact(r.p, r.n, r.m);
+      else if (r.e === 'explode') { this.effects.explosion(r.p, r.type); if (me && r.type === 'frag') this.shake = Math.max(this.shake, clamp(1 - Math.hypot(me.pos.x - r.p.x, me.pos.z - r.p.z) / 22, 0, 1)); }
+      else if (r.e === 'hit' && me && r.v === me.id) { this.hurtLevel = Math.min(1, this.hurtLevel + r.d / 60); this.shake = Math.max(this.shake, 0.25); }
+      else if (r.e === 'shot') {
+        const s = weaponStats(r.w, r.att), quiet = r.att === 'suppressor';
+        if (me && r.a === me.id) {
+          this.kick = Math.min(1.6, this.kick + (s.cls === 'sniper' || s.cls === 'shotgun' ? 1.4 : s.cls === 'pistol' ? 0.8 : 0.55)); this.flashTime = quiet ? 0 : 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(0.75 + Math.random() * 0.5);
+          const n = vec(Math.cos(me.yaw), 0, -Math.sin(me.yaw)), d = dirOf(me.yaw, me.pitch), at = (f, x, y) => ({ x: r.o.x + d.x * f + n.x * x, y: r.o.y + d.y * f - y, z: r.o.z + d.z * f + n.z * x });
+          if (s.cls !== 'sniper' && s.cls !== 'shotgun') this.effects.casing(at(0.45, 0.14, 0.14), n); if (!quiet) this.effects.light(at(1, 0.1, 0.1), 9); this.effects.burst(1, at(1.1, 0.12, 0.12), d, 1.6, 0.3, { life: 0.7, size: 0.07, grow: 0.8, drag: 4, alpha: 0.1, gravity: -0.3, light: this.sunny });
+        } else { const b = this.soldiers.get(r.a), a = actors.find((q) => q.id === r.a); if (b && a) { b.recoil = 1; this.effects.muzzle(b.muzzle.getWorldPosition(new THREE.Vector3()), dirOf(a.yaw, a.pitch), quiet); } }
+      }
+  }
+
+  updateSoldiers(v, dt, alpha) {
+    const live = new Set();
+    for (const r of v.actors) {
+      if (v.me && r.id === v.me.id && v.me.alive) continue; live.add(r.id);
+      const team = v.teamMode && r.team === v.myTeam ? 0 : 1; let s = this.soldiers.get(r.id);
+      if (!s || s.team !== team) { if (s) { this.scene.remove(s.root); s.dispose(); } s = Object.assign(Models.soldier(team), { dead: r.alive ? 0 : 9, phase: Math.random() * 6, team, recoil: 0, crouch: 0, run: 0, turn: r.yaw, lean: 0, side: Math.random() < 0.5 ? 1 : -1 }); s.skin.layers.enable(2); s.gun.layers.enable(2); this.scene.add(s.root); this.soldiers.set(r.id, s); }
+      const w = r.weapons[r.cur], p = between(r, alpha); if (w) Models.giveGun(s, w.id, w.att); s.root.position.set(p.x, p.y, p.z);
+      if (!r.alive) {                                                                             // падает, подгибая ноги и роняя руки
+        s.dead += dt; const e = Math.min(1, s.dead / 0.55), k = e * e; s.root.visible = s.dead < 6; if (!s.root.visible) continue;
+        s.body.rotation.set((Math.PI / 2) * k * s.side, 0, 0.25 * k); s.body.position.set(0, 0.15 * e, 0); s.arms.rotation.set(0.7 * k, 0.3 * k, 0); s.head.rotation.set(-0.3 * k, 0.5 * k, 0); s.legs.forEach((l, i) => { l.hip.rotation.x = (i ? 0.5 : 0.15) * k; l.knee.rotation.x = -(i ? 1.0 : 0.3) * k; }); continue;
+      }
+      s.dead = 0; s.root.visible = true; const soft = (a, b, q) => a + (b - a) * Math.min(1, dt * q);
+      s.turn += wrapAngle(r.yaw - s.turn) * Math.min(1, dt * 22); s.root.rotation.y = s.turn;
+      const fwd = -(r.vel.x * Math.sin(r.yaw) + r.vel.z * Math.cos(r.yaw)), speed = Math.hypot(r.vel.x, r.vel.z); s.phase += (fwd < -0.5 ? -1 : 1) * speed * dt * 2.2; s.run = soft(s.run, Math.min(1, speed / 3), 10);
+      const prone = r.height < 0.9, step = Math.sin(s.phase) * s.run * 0.75; s.crouch = soft(s.crouch, prone ? 0 : clamp((1.8 - r.height) / 0.55, 0, 1), 14); const u = s.crouch, air = r.onGround === false ? 1 : 0; s.lean = soft(s.lean, r.lean, 12); s.recoil *= Math.exp(-dt * 16);
+      s.body.rotation.set(prone ? (-Math.PI / 2) * 0.96 : 0, 0, 0); s.body.position.set(0, prone ? 0.2 : -u * 0.42 + Math.abs(Math.cos(s.phase)) * 0.035 * s.run, prone ? 0.9 : 0);
+      s.torso.rotation.set(prone ? 0 : -(r.sprinting ? 0.3 : 0.05 * s.run) - u * 0.12, step * 0.12, -s.lean * 0.25);
+      s.legs.forEach((l, i) => { const a = i ? -step : step; l.hip.rotation.x = a + u * (i ? 0.3 : 1.35) + air * (i ? 0.5 : 0.1); l.knee.rotation.x = -Math.max(0, -a) * 0.9 - Math.abs(step) * 0.3 - u * (i ? 1.6 : 1.45) - air * 0.7; });
+      const breath = Math.sin(this.time * 1.8 + s.phase) * 0.012; s.arms.rotation.x = soft(s.arms.rotation.x, r.sprinting ? -0.5 : prone ? (Math.PI / 2) * 0.9 + r.pitch * 0.5 : r.pitch, 16) + breath * 0.1; s.arms.rotation.y = soft(s.arms.rotation.y, r.sprinting ? 0.5 : 0, 12); s.arms.position.z = s.recoil * 0.05; s.head.rotation.set(prone ? (Math.PI / 2) * 0.8 : r.pitch * 0.5 + breath, 0, 0);
+    }
+    for (const [id, s] of this.soldiers) if (!live.has(id)) { this.scene.remove(s.root); s.dispose(); this.soldiers.delete(id); }
+  }
+
+  updateViewModel(e, dt) {
+    const w = e.weapons[e.cur], key = w.id + w.att;
+    if (this.armsKey !== e.team) { this.arms.forEach((a) => (this.gunRoot.remove(a), a.geometry.dispose())); this.arms = [Models.arm(0, 1), Models.arm(0, -1)]; this.armsKey = e.team; this.gunRoot.add(...this.arms, this.flash); }
+    if (key !== this.gunKey) { if (this.gun) { this.gunRoot.remove(this.gun.group); this.gun.dispose(); } this.gunKey = key; this.gun = Models.gun(w.id, w.att); this.gunRoot.add(this.gun.group); this.flash.position.copy(this.gun.muzzle); this.flash.position.z -= 0.03; }
+    const g = this.gun, st = weaponStats(w.id, w.att), ads = e.ads * e.ads * (3 - 2 * e.ads), scoped = st.zoom >= 2.5 && ads > 0.92; this.gunRoot.visible = e.alive && !scoped && e.melee <= 0;
+    const speed = e.onGround ? Math.hypot(e.vel.x, e.vel.z) : 0; this.bob += dt * speed * 1.9; const walk = (1 - ads * 0.9) * Math.min(1, speed / 4), S = this.sway, q = Math.min(1, dt * 9);
+    const yaw = clamp(wrapAngle(e.yaw - S.lastYaw), -0.1, 0.1), pitch = clamp(e.pitch - S.lastPitch, -0.1, 0.1); S.lastYaw = e.yaw; S.lastPitch = e.pitch; S.x += (yaw * 0.5 - S.x) * q; S.y += (-pitch * 0.5 - S.y) * q; this.kick *= Math.exp(-dt * 13);
+    this.land += ((e.onGround ? 0 : clamp(e.vel.y * 0.02, -0.06, 0.06)) - this.land) * Math.min(1, dt * 10);
+    const pistol = st.cls === 'pistol', p = this.v.set(pistol ? 0.13 : 0.15, pistol ? -0.15 : -0.195, pistol ? -0.42 : -0.43).lerp(new THREE.Vector3(0, -g.sight, pistol ? -0.38 : st.cls === 'sniper' ? -0.34 : -0.3), ads);
+    p.x += Math.cos(this.bob) * 0.012 * walk + S.x * (1 - ads * 0.7); p.y += -Math.abs(Math.sin(this.bob)) * 0.014 * walk + S.y * (1 - ads * 0.7) + Math.sin(this.time * 1.6) * 0.002 * (1 - ads) - this.land * (1 - ads * 0.6); p.z += this.kick * 0.05 * (1 - ads * 0.4);
+    let rx = this.kick * 0.09 * (1 - ads * 0.75) + this.land * 0.5, ry = S.x * 1.5 * (1 - ads), rz = S.x * 0.8 * (1 - ads), mag = 0;
+    this.sprint = (this.sprint || 0) + ((e.sprinting ? 1 : 0) - (this.sprint || 0)) * Math.min(1, dt * 11); ry += 0.65 * this.sprint; rx -= 0.18 * this.sprint; p.x -= 0.03 * this.sprint; p.y -= 0.03 * this.sprint;
+    if (e.reloading > 0) { const t = clamp(1 - e.reloading / (w.mag === 0 ? st.reloadEmpty : st.reload), 0, 1), k = st.perShell ? 0.6 : Math.min(1, Math.sin(t * Math.PI) * 1.8); rz += 0.5 * k; rx += 0.12 * k; p.y -= 0.02 * k; p.x -= 0.02 * k; if (!st.perShell) mag = t > 0.18 && t < 0.66 ? Math.sin(((t - 0.18) / 0.48) * Math.PI) : 0; else mag = 0.12 + 0.12 * Math.sin(this.time * 9); }
+    if (e.switching > 0) { const t = Math.min(1, e.switching / st.switchTime); p.y -= t * 0.25; rx -= t * 0.8; } if (e.cooking >= 0 || e.mantle) { p.y -= 0.2; rx -= 0.5; }
+    this.gunRoot.position.copy(p); this.gunRoot.rotation.set(rx, ry, rz); if (!st.perShell) { g.mag.position.set(0, -mag * 0.3, mag * 0.05); g.mag.rotation.x = -mag * 0.5; }
+    const [R, L] = this.arms; if (this.heldKey !== key) { this.heldKey = key; const C = st.cls, H = Models.HOLD, put = (a, m) => { a.matrixAutoUpdate = false; a.rest = m; }; put(R, H.grip(C === 'pistol' ? -0.012 : C === 'shotgun' ? 0.03 : 0)); put(L, pistol ? H.both() : C === 'smg' ? H.fore(0, 0.036, -0.26, 0.046) : C === 'shotgun' ? H.fore(0, 0.03, -0.33, 0.046) : C === 'sniper' ? H.fore(0, 0.022, -0.24, 0.044) : H.fore(0, 0.046, -0.31, 0.05)); }
+    R.matrix.copy(R.rest); L.matrix.copy(L.rest); const E = L.matrix.elements; E[12] -= mag * 0.03; E[13] -= mag * (pistol ? 0.16 : 0.26); E[14] += mag * (pistol ? 0.03 : 0.2); R.matrixWorldNeedsUpdate = L.matrixWorldNeedsUpdate = true;
+    this.flashTime -= dt; this.flash.visible = this.flashTime > 0 && !scoped; this.gunLight.intensity = this.flash.visible ? 1.6 : 0; this.knife.visible = e.melee > 0 && e.alive;
+    if (this.knife.visible) { const n = Math.sin(Math.min(1, (1 - e.melee / 0.55) * 1.7) * Math.PI); this.knife.position.set(0.18 - n * 0.2, -0.14 + n * 0.03, -0.25 - n * 0.22); this.knife.rotation.set(0.1, 0.5 - n * 0.2, -0.3); }
+    // Оружие в руках темнеет в тени и в доме вместе с миром
+    if ((this.checkIn -= dt) <= 0) { this.checkIn = 0.08; const at = eyeOf(e), d = Light.U.uSunDir.value; this.air.now = this.air.sample(at); this.air.lit = this.world.raycast(at, d, 70) ? 0 : 1; }
+    const t = Math.min(1, dt * 9); this.here += (this.air.now - this.here) * t; this.sunHere += (this.air.lit - this.sunHere) * t; this.viewSun.intensity = this.sunPower * this.sunHere * 0.95; this.viewHemi.intensity = this.hemiPower * (0.3 + 0.7 * this.here); this.viewScene.environmentIntensity = this.envPower * (0.25 + 0.95 * this.here);
+  }
+
+  render(v, dt, alpha = 1) {
+    if (!this.map) return; this.time += dt; const T = this.three, me = v.me, U = Light.U, C = this.camera; U.uTime.value = this.time % 3600;
+    if (v.eye) { C.position.copy(v.eye.from); C.lookAt(v.eye.to.x, v.eye.to.y, v.eye.to.z); C.fov = v.eye.fov || 60; }      // свободная камера: снимки для проверки
+    else if (me && me.alive) {
+      const e = eyeOf(me); if (Math.abs(this.eyeY - e.y) > 1.2) this.eyeY = e.y; this.eyeY += (e.y - this.eyeY) * Math.min(1, dt * 18); this.shake *= Math.exp(-dt * 6);
+      const j = (a) => Math.sin(this.time * a) * this.shake * 0.035, speed = me.onGround ? Math.hypot(me.vel.x, me.vel.z) : 0; C.position.set(e.x, this.eyeY + Math.sin(this.bob * 2) * 0.022 * Math.min(1, speed / 5) * (1 - me.ads), e.z); C.rotation.set(me.pitch + me.recoilPitch + j(71), me.yaw + me.recoilYaw + j(57), -me.lean * 0.12 + (me.slide > 0 ? 0.06 : 0) + j(43) * 0.6, 'YXZ');
+      const zoom = 1 + (weaponStats(me.weapons[me.cur].id, me.weapons[me.cur].att).zoom - 1) * me.ads, fov = 2 * Math.atan(Math.tan((this.fov * Math.PI) / 360) / zoom) * (180 / Math.PI) + (me.sprinting ? 7 : 0); C.fov += (fov - C.fov) * Math.min(1, dt * 14);
+    } else if (me) { const a = this.time * 0.25; C.position.lerp(this.v.set(me.pos.x + Math.sin(a) * 3, me.pos.y + 2.8, me.pos.z + Math.cos(a) * 3), Math.min(1, dt * 3)); C.lookAt(me.pos.x, me.pos.y + 0.5, me.pos.z); C.fov = this.fov; }
+    else { const a = this.time * 0.05 + 0.6; C.position.set(Math.sin(a) * this.map.half.x * 0.72, 8.5, Math.cos(a) * this.map.half.z * 0.72); C.lookAt(0, 1, 0); C.fov = 58; }
+    C.updateProjectionMatrix(); C.updateMatrixWorld(); U.uEye.value.copy(C.position);
+    this.updateSoldiers(v, dt, alpha); if (me && me.weapons.length) this.updateViewModel(me, dt); else this.gunRoot.visible = this.knife.visible = false;
+
+    const ids = new Set(); for (const n of v.grenades) { ids.add(n.id); let m = this.nades.get(n.id); if (!m) { m = new THREE.Mesh(this.nadeGeo, this.nadeMat[n.type]); this.scene.add(m); this.nades.set(n.id, m); } const p = between(n, alpha); m.position.set(p.x, p.y, p.z); m.rotation.x += dt * 8; }
+    for (const [id, m] of this.nades) if (!ids.has(id)) { this.scene.remove(m); this.nades.delete(id); }
+    this.flags.forEach((g, i) => { const o = v.points[i]?.owner ?? -1, c = !v.points.length || o < 0 ? 0xffffff : o === v.myTeam ? 0x4aa6ff : 0xff5a3c; for (const m of g.children) m.material.color.setHex(c); const P = g.cloth.geometry.attributes.position; for (let k = 0; k < P.count; k++) P.setZ(k, Math.sin(this.time * 5 + P.getX(k) * 5) * 0.09 * P.getX(k)); P.needsUpdate = true; });
+    const b = v.bomb; this.bomb.visible = !!b && (b.state === 'planted' || b.state === 'dropped'); if (this.bomb.visible) { this.bomb.position.set(b.pos.x, b.pos.y + 0.1, b.pos.z); this.bomb.material.emissive.setHex(Math.sin(this.time * 9) > 0 ? 0xff2200 : 0x110000); }
+    this.effects.update(dt, v.bullets, C, alpha); this.sky.mesh.position.copy(C.position); this.hurtLevel *= Math.exp(-dt * 1.3);
+    for (const m of this.level.children) { const s = m.geometry.boundingSphere; m.far = s.radius > 100 ? 1e4 : Math.max(0.01, Math.hypot(s.center.x - C.position.x, s.center.z - C.position.z) - s.radius * 0.7); }
+    for (const m of this.grass) { const s = m.geometry.boundingSphere; m.visible = (s.center.x - C.position.x) ** 2 + (s.center.z - C.position.z) ** 2 < (s.radius + (this.low ? 22 : 40)) ** 2; }
+    // Подвижные тени — участок 48 м впереди игрока, с шагом в точку карты теней, чтобы края не дрожали
+    const f = this.v.set(0, 0, -1).applyQuaternion(C.quaternion), k = 48 / this.near.shadow.mapSize.x * 8, nx = Math.round((C.position.x + f.x * 14) / k) * k, nz = Math.round((C.position.z + f.z * 14) / k) * k; this.near.target.position.set(nx, 0, nz); this.near.position.copy(U.uSunDir.value).multiplyScalar(45).add(this.near.target.position);
+
+    const hurt = Math.max(me && me.alive ? clamp((60 - me.health) / 80, 0, 0.7) : 0, this.hurtLevel * 0.7), flash = me && me.alive ? clamp(me.flashed / 1.8, 0, 1) : 0;
+    T.info.reset(); T.setRenderTarget(this.low ? null : this.frame); T.autoClear = true; T.render(this.scene, C);
+    if (this.gunRoot.visible || this.knife.visible) { T.autoClear = false; T.clearDepth(); T.render(this.viewScene, this.viewCamera); }
+    T.autoClear = false;
+    if (this.low) { if (hurt > 0.01 || flash > 0.01) { this.over.uniforms.hurt.value = hurt; this.over.uniforms.flash.value = flash; this.pass(this.over, null); } }
+    else {
+      let src = this.frame; this.chain.forEach((t, i) => { const d = this.down.uniforms; d.map.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.cut.value = i ? 0 : 1; this.pass(this.down, t); src = t; });
+      for (let i = this.chain.length - 1; i > 0; i--) { const u = this.up.uniforms, s = this.chain[i]; u.map.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); this.pass(this.up, this.chain[i - 1]); }
+      const u = this.final.uniforms, s = this.v.copy(U.uSunDir.value).multiplyScalar(50).add(C.position).project(C), ahead = s.z < 1 && Math.abs(s.x) < 1.3 && Math.abs(s.y) < 1.3;
+      const clear = ahead && this.map.theme.clouds < 0.8 && !this.world.raycast(C.position, U.uSunDir.value, 60) ? 1 : 0; this.glare = (this.glare || 0) + (clear - (this.glare || 0)) * Math.min(1, dt * 8);
+      u.map.value = this.frame.texture; u.bloom.value = this.chain[0].texture; u.px.value.set(1 / this.frame.width, 1 / this.frame.height); u.hurt.value = hurt; u.flash.value = flash; u.time.value = this.time % 10; u.sharp.value = 0.3 + (1 - this.scale) * 0.7; u.glare.value = ahead ? this.glare : 0; u.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5, C.aspect); u.sunCol.value.set(this.map.theme.sun); this.pass(this.final, null);
+    }
+    T.autoClear = true;
+  }
+
+  dispose() {
+    if (!this.map) return; this.effects.dispose(); this.level.traverse((m) => m.geometry?.dispose()); this.mats.dispose(); this.sky.dispose(); this.air.texture.dispose(); for (const l of [this.sun, this.near]) { l.shadow.dispose(); l.dispose(); }
+    for (const s of this.soldiers.values()) s.dispose(); for (const g of this.flags) for (const m of g.children) { m.geometry.dispose(); m.material.dispose(); }
+    this.scene.clear(); this.viewScene.remove(this.viewHemi, this.viewSun); this.soldiers.clear(); this.nades.clear(); this.grass = []; this.map = null;
+  }
+  destroy() { this.dispose(); this.freeTargets(); this.three.dispose(); this.three.forceContextLoss(); }
+}
+// Положение между двумя шагами расчёта: расчёт идёт 60 раз в секунду, а экран может быть 90 или 120 Гц
+function between(a, k) { const w = a.was; if (!w || k >= 1 || Math.abs(w.x - a.pos.x) + Math.abs(w.y - a.pos.y) + Math.abs(w.z - a.pos.z) > 2) return a.pos; return { x: w.x + (a.pos.x - w.x) * k, y: w.y + (a.pos.y - w.y) * k, z: w.z + (a.pos.z - w.z) * k }; }
