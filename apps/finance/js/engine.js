@@ -323,7 +323,7 @@ const FinCore = (() => {
     for (const x of data.tx) {
       const m = by === 'm' && x.m || x.d.slice(0, 7); if (by === 'd') seen.add(m);
       if (x.t === 'm' || (by === 'd' ? x.t === 'a' || x.t === 'h' : x.t === 'i' && calc.has(x.p || ''))) continue;
-      const e = x.t === 'e'; seen.add(m); items.push({ t: e ? 'out' : 'in', x: x.id, m, a: x.t === 'h' ? -x.a : x.a, k: e ? x.k : x.p, i: x.i, p: x.p, w: x.w, s: cash(x) });
+      const e = x.t === 'e'; seen.add(m); items.push({ t: e ? 'out' : 'in', x: x.id, d: x.d, m, a: x.t === 'h' ? -x.a : x.a, k: e ? x.k : x.p, i: x.i, p: x.p, w: x.w, s: cash(x) });
     }
     const months = monthsOf(seen);
     let rows = null; if (by === 'd') { let was = data.ref.wallets.reduce((s, w) => s + (w.open || 0), 0); const at = new Map(months.map(m => [m, 0])); for (const x of data.tx) flow(x, (w, v) => { const m = x.d.slice(0, 7); at.set(m, at.get(m) + v); }); rows = months.map(m => { const r = { m, was, now: was + at.get(m) }; was = r.now; return r; }); }
@@ -417,10 +417,15 @@ const FinCore = (() => {
     return v ? `${kind || 'Бензин'}-${v}${rest ? ', ' + rest : ''}` : rest;
   }
   const isFuel = item => !!item && FUEL_ITEM.test(String(item.n).toLowerCase().replace(/ё/g, 'е'));
+  /** Расходы на машину, кроме топлива: по названию статьи или её вида. Такси и автобус — не своя машина. */
+  const CAR = /(^|[^а-я])(авто|машин|шин[аы]|шиномонтаж|мойк|запчаст|парковк|стоянк|осаго|каско|техосмотр|моторн)/, RIDE = /автобус|такси|маршрут|каршеринг/;
+  const carIds = data => { const low = n => String(n || '').toLowerCase().replace(/ё/g, 'е'), kind = new Map(data.ref.kinds.map(k => [k.id, low(k.n)])); return new Set(data.ref.items.filter(x => !isFuel(x) && !RIDE.test(low(x.n)) && (CAR.test(low(x.n)) || CAR.test(kind.get(x.k) || '') && !RIDE.test(kind.get(x.k)))).map(x => x.id)); };
   const fuelIds = data => new Set(data.ref.items.filter(isFuel).map(x => x.id));
-  /** Заправки за период: { list, l, a, c, price, kinds, miss — без литров, km, rate — литров на 100 км }. a — только там, где литры известны. */
+  /** Заправки за период: { list, l, a, c, price, kinds, miss — без литров, km, rate — литров на 100 км, run }. a — только там, где литры известны.
+   *  run — между показаниями одометра: { km, l, a — топливо с известными литрами, all — всё топливо, car — остальные расходы на машину, items — какие статьи }, нет пробега — null.
+   *  est — то же самое примерно, когда показаний на границах периода нет: пробег между соседними записями (не реже раза в 45 дней) делим поровну по дням. */
   function fuel(data, period = '', ids = fuelIds(data)) {
-    const r = { list: [], l: 0, a: 0, all: 0, c: 0, price: 0, kinds: [], miss: [], km: 0, rate: 0 }, kinds = new Map(), every = [];
+    const r = { list: [], l: 0, a: 0, all: 0, c: 0, price: 0, kinds: [], miss: [], km: 0, rate: 0, run: null, est: null }, kinds = new Map(), every = [];
     for (const x of data.tx) if (x.t === 'e' && ids.has(x.i)) {
       const p = parseLitres(x.n); every.push([x, p]); if (!x.d.startsWith(period)) continue;
       const q = { x, l: p?.l || 0, n: p?.n || '' }, back = x.a < 0 ? -1 : 1; r.list.push(q); r.all += x.a; if (!p) { r.miss.push(x); continue; }
@@ -431,8 +436,15 @@ const FinCore = (() => {
     const from = period ? addDays(period.length === 7 ? period + '-01' : period + '-01-01', -7) : '', to = period.length === 7 ? lastDay(period) : period ? period + '-12-31' : '9999', cars = new Map();
     for (const x of data.auto.log) if (x.d >= from && x.d <= to) { const s = cars.get(x.c); if (s) s.b = x; else cars.set(x.c, { a: x, b: x }); }
     const span = [...cars.values()].filter(s => s.b.km > s.a.km).sort((x, y) => x.a.d < y.a.d ? -1 : 1), one = span.every((s, i) => !i || s.a.d >= span[i - 1].b.d);      // две машины сразу — не понять, какую заправляли
-    if (span.length && one) { const near = every.filter(([x]) => span.some(s => x.d > s.a.d && x.d <= s.b.d)), l = near.reduce((s, [x, p]) => s + (p ? x.a < 0 ? -p.l : p.l : 0), 0), miss = near.filter(e => !e[1]).length, km = span.reduce((s, c) => s + c.b.km - c.a.km, 0);
-      if (km >= 100 && l > 0 && miss <= near.length / 10) { r.km = km; r.rate = Math.round(l / km * 1000) / 10; } }
+    if (span.length && one) { const inside = x => span.some(s => x.d > s.a.d && x.d <= s.b.d), near = every.filter(([x]) => inside(x)), l = near.reduce((s, [x, p]) => s + (p ? x.a < 0 ? -p.l : p.l : 0), 0), miss = near.filter(e => !e[1]).length, km = span.reduce((s, c) => s + c.b.km - c.a.km, 0);
+      if (km >= 100 && l > 0 && miss <= near.length / 10) { r.km = km; r.rate = Math.round(l / km * 1000) / 10;
+        const car = carIds(data), sum = q => q.reduce((s, x) => s + x.a, 0), rest = data.tx.filter(x => x.t === 'e' && car.has(x.i) && inside(x)); r.run = { km, l, a: sum(near.filter(e => e[1]).map(e => e[0])), all: sum(near.map(e => e[0])), car: sum(rest), items: [...new Set(rest.map(x => x.i))] }; } }
+    if (!r.run && period && r.l > 0 && r.miss.length <= r.list.length / 10) {
+      const day = d => Date.parse(d) / 864e5, a = period.length === 7 ? period + '-01' : period + '-01-01', z = addDays(to, 1), logs = new Map(); for (const x of data.auto.log) if (logs.has(x.c)) logs.get(x.c).push(x); else logs.set(x.c, [x]);
+      const at = (l, d) => { let i = l.length - 1; while (i >= 0 && l[i].d > d) i--; const p = l[i], n = l[i + 1]; return !p ? null : p.d === d ? p.km : n && day(n.d) - day(p.d) <= 45 ? p.km + (n.km - p.km) * (day(d) - day(p.d)) / (day(n.d) - day(p.d)) : null; };
+      const kms = [...logs.values()].map(l => l.at(-1).d < a || l[0].d > to ? 0 : at(l, a) === null || at(l, z) === null ? NaN : at(l, z) - at(l, a)).filter(v => v !== 0);
+      if (kms.length === 1 && kms[0] >= 100) { const car = carIds(data), rest = data.tx.filter(x => x.t === 'e' && car.has(x.i) && x.d.startsWith(period)); r.est = { km: Math.round(kms[0]), l: r.l, a: r.a, all: r.all, car: rest.reduce((s, x) => s + x.a, 0), items: [...new Set(rest.map(x => x.i))] }; }
+    }
     return r;
   }
 
@@ -466,7 +478,7 @@ const FinCore = (() => {
     return { data: r.data, at: o.at };
   }
 
-  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
+  return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, carIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
     emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, monthsOf, cashOf, crossData, summary, OFF, tuck, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();
 globalThis.FinCore = FinCore;                          // для сервера: там файл подключается как модуль

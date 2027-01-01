@@ -8,8 +8,8 @@ SEED = """(() => { const S = FinCore.starter(), [a, b] = S.ref.wallets, now = Fi
   for (const m of [y, FinCore.addMonths(cm, -1), cm]) { t('a' + m, 'e', m + '-01', 12300, a.id, { i: S.ref.items[0].id, k: S.ref.items[0].k }); t('b' + m, 'e', m + '-01', 7777700, b.id, { i: 'se', p: 'p2', n: 'ТАЙНОЕ' }); t('f' + m, 'e', m + '-01', 6666600, b.id, { i: 'fu', n: 'Бензин-33 ТАЙНОЕ' });
     t('i' + m, 'i', m + '-01', 50000000, b.id, { p: 'p2', n: 'ТАЙНОЕ' }); t('c' + m, 'a', m + '-01', 900000, '', { p: 'p1' }); t('d' + m, 'i', m + '-01', 800000, b.id, { p: 'p1', n: 'ТАЙНОЕ' }); t('m' + m, 'm', m + '-01', 40000, b.id, { w2: a.id }); }
   S.plans.push({ id: 'pl', n: 'Аренда', a: 100000, ev: 1, m: cm, day: 28, w: b.id }); FinCore.sortTx(S.tx); Store.save(S); window.WID = [a.id, b.id]; go('home'); })()"""
-# все суммы экранов: скрытие не должно менять ни одной (списки кошельков — отдельно)
-SUMS = """(() => { const out = {}, see = n => { out[n] = document.querySelector('main').innerText.replace(/\\s+/g, ' '); };
+# все суммы экранов: скрытие не должно менять ни одной (списки кошельков и карточка «Из каких кошельков» — отдельно)
+SUMS = """(() => { const out = {}, see = n => { document.querySelectorAll('[data-dash=outw]').forEach(e => e.remove()); out[n] = document.querySelector('main').innerText.replace(/\\s+/g, ' '); };
   go('home'); out.home = document.querySelector('.hero').innerText + [...document.querySelectorAll('.trio')].map(e => e.innerText); go('reports'); see('reports');
   for (const t of ['', 'exp', 'inc', 'mov']) { Acts.openOps({ t }); see('ops ' + t); }
   for (const id of Object.keys(REPORTS)) if (id !== 'flow' && id !== 'line') for (const s of ['month', 'year', 'all']) for (const k of ['e', 'i']) { Rep.scope = s; Rep.m = FinCore.today().slice(0, 7); Rep.kind = k; go('rep', id); see(id + ' ' + s + ' ' + k); }

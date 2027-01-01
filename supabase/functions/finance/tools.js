@@ -215,7 +215,7 @@ const READ = {
       case 'settlements': return { ...head, about: 'accrued − deducted − paid = debt: сколько контрагент ещё должен пользователю', settlements: C.settle(D.tx, p).map(r => ({ party: pn(r.p), accrued: som(r.acc), deducted: som(r.hold), paid: som(r.paid), debt: som(r.debt), months: r.months.slice(0, 24).map(q => ({ month: q.m, accrued: som(q.acc), deducted: som(q.hold), paid: som(q.paid), debt: som(q.debt) })) })) };
       case 'wallets': return { ...head, wallets: C.tuck(D, C.turnover(D, p)).map(r => ({ wallet: r.id === C.OFF ? HIDDEN : nameOf(D, 'wallets', r.id) || 'не указан', opening: som(r.open), income: som(r.inc), expense: som(r.exp), transferred_out: som(r.out), transferred_in: som(r.into), closing: som(r.close) })) };
     }
-    if (a.report === 'fuel') { const f = C.fuel(D, p), show = r => ({ litres: r.l, spent: som(r.a), price_per_litre: som(r.price), ...(r.rate ? { litres_per_100_km: r.rate, km: r.km } : {}) }), n = p.length === 4 ? 7 : p ? 0 : 4;
+    if (a.report === 'fuel') { const f = C.fuel(D, p), show = r => ({ litres: r.l, spent: som(r.a), price_per_litre: som(r.price), ...(r.rate ? { litres_per_100_km: r.rate, km: r.km, fuel_cost_per_km: som(Math.round(r.run.all / r.run.km)), car_cost_per_km: som(Math.round((r.run.all + r.run.car) / r.run.km)) } : {}) }), n = p.length === 4 ? 7 : p ? 0 : 4;
       return { ...head, ...show(f), by_fuel: f.kinds.map(k => ({ fuel: k.n, litres: k.l, spent: som(k.a), price_per_litre: k.l > 0 ? som(Math.round(k.a / k.l)) : 0 })), without_litres: f.miss.map(x => showTx(D, x)).slice(-20), ...(n ? { parts: [...new Set(f.list.map(q => q.x.d.slice(0, n)))].sort().map(m => ({ period: m, ...show(C.fuel(D, m)) })) } : {}) }; }
     stop('Неизвестный отчёт.');
   },

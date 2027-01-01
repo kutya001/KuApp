@@ -121,3 +121,19 @@ test('«Учёт компаний»: поступления, разовые пл
   const due = o => { const Q = C.build([...REF, ...[...D.op.values()].map(({ id, r, ...d }) => row('op', id, d)), row('repeat', 'r', { n: 'П', a: 500, day: 15, m: '2026-01', w: 'w', p: 'p', ...o })]); return C.dues(Q, '2026-02-20').map(e => e.d + (e.late ? '!' : '')); };
   assert.deepEqual(due({}), [], 'разовый: тот же получатель и сумма'); assert.deepEqual(due({ a: 501 }), ['2026-01-15!']); assert.deepEqual(due({ m: '2026-02' }), ['2026-02-15!'], 'более ранняя оплата не подходит'); assert.deepEqual(due({ t: 'in', ev: 1, m: '2026-02' }), ['2026-03-15'], 'приход закрывает поступление'); assert.deepEqual(due({ ev: 1, m: '2026-02' }), ['2026-02-15!', '2026-03-15']); assert.deepEqual(due({ a: 9, skip: ['2026-01'] }), []);
 });
+
+test('деньги по дням сходятся с прогнозом; план и оплата по месяцам', () => {
+  const l = [{ id: 'a', a: 300, m: '2026-01', day: 5 }, { id: 'b', t: 'in', a: 900, m: '2026-01', day: 6 }, { id: 'c', a: 800, m: '2026-01', day: 20 }, { id: 'd', t: 'in', a: 500, m: '2026-01', day: 25 }], now = '2026-01-10', E = P.agenda(l, { now, to: '2026-01-31', paid: () => null }), ahead = [{ d: '2026-01-15', in: 50, out: 20 }];
+  const D = P.daily(E, 1000, now, '2026-01-31', undefined, ahead); assert.equal(D.length, 22); assert.equal(D[0].a, 700, 'просроченное — сегодня'); assert.equal(D.at(-1).a, P.forecast(E, 1000, now, undefined, ahead).left); assert.deepEqual(D.filter(x => x.ev.length).map(x => x.d), ['2026-01-10', '2026-01-20', '2026-01-25']);
+  const r = [{ id: 'r', a: 100, ev: 1, m: '2025-11', day: 5 }, { id: 's', t: 'in', a: 700, ev: 1, m: '2026-01', day: 8 }, { id: 'q', a: 40, m: '2026-01', day: 28 }], paid = (x, m) => x.id === 'r' && m === '2025-12' ? { a: 130 } : x.id === 's' && m === '2026-01' ? { a: 650 } : null;
+  const M = P.planned(r, { now, from: '2025-11', to: '2026-02', paid }); assert.deepEqual(M.map(x => [x.m, x.need, x.paid, x.late, x.n, x.wait, x.got]), [['2025-11', 100, 0, 100, 1, 0, 0], ['2025-12', 130, 130, 0, 1, 0, 0], ['2026-01', 140, 0, 100, 2, 650, 650], ['2026-02', 100, 0, 0, 1, 700, 0]]);
+});
+
+test('графики сводной: прежний период, итоги, группы', () => {
+  const b = (from, to, now = '2026-04-12', first = '2024-01') => P.before({ from, to }, now, first);
+  assert.deepEqual(b('2026-01', '2026-12'), { from: '2025-01', to: '2025-04', day: '12' }, 'этот год — с тем же куском прошлого'); assert.deepEqual(b('2025-01', '2025-12'), { from: '2024-01', to: '2024-12', day: '' }); assert.deepEqual(b('2026-02', '2026-04'), { from: '2025-11', to: '2026-01', day: '12' });
+  assert.deepEqual(b('2026-03', '2026-03'), { from: '2026-02', to: '2026-02', day: '' }); assert.equal(b('', '2026-03'), null); assert.equal(b('2024-01', '2024-12'), null, 'раньше записей не вели'); assert.equal(b('2026-04', '2026-04', '2026-04-30').day, '');
+  const x = (i, t, m, a, k, d = m + '-05') => ({ x: i, t, m, a, k, d }), l = [x('1', 'in', '2026-03', 900, 'p'), x('2', 'out', '2026-03', 300, 'h'), x('3', 'out', '2026-04', 50, 'h'), x('4', 'out', '2026-02', 100, 'f')], B = P.board(l, ['2026-02', '2026-03', '2026-04'], '2026-04-12');
+  assert.deepEqual([B.inc, B.exp, B.n, B.avg], [900, 450, 4, 200], 'в среднем — по законченным месяцам'); assert.deepEqual(P.groups(l.filter(q => q.t === 'out'), [x('0', 'out', '2025-03', 70, 'h')], 'k', ['2026-02', '2026-03', '2026-04'], ['k']), [{ id: 'h', k: 'out/h', t: 'out', a: 350, was: 70, v: [0, 300, 50] }, { id: 'f', k: 'out/f', t: 'out', a: 100, was: 0, v: [100, 0, 0] }]);
+  assert.deepEqual(['2026-01-12', '2026-01-13'].map(d => P.inBefore(x('9', 'out', '2026-01', 1, '', d), b('2026-02', '2026-04'))), [true, false]);
+});

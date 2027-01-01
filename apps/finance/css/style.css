@@ -267,11 +267,11 @@ th .link{min-height:28px;padding:0}
 .chart path.ln,.spark .ln{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .chart path.wash,.spark .wash{fill:var(--c);opacity:.11}
 .dot{fill:var(--c);stroke:var(--field);stroke-width:2}
-.cross{stroke:var(--muted);stroke-width:1}
+.vline{stroke:var(--muted);stroke-width:1}
 .scrub{touch-action:pan-y;outline-offset:4px;border-radius:8px}
 .spark{display:block;width:100%}
 .band{cursor:pointer;outline:0}.band .hit{fill:transparent}
-.band .cross{opacity:0}.band.on .cross{opacity:1}.band .dot{pointer-events:none}.band:not(.on) .dot.far{opacity:0}.band.on .dot{r:5.5px}.band.on .hit{fill:rgba(var(--hi-rgb),.06)}.band.on text{fill:var(--text);font-weight:600}
+.band .vline{opacity:0}.band.on .vline{opacity:1}.band .dot{pointer-events:none}.band:not(.on) .dot.far{opacity:0}.band.on .dot{r:5.5px}.band.on .hit{fill:rgba(var(--hi-rgb),.06)}.band.on text{fill:var(--text);font-weight:600}
 .band:focus-visible .hit{stroke:var(--accent);stroke-width:2}
 .read{min-height:36px;color:var(--text-soft)}
 .mini select{min-height:40px}
@@ -472,11 +472,11 @@ html.desk[data-theme=warm]{--thead:#f7e8ce;--tadd:#f8e0c8}
 .desk .full>.report{flex:1;min-height:0;display:flex;flex-direction:column}.full .report>.fill{flex:1;display:flex;flex-direction:column}
 .share{display:flex;align-items:center;gap:8px;justify-content:flex-end}.share .bar{width:54px;margin:0;flex:none}.share span{min-width:32px}
 .desk .report:is(.r-sum,.r-days,.r-months,.r-years,.r-line,.r-settle,.r-fuel){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
-.r-fuel>section:has(.chart){grid-area:1/2/4/3}.desk .report.r-fuel{grid-template-rows:auto auto 1fr;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.desk .report.r-fuel{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr}.desk .r-fuel>section{grid-column:1}.desk .r-fuel>.fuel-t{grid-area:1/2/3/3}
 .desk .report.r-sum{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
 .r-sum>section:nth-child(2){grid-area:1/2/4/3}.desk .report.r-sum{grid-template-rows:auto auto 1fr}.r-sum>:not(section:nth-child(2)){grid-column:1}
 .desk .report.r-settle{grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}.r-settle:has(>section:nth-child(3))>section:first-child{grid-column:1/-1}
-.desk .r-line>.slide{grid-column:1/-1;margin-bottom:0;flex-wrap:wrap}.desk .r-line>section:first-of-type,.desk :is(.r-months,.r-years)>section:first-child{position:sticky;top:0}
+.desk .r-line>.slide{grid-column:1/-1;margin-bottom:0;flex-wrap:wrap}.desk .r-line>section:first-of-type,.desk .r-years>section:first-child{position:sticky;top:0}
 .desk .r-days>section:first-child{grid-row:1/3}.desk .r-days{grid-template-rows:auto 1fr}.more-c{margin-top:14px}
 .desk .r-days .cell{max-height:74px}
 .desk .report>.card:has(>.empty:only-child){grid-area:auto/1/auto/-1}
@@ -723,6 +723,13 @@ td:last-child:has(.g-ok){padding:0 6px}
 .cell.big em{font-style:normal;display:flex;gap:6px;align-items:baseline;min-width:0;border-radius:6px;padding:0 5px;font-size:12px;line-height:18px}.cell.big em.top{padding:0 2px;justify-content:space-between;line-height:16px}.cell.big small{font-size:11px;color:var(--text-soft);white-space:nowrap}.cell.big .rest{padding-left:6px;line-height:14px}
 .paycal .cell.big em>span{padding:0;font-size:inherit;color:inherit;background:none}.paycal .cell.big em>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.paycal .cell.big em>span:last-child{flex:none;font-weight:600}
 @media (max-width:759px){.paycal .cell{aspect-ratio:1/1.55;max-height:92px}}
+/* графики под сводной, в топливе и в календаре */
+.dash,.pay-dash{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}.dash .card,.pay-dash .card{margin:0;min-width:0;max-width:none}.dash{margin-top:14px;grid-column:1/-1}.r-months>.cross-f{grid-column:1/-1}
+.dash h3,.pay-dash h3{margin:0 0 4px}.dash-k{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}.dash .read,.pay-dash .read{min-height:36px}.read .link{display:inline;min-height:0;padding:6px 4px}
+.dash-b{display:flex;align-items:center;gap:12px}.dash-b .bar{flex:1}.dash-b .spark{flex:none;width:84px;height:22px;margin:0}.meter[aria-pressed=true]{background:rgba(var(--hi-rgb),.1);box-shadow:-8px 0 0 rgba(var(--hi-rgb),.1),8px 0 0 rgba(var(--hi-rgb),.1);border-radius:6px}.dash-l .link{min-height:44px}
+.fuel-t td{white-space:nowrap}.pay-dash .bar{margin-top:10px}.bar.done i{background:var(--good)}.chart path.ln:is(.k-pay,.k-done),.chart .dot:is(.k-pay,.k-done){--c:var(--k)}.pay-dash{grid-column:1/-1}
+@media (min-width:760px){.dash,.pay-dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dash-t{grid-column:1/-1}}@media (min-width:1000px){.pay-dash{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}
+@media (min-width:1500px){.dash:has(.dash-l),.r-fuel .dash{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-c{grid-column:span 2}}
 /* все платежи: таблица и карточки */
 .pay-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:10px}.pay-tabs .seg{flex:1 1 280px;max-width:440px}.pay-tabs .seg button,.pay-tabs .link{min-height:44px}
 .paycal>.pay-all>h3{margin:6px 4px 8px}.pay-grid{display:flex;flex-direction:column;height:calc(var(--n)*36px + 150px)}.pay-grid .g-scroll .btn.mini{min-height:32px;padding:0 12px;border-radius:10px;font-size:13px}

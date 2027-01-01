@@ -12,7 +12,7 @@ const crossWho = (items, dims) => dims.includes('p') ? items.map(x => x.t === 'i
 const crossOf = (by, now) => { const q = FinCore.crossData(Store.data, by, now), off = id => refs().wallets.get(id)?.off; return { ...q, items: q.items.map(x => off(x.w) ? { ...x, w: FinCore.OFF } : x) }; };
 function repCross(box) {
   crossTable(box, {
-    ...CROSS, own: crossOwn(), id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], from: 1, tail: 1, heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам',
+    ...CROSS, own: crossOwn(), id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], from: 1, tail: 1, dash: dashDraw, heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам',
     build({ by, dims, sort, only, sift }) { const q = crossOf(by, FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.pivot(crossWho(z.items, dims), dims, z.rows, crossName, { sort: sort(z.months), only }) }; },
     hint: by => `${SOMS()} ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.`
   });

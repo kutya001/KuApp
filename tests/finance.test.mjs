@@ -181,3 +181,13 @@ test('Скрытый кошелёк: итоги, остаток и операц�
   assert.deepEqual(C.balanceLine(D, '2026-02'), line); assert.deepEqual(C.crossData(D, 'd', '2026-02-01'), cross);
   b.open = 6700; c.open = -900; assert.deepEqual(C.tuck(D, [...C.balances(D)].map(([id, a]) => ({ id, a }))).map(r => r.id), [a.id, ''].slice(0, C.balances(D).has('') ? 2 : 1), 'остатка нет — и строки нет');
 });
+
+test('Топливо: цена километра, остальные расходы на машину и примерный пробег', () => {
+  const D = C.starter(); D.ref.kinds = [{ id: 'c', n: 'Авто' }]; D.ref.items = [{ id: 'f', n: 'Топливо', k: 'c' }, { id: 'w', n: 'Мойка', k: '' }, { id: 's', n: 'Страховка', k: 'c' }, { id: 't', n: 'Такси', k: 'c' }, { id: 'b', n: 'Автобус', k: '' }, { id: 'o', n: 'Масло сливочное', k: '' }]; D.auto.cars = [{ id: 'a', n: 'A' }];
+  assert.deepEqual([...C.carIds(D)], ['w', 's']); const t = (d, a, i, n = '') => D.tx.push({ id: d + i, t: 'e', d, a, w: '', w2: '', k: '', i, p: '', n, m: '' }), km = (d, n) => D.auto.log.push({ id: d, d, c: 'a', km: n, n: '' });
+  km('2026-01-01', 1000); km('2026-01-31', 2000); t('2026-01-05', 400000, 'f', 'Бензин-50'); t('2026-01-20', 240000, 'f', 'Бензин-30'); t('2026-01-21', 100000, 'w'); t('2026-01-22', 90000, 't');
+  const f = C.fuel(D, '2026-01'); assert.deepEqual(f.run, { km: 1000, l: 80, a: 640000, all: 640000, car: 100000, items: ['w'] }); assert.equal(f.est, null);
+  km('2026-02-15', 2500); km('2026-03-15', 3340); t('2026-02-17', 400000, 'f', 'Бензин-50'); D.auto.log.splice(1, 1, { id: 'x', d: '2026-01-20', c: 'a', km: 2000, n: '' }); const g = C.fuel(D, '2026-02'); assert.equal(g.run, null); assert.equal(g.rate, 0);
+  assert.equal(g.est.km, Math.round(2500 + 840 * 14 / 28 - (2000 + 500 * 12 / 26))); assert.deepEqual([g.est.l, g.est.a], [50, 400000]);
+  t('2026-03-10', 400000, 'f', 'Бензин-50'); assert.equal(C.fuel(D, '2026-03').est, null, 'месяц ещё не закрыт показанием');
+});
