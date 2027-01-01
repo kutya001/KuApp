@@ -14,6 +14,29 @@ AIM = """async n => { const S = __rubezh, C = S.input, s = S.session, me = s.me(
         if (ticks === 10 + n) { s.tick = real; ok({ seen: seen / n, moved: +Math.abs(C.yaw - from).toFixed(5), up: +Math.abs(C.pitch + 0.04).toFixed(5), fire, on: [S.settings.aimAssist, S.settings.autoFire] }); } return r; }; }); }"""
 STORED = "(JSON.parse(localStorage.getItem('rubezh_settings') || '{}'))"
 
+GUNS = """() => { const out = { bad: [], tri: 0, far: 0, ms: [], kinds: 0, sets: 0 }, seen = new Map(), Q = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const finite = g => { const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false; const n = g.attributes.normal?.array || []; for (let i = 0; i < n.length; i++) if (!Number.isFinite(n[i])) return false; return a.length > 0; };
+    const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+    // пересекает ли луч вдоль ствола через (x, y) хотя бы один треугольник
+    const hit = (meshes, x, y) => meshes.some(m => { const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count; m.updateMatrixWorld(true);
+        for (let i = 0; i < n; i += 3) { for (let j = 0; j < 3; j++) Q[j].fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(m.matrixWorld); let s = 0;
+            for (let j = 0; j < 3; j++) { const a = Q[j], b = Q[(j + 1) % 3]; s += Math.sign((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)); } if (Math.abs(s) === 3) return true; } return false; });
+    for (const w of WEAPONS) { out.kinds++; for (const att of ['none', ...attachFor(w).filter(a => a !== 'none')]) { const id = w.id + '/' + att, no = (t, v) => out.bad.push([id, t, v]); out.sets++;
+        const t0 = performance.now(), g = Guns.gun(w.id, att); out.ms.push(performance.now() - t0); g.group.updateMatrixWorld(true); const ms = []; g.group.traverse(o => o.isMesh && ms.push(o));
+        const n = ms.reduce((s, m) => s + tris(m.geometry), 0), far = Guns.gunFar(w.id, att), nf = tris(far.geo); out.tri = Math.max(out.tri, n); out.far = Math.max(out.far, nf);
+        if (n > 45000) no('треугольников', n); if (ms.length > 4) no('мешей', ms.length); if (nf > 2500) no('треугольников у дальней', nf);
+        if (!ms.every(m => finite(m.geometry)) || !finite(far.geo)) no('не число в модели'); if (![g.sight, ...g.muzzle.toArray()].every(Number.isFinite) || g.muzzle.z >= 0) no('дуло или прицел');
+        // у каждого вида и каждого обвеса своя модель, а не запасная
+        let h = 0; for (const m of ms) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 7) h = (h * 31 + Math.round(a[i] * 1e5)) | 0; } h = n + ':' + h; if (seen.has(h)) no('копия', seen.get(h)); seen.set(h, id);
+        // линия прицела: на ней мушка или точка, а рядом цель ничем не закрыта; в оптике стекло закрывает центр нарочно
+        const solid = ms.filter(m => !m.material.transparent); if (w.cls === 'sniper' || att === 'scope') { if (!hit(solid, 0.0004, g.sight + 0.0003)) no('оптика не на линии'); }
+        else if (att === 'reddot') { if (!hit(solid, 0.0002, g.sight + 0.0001)) no('нет точки'); for (const [x, y] of [[0.004, 0.0003], [-0.004, 0.0003], [0.0003, 0.004], [0.0003, -0.004]]) if (hit(solid, x, g.sight + y)) no('точка закрыта', [x, y]); }
+        else { if (hit(solid, 0.0002, g.sight + 0.0007)) no('цель закрыта'); if (!hit(solid, 0.0002, g.sight - 0.0015)) no('нет мушки'); }
+        // руки и все стадии перезарядки и затвора: ни одного «не числа»
+        for (const empty of [false, true]) for (let t = 0; t <= 1; t += 0.05) { Guns.act(g, { reload: t, empty, cycle: -1, kick: 0, held: 1 }); if (![...g.L.p.toArray(), ...g.R.p.toArray(), ...g.L.q.toArray(), ...g.R.q.toArray(), ...g.mag.position.toArray(), ...g.bolt.position.toArray()].every(Number.isFinite)) { no('перезарядка', t); break; } }
+        for (let t = 0; t <= 1; t += 0.1) { Guns.act(g, { reload: -1, empty: false, cycle: t, kick: 1 - t, held: 0 }); if (![...g.L.p.toArray(), ...g.R.p.toArray(), ...g.bolt.position.toArray()].every(Number.isFinite)) { no('затвор', t); break; } } g.dispose(); } }
+    out.ms.sort((a, b) => a - b); out.mid = +out.ms[out.ms.length >> 1].toFixed(1); out.max = +out.ms.at(-1).toFixed(1); delete out.ms; return out; }"""
+
 
 async def helpers(pg, f, tag):
     """Автонаводка и автострельба: выключаются пальцем на паузе посреди боя, действуют сразу, друг от друга не зависят."""
@@ -130,6 +153,12 @@ async def soldiers(f, tag):
     T.check(r['slip'] < 4 and r['calls'] <= 4, tag + 'бойцы: стопы не скользят, вызовов отрисовки мало', r)
 
 
+async def guns(f, tag):
+    """Оружие: все виды со всеми обвесами собираются, у каждого своя модель, пределы треугольников, линия прицела свободна, в движениях рук нет «не чисел»."""
+    r = await f.evaluate(GUNS)
+    T.check(r['kinds'] >= 20 and not r['bad'], tag + f"модели оружия: {r['kinds']} видов, {r['sets']} сборок", r)
+
+
 async def t_rubezh(b):
     T.open_new()
     for size in T.SIZES4:
@@ -163,6 +192,7 @@ async def t_rubezh(b):
             # Качество падает, когда кадры долгие, и возвращается, когда запас есть
             r = await f.evaluate('''() => { const R = __rubezh.renderer, a = []; R.autoScale = true; R.scale = 1; R.slow = R.fast = R.seen = R.seenTime = R.lockUp = 0; for (let i = 0; i < 200; i++) R.adapt(40); a.push(R.scale); for (let i = 0; i < 6000; i++) R.adapt(16); a.push(R.scale); return a }''')
             T.check(r[0] < 0.8 and r[1] > r[0], tag + 'чёткость подстраивается под устройство', r)
+            await guns(f, tag)
         if size == (1280, 800): await combat(f, tag); await f.evaluate("__rubezh.startLocal({ map: 'quarter', mode: 'tdm', difficulty: 1, bots: 3 })")
         await f.evaluate('kuBack()'); T.check(await f.evaluate('__rubezh.state') == 'pause', tag + '«Назад» — пауза')
         T.check(await f.locator('#pause-tools [data-ku-theme]').is_visible(), tag + 'на паузе есть «Тема»')

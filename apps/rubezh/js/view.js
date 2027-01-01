@@ -110,9 +110,9 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
       else if (r.e === 'shot') {
         const s = weaponStats(r.w, r.att), quiet = r.att === 'suppressor';
         if (me && r.a === me.id) {
-          this.kick = Math.min(1.6, this.kick + (s.cls === 'sniper' || s.cls === 'shotgun' ? 1.4 : s.cls === 'pistol' ? 0.8 : 0.55)); this.flashTime = quiet ? 0 : 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(0.75 + Math.random() * 0.5);
+          this.kick = Math.min(1.6, this.kick + (s.cls === 'sniper' || s.cls === 'shotgun' ? (s.auto ? 0.95 : 1.4) : s.auto ? 0.5 : 0.8)); this.flashTime = quiet ? 0 : 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(0.75 + Math.random() * 0.5);
           const n = vec(Math.cos(me.yaw), 0, -Math.sin(me.yaw)), d = dirOf(me.yaw, me.pitch), at = (f, x, y) => ({ x: r.o.x + d.x * f + n.x * x, y: r.o.y + d.y * f - y, z: r.o.z + d.z * f + n.z * x });
-          if (s.cls !== 'sniper' && s.cls !== 'shotgun') this.effects.casing(at(0.45, 0.14, 0.14), n); if (!quiet) this.effects.light(at(1, 0.1, 0.1), 9); this.effects.burst(1, at(1.1, 0.12, 0.12), d, 1.6, 0.3, { life: 0.7, size: 0.07, grow: 0.8, drag: 4, alpha: 0.1, gravity: -0.3, light: this.sunny });
+          this.slideT = 0; if (!this.gun?.turn && !this.gun?.pump) this.effects.casing(at(0.45, 0.14, 0.14), n); if (!quiet) this.effects.light(at(1, 0.1, 0.1), 9); this.effects.burst(1, at(1.1, 0.12, 0.12), d, 1.6, 0.3, { life: 0.7, size: 0.07, grow: 0.8, drag: 4, alpha: 0.1, gravity: -0.3, light: this.sunny });
         } else { const b = this.soldiers.get(r.a), a = actors.find((q) => q.id === r.a); if (b && a) { b.recoil = 1; this.effects.muzzle(b.muzzle.getWorldPosition(new THREE.Vector3()), dirOf(a.yaw, a.pitch), quiet); } }
       }
   }
@@ -145,23 +145,33 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
     const floor = W && W.raycast(at(P.x, P.y + 0.3, P.z), at(0, -1, 0), 12); s.depth = floor ? Math.max(0, floor.t - 0.3) : 0; s.sink = 0;
   }
 
+  // Оружие в руках: место, качание, отдача, перезарядка. Сами движения магазина, затвора и кистей — Guns.act
   updateViewModel(e, dt) {
-    const w = e.weapons[e.cur], key = w.id + w.att;
-    if (this.armsKey !== e.team) { this.arms.forEach((a) => (this.gunRoot.remove(a), a.geometry.dispose())); this.arms = [Models.arm(0, 1), Models.arm(0, -1)]; this.armsKey = e.team; this.gunRoot.add(...this.arms, this.flash); }
-    if (key !== this.gunKey) { if (this.gun) { this.gunRoot.remove(this.gun.group); this.gun.dispose(); } this.gunKey = key; this.gun = Models.gun(w.id, w.att); this.gunRoot.add(this.gun.group); this.flash.position.copy(this.gun.muzzle); this.flash.position.z -= 0.03; }
-    const g = this.gun, st = weaponStats(w.id, w.att), ads = e.ads * e.ads * (3 - 2 * e.ads), scoped = st.zoom >= 2.5 && ads > 0.92; this.gunRoot.visible = e.alive && !scoped && e.melee <= 0;
-    const speed = e.onGround ? Math.hypot(e.vel.x, e.vel.z) : 0; this.bob += dt * speed * 1.9; const walk = (1 - ads * 0.9) * Math.min(1, speed / 4), S = this.sway, q = Math.min(1, dt * 9);
-    const yaw = clamp(wrapAngle(e.yaw - S.lastYaw), -0.1, 0.1), pitch = clamp(e.pitch - S.lastPitch, -0.1, 0.1); S.lastYaw = e.yaw; S.lastPitch = e.pitch; S.x += (yaw * 0.5 - S.x) * q; S.y += (-pitch * 0.5 - S.y) * q; this.kick *= Math.exp(-dt * 13);
-    this.land += ((e.onGround ? 0 : clamp(e.vel.y * 0.02, -0.06, 0.06)) - this.land) * Math.min(1, dt * 10);
-    const pistol = st.cls === 'pistol', p = this.v.set(pistol ? 0.13 : 0.15, pistol ? -0.15 : -0.195, pistol ? -0.42 : -0.43).lerp(new THREE.Vector3(0, -g.sight, pistol ? -0.38 : st.cls === 'sniper' ? -0.34 : -0.3), ads);
-    p.x += Math.cos(this.bob) * 0.012 * walk + S.x * (1 - ads * 0.7); p.y += -Math.abs(Math.sin(this.bob)) * 0.014 * walk + S.y * (1 - ads * 0.7) + Math.sin(this.time * 1.6) * 0.002 * (1 - ads) - this.land * (1 - ads * 0.6); p.z += this.kick * 0.05 * (1 - ads * 0.4);
-    let rx = this.kick * 0.09 * (1 - ads * 0.75) + this.land * 0.5, ry = S.x * 1.5 * (1 - ads), rz = S.x * 0.8 * (1 - ads), mag = 0;
-    this.sprint = (this.sprint || 0) + ((e.sprinting ? 1 : 0) - (this.sprint || 0)) * Math.min(1, dt * 11); ry += 0.65 * this.sprint; rx -= 0.18 * this.sprint; p.x -= 0.03 * this.sprint; p.y -= 0.03 * this.sprint;
-    if (e.reloading > 0) { const t = clamp(1 - e.reloading / (w.mag === 0 ? st.reloadEmpty : st.reload), 0, 1), k = st.perShell ? 0.6 : Math.min(1, Math.sin(t * Math.PI) * 1.8); rz += 0.5 * k; rx += 0.12 * k; p.y -= 0.02 * k; p.x -= 0.02 * k; if (!st.perShell) mag = t > 0.18 && t < 0.66 ? Math.sin(((t - 0.18) / 0.48) * Math.PI) : 0; else mag = 0.12 + 0.12 * Math.sin(this.time * 9); }
-    if (e.switching > 0) { const t = Math.min(1, e.switching / st.switchTime); p.y -= t * 0.25; rx -= t * 0.8; } if (e.cooking >= 0 || e.mantle) { p.y -= 0.2; rx -= 0.5; }
-    this.gunRoot.position.copy(p); this.gunRoot.rotation.set(rx, ry, rz); if (!st.perShell) { g.mag.position.set(0, -mag * 0.3, mag * 0.05); g.mag.rotation.x = -mag * 0.5; }
-    const [R, L] = this.arms; if (this.heldKey !== key) { this.heldKey = key; const C = st.cls, H = Models.HOLD, put = (a, m) => { a.matrixAutoUpdate = false; a.rest = m; }; put(R, H.grip(C === 'pistol' ? -0.012 : C === 'shotgun' ? 0.03 : 0)); put(L, pistol ? H.both() : C === 'smg' ? H.fore(0, 0.036, -0.26, 0.046) : C === 'shotgun' ? H.fore(0, 0.03, -0.33, 0.046) : C === 'sniper' ? H.fore(0, 0.022, -0.24, 0.044) : H.fore(0, 0.046, -0.31, 0.05)); }
-    R.matrix.copy(R.rest); L.matrix.copy(L.rest); const E = L.matrix.elements; E[12] -= mag * 0.03; E[13] -= mag * (pistol ? 0.16 : 0.26); E[14] += mag * (pistol ? 0.03 : 0.2); R.matrixWorldNeedsUpdate = L.matrixWorldNeedsUpdate = true;
+    const w = e.weapons[e.cur], key = w.id + w.att, S = this.sway;
+    if (!this.arms.length) { this.arms = [0, 1].map(() => { const m = new THREE.Mesh(undefined, Models.material()); m.matrixAutoUpdate = false; m.frustumCulled = false; return m; }); this.gunRoot.add(...this.arms, this.flash); this.act = { reload: -1, empty: false, cycle: -1, kick: 0, held: 0 }; }
+    if (key !== this.gunKey) {
+      if (this.gun) { this.gunRoot.remove(this.gun.group); this.gun.dispose(); } this.gunKey = key; const g = (this.gun = Guns.gun(w.id, w.att)); this.gunRoot.add(g.group); this.flash.position.copy(g.muzzle); this.flash.position.z -= 0.03;
+      Guns.arms(g).forEach((geo, i) => (this.arms[i].geometry = geo)); this.slideT = 1; this.rackT = 1; this.act.held = 0; this.wasDry = false;
+    }
+    const g = this.gun, st = weaponStats(w.id, w.att), ads = e.ads * e.ads * (3 - 2 * e.ads), free = 1 - ads, scoped = st.zoom >= 2.5 && ads > 0.92, soft = (a, b, k) => a + (b - a) * Math.min(1, dt * k); this.gunRoot.visible = e.alive && !scoped && e.melee <= 0;
+    const speed = e.onGround ? Math.hypot(e.vel.x, e.vel.z) : 0; this.bob += dt * speed * 1.9; this.sprint = soft(this.sprint || 0, e.sprinting ? 1 : 0, 9); this.walk = soft(this.walk || 0, Math.min(1, speed / 4), 8); const run = this.sprint, walk = this.walk * (1 - ads * 0.94);
+    const yaw = clamp(wrapAngle(e.yaw - S.lastYaw), -0.1, 0.1), pitch = clamp(e.pitch - S.lastPitch, -0.1, 0.1), strafe = clamp((e.vel.x * Math.cos(e.yaw) - e.vel.z * Math.sin(e.yaw)) / 5, -1, 1); S.lastYaw = e.yaw; S.lastPitch = e.pitch;
+    S.x = soft(S.x, yaw * 0.5, 9); S.y = soft(S.y, -pitch * 0.5, 9); S.side = soft(S.side || 0, strafe, 7); this.kick *= Math.exp(-dt * 13); this.land = soft(this.land, e.onGround ? 0 : clamp(e.vel.y * 0.02, -0.06, 0.06), 10);
+
+    // Что сейчас делает оружие: перезарядка, передёргивание после выстрела, ход затвора
+    const A = this.act, busy = e.reloading > 0, beat = 60 / st.rpm, pistol = st.cls === 'pistol'; this.slideT = Math.min(1, this.slideT + dt / Math.min(0.085, beat * 0.9));
+    if (busy && st.perShell && !w.mag) this.wasDry = true; if (!busy && this.wasDry) { this.wasDry = false; if (w.mag) this.rackT = 0; } this.rackT = Math.min(1, this.rackT + dt / 0.5);
+    A.empty = !w.mag; A.reload = busy ? clamp(1 - e.reloading / (w.mag && !st.perShell ? st.reload : st.reloadEmpty), 0, 1) : -1; A.held = soft(A.held, busy && st.perShell ? 1 : 0, 11); A.kick = Math.sin(this.slideT * Math.PI); A.cycle = e.cooldown > 0 && w.mag ? clamp(1 - e.cooldown / beat, 0, 1) : this.rackT < 1 && !busy ? this.rackT : -1; Guns.act(g, A);
+    if (g.pop && e.alive) { const n = vec(Math.cos(e.yaw), 0, -Math.sin(e.yaw)), d = dirOf(e.yaw, e.pitch), o = eyeOf(e); this.effects.casing(vec(o.x + d.x * 0.4 + n.x * 0.14, o.y + d.y * 0.4 - 0.13, o.z + d.z * 0.4 + n.z * 0.14), n); }
+
+    // От бедра → в прицел; в прицеле остаются только крохи качания, чтобы мушка не уходила с линии выстрела
+    const T = g.tilt, B = this.bob, eye = g.eye ?? (pistol ? -0.38 : st.cls === 'sniper' ? -0.34 : -0.3), hx = pistol ? 0.115 : 0.14, hy = pistol ? -0.15 : g.hinge ? -0.21 : -0.19, hz = (pistol ? -0.4 : g.hinge ? -0.45 : -0.42) + g.step, p = this.v, q = 1 - ads * 0.7;
+    p.set(hx * free, hy * free - g.sight * ads, hz * free + eye * ads);
+    p.x += Math.cos(B) * (0.011 + run * 0.02) * walk + S.x * q - S.side * 0.008 * free + T.x - 0.055 * run; p.y += -Math.abs(Math.sin(B)) * (0.012 + run * 0.014) * walk + S.y * q + Math.sin(this.time * 1.6) * 0.0022 * free - this.land * (1 - ads * 0.6) + T.y - 0.035 * run; p.z += this.kick * 0.05 * (1 - ads * 0.4) + T.z + 0.03 * run;
+    let rx = this.kick * (g.pistol ? 0.13 : 0.085) * (1 - ads * 0.8) + this.land * 0.5 * (1 - ads * 0.5) + T.rx - 0.2 * run + Math.cos(B * 2) * 0.012 * walk + Math.sin(this.time * 1.1) * 0.003 * free, ry = S.x * 1.5 * free + T.ry + (pistol ? 0.35 : 0.72) * run + Math.cos(B) * 0.05 * run * walk + 0.02 * free, rz = S.x * 0.8 * free + T.rz - S.side * 0.05 * free + 0.16 * run - 0.035 * free + Math.sin(B) * 0.016 * walk;
+    if (e.switching > 0) { const t = Math.min(1, e.switching / st.switchTime), k = t * t * (3 - 2 * t), over = Math.sin(Math.min(1, t * 2.2) * Math.PI) * 0.12; p.y -= k * 0.3; p.x += k * 0.05; rx += -k * 0.95 + over; rz += k * 0.5; } this.stow = soft(this.stow || 0, e.cooking >= 0 || e.mantle ? 1 : 0, 14); p.y -= 0.22 * this.stow; rx -= 0.5 * this.stow;
+    this.gunRoot.position.copy(p); this.gunRoot.rotation.set(rx, ry, rz);
+    this.one ??= new THREE.Vector3(1, 1, 1); this.arms[0].matrix.compose(g.R.p, g.R.q, this.one); this.arms[1].matrix.compose(g.L.p, g.L.q, this.one); this.arms[0].matrixWorldNeedsUpdate = this.arms[1].matrixWorldNeedsUpdate = true;
     this.flashTime -= dt; this.flash.visible = this.flashTime > 0 && !scoped; this.gunLight.intensity = this.flash.visible ? 1.6 : 0; this.knife.visible = e.melee > 0 && e.alive;
     if (this.knife.visible) { const n = Math.sin(Math.min(1, (1 - e.melee / 0.55) * 1.7) * Math.PI); this.knife.position.set(0.18 - n * 0.2, -0.14 + n * 0.03, -0.25 - n * 0.22); this.knife.rotation.set(0.1, 0.5 - n * 0.2, -0.3); }
     // Оружие в руках темнеет в тени и в доме вместе с миром
