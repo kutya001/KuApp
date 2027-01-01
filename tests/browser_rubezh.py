@@ -106,6 +106,30 @@ async def combat(f, tag):
     await f.evaluate("document.getElementById('btn-quit').click()")
 
 
+async def soldiers(f, tag):
+    """Бойцы: все варианты собираются и укладываются в пределы, ни одно положение не даёт «не чисел», голова там, где её считает расчёт попаданий, повтор с прыжком времени не ломает."""
+    r = await f.evaluate("""() => { __rubezh.settings.quality = 'low'; __rubezh.startLocal({ map: 'quarter', mode: 'tdm', difficulty: 0, bots: 1 }); const R = __rubezh.renderer, real = R.render; R.render = () => {};
+        const out = { near: 0, far: 0, kinds: 0, bad: [], head: [], slip: 0, low: 9, calls: 0 }, V = new THREE.Vector3(), W = new THREE.Vector3();
+        for (let t = 0; t < 2; t++) for (let k = 0; k < Models.KINDS; k++) { const s = Models.soldier(t, k), n = (m) => m.geometry.index.count / 3; out.kinds++; out.near = Math.max(out.near, n(s.skin)); out.far = Math.max(out.far, n(s.far)); s.dispose(); }
+        const base = { name: 'x', team: 1, alive: true, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0.7, pitch: 0.1, height: 1.8, lean: 0, ads: 0, onGround: true, sprinting: false, health: 100, reloading: 0, cooking: -1, melee: 0, cur: 0 };
+        const poses = { стоит: {}, бежит: { vel: { x: 3, y: 0, z: -3 } }, рывок: { vel: { x: -4.5, y: 0, z: -5.3 }, sprinting: true }, боком: { vel: { x: 3, y: 0, z: 3 }, ads: 1 }, пятится: { vel: { x: 2, y: 0, z: 2.5 } }, присед: { height: 1.25 }, лёжа: { height: 0.6 }, прыжок: { onGround: false, vel: { x: 1, y: 3, z: 0 } }, наклон: { lean: 1 }, вверх: { pitch: 1.5, ads: 1 }, вниз: { pitch: -1.5 }, перезарядка: { reloading: 1 }, граната: { cooking: 1 }, нож: { melee: 0.3 }, ранен: { health: 20 } };
+        const sane = (s, n) => { s.root.updateMatrixWorld(true); for (const b of [...s.bones, s.gun]) if (!b.matrixWorld.elements.every(Number.isFinite)) { out.bad.push(n); break; } }, ids = WEAPONS.map((w) => w.id), names = Object.keys(poses);
+        const run = (A, n, each) => { for (let i = 0; i < n; i++) { for (const a of A) if (a.alive) { a.pos.x += a.vel.x / 60; a.pos.z += a.vel.z / 60; } R.time += 1 / 60; R.camera.position.set(A[0].pos.x, 1.6, A[0].pos.z + 5); R.updateSoldiers({ me: null, actors: A, myTeam: 0, teamMode: true }, 1 / 60, 1); if (each) each(i); } };
+        const A = names.map((n, i) => ({ ...base, pos: { x: 0, y: 0, z: 0 }, ...poses[n], id: 1000 + i, weapons: [{ id: ids[i % ids.length], att: 'none', mag: 1 }] }));
+        run(A, 60); names.forEach((n, i) => { const a = A[i], s = R.soldiers.get(a.id), k = a.height / 1.8; sane(s, n); V.set(0, 0.145, 0).applyMatrix4(s.bones[3].matrixWorld).sub(a.pos); const x = V.x * Math.cos(a.yaw) - V.z * Math.sin(a.yaw), z = V.x * Math.sin(a.yaw) + V.z * Math.cos(a.yaw); if (Math.abs(x) > 0.13 || Math.abs(z) > 0.14 || V.y < 1.5 * k || V.y > 1.8 * k) out.head.push([n, x, V.y / k, z].map((q) => (q.toFixed ? +q.toFixed(3) : q))); });
+        for (const id of ids) { const a = A[0]; a.weapons = [{ id, att: 'suppressor', mag: 1 }]; run(A, 1); sane(R.soldiers.get(a.id), id); }      // каждое оружие в руках
+        // стопа на земле стоит: носок не едет, пока боец бежит
+        const a = A[1], s = R.soldiers.get(a.id), was = [null, null]; let sum = 0, n = 0; run([a], 120, (i) => { s.root.updateMatrixWorld(true); [6, 9].forEach((b, k) => { W.set(0, -0.09, -0.12).applyMatrix4(s.bones[b].matrixWorld); if (W.y < 0.006 && i > 30) { if (was[k]) { sum += Math.hypot(W.x - was[k][0], W.z - was[k][1]); n++; } was[k] = [W.x, W.z]; } else was[k] = null; }); }); out.slip = +((sum / n) * 1000).toFixed(1);
+        // падение, затем время прыгает назад: снимок без части полей, мёртвый снова жив и стоит в другом месте
+        for (let i = 0; i < 7; i++) { a.alive = false; run([a], 70, () => { sane(s, 'падение'); for (const b of s.bones) out.low = Math.min(out.low, b.matrixWorld.elements[13]); }); const q = { id: a.id, name: 'x', team: 1, alive: true, pos: { x: 9, y: 0, z: i }, yaw: 1, pitch: 0, height: 1.8, weapons: a.weapons, cur: 0 }; R.time -= 5; R.updateSoldiers({ me: null, actors: [q], myTeam: 0, teamMode: true }, 1 / 60, 1); sane(s, 'повтор'); if (s.dead || !s.root.visible || R.soldiers.get(a.id) !== s) out.bad.push('не ожил'); V.setFromMatrixPosition(s.bones[3].matrixWorld); if (V.y < 1.3) out.bad.push('ожил лёжа'); a.alive = true; run([a], 20); }
+        const draw = (actors) => { for (let i = 0; i < 2; i++) real.call(R, { me: null, actors, bullets: [], grenades: [], points: [], sites: [], bomb: null, myTeam: 0, teamMode: true, eye: { from: { x: 0, y: 1.6, z: 6 }, to: { x: 0, y: 1, z: 0 } } }, 0.016, 1); return R.three.info.render.calls; }, none = draw([]); out.calls = draw([A[0]]) - none;
+        R.render = real; return out }""")
+    T.check(r['kinds'] == 8 and 9000 < r['near'] <= 17000 and 1500 < r['far'] <= 3500, tag + 'бойцы: 4 варианта на команду, подробная и дальняя сетки в пределах', r)
+    T.check(not r['bad'] and r['low'] > 0, tag + 'бойцы: все положения, оружие, падение и повтор — без сбоев и не сквозь пол', r)
+    T.check(not r['head'], tag + 'бойцы: голова там, где её ждёт расчёт попаданий', r['head'])
+    T.check(r['slip'] < 4 and r['calls'] <= 4, tag + 'бойцы: стопы не скользят, вызовов отрисовки мало', r)
+
+
 async def t_rubezh(b):
     T.open_new()
     for size in T.SIZES4:
@@ -135,6 +159,7 @@ async def t_rubezh(b):
                         const g = R.three.getContext(), px = new Uint8Array(4), seen = new Set(); for (let i = 1; i < 9; i++) for (let j = 1; j < 9; j++) { g.readPixels(g.drawingBufferWidth * i / 9 | 0, g.drawingBufferHeight * j / 9 | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); seen.add([px[0] >> 3, px[1] >> 3, px[2] >> 3].join()); }
                         const out = { q: R.quality, calls: R.three.info.render.calls, tri: R.three.info.render.triangles, colors: seen.size, lost: g.isContextLost(), err: g.getError(), bad: R.three.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length }; R.render = real; return out }''', [q, m])
                     T.check(r['q'] == q and not r['lost'] and not r['err'] and not r['bad'] and r['colors'] > 12 and r['calls'] < 130 and r['tri'] < 420000, tag + f'карта {m}, качество {q}: рисуется', r)
+            await soldiers(f, tag)
             # Качество падает, когда кадры долгие, и возвращается, когда запас есть
             r = await f.evaluate('''() => { const R = __rubezh.renderer, a = []; R.autoScale = true; R.scale = 1; R.slow = R.fast = R.seen = R.seenTime = R.lockUp = 0; for (let i = 0; i < 200; i++) R.adapt(40); a.push(R.scale); for (let i = 0; i < 6000; i++) R.adapt(16); a.push(R.scale); return a }''')
             T.check(r[0] < 0.8 and r[1] > r[0], tag + 'чёткость подстраивается под устройство', r)

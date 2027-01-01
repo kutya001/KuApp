@@ -83,7 +83,7 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
     this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.map = map; this.slow = this.fast = 0; this.air.now = this.air.lit = this.here = this.sunHere = 1; this.checkIn = 0; this.warm(); this.resize();
   }
   // Шейдеры готовим до боя: иначе первый выстрел и первый боец дали бы заметную паузу
-  warm() { const s = Models.soldier(0); Models.giveGun(s, 'ar15s', 'none'); s.root.position.set(0, -50, 0); this.scene.add(s.root); this.three.compile(this.scene, this.camera); this.scene.remove(s.root); s.dispose(); }
+  warm() { Models.prepare(); const s = Models.soldier(0); Models.giveGun(s, 'ar15s', 'none'); s.root.position.set(0, -50, 0); this.scene.add(s.root); this.three.compile(this.scene, this.camera); this.scene.remove(s.root); s.dispose(); }
 
   resize() {
     const c = this.three.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight, ratio = Math.min(devicePixelRatio || 1, this.maxRatio), k = ratio * this.scale;
@@ -117,27 +117,32 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
       }
   }
 
+  /* Бойцы: выбор модели и подробности — здесь, сами движения — Models.steer (живой) и Models.collapse (падение).
+   * v.actors бывают и записанными снимками (повтор убийства): часть полей может отсутствовать, время — прыгнуть назад, мёртвый — ожить. */
   updateSoldiers(v, dt, alpha) {
-    const live = new Set();
+    const mark = (this.soldierMark = (this.soldierMark || 0) + 1), eye = this.camera.position, zoom = Math.tan((this.camera.fov * Math.PI) / 360) / 0.767, edge = this.low ? 9 : this.quality === 'high' ? 17 : 13; dt = clamp(dt, 0, 0.1);
     for (const r of v.actors) {
-      if (v.me && r.id === v.me.id && v.me.alive) continue; live.add(r.id);
+      if (v.me && r.id === v.me.id && v.me.alive) continue;
       const team = v.teamMode && r.team === v.myTeam ? 0 : 1; let s = this.soldiers.get(r.id);
-      if (!s || s.team !== team) { if (s) { this.scene.remove(s.root); s.dispose(); } s = Object.assign(Models.soldier(team), { dead: r.alive ? 0 : 9, phase: Math.random() * 6, team, recoil: 0, crouch: 0, run: 0, turn: r.yaw, lean: 0, side: Math.random() < 0.5 ? 1 : -1 }); s.skin.layers.enable(2); s.gun.layers.enable(2); this.scene.add(s.root); this.soldiers.set(r.id, s); }
-      const w = r.weapons[r.cur], p = between(r, alpha); if (w) Models.giveGun(s, w.id, w.att); s.root.position.set(p.x, p.y, p.z);
-      if (!r.alive) {                                                                             // падает, подгибая ноги и роняя руки
-        s.dead += dt; const e = Math.min(1, s.dead / 0.55), k = e * e; s.root.visible = s.dead < 6; if (!s.root.visible) continue;
-        s.body.rotation.set((Math.PI / 2) * k * s.side, 0, 0.25 * k); s.body.position.set(0, 0.15 * e, 0); s.arms.rotation.set(0.7 * k, 0.3 * k, 0); s.head.rotation.set(-0.3 * k, 0.5 * k, 0); s.legs.forEach((l, i) => { l.hip.rotation.x = (i ? 0.5 : 0.15) * k; l.knee.rotation.x = -(i ? 1.0 : 0.3) * k; }); continue;
-      }
-      s.dead = 0; s.root.visible = true; const soft = (a, b, q) => a + (b - a) * Math.min(1, dt * q);
-      s.turn += wrapAngle(r.yaw - s.turn) * Math.min(1, dt * 22); s.root.rotation.y = s.turn;
-      const fwd = -(r.vel.x * Math.sin(r.yaw) + r.vel.z * Math.cos(r.yaw)), speed = Math.hypot(r.vel.x, r.vel.z); s.phase += (fwd < -0.5 ? -1 : 1) * speed * dt * 2.2; s.run = soft(s.run, Math.min(1, speed / 3), 10);
-      const prone = r.height < 0.9, step = Math.sin(s.phase) * s.run * 0.75; s.crouch = soft(s.crouch, prone ? 0 : clamp((1.8 - r.height) / 0.55, 0, 1), 14); const u = s.crouch, air = r.onGround === false ? 1 : 0; s.lean = soft(s.lean, r.lean, 12); s.recoil *= Math.exp(-dt * 16);
-      s.body.rotation.set(prone ? (-Math.PI / 2) * 0.96 : 0, 0, 0); s.body.position.set(0, prone ? 0.2 : -u * 0.42 + Math.abs(Math.cos(s.phase)) * 0.035 * s.run, prone ? 0.9 : 0);
-      s.torso.rotation.set(prone ? 0 : -(r.sprinting ? 0.3 : 0.05 * s.run) - u * 0.12, step * 0.12, -s.lean * 0.25);
-      s.legs.forEach((l, i) => { const a = i ? -step : step; l.hip.rotation.x = a + u * (i ? 0.3 : 1.35) + air * (i ? 0.5 : 0.1); l.knee.rotation.x = -Math.max(0, -a) * 0.9 - Math.abs(step) * 0.3 - u * (i ? 1.6 : 1.45) - air * 0.7; });
-      const breath = Math.sin(this.time * 1.8 + s.phase) * 0.012; s.arms.rotation.x = soft(s.arms.rotation.x, r.sprinting ? -0.5 : prone ? (Math.PI / 2) * 0.9 + r.pitch * 0.5 : r.pitch, 16) + breath * 0.1; s.arms.rotation.y = soft(s.arms.rotation.y, r.sprinting ? 0.5 : 0, 12); s.arms.position.z = s.recoil * 0.05; s.head.rotation.set(prone ? (Math.PI / 2) * 0.8 : r.pitch * 0.5 + breath, 0, 0);
+      if (!s || s.team !== team) { if (s) { this.scene.remove(s.root); s.dispose(); } s = Models.soldier(team, (r.id >> 1) % Models.KINDS); s.dead = r.alive || (v.me && r.id === v.me.id && r.respawnIn > 3) ? 0 : 9; s.seed = r.id * 1.7; s.phase = (r.id * 0.37) % 1; s.wait = 0; this.scene.add(s.root); this.soldiers.set(r.id, s); }
+      s.mark = mark; const w = r.weapons && r.weapons[r.cur || 0], a = r.was, b = r.pos, k = a && alpha < 1 && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) <= 2 ? alpha : 1, x = k < 1 ? a.x + (b.x - a.x) * k : b.x, y = k < 1 ? a.y + (b.y - a.y) * k : b.y, z = k < 1 ? a.z + (b.z - a.z) * k : b.z, p = s.root.position;
+      if (w) Models.giveGun(s, w.id, w.att || 'none'); else if (!s.hold) Models.giveGun(s, 'ar15s', 'none');
+      if (Math.abs(p.x - x) + Math.abs(p.y - y) + Math.abs(p.z - z) > 2.5) s.fresh = true;                 // появился заново или время прыгнуло: без плавного перелёта
+      const far = Math.hypot(eye.x - x, eye.y - y - 1, eye.z - z) * zoom;
+      if (!r.alive) {
+        if (!s.dead) this.fallen(s, r, v); s.dead += dt; s.root.visible = s.dead < 6; if (!s.root.visible) continue;
+        s.sink = Math.min(s.sink + dt * (0.5 + s.dead * 9), s.depth); p.set(x, y - s.sink, z); s.root.rotation.y = s.turn + s.twist * Math.min(1, s.dead * 2); Models.collapse(s, s.dead); Models.apply(s, s.P);
+      } else { if (s.dead) s.fresh = true; s.dead = 0; s.root.visible = true; p.set(x, y, z); s.wait += dt; if (s.fresh || far < 45 || (mark + r.id) & 1) { Models.steer(s, r, s.wait, this.time); s.wait = 0; s.root.rotation.y = s.turn; Models.apply(s, s.P); } }      // дальним позу считаем через кадр Models.detail(s, far < (s.near ? edge * 1.15 : edge));
     }
-    for (const [id, s] of this.soldiers) if (!live.has(id)) { this.scene.remove(s.root); s.dispose(); this.soldiers.delete(id); }
+    for (const [id, s] of this.soldiers) if (s.mark !== mark) { this.scene.remove(s.root); s.dispose(); this.soldiers.delete(id); }
+  }
+  // Куда падать: стрелял тот, кто только что отдал выстрел и целился в эту сторону; место для тела и пол под ногами — по карте
+  fallen(s, r, v) {
+    let hx = 0, hz = 0, best = 0.985; const P = r.pos, W = this.world, n = s.falls++, at = (x, y, z) => ({ x, y, z });
+    if (s.fresh) { s.health = 0; Models.steer(s, { ...r, alive: true }, 0, this.time); }
+    for (const q of v.actors) { if (q.id === r.id || !q.alive || !q.pos) continue; const b = this.soldiers.get(q.id), own = v.me && q.id === v.me.id; if (!(own ? q.cooldown > 0 || this.kick > 0.05 : b && b.recoil > 0.02)) continue; const dx = P.x - q.pos.x, dz = P.z - q.pos.z, d = Math.hypot(dx, dz) || 1, dot = (-Math.sin(q.yaw) * dx - Math.cos(q.yaw) * dz) / d; if (dot > best) { best = dot; hx = dx / d; hz = dz / d; } }
+    Models.drop(s, hx, hz, n, W && ((x, z) => !W.raycast(at(P.x, P.y + 0.45, P.z), at(x / Math.hypot(x, z), 0, z / Math.hypot(x, z)), 1.35)));
+    const floor = W && W.raycast(at(P.x, P.y + 0.3, P.z), at(0, -1, 0), 12); s.depth = floor ? Math.max(0, floor.t - 0.3) : 0; s.sink = 0;
   }
 
   updateViewModel(e, dt) {
