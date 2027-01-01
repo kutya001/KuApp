@@ -243,6 +243,7 @@ function saveSettings(e) {
     localStorage.setItem(SAVE_KEY, JSON.stringify(e));
   } catch {}
 }
+const keyWarn = (code) => 'Вместе с другой клавишей это команда браузера' + (/^Control/.test(code) ? ': Ctrl + W закроет вкладку' : '');
 const Menu = class {
   root;
   s;
@@ -278,6 +279,10 @@ const Menu = class {
   }
   hide() {
     this.root.classList.add('hidden');
+  }
+  /** Полный экран включили или выключили: надпись на кнопке должна совпадать. */
+  refresh() {
+    if (!this.root.classList.contains('hidden') && (this.screen === 'main' || this.screen === 'pause')) this.render();
   }
   fail(e) {
     ((this.error = e), this.show('main'));
@@ -334,12 +339,17 @@ const Menu = class {
     )}
       ${t('Основное оружие', 'primary', 'pAtt')}${t('Пистолет', 'secondary', 'sAtt')}`;
   }
+  /* Два независимых переключателя: первыми в настройках и на паузе телефона */
+  helpers() {
+    const one = (id, name, text) => `<label class="switch" for="${id}"><span><b>${name}</b><small>${text}</small></span><input id="${id}" type="checkbox" role="switch" ${this.s[id] ? 'checked' : ''}></label>`;
+    return `<div class="switches">${one('aimAssist', 'Автонаводка', 'Прицел сам доводится до врага. Телефон и геймпад')}${one('autoFire', 'Автострельба', 'Огонь сам, когда враг в прицеле. Только телефон')}</div>`;
+  }
   settingsScreen() {
     let e = this.s,
       t = (t, n, r, i, a) =>
         `<div class="field"><label for="${t}">${n}</label><input id="${t}" type="range" min="${r}" max="${i}" step="${a}" value="${e[t]}"><output>${e[t]}</output></div>`,
       n = (t, n) => `<label class="check"><input id="${t}" type="checkbox" ${e[t] ? 'checked' : ''}>${n}</label>`;
-    return `<h2>Настройки</h2><h3>Позывной</h3><input id="name" type="text" maxlength="16" value="${esc(e.name)}">
+    return `<h2>Настройки</h2><h3>Помощь в стрельбе</h3>${this.helpers()}<h3>Позывной</h3><input id="name" type="text" maxlength="16" value="${esc(e.name)}">
       <h3>Графика (применится в следующем бою)</h3>${this.cards(
         'quality',
         [
@@ -351,26 +361,27 @@ const Menu = class {
       )}
       <h3>Управление и звук</h3>${t('sensitivity', 'Чувствительность', 0.2, 3, 0.1)}${t('fov', 'Угол обзора', 60, 100, 1)}
       ${t('volume', 'Громкость', 0, 1, 0.05)}${t('touchScale', 'Размер кнопок на экране', 0.7, 1.4, 0.05)}
-      ${n('invertY', 'Инвертировать вертикаль')}${n('aimAssist', 'Помощь в прицеливании (телефон и геймпад)')}
-      ${n('autoFire', 'Автоогонь при наведении (телефон)')}${n('hints', 'Показывать подсказки')}`;
+      ${n('invertY', 'Инвертировать вертикаль')}${n('hints', 'Показывать подсказки')}`;
   }
   controls() {
     return `<h2>Управление</h2><div class="keys">${Object.entries(KEY_NAMES)
-      .map(([e, t]) => `<button data-bind="${e}"><span>${t}</span><kbd>${this.binding === e ? 'Нажмите…' : keyLabel(this.s.keys[e])}</kbd></button>`)
+      .map(([e, t]) => `<button data-bind="${e}"><span>${t}</span><kbd>${this.binding === e ? 'Нажмите…' : keyLabel(this.s.keys[e])}</kbd>${browserKey(this.s.keys[e]) ? `<small>${keyWarn(this.s.keys[e])}</small>` : ''}</button>`)
       .join('')}</div>
       <p class="note">Мышь: левая кнопка — огонь, правая — прицел, колёсико — смена оружия. Tab — таблица счёта, Esc — пауза.</p>
+      <p class="note">Ctrl по умолчанию не занят: Ctrl + W закрывает вкладку, и отменить это игра не может.${this.act.full() === null ? '' : ' Во весь экран (кнопка в меню и на паузе) этого не происходит, и там Ctrl — тоже «Присесть».'}</p>
       <p class="note">Геймпад: стики — движение и обзор, RT — огонь, LT — прицел, A — прыжок, B — присесть, X — перезарядка, Y — оружие.</p>
-      <p class="note">Телефон: слева стик, справа обзор свайпом и кнопки. Стик до упора вперёд — бег.</p>
+      <p class="note">Телефон: слева стик, справа обзор свайпом и кнопки. Стик до упора вперёд — бег. Автонаводка и автострельба включаются и выключаются в «Настройках» и на паузе.</p>
       <div class="row"><button class="btn" data-go="resetkeys">Вернуть по умолчанию</button></div>`;
   }
   render() {
     let e = (e, t, n = false) => `<button id="btn-${e}" class="btn ${n ? 'primary' : ''}" data-go="${e}">${t}</button>`,
       t = '',
-      n = `<div class="row">${e('back', 'Назад')}</div>`;
+      n = `<div class="row">${e('back', 'Назад')}</div>`,
+      wide = this.act.full() === null ? '' : e('full', this.act.full() ? 'Выйти из полного экрана' : 'Во весь экран');
     switch (this.screen) {
       case 'main':
         t = `<div class="main-list">${e('play', 'Бой с ботами', true)}${e('tutorial', this.s.tutorialDone ? 'Обучение ✓' : 'Обучение')}
-          ${e('loadout', 'Снаряжение')}${e('settings', 'Настройки')}${e('controls', 'Управление')}
+          ${e('loadout', 'Снаряжение')}${e('settings', 'Настройки')}${e('controls', 'Управление')}${wide}
           <button type="button" class="btn" data-ku-theme data-go="theme">Тема</button></div>
           ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}`;
         break;
@@ -387,7 +398,7 @@ const Menu = class {
         t = this.controls() + n;
         break;
       case 'pause':
-        t = `<h2>Пауза</h2><div class="main-list">${e('resume', 'Продолжить', true)}${e('loadout', 'Снаряжение')}${e('settings', 'Настройки')}${e('controls', 'Управление')}${e('quit', 'Выйти в меню')}</div>
+        t = `<h2>Пауза</h2><div class="main-list">${e('resume', 'Продолжить', true)}${hasTouch() ? this.helpers() : ''}${e('loadout', 'Снаряжение')}${e('settings', 'Настройки')}${e('controls', 'Управление')}${wide}${e('quit', 'Выйти в меню')}</div>
           <p class="note">Новое снаряжение вы получите после возрождения.</p>`;
         break;
       case 'result':
@@ -430,6 +441,8 @@ const Menu = class {
     } else
       n === 'theme'
         ? arcade()?.theme()
+        : n === 'full'
+          ? this.act.full(true)
         : ((this.error = ''),
           n === 'start' || n === 'again'
             ? this.act.play({ ...this.battle })

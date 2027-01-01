@@ -1,12 +1,86 @@
-"""«Рубеж» внутри платформы: меню без сети, бой с клавиатуры и пальцами, «←» не накрыта, настройки под префиксом игры."""
+"""«Рубеж» внутри платформы: меню без сети, бой с клавиатуры и пальцами, автонаводка и автострельба, Ctrl, «←» не накрыта, настройки под префиксом игры."""
 import os
 import __main__ as T
+
+# Враг неподвижно стоит в 8 м, чуть в стороне от перекрестия; n шагов расчёта подряд пальцы экрана не касаются.
+# Ответ: на сколько игра сама повернула прицел и сколько шагов нажимала «огонь».
+AIM = """async n => { const S = __rubezh, C = S.input, s = S.session, me = s.me(), foe = s.match.actors.find(x => s.match.enemies(me, x)), eye = { x: me.pos.x, y: me.pos.y + 1.6, z: me.pos.z }; let spot = null;
+    for (let y = 0; y < 6.28 && !spot; y += 0.1) { const p = { x: me.pos.x - Math.sin(y) * 8, y: me.pos.y, z: me.pos.z - Math.cos(y) * 8 }; if (s.match.world.visible(eye, { ...p, y: p.y + 1.2 })) spot = { y, p }; }
+    if (!spot) return 'врага некуда поставить';
+    const home = { ...me.pos }, real = s.tick; let ticks = 0, fire = 0, from = 0, seen = 0;
+    const sees = () => me.alive && foe.alive && s.match.world.visible(eye, { ...foe.pos, y: foe.pos.y + 1.2 }) && !s.match.smoked(eye, foe.pos);
+    const pin = () => { foe.pos = { ...spot.p }; foe.vel = { x: 0, y: 0, z: 0 }; foe.hp = me.hp = 100; foe.protect = me.protect = 1e6; me.pos = { ...home }; me.weapons[me.cur].mag = Math.max(me.weapons[me.cur].mag, 9); };
+    return await new Promise(ok => { s.tick = function (c) { if (!me.alive || !foe.alive) return real.call(s, c); ticks++; if (ticks === 10) { C.yaw = from = spot.y + 0.05; C.pitch = -0.04; } if (ticks > 12 && c.buttons & 1) fire++; if (ticks > 10 && sees()) seen++; pin(); const r = real.call(s, c); pin();
+        if (ticks === 10 + n) { s.tick = real; ok({ seen: seen / n, moved: +Math.abs(C.yaw - from).toFixed(5), up: +Math.abs(C.pitch + 0.04).toFixed(5), fire, on: [S.settings.aimAssist, S.settings.autoFire] }); } return r; }; }); }"""
+STORED = "(JSON.parse(localStorage.getItem('rubezh_settings') || '{}'))"
+
+
+async def helpers(pg, f, tag):
+    """Автонаводка и автострельба: выключаются пальцем на паузе посреди боя, действуют сразу, друг от друга не зависят."""
+    # остаются игрок и один неподвижный враг: чужая пуля или дым не должны решать исход проверки
+    await f.evaluate("""() => { __rubezh.startLocal({ map: 'quarter', mode: 'tdm', difficulty: 0, bots: 3 }); const m = __rubezh.session.match, me = __rubezh.session.me(), foe = m.actors.find(x => m.enemies(me, x));
+        for (const a of [...m.actors]) if (a !== me && a !== foe) m.removeActor(a.id); foe.bot = null; }""")
+    r = await f.evaluate(AIM, 60); T.check(r['seen'] == 1 and r['moved'] > 0.01 and not r['fire'], tag + 'автонаводка включена — прицел доводится, сам не стреляет', r)
+
+    async def flip(*ids):
+        await f.evaluate('kuBack()')
+        for i in ids:
+            box = await f.evaluate("i => { const r = document.getElementById(i).closest('label').getBoundingClientRect(); return [r.top, r.bottom, innerHeight, r.height] }", i)
+            T.check(box[0] >= 0 and box[1] <= box[2] and box[3] >= 44, tag + f'переключатель {i} виден на паузе без прокрутки', box)
+            await f.tap(f'label[for={i}]')
+        if os.environ.get('SHOTS'): await pg.wait_for_timeout(300); await pg.screenshot(path=os.environ['SHOTS'] + f"/rubezh-{pg.viewport_size['width']}-pause.png")
+        await f.evaluate("document.getElementById('btn-resume').click()")
+    await flip('aimAssist')
+    r = await f.evaluate(AIM, 90); T.check(r['seen'] == 1 and r['moved'] == 0 and r['up'] == 0 and not r['fire'], tag + 'автонаводка выключена — прицел стоит рядом с врагом', r)
+    T.check(await f.evaluate(STORED + '.aimAssist') is False, tag + 'выключение сохранено')
+    await flip('autoFire')
+    r = await f.evaluate(AIM, 90); T.check(r['seen'] == 1 and r['moved'] == 0 and r['up'] == 0 and r['fire'] > 5, tag + 'автострельба работает без автонаводки', r)
+    await flip('aimAssist', 'autoFire')
+    r = await f.evaluate(AIM, 60); T.check(r['seen'] == 1 and r['moved'] > 0.01 and not r['fire'], tag + 'автонаводка без автострельбы', r)
+    await flip('aimAssist')
+    # закрыли игру и открыли снова: выбор на месте, в настройках переключатели первые
+    await pg.evaluate('closeApp()'); await pg.wait_for_function("!document.querySelector('#app-iframe').src"); f = await T.launch(pg, 'rubezh'); await f.wait_for_function('!!window.__rubezh', timeout=30000); await pg.locator('#app-splash').wait_for(state='hidden', timeout=30000)
+    T.check(await f.evaluate('[__rubezh.settings.aimAssist, __rubezh.settings.autoFire]') == [False, False], tag + 'после нового запуска обе помощи выключены')
+    await f.tap('#btn-settings'); b = await f.evaluate("[...document.querySelectorAll('.switch')].map(e => e.getBoundingClientRect()).map(r => [r.top, r.bottom, innerHeight])")
+    T.check(len(b) == 2 and all(t >= 0 and low <= h for t, low, h in b) and not await f.locator('.switch input:checked').count(), tag + 'переключатели — первые в «Настройках», видны без прокрутки', b)
+    if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f"/rubezh-{pg.viewport_size['width']}-settings.png")
+    return f
+
+
+async def ctrl(pg, f, tag):
+    """Ctrl: старая привязка переведена, команды браузера в бою отменяются, закрытие переспрашивает, во весь экран Ctrl снова приседает."""
+    T.check(await f.evaluate(f'[__rubezh.settings.keys.crouch, {STORED}.keys.crouch, {STORED}.ctrlMoved]') == ['KeyC', 'KeyC', True], tag + 'сохранённый Ctrl переведён на C')
+    press = """list => list.filter(([code, mod]) => { const e = new KeyboardEvent('keydown', { code, [mod]: true, cancelable: true, bubbles: true }); window.dispatchEvent(e); window.dispatchEvent(new KeyboardEvent('keyup', { code })); return !e.defaultPrevented }).map(x => x[0])"""
+    combos = [[c, 'ctrlKey'] for c in ('KeyS', 'KeyD', 'KeyR', 'KeyF', 'KeyP', 'KeyH', 'Digit1', 'Minus')] + [['KeyS', 'metaKey'], ['ArrowLeft', 'altKey'], ['KeyD', 'altKey']]
+    T.check(len(await f.evaluate(press, combos)) == len(combos), tag + 'в меню сочетания браузера не тронуты')
+    await f.evaluate("__rubezh.startLocal({ map: 'quarter', mode: 'tdm', difficulty: 0, bots: 3 })"); await f.wait_for_function('__rubezh.session.me()?.alive && __rubezh.session.me().onGround')
+    left = await f.evaluate(press, combos); T.check(not left, tag + 'в бою Ctrl+S, Ctrl+D, Ctrl+R, Alt+← отменяются', left)
+    zoom = await f.evaluate("(() => { const e = new WheelEvent('wheel', { ctrlKey: true, cancelable: true, bubbles: true }); window.dispatchEvent(e); return e.defaultPrevented })()"); T.check(zoom, tag + 'Ctrl + колёсико не меняет масштаб')
+    stance = '__rubezh.session.me().stance'
+    await pg.keyboard.down('Control'); await pg.wait_for_timeout(500)
+    T.check(await f.evaluate(f'[{stance}, __rubezh.state]') == ['stand', 'play'] and 'Присесть — C' in await f.inner_text('#hud'), tag + 'Ctrl: бой идёт, подсказана клавиша C'); await pg.keyboard.up('Control')
+    await pg.keyboard.down('KeyC'); await f.wait_for_function(stance + " === 'crouch'", timeout=8000); await pg.keyboard.up('KeyC'); T.check(True, tag + 'C — присесть')
+    await pg.keyboard.press('KeyC', delay=300); await f.wait_for_function(stance + " === 'stand'", timeout=8000)               # присесть и встать — одна клавиша
+    leave = "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return [e.defaultPrevented, __rubezh.state] })()"
+    T.check(await f.evaluate(leave) == [True, 'pause'], tag + 'закрытие вкладки в бою: браузер переспросит, бой на паузе')
+    # во весь экран Ctrl снова приседает
+    await f.click('#btn-full'); await pg.wait_for_function('!!document.fullscreenElement'); await f.wait_for_function("document.getElementById('btn-full')?.textContent === 'Выйти из полного экрана'")
+    await f.click('#btn-resume'); await pg.keyboard.down('Control'); await f.wait_for_function(stance + " === 'crouch'", timeout=8000); await pg.keyboard.up('Control'); T.check(True, tag + 'во весь экран Ctrl — присесть')
+    await f.evaluate('kuBack()'); await f.click('#btn-full'); await pg.wait_for_function('!document.fullscreenElement'); await f.wait_for_function("document.getElementById('btn-full')?.textContent === 'Во весь экран'"); T.check(True, tag + 'выход из полного экрана')
+    await f.click('#btn-controls'); T.check(not await f.locator('.keys small').count(), tag + 'по умолчанию предупреждений о клавишах нет')
+    await f.click('[data-bind=crouch]'); await pg.keyboard.press('Control'); T.check('закроет вкладку' in await f.inner_text('[data-bind=crouch]'), tag + 'сам назначил Ctrl — рядом предупреждение')
+    if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + '/rubezh-1280-controls.png')
+    await f.click('#btn-back'); await f.click('#btn-quit'); T.check((await f.evaluate(leave))[0] is False, tag + 'в меню закрытие не переспрашивает')
+    await pg.evaluate('closeApp()'); await pg.wait_for_function("!document.querySelector('#app-iframe').src"); f = await T.launch(pg, 'rubezh'); await f.wait_for_function('!!window.__rubezh', timeout=30000); await pg.locator('#app-splash').wait_for(state='hidden', timeout=30000)
+    T.check(await f.evaluate('__rubezh.settings.keys.crouch') == 'ControlLeft', tag + 'свой выбор Ctrl второй раз не меняется')
+    return f
 
 
 async def t_rubezh(b):
     T.open_new()
     for size in T.SIZES4:
         c = await T.context(b, size); pg = await T.home(c); tag = f'Рубеж {size[0]}×{size[1]}: '
+        if size == (1280, 800): await pg.evaluate("localStorage.setItem('rubezh_settings', JSON.stringify({ name: 'Боец', keys: { crouch: 'ControlLeft' } }))")
         f = await T.launch(pg, 'rubezh'); await pg.locator('#app-splash').wait_for(state='hidden', timeout=30000); await f.wait_for_function('!!window.__rubezh', timeout=30000)
         T.check(await f.locator('#btn-play').is_visible() and not await f.locator('#btn-online').count(), tag + 'меню без игры по сети')
         brand = await f.evaluate("document.querySelector('.brand').getBoundingClientRect().top")
@@ -38,4 +112,6 @@ async def t_rubezh(b):
         T.check(await f.locator('#pause-tools [data-ku-theme]').is_visible(), tag + 'на паузе есть «Тема»')
         await f.click('#btn-settings'); await f.fill('#name', 'Кутман')
         T.check('Кутман' in (await f.evaluate("localStorage.getItem('rubezh_settings')") or ''), tag + 'настройки сохраняются под префиксом игры')
+        await f.evaluate("document.getElementById('btn-back').click(); document.getElementById('btn-quit').click()")
+        await (helpers if size[0] < 1000 else ctrl)(pg, f, tag)
         T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()

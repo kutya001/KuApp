@@ -6,7 +6,9 @@ const settings = (function () {
   let e = defaults();
   try {
     let t = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}');
-    return { ...e, ...t, keys: { ...e.keys, ...t.keys }, loadout: { ...e.loadout, ...t.loadout } };
+    let s = { ...e, ...t, keys: { ...e.keys, ...t.keys }, loadout: { ...e.loadout, ...t.loadout } };
+    dropCtrl(s) && saveSettings(s);
+    return s;
   } catch {
     return e;
   }
@@ -23,6 +25,24 @@ let demo = false;
 let wasAlive = false;
 let overFor = 0;
 let beepIn = 0;
+let ctrlTold = false;
+/* Во весь экран на компьютере. Только в нём браузер (Chrome, Edge, Opera) может отдать игре Ctrl + W, и просить об этом вправе лишь верхнее окно — платформа.
+ * Где этого нет (Firefox, Safari), кнопки нет и Ctrl не занят. Esc и Alt + Tab остаются у браузера. */
+const Full = {
+  root: (() => { try { return window.top.document ? window.top : window; } catch { return window; } })(),
+  keys: ['ControlLeft', 'ControlRight', ...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => 'Key' + c), ...[...'0123456789'].map((c) => 'Digit' + c)],
+  locked: false,
+  get can() { return !controls.touch && !!this.root.navigator.keyboard?.lock && this.root.document.fullscreenEnabled; },
+  get on() { return !!this.root.document.fullscreenElement; },
+  async toggle() {
+    const d = this.root.document;
+    try {
+      if (this.on) { this.locked = false; this.root.navigator.keyboard.unlock(); await d.exitFullscreen(); }
+      else { await d.documentElement.requestFullscreen({ navigationUI: 'hide' }); await this.root.navigator.keyboard.lock(this.keys); this.locked = true; }
+    } catch (e) { console.warn('Полный экран:', e?.message); }
+    menu.refresh();
+  },
+};
 function getView() {
   if (view && view.quality === settings.quality) return view;
   if (view) {
@@ -54,6 +74,7 @@ function enterBattle() {
     (state = 'play'),
     (overFor = 0),
     (wasAlive = false),
+    (ctrlTold = false),
     (hud.compassWidth = 0),
     (hud.scoreboardHeld = false),
     getView().load(e.match.map, e.match.cfg.mode),
@@ -84,6 +105,7 @@ const menu = new Menu(byId('menu'), settings, {
     ((state = 'play'), menu.hide(), showHud(true), (controls.enabled = true), controls.lock());
   },
   quit: () => toMenu(),
+  full: (go) => (!Full.can ? null : go ? void Full.toggle() : Full.on),      // null — здесь недоступно, иначе — включён ли
   apply: () => {
     (sound.setVolume(settings.volume), (touchPad.settingsSens = settings.sensitivity), touchPad.build(), view && (view.fov = settings.fov));
     let e = session?.me();
@@ -93,8 +115,15 @@ const menu = new Menu(byId('menu'), settings, {
 ((controls.onPause = () => {
   state === 'play' && ((state = 'pause'), controls.unlock(), touchPad.reset(), showHud(false), menu.show('pause'));
 }),
-  (controls.onScoreboard = (e) => (hud.scoreboardHeld = e)));
-function aimHelp(e) {
+  (controls.onScoreboard = (e) => (hud.scoreboardHeld = e)),
+  (controls.ctrlSafe = () => Full.locked && Full.on),
+  (controls.onCtrl = (code) => {
+    if (ctrlTold || controls.ctrlSafe() || Object.values(settings.keys).includes(code)) return;
+    ctrlTold = true;
+    hud.message(`Присесть — ${keyLabel(settings.keys.crouch)}. Ctrl не занят: Ctrl + W закрывает вкладку`, 4);
+  }));
+/* Враг рядом с перекрестием: видимый, не дальше 60 м. Сама прицел не трогает. */
+function nearFoe(e) {
   let t = session,
     n = eyeOf(e),
     r = dirOf(controls.yaw, controls.pitch),
@@ -108,9 +137,13 @@ function aimHelp(e) {
       m = Math.acos(clamp(dot(p, r), -1, 1));
     m < 0.1 && (!a || m < a.ang) && t.match.world.visible(n, l) && !t.match.smoked(n, l) && (a = { ...anglesOf(p), ang: m, d: f });
   }
-  if (!a) return false;
-  let s = touchPad.firing || e.ads > 0.5 ? 0.09 : 0.025;
-  return ((controls.yaw += wrapAngle(a.yaw - controls.yaw) * s), (controls.pitch += (a.pitch - controls.pitch) * s), a.ang < 0.012 + 0.45 / a.d);
+  return a && { ...a, hit: a.ang < 0.012 + 0.45 / a.d };
+}
+/* Автонаводка: единственное место, где прицел двигает не игрок */
+function pullAim(e, a) {
+  const s = touchPad.firing || e.ads > 0.5 ? 0.09 : 0.025;
+  controls.yaw += wrapAngle(a.yaw - controls.yaw) * s;
+  controls.pitch += (a.pitch - controls.pitch) * s;
 }
 function aimedAtFoe(e) {
   let t = session,
@@ -203,10 +236,11 @@ function tick() {
   if (state === 'result' || state === 'pause') return;
   let t = e.me(),
     n = state === 'play' ? controls.command() : { seq: 0, mx: 0, mz: 0, yaw: controls.yaw, pitch: controls.pitch, buttons: 0 };
-  if (state === 'play' && t?.alive && settings.aimAssist && (controls.touch || navigator.getGamepads?.()[0])) {
-    let e = aimHelp(t);
-    ((n = { ...n, yaw: controls.yaw, pitch: controls.pitch }),
-      e && settings.autoFire && controls.touch && (weaponStats(t.weapons[t.cur].id, t.weapons[t.cur].att).auto || !(t.prevButtons & BTN.fire)) && (n.buttons |= BTN.fire));
+  const pull = settings.aimAssist && (controls.touch || !!navigator.getGamepads?.()[0]), auto = settings.autoFire && controls.touch;      // автонаводка и автострельба друг от друга не зависят
+  if (state === 'play' && t?.alive && (pull || auto)) {
+    const a = nearFoe(t);
+    if (a && pull) { pullAim(t, a); n = { ...n, yaw: controls.yaw, pitch: controls.pitch }; }
+    if (a?.hit && auto && (weaponStats(t.weapons[t.cur].id, t.weapons[t.cur].att).auto || !(t.prevButtons & BTN.fire))) n.buttons |= BTN.fire;
   }
   let r = e.tick(n),
     i = e.me();
@@ -258,7 +292,14 @@ function frame(now) {
   if (me) { if (!(frames & 1)) foe = me.alive && aimedAtFoe(me); hud.update(b, me, dt, view.camera.fov, foe); }
   frames++;
 }
-(window.addEventListener('resize', () => { hud.compassWidth = 0; still = 0; view?.map && view.resize(); }),
+(window.addEventListener('resize', () => { hud.compassWidth = 0; still = 0; view?.map && view.resize(); menu.refresh(); }),
+  /* Бой не теряется от случайного Ctrl + W, Ctrl + R или закрытия окна: браузер переспросит, а бой встанет на паузу */
+  window.addEventListener('beforeunload', (e) => {
+    if (demo || (state !== 'play' && state !== 'pause')) return;
+    controls.onPause();
+    e.preventDefault();
+    e.returnValue = '';
+  }),
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true }),
   document.addEventListener('visibilitychange', () => {
     document.hidden && controls.onPause();

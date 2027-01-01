@@ -563,7 +563,21 @@ const BINDINGS = {
   leanL: 'KeyQ',
   leanR: 'KeyE',
 };
-const keyLabel = (e) => e.replace('Key', '').replace('Digit', '').replace('ShiftLeft', 'Shift').replace('ControlLeft', 'Ctrl').replace('Space', 'Пробел');
+const KEY_LABELS = { ShiftLeft: 'Shift', ShiftRight: 'Shift справа', ControlLeft: 'Ctrl', ControlRight: 'Ctrl справа', AltLeft: 'Alt', AltRight: 'Alt справа', MetaLeft: 'Win / ⌘', MetaRight: 'Win / ⌘ справа', Space: 'Пробел' };
+const keyLabel = (e) => KEY_LABELS[e] ?? e.replace('Key', '').replace('Digit', '');
+const browserKey = (e) => /^(Control|Alt|Meta)/.test(e);               // вместе с другой клавишей это команда браузера, а не игры
+/* Раньше присесть можно было и на Ctrl, а Ctrl вместе с W («вперёд») закрывает вкладку — отменить это страница не может. Сохранённые привязки к Ctrl один раз
+ * переводим на обычную клавишу; если после этого игрок сам назначит Ctrl, его выбор остаётся. true — привязки поменялись, настройки пора записать. */
+function dropCtrl(s) {
+  if (s.ctrlMoved) return false;
+  s.ctrlMoved = true;
+  const mine = Object.keys(s.keys).filter((a) => /^Control/.test(s.keys[a]));
+  for (const a of mine) {
+    const taken = Object.values(s.keys);
+    s.keys[a] = [BINDINGS[a], 'KeyC', 'KeyX', 'KeyB', 'KeyN', 'KeyT', 'KeyY'].find((k) => k && !taken.includes(k)) ?? BINDINGS[a];
+  }
+  return mine.length > 0;
+}
 const hasTouch = () => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const Controls = class {
   canvas;
@@ -583,18 +597,21 @@ const Controls = class {
   touch = hasTouch();
   onPause = () => {};
   onScoreboard = () => {};
+  onCtrl = () => {};
+  ctrlSafe = () => false;                                            // полный экран, где браузер отдал сочетания с Ctrl игре
   zoomFactor = 1;
   constructor(e, t) {
     ((this.canvas = e),
       (this.settings = t),
       window.addEventListener('keydown', (e) => {
-        (e.code === 'Escape' && this.enabled && this.onPause(),
-          this.enabled &&
-            (e.code === 'Tab' && (this.onScoreboard(true), e.preventDefault()),
-            e.repeat || this.tapped.add(e.code),
-            this.down.add(e.code),
-            e.code === 'Space' || e.code.startsWith('Arrow')) &&
-            e.preventDefault());
+        if (e.code === 'Escape' && this.enabled) this.onPause();
+        if (!this.enabled) return;
+        if (e.code === 'Tab') this.onScoreboard(true);
+        if (!e.repeat) this.tapped.add(e.code);
+        this.down.add(e.code);
+        if (!e.repeat && /^Control/.test(e.code)) this.onCtrl(e.code);
+        // в бою команды браузера не нужны: Ctrl+S, Ctrl+D, Ctrl+R, Alt+←, поиск по «/». Ctrl+W, Ctrl+T и Ctrl+N браузер не отдаёт
+        if (e.ctrlKey || e.altKey || e.metaKey || e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || Object.values(this.settings.keys).includes(e.code)) e.preventDefault();
       }),
       window.addEventListener('keyup', (e) => {
         (this.down.delete(e.code), e.code === 'Tab' && this.onScoreboard(false));
@@ -605,14 +622,19 @@ const Controls = class {
       e.addEventListener('mousedown', (t) => {
         this.enabled && !this.touch && (document.pointerLockElement === e ? (this.mouse.add(t.button), this.tapped.add('Mouse' + t.button)) : this.lock());
       }),
-      window.addEventListener('mouseup', (e) => this.mouse.delete(e.button)),
+      window.addEventListener('mouseup', (e) => {
+        this.mouse.delete(e.button);
+        if (this.enabled && e.button > 2) e.preventDefault();          // боковая кнопка мыши: «Назад» браузера
+      }),
       e.addEventListener('contextmenu', (e) => e.preventDefault()),
       window.addEventListener(
         'wheel',
-        () => {
-          this.enabled && this.tapped.add('Wheel');
+        (e) => {
+          if (!this.enabled) return;
+          this.tapped.add('Wheel');
+          if (e.ctrlKey) e.preventDefault();                           // иначе колёсико с Ctrl меняет масштаб страницы
         },
-        { passive: true },
+        { passive: false },
       ),
       window.addEventListener('mousemove', (t) => {
         this.enabled && document.pointerLockElement === e && this.look(t.movementX, t.movementY, 0.0022 * this.settings.sensitivity);
@@ -665,7 +687,7 @@ const Controls = class {
     for (let e of Object.keys(BTN)) this.settings.keys[e] && this.key(e) && (n |= BTN[e]);
     ((this.mouse.has(0) || this.tapped.has('Mouse0')) && (n |= BTN.fire),
       (this.mouse.has(2) || this.tapped.has('Mouse2')) && (n |= BTN.ads),
-      this.down.has('ControlLeft') && (n |= BTN.crouch),
+      this.down.has('ControlLeft') && this.ctrlSafe() && !Object.values(this.settings.keys).includes('ControlLeft') && (n |= BTN.crouch),
       (this.tapped.has('Digit2') || this.tapped.has('Wheel')) && (n |= BTN.switch),
       (e += this.move.x),
       (t += this.move.y),
