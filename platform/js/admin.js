@@ -127,7 +127,7 @@ async function openPlayer(id) {
       ${swRow('net', s.net, 'Играть по сети с незнакомыми', 'Выключено — только с теми, кто в списке ниже')}
       <div class="f"><span>С кем можно играть</span><div class="adm-fr">${s.friends.map(f => `<button type="button" data-unfriend="${esc(f.id)}" aria-label="Убрать: ${esc(f.name)}">${esc(f.name)}${icon('close')}</button>`).join('') || '<small class="muted">Пока никого</small>'}</div>
         <input class="inp" type="search" data-friend-find placeholder="Добавить: имя или логин" aria-label="Кого добавить" value="${esc(find)}"><div class="adm-hits">${hitsHtml()}</div></div>
-      ${swRow('chat', s.chat, 'Общий чат', 'Ребёнок сможет читать и писать всем')}
+      ${swRow('chat', s.chat, 'Чат', 'Переписка только с теми, с кем ему можно играть')}
       ${p.days.length > 1 || day?.seconds > 59 ? `<div class="f"><span>За последние дни</span><div class="adm-days">${p.days.map(d => `<span><small>${d.day.slice(8)}.${d.day.slice(5, 7)}</small> ${minText(Math.floor(d.seconds / 60))}</span>`).join('')}</div></div>` : ''}</div>`;
   }
   const hitsHtml = () => hits.map(h => `<button type="button" class="btn sm" data-friend="${esc(h.id)}">${esc(h.name)} <small>${esc(h.login || '')}</small></button>`).join('') || (find ? '<small class="muted">Никого не нашлось</small>' : '');

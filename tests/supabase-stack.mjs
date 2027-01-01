@@ -72,7 +72,8 @@ function fakeTelegram() {
   return T;
 }
 
-export async function startStack({ port = 0, testSql = false } = {}) {
+/** until — начало имени миграции: её и следующие накатит stack.migrate(), чтобы проверить переход с уже работающей базы. */
+export async function startStack({ port = 0, testSql = false, until = '~' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuapp-db-'));
   const root = process.getuid?.() === 0;                      // Postgres не запускается от root
   if (root) execFileSync('chown', ['postgres', dir]);
@@ -83,7 +84,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
   const psql = (args) => execFileSync('psql', ['-h', dir, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', ...args], { stdio: 'pipe' }).toString().trim();
   const sql = (text) => psql(['-c', text]);
 
-  let rest;
+  let rest, migrate;
   const stop = async () => {
     server?.close(); server?.closeAllConnections?.(); rest?.kill();
     try { asPg(pgBin('pg_ctl'), ['-D', data, '-m', 'immediate', 'stop']); } catch {}
@@ -92,7 +93,9 @@ export async function startStack({ port = 0, testSql = false } = {}) {
   let server;
   try {
     psql(['-f', path.join(ROOT, 'supabase/tests/stub.sql')]);
-    for (const f of fs.readdirSync(path.join(ROOT, 'supabase/migrations')).sort()) psql(['-1', '-f', path.join(ROOT, 'supabase/migrations', f)]);
+    const files = fs.readdirSync(path.join(ROOT, 'supabase/migrations')).sort(), run = (list) => { for (const f of list) psql(['-1', '-f', path.join(ROOT, 'supabase/migrations', f)]); };
+    run(files.filter((f) => f < until));
+    migrate = () => { run(files.filter((f) => f >= until)); sql("notify pgrst, 'reload schema'"); };
     sql(`create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;`);
 
     const restPort = await new Promise((ok, no) => { const n = http.createServer(); n.once('error', no); n.listen(0, '127.0.0.1', () => { const { port } = n.address(); n.close(() => ok(port)); }); });      // свободный порт выдаёт система: случайный мог быть занят
@@ -212,7 +215,7 @@ export async function startStack({ port = 0, testSql = false } = {}) {
       send(200, fs.readFileSync(file), MIME[path.extname(file).slice(1)] || 'application/octet-stream');
     });
     await new Promise((r) => server.listen(port, '127.0.0.1', r));
-    const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, key: ANON_KEY, tg: T, async flush(secret = sql("select decrypted_secret from vault.decrypted_secrets where name = 'telegram_flush'")) {
+    const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, migrate, key: ANON_KEY, tg: T, async flush(secret = sql("select decrypted_secret from vault.decrypted_secrets where name = 'telegram_flush'")) {
       return (await fetch(stack.url + '/functions/v1/telegram/flush', { method: 'POST', headers: { 'x-flush-secret': secret }, body: '{}' })).status;
     } };
     const boss = await (await fetch(stack.url + '/functions/v1/account', { method: 'POST', body: JSON.stringify({ action: 'register', ...ADMIN }) })).json();

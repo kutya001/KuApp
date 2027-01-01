@@ -30,7 +30,7 @@ GROUPS = {
     'battleship': 'battleship', 'battlelook': 'battleship', 'battlenet': 'battleship net', 'spider': 'spider 4',
     'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps',
     'kitblocks': 'sand woodblock escape apps', 'kitduo': 'checkers dots apps', 'kitpuzzle': 'onefill colorfill arrows paintmaze apps',
-    'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps skyhop', 'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net skyhop', 'chat': 'tictac net',
+    'kitall': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock dots checkers apps skyhop', 'kitnets': 'flapball onefill sand tower escape colorfill ballrun arrows helix paintmaze woodblock apps net skyhop', 'chat': 'tictac durak net',
     'chatfit': 'arrows ballrun battleship billiard checkers chess colorfill dots durak escape flapball helix onefill paintmaze reversi sand sudoku tictac tower wallrush woodblock apps net', 'market': 'marketplace', 'worlds': 'kucraft',
     'kucraft': 'kucraft', 'builder': 'tpb trainer', 'utils': 'tpb trainer apps',
     'online': 'tictac net', 'audit3': 'finance company diary trainer tpb marketplace apps', 'audit2': 'blockblast mathcross 2048 fifteen sudoku minesweeper watersort memory snakepuzzle tictac reversi battleship chess durak spider wallrush wordle apps net',
@@ -51,7 +51,7 @@ SHELL = [g for g, v in GROUPS.items() if not v]
 # тест без браузера: приложения
 NODE = {
     'project': '', 'supabase': '', 'telegram': '',
-    'chat': 'tictac net', 'visits': 'finance', 'finance': 'finance company',
+    'chat': 'tictac durak net', 'visits': 'finance', 'finance': 'finance company',
     'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company',
     'company-db': 'company', 'kids': '', 'kidschool': 'kidschool chess checkers',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary',

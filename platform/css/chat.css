@@ -1,5 +1,5 @@
-/* Чат в меню: кнопки со счётчиком и окно (сама лента — shared/css/ku-chat.css) */
-.chat-dlg{margin:auto;padding:0;width:min(560px,calc(100vw - 24px));height:min(760px,calc(100dvh - 48px));max-width:none;max-height:none;overflow:hidden;border:1px solid var(--border-hi);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(var(--sh-rgb),.45)}
+/* Чат в меню: кнопки со счётчиком и окно (сам чат — shared/css/ku-chat.css) */
+.chat-dlg{margin:auto;padding:0;width:min(940px,calc(100vw - 48px));height:min(760px,calc(100dvh - 48px));max-width:none;max-height:none;overflow:hidden;border:1px solid var(--border-hi);border-radius:20px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(var(--sh-rgb),.45)}
 .chat-dlg::backdrop{background:rgba(6,8,18,.6)}
 .chat-dlg[open]{animation:pop .18s ease}
 @media(max-width:600px),(max-height:520px){.chat-dlg{width:100vw;height:100dvh;border:0;border-radius:0;padding-top:env(safe-area-inset-top,0px)}}
