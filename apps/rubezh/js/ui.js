@@ -220,6 +220,7 @@ function boardHtml(e, t) {
     )
     .join('')}</tbody></table>`;
 }
+const arcade = () => window.KuArcade;                      // платформа: итог боя и окно «Тема»; отдельно от KuApp её нет
 const SAVE_KEY = 'rubezh_settings';
 const isPhone = () => matchMedia('(pointer: coarse)').matches;
 const defaults = () => ({
@@ -233,7 +234,7 @@ const defaults = () => ({
   autoFire: false,
   touchScale: 1,
   hints: true,
-  keys: { ...KEYS },
+  keys: { ...BINDINGS },
   loadout: { ...CLASSES[0].loadout },
   tutorialDone: false,
 });
@@ -441,7 +442,7 @@ const Menu = class {
                     : n === 'back'
                       ? this.go(this.back === 'pause' && this.screen !== 'play' ? 'pause' : 'main')
                       : n === 'resetkeys'
-                        ? ((this.s.keys = { ...KEYS }), saveSettings(this.s), this.render())
+                        ? ((this.s.keys = { ...BINDINGS }), saveSettings(this.s), this.render())
                         : this.go(n));
   }
   input(e) {

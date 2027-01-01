@@ -2,9 +2,10 @@
 /* Дым, вспышки, искры, трассеры, следы, гильзы, погода. Все частицы — один вызов отрисовки: один меш с данными на каждую частицу.
  * Смешивание с умноженной прозрачностью: одна и та же сетка рисует и непрозрачный дым, и светящиеся искры. */
 class Effects {
-  constructor(scene, quality, sunny) {
+  constructor(scene, quality, sunny, air) {
     const low = quality === 'low';
     this.scene = scene; this.max = low ? 420 : 1300; this.own = []; this.list = []; this.clouds = []; this.lights = []; this.lightI = 0; this.shells = []; this.shellI = 0; this.sunny = sunny; this.low = low;
+    const t = new THREE.Color(air), top = Math.max(t.r, t.g, t.b, 0.01); this.tone = t.multiplyScalar(1 / top).lerp(new THREE.Color(1, 1, 1), 0.35);      // дым и пыль берут оттенок воздуха карты
     const quad = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position);
     const attr = (n, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
     this.aPos = attr('iPos', 4); this.aCol = attr('iCol', 4); this.aDir = attr('iDir', 4); g.instanceCount = 0; this.geo = g;
@@ -58,7 +59,7 @@ void main(){ vec4 t = texture2D( map, vU ); float f = 1.0 - exp( - fogD * fogD *
   decalSet(size, n, kind) { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: Effects.mark(kind), transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), n); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 10; m.next = 0; m.max = n; this.scene.add(m); return m; }
   mark(set, p, n, k) { const t = this.tmp; t.position.set(p.x + n.x * 0.008, p.y + n.y * 0.008, p.z + n.z * 0.008); t.scale.setScalar(k); t.up.set(0, Math.abs(n.y) > 0.9 ? 0 : 1, Math.abs(n.y) > 0.9 ? 1 : 0); t.lookAt(t.position.x + n.x, t.position.y + n.y, t.position.z + n.z); t.rotateZ(Math.random() * 6); t.updateMatrix(); t.up.set(0, 1, 0); set.setMatrixAt(set.next, t.matrix); set.next = (set.next + 1) % set.max; set.count = Math.max(set.count, set.next || set.max); set.instanceMatrix.needsUpdate = true; }
   /* o: kind 0–3, life, size, grow, gravity, drag, alpha, color, add (светится), up (всплывает), len — длина полосы */
-  emit(p, v, o) { if (this.list.length >= this.max - 60) this.list.shift(); const c = new THREE.Color(o.color ?? 0xffffff), k = (o.light ?? 1) * (o.add ? 1 : 1); this.list.push({ x: p.x, y: p.y, z: p.z, vx: v[0], vy: v[1], vz: v[2], r: c.r * k, g: c.g * k, b: c.b * k, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * (o.spin ?? 0.8), age: 0, kind: o.kind || 0, life: o.life * (0.8 + Math.random() * 0.4), size: o.size, grow: o.grow || 0, grav: o.gravity || 0, drag: o.drag ?? 1, alpha: o.alpha ?? 1, add: o.add ? 8 : 0, len: o.len || 0.02 }); }
+  emit(p, v, o) { if (this.list.length >= this.max - 60) this.list.shift(); const c = new THREE.Color(o.color ?? 0xffffff); if (!o.add && !o.kind) c.multiply(this.tone); const k = (o.light ?? 1) * (o.add ? 1 : 1); this.list.push({ x: p.x, y: p.y, z: p.z, vx: v[0], vy: v[1], vz: v[2], r: c.r * k, g: c.g * k, b: c.b * k, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * (o.spin ?? 0.8), age: 0, kind: o.kind || 0, life: o.life * (0.8 + Math.random() * 0.4), size: o.size, grow: o.grow || 0, grav: o.gravity || 0, drag: o.drag ?? 1, alpha: o.alpha ?? 1, add: o.add ? 8 : 0, len: o.len || 0.02 }); }
   burst(n, p, d, speed, wide, o) { if (this.low) n = Math.ceil(n * 0.55); const s = () => (Math.random() - 0.5) * wide; for (let i = 0; i < n; i++) { const k = speed * (0.3 + Math.random() * 0.7); this.emit(p, [(d.x + s()) * k, (d.y + s()) * k, (d.z + s()) * k], o); } }
   impact(p, n, mat) {
     if (mat === 'flesh') { this.burst(6, p, n, 2.6, 1.4, { kind: 3, life: 0.3, size: 0.02, len: 0.025, gravity: 9, color: 0x7a0d0d }); this.burst(3, p, n, 0.7, 1, { life: 0.35, size: 0.16, grow: 0.9, color: 0x6a1414, alpha: 0.6, light: 0.8 }); return; }
@@ -116,7 +117,7 @@ void main(){ const vec3 B = vec3( 30.0, 16.0, 30.0 ); vec3 w = seed.xyz * B + ${
     this.list.length = live;
     for (const c of this.clouds) {
       c.age += dt; const a = Math.min(1, c.age / 1.4) * Math.min(1, (c.dur - c.age) / 3) * 0.9, r = Math.min(1, 0.2 + c.age / 1.8);
-      for (const u of c.puffs) { const x = c.p.x + u[0] * r, y = c.p.y + u[1] * r, z = c.p.z + u[2] * r, l = (0.62 + u[1] * 0.16) * this.sunny * u[5]; order.push({ x, y, z, r: l * 0.8, g: l * 0.82, b: l * 0.82, a: Math.max(0, a), s: 2.9, kind: 0, add: 0, rot: u[4] + u[3] * c.age, d: (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 }); }
+      for (const u of c.puffs) { const x = c.p.x + u[0] * r, y = c.p.y + u[1] * r, z = c.p.z + u[2] * r, l = (0.62 + u[1] * 0.16) * this.sunny * u[5]; order.push({ x, y, z, r: l * 0.82 * this.tone.r, g: l * 0.82 * this.tone.g, b: l * 0.82 * this.tone.b, a: Math.max(0, a), s: 2.9, kind: 0, add: 0, rot: u[4] + u[3] * c.age, d: (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 }); }
     }
     if (this.clouds.length && this.clouds[0].age >= this.clouds[0].dur) this.clouds.shift();
     order.sort((a, b) => b.d - a.d);

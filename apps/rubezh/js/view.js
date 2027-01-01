@@ -14,7 +14,7 @@ class View {
     Object.assign(this, { map: null, level: null, gun: null, flashTime: 0, kick: 0, bob: 0, shake: 0, hurtLevel: 0, time: 0, eyeY: 0, fov: 78, scale: 1, autoScale: true, land: 0, here: 1, sunHere: 1, checkIn: 0, slow: 0, fast: 0, lockUp: 0, seen: 0, seenTime: 0 });
     this.sway = { x: 0, y: 0, lastYaw: 0, lastPitch: 0 }; this.v = new THREE.Vector3();
     Light.setup(quality); Models.forget(); this.post();
-    const star = new THREE.PlaneGeometry(0.34, 0.34); this.flash = new THREE.Group();
+    const star = new THREE.PlaneGeometry(0.28, 0.28); this.flash = new THREE.Group();
     const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { map: { value: Effects.atlas() } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: 'uniform sampler2D map; varying vec2 u; void main(){ float a = texture2D( map, vec2( ( u.x * 0.98 + 1.01 ) * 0.25, u.y ) ).a; gl_FragColor = vec4( vec3( 6.0, 3.0, 1.0 ) * a + vec3( 6.0 ) * a * a * a, a );\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
     const f1 = new THREE.Mesh(star, fm), f2 = new THREE.Mesh(star, fm); f2.rotation.y = Math.PI / 2; f2.scale.x = 1.4; f2.position.z = -0.1; this.flash.add(f1, f2); this.flash.visible = false; this.gunLight = new THREE.PointLight(0xffa050, 0, 3, 2); this.gunLight.position.set(0.1, 0, -0.9); this.viewScene.add(this.gunLight);
     this.knife = Models.knife(); this.knife.visible = false; this.viewScene.add(this.knife);
@@ -74,7 +74,7 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
     this.three.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || (a.object.far || 0) - (b.object.far || 0) || a.id - b.id);      // ближнее — первым: закрытое им видеокарта уже не считает
     put(L.world, this.mats.world, true); put(L.far, this.mats.world, false, true); put(L.leaves, this.mats.leaf, true); put(L.grass, this.mats.leaf, null); put(L.glass, this.mats.glass, false); this.scene.add(this.level);
 
-    this.sunny = 0.3 + th.ambient * 0.28 + th.sunIntensity * 0.1; this.effects = new Effects(this.scene, q, this.sunny); this.effects.setWeather(th.weather); this.effects.mat.uniforms.fogC.value.set(th.fog); this.effects.mat.uniforms.fogD.value = th.fogDensity;
+    this.sunny = 0.3 + th.ambient * 0.28 + th.sunIntensity * 0.1; this.effects = new Effects(this.scene, q, this.sunny, th.fog); this.effects.setWeather(th.weather); this.effects.mat.uniforms.fogC.value.set(th.fog); this.effects.mat.uniforms.fogD.value = th.fogDensity;
     this.scene.add(this.bomb); this.bomb.visible = false; this.flags = [];
     if (mode === 'dom' || mode === 'bomb') for (const p of mode === 'dom' ? map.points : map.sites) {
       const g = new THREE.Group(), mk = (geo, o) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false })), ring = mk(new THREE.RingGeometry(3.32, 3.5, 56).rotateX(-Math.PI / 2), 0.6), beam = mk(new THREE.CylinderGeometry(0.05, 0.05, 7, 8), 0.3), cloth = mk(new THREE.PlaneGeometry(1.1, 0.65, 6, 1).translate(0.58, 0, 0), 0.75);

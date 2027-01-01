@@ -545,7 +545,7 @@ const KEY_NAMES = {
   leanL: 'Выглянуть влево',
   leanR: 'Выглянуть вправо',
 };
-const KEYS = {
+const BINDINGS = {
   forward: 'KeyW',
   back: 'KeyS',
   left: 'KeyA',
