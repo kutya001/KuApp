@@ -8,13 +8,14 @@
   function way(pane, target) {
     if (q !== null || !$('#board').hidden || document.body.classList.contains('blanked')) return () => null;
     if (target.closest('.cal') && (monthOpen || is('trio') || pane.id === 'side')) return dir => () => Acts.month({ n: dir });
+    if (target.closest('.hg')) return dir => () => Acts.homeMonth({ n: dir });
     if (pane.id === 'read') {
       const p = Store.get(cur); if (sec === 'task') return () => null; if (!p) return () => null;
       if (p.day) return dir => { const x = around(p)[dir > 0 ? 1 : 0]; return x ? () => go(x.id) : null; };
       return p.section === 'work' && !p.own && !is('roomy') ? inTabs(['notes', 'tasks'], Work.part, t => Acts.jobPart({ t })) : () => null;
     }
     if (pane.id !== 'list') return () => null;
-    if (sec === 'task') return duo() || Work.when === 'done' ? () => null : inTabs(Work.cols(), Work.showCol().k, t => Acts.taskCol({ t }));
+    if (sec === 'task') return duo() || /imp|done/.test(Work.when) ? () => null : inTabs(Work.cols(), Work.showCol().k, t => Acts.taskCol({ t }));
     const T = { day: ['cal', 'time'], people: ['people', 'places'], places: ['people', 'places'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain'] }[sec];
     return T ? inTabs(T, tab[sec] || sec, t => sec === 'day' ? Acts.dayTab({ t }) : Acts.tab({ t })) : () => null;
   }

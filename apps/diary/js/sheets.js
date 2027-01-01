@@ -19,7 +19,7 @@ async function busy(btn, fn) {
 const KINDS = [['day', 'Запись', 'cal'], ['task', 'Задача', 'tick'], ['note', 'По работе', 'work'], ['page', 'Заметка', 'note'], ['who', 'Человек', 'me']];
 const kinds = k => `<div class="kinds" role="group" aria-label="Что добавить">${KINDS.map(x => `<button type="button" data-act="kind" data-k="${x[0]}" aria-pressed="${x[0] === k}">${ic(x[2])}<span>${x[1]}</span></button>`).join('')}</div>`;
 Acts.kind = d => ({ day: () => Acts.add({ any: 1, day: today() }), task: () => Acts.newTask({ any: 1 }), note: () => Acts.newNote({ any: 1 }), page: () => Acts.edit({ secNew: sec === 'me' && !graphOn && self() ? 'me' : 'notes', any: 1 }), who: () => Acts.edit({ secNew: /family|people|places/.test(sec) ? sec : 'people', any: 1 }) })[d.k]();
-const kindNow = () => graphOn ? 'day' : { day: 'day', task: 'task', work: Work.kind(), me: 'page', notes: 'page' }[sec] || 'who';
+const kindNow = () => graphOn ? 'day' : { main: 'day', day: 'day', task: 'task', work: Work.kind(), me: 'page', notes: 'page' }[sec] || 'who';
 /** Записано; если из планов появились задачи — сказать об этом, рядом «Отменить». */
 const said = (r, t) => toast(r.made ? `${t}. ${r.made > 1 ? `Планы стали задачами: ${r.made}` : 'План стал задачей'}` : t, r.made && r.id);
 /** Черновик окна: ключ, поля. Возвращает сохранённое раньше. */

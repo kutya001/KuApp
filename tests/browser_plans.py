@@ -17,7 +17,7 @@ async def t_diaryplans(b, part=None):
     check, sql = T.check, T.sql; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
     for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(w) != only: continue
-        tag = f'Планы {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); wide = w >= 1000; duo = w >= 800; login = await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await f.wait_for_selector('.cal'); cdp = await c.new_cdp_session(pg)
+        tag = f'Планы {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); wide = w >= 1000; duo = w >= 800; login = await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await T.d_days(f); cdp = await c.new_cdp_session(pg)
         text = lambda s='#read': f.inner_text(s); main = '#read' if duo else '#list'
         async def shot(n):
             if shots: await pg.wait_for_timeout(350); await pg.screenshot(path=f'{shots}/{n}-{w}.png')

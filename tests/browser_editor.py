@@ -10,7 +10,7 @@ async def t_diaryedit(b):
     check = T.check; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
     for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(w) != only: continue
-        tag = f'Редактор {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); duo = w >= 800; await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await f.wait_for_selector('.cal'); await ev(SEED, LONG)
+        tag = f'Редактор {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); duo = w >= 800; await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await T.d_days(f); await ev(SEED, LONG)
         doc = lambda: ev('sheetEl.ed.view.state.doc.toString()'); K = pg.keyboard
 
         async def shot(n):

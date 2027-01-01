@@ -405,3 +405,13 @@ t('подсписки через Claude: место само, полное на�
   const ask = await save({ id: m.id, list: 'Личные' }); assert.equal(ask.status, 'needs_confirmation'); assert.match(JSON.stringify(ask), /"was":"Общее","now":"Личные"/); assert.equal((await save({ id: m.id, list: 'Личные', confirmed: true })).task.list, 'Личные'); assert.match((await save({ id: m.id, list: 'Личные', confirmed: true })).error, /Менять нечего/);
   assert.equal((await save({ id: m.id, list: '', confirmed: true })).task.list, 'Общее', 'пусто — снова само');
 });
+
+test('важная задача: звёздочка на сайте и у Claude, отмена, прежнее приложение', async () => {
+  const { p, k } = await ready(), save = o => call(k, 'diary_task_save', { words: 'x', ...o }), star = async id => (await mine(p)).find(t => t.id === id).star;
+  const a = (await save({ title: 'Обычная', day: '2026-12-20' })).task, b = (await save({ title: 'Главная', important: true })).task; assert.equal(b.important, true); assert.equal(a.important, undefined, 'без слова пользователя важности нет');
+  let l = await call(k, 'diary_task_list', {}); assert.equal(l.tasks[0].title, 'Главная', 'важная — первой'); l = await call(k, 'diary_task_list', { when: 'important' }); assert.deepEqual(l.tasks.map(t => t.title), ['Главная']); assert.equal((await call(k, 'diary_overview', {})).tasks.important, 1);
+  const ask = await save({ id: a.id, important: true }); assert.deepEqual(ask.changes.important, { was: false, now: true }, JSON.stringify(ask)); assert.equal(await star(a.id), false, 'без «да» не меняем'); const done = await save({ id: a.id, important: true, confirmed: true }); assert.equal(await star(a.id), true);
+  assert.match((await save({ id: a.id, important: true })).error, /Менять нечего/);
+  const t = (await mine(p)).find(x => x.id === a.id); await task(p, { id: a.id, base: t.rev, title: 'Обычная, но срочная' }); assert.equal(await star(a.id), true, 'прежнее приложение поля не присылает — звёздочка остаётся');
+  await task(p, { id: a.id, base: t.rev + 1, star: false }); assert.equal(await star(a.id), false); const last = S.sql(`select max(action_id) from private.diary_task_versions where task_id = ${a.id}`); await rpc(p.token, 'diary_undo', { p_id: +last }); assert.equal(await star(a.id), true, 'отмена вернула звёздочку'); assert.ok(done.action);
+});

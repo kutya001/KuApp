@@ -2,11 +2,11 @@
 /* Плавные переходы. draw() перерисовывает экран разом; здесь старая колонка уходит копией в сторону, а новая выезжает ей навстречу.
  * Вперёд (глубже, следующий раздел, более поздний день) — справа налево, «Назад» — наоборот. При «меньше движения» переходов нет. */
 const Motion = (() => {
-  const still = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.75,.25,1)', TABS_OF = { day: ['cal', 'time'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain'] }, WHEN = ['lists', 'days', 'done'];
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.75,.25,1)', TABS_OF = { day: ['cal', 'time'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain'] }, WHEN = ['imp', 'lists', 'days', 'done'];
   let was = null, plan = null, ghosts = []; const M = { back: false, pull: 0, n: 0 };      // back — идём назад; pull — куда палец уже увёл колонку; n — сколько переходов было
   const now = () => {
-    const p = Store.get(cur), task = sec === 'task' && q === null, w = task ? [Work.when, duo() || Work.when === 'done' ? '' : Work.showCol().k].join() : '';
-    return { ok: Store.state === 'ok' || Store.state === 'offline', board: boardOn() ? graphOn ? 'graph' : 'tree' : '', sec, tab: tab[sec] || '', find: q !== null, read: document.body.dataset.view === 'read', duo: duo(), cur, day: p?.day || '', own: p?.own || 0, when: Work.when, col: task && w ? Work.cols().indexOf(Work.showCol()?.k) : 0,
+    const p = Store.get(cur), task = sec === 'task' && q === null, w = task ? [Work.when, duo() || /imp|done/.test(Work.when) ? '' : Work.showCol().k].join() : '';
+    return { ok: Store.state === 'ok' || Store.state === 'offline', board: boardOn() ? graphOn ? 'graph' : 'tree' : '', sec, tab: tab[sec] || '', find: q !== null, read: document.body.dataset.view === 'read', duo: duo(), main: sec === 'main' && q === null, cur, day: p?.day || '', own: p?.own || 0, when: Work.when, col: task && w ? Work.cols().indexOf(Work.showCol()?.k) : 0,
       list: [sec, tab[sec], q !== null, duo() ? '' : w].join(), page: [task ? 'task' + (duo() ? w : '') : cur, p?.section === 'work' && !p.own && !is('roomy') ? Work.part : ''].join(), part: Work.part };
   };
   /** 1 — вперёд, -1 — назад. */
@@ -26,7 +26,7 @@ const Motion = (() => {
   /** До перерисовки: что сменится и как выглядело. */
   M.before = () => {
     const a = was, b = was = now(); plan = null; if (!a || !a.ok || !b.ok || still.matches || document.hidden || a.duo !== b.duo) return;
-    const pairs = a.board || b.board ? a.board === b.board ? [] : [['', b.board ? '#board' : b.duo ? '#cols' : b.read ? '#read' : '#list']] : b.duo ? [a.list !== b.list && ['#list', '#list'], a.page !== b.page && ['#read', '#read']].filter(Boolean) : (a.read ? a.page : a.list) !== (b.read ? b.page : b.list) || a.read !== b.read ? [[a.read ? '#read' : '#list', b.read ? '#read' : '#list']] : [];
+    const pairs = a.board || b.board ? a.board === b.board ? [] : [['', b.board ? '#board' : b.duo ? '#cols' : b.read ? '#read' : '#list']] : b.duo && a.main !== b.main ? [[a.main ? '#list' : '#cols', b.main ? '#list' : '#cols']] : b.duo ? [a.list !== b.list && ['#list', '#list'], a.page !== b.page && ['#read', '#read']].filter(Boolean) : (a.read ? a.page : a.list) !== (b.read ? b.page : b.list) || a.read !== b.read ? [[a.read ? '#read' : '#list', b.read ? '#read' : '#list']] : [];
     if (!pairs.length) return; for (const g of ghosts) g.remove(); ghosts = []; const B = document.body.dataset, v = B.view; B.view = a.read ? 'read' : 'list';      // вид уже сменили, а копию снимаем с прежнего
     plan = { dir: side(a, b), pairs: pairs.map(([o, n]) => { const e = o && $(o); if (e) { e.top0 = e.scrollTop; e.querySelectorAll('.flt,.brd').forEach(x => { x.left0 = x.scrollLeft; }); } return [e && ghost(e), $(n)]; }), title: $('#title').textContent }; B.view = v;
   };

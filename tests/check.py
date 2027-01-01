@@ -23,7 +23,7 @@ STATE, OUT = ROOT / 'tests/.state.json', ROOT / 'tests/.out'
 GROUPS = {
     'company': 'company 4', 'coassets': 'company 4', 'corefs': 'company 4', 'coplan': 'company 4',
     'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
-    'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary',
+    'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
     'kidschool': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
     'chess': 'chess 4', 'chesslearn': 'chess 4', 'chessnet': 'chess net', 'chesslook': 'chess', 'durak': 'durak 4', 'duraknet': 'durak net', 'duraklook': 'durak',

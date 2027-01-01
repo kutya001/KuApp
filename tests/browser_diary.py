@@ -12,7 +12,7 @@ async def t_diarywork(b):
     check, sql, claude = T.check, T.sql, T.claude; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
     for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
         if only and str(w) != only: continue
-        tag = f'Работа {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); wide = w >= 1000; main = '#read' if w >= 800 else '#list'; login = await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await f.wait_for_selector('.cal')
+        tag = f'Работа {w}×{h}: '; c = await T.context(b, (w, h)); pg = await T.home(c); wide = w >= 1000; main = '#read' if w >= 800 else '#list'; login = await T.register(pg, 'Автор'); f = await T.launch(pg, 'diary'); ev = f.evaluate; await T.d_days(f)
         async def shot(n):
             if shots: await pg.wait_for_timeout(300); await pg.screenshot(path=f'{shots}/work-{n}-{w}.png')
         async def fit(name, sel='body'):
@@ -55,7 +55,7 @@ async def t_diarywork(b):
         for _ in range(5):
             ok = await ev('kuBack()'); steps.append([ok, await ev('sec'), await ev('document.body.dataset.view'), await ev('Store.get(cur)?.title || ""')])
             if not ok: break
-        want = [[True, 'work', 'read', 'Школа барист']] + ([] if w >= 800 else [[True, 'work', 'list', 'Школа барист']]); check(steps[:len(want)] == want and steps[-1][:2] == [False, 'day'] and len(steps) == len(want) + 2, tag + '«Назад» — по шагам', steps)
+        want = [[True, 'work', 'read', 'Школа барист']] + ([] if w >= 800 else [[True, 'work', 'list', 'Школа барист']]); check(steps[:len(want)] == want and steps[-1][:2] == [False, 'main'] and len(steps) == len(want) + 2, tag + '«Назад» — по шагам', steps)
         # виды и темы
         await ev('id => go(id)', job2); await ev("Work.part = 'notes', draw()"); await f.click('[data-act=jobBy]'); check('Набор' in await text('.j-notes'), tag + 'записи по темам', await text('.j-notes')); await f.click('[data-act=jobBy]'); await fit('работа'); await shot('job')
         for th in ('dark', 'warm', 'neon', 'light'): await ev("t => { document.documentElement.dataset.theme = t; }", th); await fit('тема ' + th); await shot('job-' + th)
@@ -76,6 +76,6 @@ async def t_diarywork(b):
         CALL = """async id => { const o = []; for (const [fn, a] of [['diary_task_list', {}], ['diary_task_status', { p_id: id, p_base: 1, p_status: 'done' }], ['diary_task_delete', { p_id: id, p_base: 1 }]]) try { o.push(JSON.stringify(await KuCloud.rpc(fn, a))); } catch (e) { o.push('отказ'); } return o; }"""
         r = await pg.evaluate(CALL, ids[0]); check(r == ['отказ'] * 3, tag + 'гостю задачи закрыты', r)
         for who in ('игрок', 'администратор'):
-            await (T.register(pg, 'Другой') if who == 'игрок' else T.login_admin(pg)); r = await pg.evaluate(CALL, ids[0]); check('"tasks":[]' in r[0].replace(' ', '') and r[1:] == ['{"ok":false}'] * 2, tag + f'{who} чужих задач не видит и не меняет', r); f = await T.launch(pg, 'diary'); await f.wait_for_selector('.cal'); check(await f.evaluate('Store.tasks.length + Store.all().length') == 0, tag + f'{who}: на устройстве чужого не осталось'); await pg.evaluate('closeApp()'); await pg.evaluate('KuCloud.logout()'); await pg.wait_for_timeout(400)
+            await (T.register(pg, 'Другой') if who == 'игрок' else T.login_admin(pg)); r = await pg.evaluate(CALL, ids[0]); check('"tasks":[]' in r[0].replace(' ', '') and r[1:] == ['{"ok":false}'] * 2, tag + f'{who} чужих задач не видит и не меняет', r); f = await T.launch(pg, 'diary'); await T.d_days(f); check(await f.evaluate('Store.tasks.length + Store.all().length') == 0, tag + f'{who}: на устройстве чужого не осталось'); await pg.evaluate('closeApp()'); await pg.evaluate('KuCloud.logout()'); await pg.wait_for_timeout(400)
         check(sql(f"select count(*) from private.diary_tasks t join public.players p on p.id = t.player_id where p.login = '{login}' and t.gone_at is null") == ['5'], tag + 'задачи владельца целы')
         check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
