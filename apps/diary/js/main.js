@@ -3,7 +3,7 @@
 Object.assign(Acts, {
   shut, find: () => { graphOn = false; tab.family = 'list'; if (is('slim')) peek = true; q ??= ''; view('list'); $('#q').focus(); }, unfind: () => { q = null; peek = false; view('list'); },
   part: d => { hub0 = true; tab.family = 'list'; tab.day = 'cal'; sec = d.t; if (sec === 'work') Work.enter(); else if (duo()) cur = Store.of(sec)[0]?.id || 0; view('list'); },
-  mini: () => { peek = false; slim = !is('slim'); boardKey = ''; draw(); }, calOpen: () => { monthOpen = !monthOpen; month = today().slice(0, 7); draw(); }, older: () => { feed += 120; draw(); },
+  mini: () => { const r = $('#rail'), a = r.offsetWidth; peek = false; slim = !is('slim'); try { localStorage.setItem('kuapp_device_side', slim ? 'mini' : 'full'); } catch {} boardKey = ''; draw(); Motion.rail(r, a); }, calOpen: () => { monthOpen = !monthOpen; month = today().slice(0, 7); draw(); }, older: () => { feed += 120; draw(); },
   month: d => { const [y, m] = month.split('-').map(Number); month = iso(new Date(y, m - 1 + +d.n, 1)).slice(0, 7); monthOpen = true; draw(); },
   pull: async () => { await Store.pull(); draw(); if (Store.state === 'ok') toast('Обновлено'); },
   login: () => { try { window.parent.PlatformAPI.ui.openLogin(); } catch { location.href = '../../'; } }

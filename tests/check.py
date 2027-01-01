@@ -22,7 +22,7 @@ STATE, OUT = ROOT / 'tests/.state.json', ROOT / 'tests/.out'
 # «net» — партия через сервер: правка общей функции базы запускает из групп игры только их
 GROUPS = {
     'company': 'company 4', 'coassets': 'company 4', 'corefs': 'company 4', 'coplan': 'company 4',
-    'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance', 'finai': 'finance', 'finchat': 'finance',
+    'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
     'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
     'kidschool': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
@@ -52,7 +52,7 @@ SHELL = [g for g, v in GROUPS.items() if not v]
 NODE = {
     'project': '', 'supabase': '', 'telegram': '',
     'chat': 'tictac durak net', 'visits': 'finance', 'finance': 'finance company',
-    'finance-claude': 'finance diary', 'plans': 'finance company', 'company': 'company',
+    'finance-claude': 'finance diary', 'plans': 'finance company', 'board': 'finance company', 'company': 'company',
     'company-db': 'company', 'kids': '', 'kidschool': 'kidschool chess checkers',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary',
     'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess',

@@ -197,7 +197,7 @@ const Saves = (() => {
       }
       const skip = new Set(conflicts.map(c => c.key));
       conflicts = conflicts.concat(await send(st, changed(st).filter(i => !skip.has(i.key))));
-      if (conflicts.some(c => joinSeen(st, { key: c.key, value: c.cloud, rev: c.rev }))) { conflicts = conflicts.filter(c => c.key !== LS.guides); await send(st, changed(st).filter(i => i.key === LS.guides)); }
+      const joined = new Set(conflicts.filter(c => joinSeen(st, { key: c.key, value: c.cloud, rev: c.rev })).map(c => c.key)); if (joined.size) { conflicts = conflicts.filter(c => !joined.has(c.key)); await send(st, changed(st).filter(i => joined.has(i.key))); }
       if (conflicts.some(c => money(c.key)) && await unite(st)) conflicts = conflicts.filter(c => !money(c.key));
       await Base.keep(st);
       if (conflicts.length && playing()) { setStatus('Прогресс уточним после выхода из игры', 'wait'); return; }
@@ -207,8 +207,12 @@ const Saves = (() => {
       if (pull && PAGES[page].catalog && !appOpen()) renderCatalog();
     } catch (e) { e.code === 'OFFLINE' ? setStatus('Нет связи — отправим позже', 'offline') : setStatus('Не удалось: ' + e.message, 'error'); }
   }
-  /** Просмотренное обучение с двух устройств складывается: спрашивать об этом незачем. Остальное сверх облака уйдёт обычной отправкой. */
+  /** О чём не спрашиваем: просмотренное обучение с двух устройств складывается, у вида отчётов (finance_board, company_board) остаётся тот, что настраивали позже. Остальное сверх облака уйдёт обычной отправкой. */
   function joinSeen(st, r) {
+    if (/^(finance|company)_board$/.test(r.key)) {
+      const at = v => { try { return +JSON.parse(v).t || 0; } catch { return 0; } }; if (at(r.value) >= at(store.get(r.key))) take(st, r.key, r.value, r.rev); else st.keys[r.key] = { rev: r.rev, h: hash(r.value) }; save(st);
+      return true;
+    }
     if (r.key !== LS.guides) return false;
     let cloud = {}; try { cloud = JSON.parse(r.value) || {}; } catch {}
     store.set(r.key, JSON.stringify({ ...cloud, ...Seen.all() })); st.keys[r.key] = { rev: r.rev, h: hash(r.value) }; save(st);

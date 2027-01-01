@@ -67,7 +67,7 @@ function openSheet(o) {
   const el = document.createElement('div'), from = document.activeElement; el.className = 'sheet-bg ' + (o.cls || '');
   el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(o.title)}"><header><h2>${esc(o.title)}</h2><button type="button" class="icon-btn" aria-label="Закрыть">${ic('close')}</button></header><div class="sheet-body">${o.body}</div>${o.foot ? `<footer>${o.foot}</footer>` : ''}</div>`;
   const s = { el, $: q => el.querySelector(q), close() {
-    const i = sheets.indexOf(s); if (i < 0) return; sheets.splice(i, 1); el.remove(); inert(); o.onClose?.();
+    const i = sheets.indexOf(s); if (i < 0) return; sheets.splice(i, 1); el.remove(); Side.fade(); inert(); o.onClose?.();
     if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); else if (!sheets.length) Grid.refocus();
   }, async ask() { if (!o.guard || await o.guard()) s.close(); } };
   el.querySelector('header button').onclick = () => s.ask();

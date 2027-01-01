@@ -41,5 +41,7 @@ const Motion = (() => {
   };
   /** Появление и смена одной части экрана (панель на графе). */
   M.show = (e, x, y, ms = 240) => still.matches || e.animate([{ transform: `translate(${x}px,${y}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: EASE });
+  /** Панель слева свернули или раскрыли: она меняет ширину, экран рядом подъезжает. */
+  M.rail = (r, a) => { const b = r.offsetWidth; if (still.matches || a === b) return; r.animate([{ width: a + 'px' }, { width: b + 'px' }], { duration: 240, easing: EASE }); for (const e of [$('#cols'), $('#board')]) e.animate([{ transform: `translateX(${a - b}px)` }, { transform: 'none' }], { duration: 240, easing: EASE }); };
   M.still = () => still.matches; return M;
 })();

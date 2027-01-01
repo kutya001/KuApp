@@ -14,10 +14,10 @@ const titleOf = p => p.title || (p.day ? 'Без названия' : ''), headOf
 const near = d => d === today() ? 'сегодня' : d === shift(1) ? 'завтра' : d === shift(-1) ? 'вчера' : long(d), shift = (n, from = today()) => { const d = dt(from); d.setDate(d.getDate() + n); return iso(d); }, plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const wide = matchMedia('(min-width:1000px)');
 /* Что помещается: wide — компьютер, slim — панель значками, strip — телефон лёжа (разделы слева), duo — список и страница рядом, trio — ещё и календарь. */
-let slim = null, peek = false;                              // slim — выбор владельца, пока дневник открыт; peek — панель раскрыта только на время поиска
+let slim = (v => v ? v === 'mini' : null)(localStorage.getItem('kuapp_device_side')), peek = false;                              // slim — выбор владельца, общий с учётами, помнит устройство; peek — панель раскрыта только на время поиска
 const is = c => document.body.classList.contains(c), duo = () => is('duo');
 function fit() {
-  const w = innerWidth, W = wide.matches, strip = !W && innerHeight <= 480 && w >= 560, thin = W && !peek && (slim ?? w < 1200), room = w - (W ? thin ? 68 : 216 : strip ? 80 : 0), was = document.body.className;
+  const w = innerWidth, W = wide.matches, strip = !W && innerHeight <= 480 && w >= 560, thin = W && !peek && (slim ?? w < 1200), room = w - (W ? thin ? 92 : 240 : strip ? 80 : 0), was = document.body.className;
   for (const [c, on] of Object.entries({ wide: W, strip, slim: thin, duo: room >= 700, trio: W && room >= 1040, roomy: room >= 900 })) document.body.classList.toggle(c, on);
   return was !== document.body.className;
 }

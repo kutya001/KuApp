@@ -53,7 +53,7 @@ Acts.openRef = d => openCard(() => {
 });
 
 /** Расчёты с контрагентом по месяцам — в отчёте, сразу раскрытые. */
-Acts.openSettle = d => { while (sheets.length) sheets.at(-1).close(); Rep.scope = 'all'; Rep.open.add('s' + d.p); go('rep', 'settle'); [...document.querySelectorAll('[data-settle]')].find(e => e.dataset.settle === d.p)?.scrollIntoView({ block: 'start' }); };
+Acts.openSettle = d => { while (sheets.length) sheets.at(-1).close(); Rep.scope = 'all'; Rep.open.add('s' + d.p); go('reports', 'settle'); [...document.querySelectorAll('[data-settle]')].find(e => e.dataset.settle === d.p)?.scrollIntoView({ block: 'start' }); };
 
 /* ── Закупка ── */
 Acts.openBuy = d => openCard(() => {

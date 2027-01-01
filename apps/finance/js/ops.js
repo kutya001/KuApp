@@ -15,10 +15,6 @@ const searchText = (() => {
 const OPS_INC = [['inc', 'Все'], ['pay', 'Выплаты'], ['acc', 'Начисления'], ['hold', 'Удержания']], TYPE_TAB = { e: 'exp', i: 'pay', a: 'acc', h: 'hold' }, opsTab = () => OPS_INC.some(o => o[0] === Ops.f.type) || Ops.f.type === 'calc' ? 'inc' : Ops.f.type || '';
 const opsTabs = () => seg('opsType', [['', 'Все'], ['exp', 'Расходы'], ['inc', 'Доходы'], ['mov', 'Переводы']], opsTab(), 'Вид операций'), opsSub = () => opsTab() === 'inc' ? seg('opsType', OPS_INC, Ops.f.type, 'Вид дохода') : '';
 const PERIODS = { '': 'За всё время', month: 'Этот месяц', prev: 'Прошлый месяц', year: 'Этот год', own: 'Свой период' };
-function periodOf(kind) {
-  const t = FinCore.today(), m = t.slice(0, 7);
-  return kind === 'month' ? [m + '-01', m + '-31'] : kind === 'prev' ? [FinCore.addMonths(m, -1) + '-01', FinCore.addMonths(m, -1) + '-31'] : kind === 'year' ? [m.slice(0, 4) + '-01-01', m.slice(0, 4) + '-12-31'] : ['', ''];
-}
 Pages.ops = {
   title: 'Операции',
   add: () => { const t = { inc: 'i', pay: 'i', acc: 'a', hold: 'h', mov: 'm' }[Ops.f.type] || 'e'; return [{ act: 'addTx', t, n: { e: 'Расход', i: 'Доход', m: 'Перевод', a: 'Начисление', h: 'Удержание' }[t] }]; },

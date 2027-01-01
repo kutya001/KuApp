@@ -424,26 +424,27 @@ const FinCore = (() => {
   /** Заправки за период: { list, l, a, c, price, kinds, miss — без литров, km, rate — литров на 100 км, run }. a — только там, где литры известны.
    *  run — между показаниями одометра: { km, l, a — топливо с известными литрами, all — всё топливо, car — остальные расходы на машину, items — какие статьи }, нет пробега — null.
    *  est — то же самое примерно, когда показаний на границах периода нет: пробег между соседними записями (не реже раза в 45 дней) делим поровну по дням. */
-  function fuel(data, period = '', ids = fuelIds(data)) {
+  function fuel(data, when = '', ids = fuelIds(data)) {
+    const R = Array.isArray(when) ? when : when && [when.length === 7 ? when + '-01' : when + '-01-01', when.length === 7 ? lastDay(when) : when + '-12-31'], within = d => !R || d >= R[0] && d <= R[1];
     const r = { list: [], l: 0, a: 0, all: 0, c: 0, price: 0, kinds: [], miss: [], km: 0, rate: 0, run: null, est: null }, kinds = new Map(), every = [];
     for (const x of data.tx) if (x.t === 'e' && ids.has(x.i)) {
-      const p = parseLitres(x.n); every.push([x, p]); if (!x.d.startsWith(period)) continue;
+      const p = parseLitres(x.n); every.push([x, p]); if (!within(x.d)) continue;
       const q = { x, l: p?.l || 0, n: p?.n || '' }, back = x.a < 0 ? -1 : 1; r.list.push(q); r.all += x.a; if (!p) { r.miss.push(x); continue; }
       const k = kinds.get(q.n) || { n: q.n || 'Топливо', l: 0, a: 0, c: 0 }; kinds.set(q.n, k); for (const o of [r, k]) { o.l += p.l * back; o.a += x.a; o.c++; }
     }
     r.l = Math.round(r.l * 1000) / 1000; r.price = r.l > 0 ? Math.round(r.a / r.l) : 0; r.kinds = [...kinds.values()].sort((a, b) => b.l - a.l);
     // расход: заправки между первым и последним показанием одометра. Показание недельной давности годится как начало месяца
-    const from = period ? addDays(period.length === 7 ? period + '-01' : period + '-01-01', -7) : '', to = period.length === 7 ? lastDay(period) : period ? period + '-12-31' : '9999', cars = new Map();
+    const from = R ? addDays(R[0], -7) : '', to = R ? R[1] : '9999', cars = new Map();
     for (const x of data.auto.log) if (x.d >= from && x.d <= to) { const s = cars.get(x.c); if (s) s.b = x; else cars.set(x.c, { a: x, b: x }); }
     const span = [...cars.values()].filter(s => s.b.km > s.a.km).sort((x, y) => x.a.d < y.a.d ? -1 : 1), one = span.every((s, i) => !i || s.a.d >= span[i - 1].b.d);      // две машины сразу — не понять, какую заправляли
     if (span.length && one) { const inside = x => span.some(s => x.d > s.a.d && x.d <= s.b.d), near = every.filter(([x]) => inside(x)), l = near.reduce((s, [x, p]) => s + (p ? x.a < 0 ? -p.l : p.l : 0), 0), miss = near.filter(e => !e[1]).length, km = span.reduce((s, c) => s + c.b.km - c.a.km, 0);
       if (km >= 100 && l > 0 && miss <= near.length / 10) { r.km = km; r.rate = Math.round(l / km * 1000) / 10;
         const car = carIds(data), sum = q => q.reduce((s, x) => s + x.a, 0), rest = data.tx.filter(x => x.t === 'e' && car.has(x.i) && inside(x)); r.run = { km, l, a: sum(near.filter(e => e[1]).map(e => e[0])), all: sum(near.map(e => e[0])), car: sum(rest), items: [...new Set(rest.map(x => x.i))] }; } }
-    if (!r.run && period && r.l > 0 && r.miss.length <= r.list.length / 10) {
-      const day = d => Date.parse(d) / 864e5, a = period.length === 7 ? period + '-01' : period + '-01-01', z = addDays(to, 1), logs = new Map(); for (const x of data.auto.log) if (logs.has(x.c)) logs.get(x.c).push(x); else logs.set(x.c, [x]);
+    if (!r.run && R && r.l > 0 && r.miss.length <= r.list.length / 10) {
+      const day = d => Date.parse(d) / 864e5, a = R[0], z = addDays(to, 1), logs = new Map(); for (const x of data.auto.log) if (logs.has(x.c)) logs.get(x.c).push(x); else logs.set(x.c, [x]);
       const at = (l, d) => { let i = l.length - 1; while (i >= 0 && l[i].d > d) i--; const p = l[i], n = l[i + 1]; return !p ? null : p.d === d ? p.km : n && day(n.d) - day(p.d) <= 45 ? p.km + (n.km - p.km) * (day(d) - day(p.d)) / (day(n.d) - day(p.d)) : null; };
       const kms = [...logs.values()].map(l => l.at(-1).d < a || l[0].d > to ? 0 : at(l, a) === null || at(l, z) === null ? NaN : at(l, z) - at(l, a)).filter(v => v !== 0);
-      if (kms.length === 1 && kms[0] >= 100) { const car = carIds(data), rest = data.tx.filter(x => x.t === 'e' && car.has(x.i) && x.d.startsWith(period)); r.est = { km: Math.round(kms[0]), l: r.l, a: r.a, all: r.all, car: rest.reduce((s, x) => s + x.a, 0), items: [...new Set(rest.map(x => x.i))] }; }
+      if (kms.length === 1 && kms[0] >= 100) { const car = carIds(data), rest = data.tx.filter(x => x.t === 'e' && car.has(x.i) && within(x.d)); r.est = { km: Math.round(kms[0]), l: r.l, a: r.a, all: r.all, car: rest.reduce((s, x) => s + x.a, 0), items: [...new Set(rest.map(x => x.i))] }; }
     }
     return r;
   }

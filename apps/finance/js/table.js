@@ -21,6 +21,11 @@ const Desk = (() => {
  *   Много ячеек сразу. Выделение, копирование и сумма есть в каждой таблице; вставка и массовая правка — только там, где передан
  *   bulk(fn) → отмена | false — выполнить много save одним действием (Store.batch); word: [операцию, операции, операций] — что добавляем; also([[было, стало]]) → [[стало, столбец, текст]] — что не так у всех вместе;
  *   у столбца: by(y) — от чего, кроме самой записи, зависит список opts (вид операции), sg(x) → ±1 — знак числа на экране для суммы выделенного. */
+/** Сроки для отбора по дате; общие для обоих учётов. */
+function periodOf(kind) {
+  const t = FinCore.today(), m = t.slice(0, 7);
+  return kind === 'month' ? [m + '-01', m + '-31'] : kind === 'prev' ? [FinCore.addMonths(m, -1) + '-01', FinCore.addMonths(m, -1) + '-31'] : kind === 'year' ? [m.slice(0, 4) + '-01-01', m.slice(0, 4) + '-12-31'] : ['', ''];
+}
 const Grid = (() => {
   const RH = 36, OVER = 12, mem = {}, live = new Set(), coll = new Intl.Collator('ru', { numeric: true }).compare, pen = document.createElement('canvas').getContext('2d'); let last = '', down = false;
   addEventListener('pointerdown', () => { down = true; }, true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { down = false; }, true);

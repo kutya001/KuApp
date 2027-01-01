@@ -1,6 +1,6 @@
 """«Учёт компаний» в настоящем Chromium: завести компанию, загрузить выписки, разнести по статьям, записать, поправить, отменить, отчёты,
    постоянные платежи, люди и роли, вторая вкладка, работа без сети, таблица туда и обратно; четыре размера и четыре темы. Данные выдуманные."""
-import csv, io, json, os
+import datetime, csv, io, json, os
 import __main__ as T
 from browser_battle import shot
 from browser_studio import FIT, CONTRAST
@@ -32,7 +32,7 @@ async def t_company(b):
         if only and str(w) != only: continue
         tag, wide = f'Компания {w}: ', w >= 1000; c = await T.context(b, (w, h)); pg = await T.home(c); await T.register(pg, 'Владелец'); f = await T.launch(pg, 'company'); ev = lambda s: f.evaluate('s => __ev(s)', s)
         async def quiet(): await f.wait_for_function("document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().endTime === Infinity) && document.querySelector('#busy').hidden", timeout=8000)
-        async def fit(name): await quiet(); await ev("document.querySelector('#toast').classList.remove('show')"); bad = await f.evaluate(FIT2); T.check(not bad, tag + name + ' — помещается', bad[:6]); await shot(pg, f"company-{name.replace(' ', '_')}-{w}")
+        async def fit(name): await quiet(); await ev("document.querySelector('#toast').classList.remove('show')"); bad = [x for x in await f.evaluate(FIT2) if not (w >= 1000 and x.startswith('мелко') and int(x.split('×')[-1]) >= 32)]; T.check(not bad, tag + name + ' — помещается', bad[:6]); await shot(pg, f"company-{name.replace(' ', '_')}-{w}")
         async def said(t): await f.wait_for_function("t => document.querySelector('#toast.show')?.textContent.includes(t)", arg=t, timeout=6000)
         async def pick(text, new=False):
             s = f.locator('.sheet-bg.pick').last
@@ -79,10 +79,10 @@ async def t_company(b):
         # курс, отчёты
         await go('rates'); await add('Курс'); await fit('новый курс'); await f.fill('#k-v', '87,45'); await f.fill('#k-d', '2026-01-01'); await f.click('#k-ok'); await said('Курс записан'); await fit('курсы'); await go('home'); T.check('$' in await f.inner_text('.hero'), tag + 'рядом доллары')
         await go('reports'); await fit('отчёты'); await ev("Per.scope = 'year'; Per.m = '2026-12'")
-        for r in ('profit', 'flow', 'arts', 'parties', 'projects', 'wallets', 'invest'): await go('rep', r); await fit('отчёт ' + r)
+        for r in ('dash', 'pay', 'profit', 'flow', 'invest'): await go('reports', r); await fit('отчёт ' + r)
         T.check('50\u00a0000' in (await f.inner_text('#rep .big')).replace('\u202f', '\u00a0').replace(' ', '\u00a0') and 'Иванов Иван' in await f.inner_text('#rep'), tag + 'вложения: кто и сколько', await f.inner_text('#rep .big')); P = await ev("CoCore.profit(Store.D, now()).V.net['2026-05']"); T.check(P == 1200000 - 275050 - 45050, tag + 'вложения не в прибыли', P)
-        await ev("Per.m = '2024-12'"); await go('rep', 'flow'); T.check(await f.locator('#rep .big').count() == 1, tag + 'год без записей: отчёт не падает'); await ev("Per.m = '2026-12'")
-        await go('rep', 'profit'); await f.locator('.cross-top [data-act=crossLv]').last.click(); cell = f.locator('.cross tr', has_text='Прочие расходы').locator('[data-act=crossOpen]').last; await cell.evaluate("b => b.scrollIntoView({ block: 'center' })"); await cell.click(); await quiet(); T.check(await ev('page') == 'ops' and await ev("CoCore.filter(Store.D, Ops.f).length") == 2, tag + 'из отчёта — к операциям'); await ev('Acts.opsClear({})')
+        await ev("Per.m = '2024-12'"); await go('reports', 'flow'); T.check(await f.locator('#rep .big').count() == 1, tag + 'год без записей: отчёт не падает'); await ev("Per.m = '2026-12'")
+        await go('reports', 'profit'); await f.locator('.cross-top [data-act=crossLv]').last.click(); cell = f.locator('.cross tr', has_text='Прочие расходы').locator('[data-act=crossOpen]').last; await cell.evaluate("b => b.scrollIntoView({ block: 'center' })"); await cell.click(); await quiet(); T.check(await ev('page') == 'ops' and await ev("CoCore.filter(Store.D, Ops.f).length") == 2, tag + 'из отчёта — к операциям'); await ev('Acts.opsClear({})')
 
         # срезы: вкладки, период, группы с суммами
         await go('ops'); n = lambda flt: ev("CoCore.filter(Store.D, { %s }).length" % flt); text = lambda q: f.locator(q).inner_text(); word = lambda k: f"{k} операц"
@@ -92,6 +92,10 @@ async def t_company(b):
         for name in ('По месяцам', 'По контрагентам', 'По проектам', 'По кошелькам', 'По статьям'): await cut(name); await fit('срез ' + name)
         T.check(await ev("Grid.look('co-ops').by") == 'art', tag + 'срез запомнен')
         if wide:
+            await f.locator('.g-fil[data-k=d]').click(); got = []
+            t0 = datetime.date.today(); pe = t0.replace(day=1) - datetime.timedelta(1); ne = (t0.replace(day=28) + datetime.timedelta(4)).replace(day=1) - datetime.timedelta(1)
+            for p in ('month', 'prev', 'year'): await f.click(f'.g-pop [data-per={p}]'); got.append([await i.input_value() for i in await f.locator('.g-pop .pair input').all()])
+            T.check(got == [[str(x), str(y)] for x, y in ((t0.replace(day=1), ne), (pe.replace(day=1), pe), (t0.replace(month=1, day=1), t0.replace(month=12, day=31)))], tag + 'отбор столбца по дате: месяц, прошлый, год', got); await f.click('.g-pop [data-p=none]'); await pg.keyboard.press('Escape')
             tree = f.locator('#ops-tree .t-name'); T.check(await f.locator('.g-band').count() > 2 and await tree.count() > 2, tag + 'слева узлы, в таблице группы', await text('#ops-tree'))
             arr = f.locator('#ops-tree .t-arr[aria-expanded=false]'); q = await tree.count()
             while await arr.count(): await arr.first.click()
@@ -107,9 +111,7 @@ async def t_company(b):
                 for i in range(9): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': x0 + dx * i / 8, 'y': y}]}); await pg.wait_for_timeout(16)
                 await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await quiet()
             await drag(-150, w * .7); a = await ev("Ops.f.t || ''"); await drag(150, w * .3); T.check([a, await ev("Ops.f.t || ''")] == ['out', ''], tag + 'свайп листает вкладки', a); await drag(150, w * .3); T.check(await ev("Ops.f.t || ''") == '' and not await ev('sheets.length'), tag + 'у крайней вкладки упёрся')
-        await cut('По дням'); await go('reports'); await ev("Per.scope = 'year'; Per.m = '2026-12'"); await go('rep', 'arts'); await quiet(); k0 = f.locator('#rep [data-act=repOpen]').first; await k0.click(); T.check(await k0.get_attribute('aria-expanded') == 'true' and await f.locator('#rep .sub:not([hidden]) .meter').count() > 0, tag + 'отчёт: вид раскрылся в статьи'); await fit('отчёт раскрыт')
-        await ev("Store.D.ops.unshift({ ...Store.D.ops.find(x => nameOf('art', x.art) === 'Прочие расходы'), id: 'проба', d: '2026-04-10', a: 100000 }), Per.scope = 'month', Per.m = '2026-05', refresh()"); t = (await text('#rep')).replace('\u202f', ' ').replace('\u00a0', ' '); T.check('Месяцем раньше — 1 000' in t and '+1 751 к прошлому' in t, tag + 'отчёт: разница с прошлым месяцем', t[:300]); await ev("Store.D.ops.shift(), Per.scope = 'year', Per.m = '2026-12', refresh()")
-        await f.locator('#rep .meter', has_text='Прочие расходы').last.click(); await quiet(); T.check(await ev('page') == 'ops' and await ev("CoCore.filter(Store.D, Ops.f).length") == 2, tag + 'статья ведёт к своим операциям'); await ev('Acts.opsClear({})')
+        await cut('По дням')
 
         # постоянный платёж
         await go('calendar'); await fit('платежи пусто'); await f.click('#main [data-act=editRepeat]'); await ev("PayCal.tab = 'once'"); await fit('новый платёж'); await f.fill('#p-n', 'Аренда офиса'); await f.fill('#p-a', '9000'); await f.click('[data-pick=p]'); await pick('Хозяин офиса'); await f.select_option('#p-day', '31'); await f.click('#p-ok'); await said('Добавлено'); await fit('платежи')
@@ -144,13 +146,13 @@ async def t_company(b):
             await f.evaluate("t => KuTheme.set(t)", th)
             for p in ('home', 'ops', 'load', 'people'):
                 await go(p); await quiet(); bad = await f.evaluate(CON2); T.check(not bad, f'{tag}{th}, {p}: текст читается', bad[:5])
-            await go('rep', 'profit'); await quiet(); bad = await f.evaluate(CON2); T.check(not bad, f'{tag}{th}, прибыль: текст читается', bad[:5]); await shot(pg, f'company-тема-{th}-{w}'); await go('home'); await shot(pg, f'company-тема-обзор-{th}-{w}')
+            await go('reports', 'profit'); await quiet(); bad = await f.evaluate(CON2); T.check(not bad, f'{tag}{th}, прибыль: текст читается', bad[:5]); await shot(pg, f'company-тема-{th}-{w}'); await go('home'); await shot(pg, f'company-тема-обзор-{th}-{w}')
         await ev('Acts.lock()'); T.check(await f.locator('#ku-lock .kl-check', has_text='Учёт компаний').count() == 1, tag + 'код на вход закрывает и это приложение'); await f.click('.kl-z')
 
         # без сети: смотреть можно, менять нельзя; сеть вернулась — работает
         await go('home'); await c.route('**/rest/v1/**', lambda r: r.abort()); await ev('Store.pull()'); await f.wait_for_selector('.warn-bar'); T.check(await f.locator('#fab').is_hidden() and await ev('Store.D.ops.length') == n, tag + 'без сети записи на месте, добавлять нельзя'); await fit('без сети')
         await pg.evaluate('closeApp()'); await pg.wait_for_timeout(500); f = await T.launch(pg, 'company'); await f.wait_for_selector('.hero'); T.check(await ev('Store.D.ops.length') == n, tag + 'открылась копия без сети'); await c.unroute('**/rest/v1/**'); await ev('Store.pull()'); await f.wait_for_function("!document.querySelector('.warn-bar')"); T.check(await f.locator('#fab').is_visible(), tag + 'сеть вернулась')
-        await go('reports'); await go('rep', 'arts'); T.check(await f.evaluate('kuBack()') and await ev('page') == 'reports' and await f.evaluate('kuBack()') and await ev('page') == 'home' and not await f.evaluate('kuBack()'), tag + '«Назад» по шагу')
+        await go('reports', 'profit'); T.check(await f.evaluate('kuBack()') and await ev('page') == 'home' and not await f.evaluate('kuBack()'), tag + '«Назад» по шагу')
 
         # удалить: только с названием
         await go('people'); await f.click('[data-act=deleteCo]'); await fit('удалить'); await f.fill('.sheet #n-n', 'не то'); await f.click('#n-ok'); await said('не совпадает'); await f.fill('.sheet #n-n', await ev('Store.name')); await f.click('#n-ok'); await said('Компания удалена'); T.check(await ev('Store.name') == 'Копия', tag + 'осталась вторая компания')

@@ -120,25 +120,6 @@ const PlanCore = (() => {
     const F = Object.entries(q.f || {}).filter(e => e[1]?.length).map(([k, l]) => [k, new Set(l)]), at = m => (!q.from || m >= q.from) && (!q.to || m <= q.to), l = months.filter(at), r = rows && !q.t && !F.length ? rows.filter(r => at(r.m)) : null;
     return { items: items.filter(x => at(x.m) && (!q.t || x.t === q.t) && F.every(([k, s]) => s.has(mark(x, k, sided)))), months: l.length ? l : [q.from || q.to || months.at(-1)], rows: r?.length ? r : null };
   }
-  /** С чем сравнить период from…to: целый год — с прошлым годом, иначе — столько же месяцев перед ним. Текущий месяц неполный, поэтому раньше берём его до того же числа (day).
-   *  first — месяц первой записи: если за прежний период записей ещё не вели, сравнивать не с чем → null. */
-  function before({ from, to }, now, first) {
-    const cm = now.slice(0, 7), end = !to || to > cm ? cm : to; if (!from || from > end || !first) return null;
-    const back = -(from.endsWith('-01') && to === from.slice(0, 4) + '-12' ? 12 : span(from, end).length), a = FinCore.addMonths(from, back), b = FinCore.addMonths(end, back); if (a < first) return null;
-    return { from: a, to: b, day: end === cm && now !== lastDay(cm) ? now.slice(8) : '' };
-  }
-  const inBefore = (x, b) => x.m >= b.from && x.m <= b.to && !(b.day && x.m === b.to && x.d?.startsWith(x.m) && x.d.slice(8) > b.day);
-  /** Итоги отобранного: { inc, exp, n — операций, avg — расход за месяц в среднем по законченным месяцам, rows: [{ m, inc, exp }] }. */
-  function board(items, months, now) {
-    const R = { inc: 0, exp: 0, n: new Set(items.map(x => x.x)).size, avg: 0, rows: months.map(m => ({ m, inc: 0, exp: 0 })) }, at = new Map(R.rows.map(r => [r.m, r])), cm = now.slice(0, 7);
-    for (const x of items) { const k = x.t === 'in' ? 'inc' : 'exp', r = at.get(x.m); R[k] += x.a; if (r) r[k] += x.a; }
-    const full = R.rows.filter(r => r.m < cm), l = full.length ? full : R.rows; R.avg = l.length ? l.reduce((s, r) => s + r.exp, 0) / l.length : 0; return R;
-  }
-  /** Группы одного поля: [{ id, k — отметка для отбора, a, was — в прежнем периоде, v — по месяцам }], крупные сверху. */
-  function groups(items, old, k, months, sided) {
-    const m = new Map(), at = new Map(months.map((x, i) => [x, i])), of = x => { const id = mark(x, k, sided); if (!m.has(id)) m.set(id, { id: x[k] || '', k: id, t: x.t, a: 0, was: 0, v: months.map(() => 0) }); return m.get(id); };
-    for (const x of items) { const g = of(x); g.a += x.a; if (at.has(x.m)) g.v[at.get(x.m)] += x.a; } for (const x of old) of(x).was += x.a; return [...m.values()].filter(g => g.a).sort((a, b) => b.a - a.a);
-  }
   /** Порядок групп: sum — крупные сверху, last — крупные в месяце m, name — по названию. «Без вида» и «без статьи» — всегда в конце. */
   const order = (mode, m, name) => { const by = mode === 'name' ? (a, b) => name(a.k, a.items[0].t, a.id).localeCompare(name(b.k, b.items[0].t, b.id), 'ru', { numeric: true }) : mode === 'last' ? (a, b) => (b.v[m] || 0) - (a.v[m] || 0) || b.v[''] - a.v[''] : (a, b) => b.v[''] - a.v['']; return (a, b) => !a.id - !b.id || by(a, b); };
   const BIG = order('sum');
@@ -191,6 +172,6 @@ const PlanCore = (() => {
     const names = l => { const p = l.many ? [...l.path, 'Всего'] : l.path; return heads.map((_, i) => p[i] || ''); }, sum = (l, k) => l.pc || l.c === 'p' ? (l.pc || l.v)[k] === undefined ? '' : dec((l.pc || l.v)[k] * 100, 1) + '%' : dec((l.v[k] || 0) / 100, 2);
     return '\ufeff' + [[...heads, ...cols.map(title)], ...list.map(l => [...names(l), ...cols.map(k => sum(l, k))])].map(r => r.map(cell).join(';')).join('\r\n');
   }
-  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, daily, planned, since, onceBy, matcher, repeats, nextDue, firstMonth, range, mark, sift, before, inBefore, board, groups, order, shares, quarter, keysOf, tally, mix, tree, rowsOf, row0, pivot, FLOWS, cashflow, yearsOf, quartersOf, inQuarter, quarterName, csv };
+  return { EVERY, lastDay, span, side, dueDay, isDue, agenda, forecast, daily, planned, since, onceBy, matcher, repeats, nextDue, firstMonth, range, mark, sift, order, shares, quarter, keysOf, tally, mix, tree, rowsOf, row0, pivot, FLOWS, cashflow, yearsOf, quartersOf, inQuarter, quarterName, csv };
 })();
 globalThis.PlanCore = PlanCore;

@@ -8,14 +8,6 @@ const crossName = (k, t, id) => !id ? CROSS_K[k][1] : id === '~' ? 'Без ви�
   Ops.f = { ids, idn, ...(t === 'in' || t === 'out' ? { t } : {}) }; Grid.reset('co-ops'); opsTop(); go('ops'); };
 const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`, fileName = () => Store.name.replace(/[\\/:*?"<>|]/g, ' ').trim();
 const CROSS = () => ({ own: Store.id, dims: CROSS_DIMS, def: ['g', 'art'], name: crossName, open: crossOps });
-function repCross(box) {
-  crossTable(box, {
-    ...CROSS(), id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], from: 1, tail: 1, heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: fileName() + ' по месяцам', label: 'Доходы и расходы по месяцам',
-    build({ by, dims, sort, only, sift }) { const q = CoCore.crossData(Store.D, by, now()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.pivot(z.items, dims, z.rows, crossName, { sort: sort(z.months), only }), extra: noRate(q.miss) }; },
-    hint: by => `${SOMS()} ${by === 'd' ? 'Деньги стоят в том месяце, когда их заплатили или получили.' : 'Деньги стоят в том месяце, за который они начислены, поэтому остатков здесь нет.'} Переводы между своими кошельками не считаются.`
-  });
-}
-
 Pages.calendar = {
   title: 'Платёжный календарь', tab: 'more', up: 'more', add: () => PLAN_ADD,
   draw(main) {

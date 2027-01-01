@@ -94,9 +94,9 @@ const CoCore = (() => {
   }
   /** Кошельки за период: было, пришло, ушло, переводы, стало — в валюте кошелька. */
   function wallets(D, p) {
-    const a = p ? (p.length === 4 ? p + '-01-01' : p + '-01') : '', z = p ? (p.length === 4 ? p + '-12-31' : lastDay(p)) : '9999', was = a ? balances(D, a, { before: true }) : new Map([...D.wallet.values()].map(w => [w.id, w.open || 0])), now = balances(D, z);
+    const [a, z] = Array.isArray(p) ? p : p ? p.length === 4 ? [p + '-01-01', p + '-12-31'] : [p + '-01', lastDay(p)] : ['', '9999'], was = a ? balances(D, a, { before: true }) : new Map([...D.wallet.values()].map(w => [w.id, w.open || 0])), now = balances(D, z);
     const m = new Map([...D.wallet.values()].map(w => [w.id, { w, was: was.get(w.id), in: 0, out: 0, move: 0, tech: 0, now: now.get(w.id) }]));
-    for (const x of D.ops) if (inPeriod(x.d, p)) { const r = m.get(x.w), q = m.get(x.w2); if (x.t === 'move') { if (r) r.move -= x.a; if (q) q.move += x.a2 ?? x.a; } else if (r) { if (x.tech) r.tech += x.t === 'in' ? x.a : -x.a; else r[x.t] += x.a; } }
+    for (const x of D.ops) if (x.d >= a && x.d <= z) { const r = m.get(x.w), q = m.get(x.w2); if (x.t === 'move') { if (r) r.move -= x.a; if (q) q.move += x.a2 ?? x.a; } else if (r) { if (x.tech) r.tech += x.t === 'in' ? x.a : -x.a; else r[x.t] += x.a; } }
     return [...m.values()].filter(r => !r.w.off || r.was || r.now || r.in || r.out || r.move);
   }
   /* Строка ОПУ и раздел ОДДС: свои у статьи (pl, cf), а если не заданы — по названиям вида и статьи */
@@ -186,7 +186,7 @@ const CoCore = (() => {
   /** Для сводной таблицы и движения денег: доходы и расходы по дате оплаты (d) или месяцу начисления (m); s — раздел движения денег. Без статьи — вид '', статья без вида — «~». p — год или пусто. */
   function crossData(D, by, now, p = '') {
     const miss = new Set(), items = [], seen = new Set([now.slice(0, 7)]), sold = new Set([...D.asset.values()].map(a => a.sop).filter(Boolean));
-    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7), art = artOf(D, x); seen.add(m); if (MONEY(x) && inPeriod(m, p)) items.push({ t: x.t, x: x.id, m, a: val(D, x, miss), g: x.art ? art?.g || '~' : '', art: x.art, p: x.p, pr: x.pr, w: x.w, s: sold.has(x.id) ? 'inv' : cfOf(D, x.t, art) }); }
+    for (const x of D.ops) if (MONEY(x) || by === 'd') { const m = by === 'm' ? x.m : x.d.slice(0, 7), art = artOf(D, x); seen.add(m); if (MONEY(x) && inPeriod(m, p)) items.push({ t: x.t, x: x.id, d: x.d, m, a: val(D, x, miss), g: x.art ? art?.g || '~' : '', art: x.art, p: x.p, pr: x.pr, w: x.w, s: sold.has(x.id) ? 'inv' : cfOf(D, x.t, art) }); }
     let months = FinCore.monthsOf(seen).filter(m => inPeriod(m, p)); if (!months.length) months = [p + '-01'];
     const f = by === 'd' && flow(D, months); if (f) for (const c of f.miss) miss.add(c); return { items, months, rows: f ? f.rows : null, miss };
   }
