@@ -80,7 +80,7 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
       const g = new THREE.Group(), mk = (geo, o) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false })), ring = mk(new THREE.RingGeometry(3.32, 3.5, 56).rotateX(-Math.PI / 2), 0.6), beam = mk(new THREE.CylinderGeometry(0.05, 0.05, 7, 8), 0.3), cloth = mk(new THREE.PlaneGeometry(1.1, 0.65, 6, 1).translate(0.58, 0, 0), 0.75);
       ring.position.y = 0.05; beam.position.y = 3.5; cloth.position.y = 6.55; cloth.material.side = THREE.DoubleSide; g.add(ring, beam, cloth); g.cloth = cloth; g.position.set(p.pos.x, 0, p.pos.z); this.scene.add(g); this.flags.push(g);
     }
-    this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.map = map; this.slow = this.fast = 0; this.warm(); this.resize();
+    this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.map = map; this.slow = this.fast = 0; this.air.now = this.air.lit = this.here = this.sunHere = 1; this.checkIn = 0; this.warm(); this.resize();
   }
   // Шейдеры готовим до боя: иначе первый выстрел и первый боец дали бы заметную паузу
   warm() { const s = Models.soldier(0); Models.giveGun(s, 'ar15s', 'none'); s.root.position.set(0, -50, 0); this.scene.add(s.root); this.three.compile(this.scene, this.camera); this.scene.remove(s.root); s.dispose(); }
