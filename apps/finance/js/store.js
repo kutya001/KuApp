@@ -46,8 +46,22 @@ const Store = (() => {
   }
   /** Изменить данные и записать; не вышло — вернуть память к записанному. */
   function change(fn) {
+    if (deep) { fn(data); return true; }                                            // внутри batch: запишет он, один раз
     try { fn(data); FinCore.sortTx(data.tx); join(); save(); return true; }
-    catch (e) { ({ data, bad } = FinCore.deserialize(raw)); rev++; KuArcade.alert(e.message, { title: 'Не сохранено' }); return false; }
+    catch (e) { return failed(e); }
+  }
+  let deep = false;
+  const failed = e => { ({ data, bad } = FinCore.deserialize(raw)); rev++; KuArcade.alert(e.message, { title: 'Не сохранено' }); return false; };
+  /** Много правок одним действием: fn зовёт обычные правки, а запись и отправка — одна, всё или ничего. Возвращает отмену (() → { kept — сколько записей не тронули } | false) или false. */
+  function batch(fn) {
+    const at = rev; try { join(); if (rev !== at) throw new Error('Записи изменились в другой вкладке. Проверьте их и повторите'); } catch (e) { return failed(e); }
+    const was = raw; if (!change(() => { deep = true; try { if (!fn()) throw new Error('Часть записей уже изменилась. Повторите'); } finally { deep = false; } })) return false;
+    const now = raw; return () => back(was, now);
+  }
+  /** Вернуть набор ключей was. После правки ничего не меняли — байт в байт; меняли — только свои записи, чужие правки целы. */
+  function back(was, now) {
+    try { join(); const k = Object.keys(now); if (k.length === Object.keys(raw).length && k.every(x => raw[x] === now[x])) { put(was); load(); return { kept: 0 }; } } catch (e) { return failed(e); }
+    let r; const ops = FinChanges.diff(FinCore.deserialize(was).data, FinCore.deserialize(now).data); return change(D => { r = FinChanges.undo(D, ops); }) && r;
   }
 
   /* ── Копия перед импортом ── */
@@ -70,7 +84,7 @@ const Store = (() => {
   function dropBad(key) { delete bad[key]; const n = { ...raw }; delete n[key]; put(n); load(); }
 
   load();
-  return { load, save, change, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
+  return { load, save, change, batch, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
     /** Память совпадает с хранилищем: перечитывать нечего. */
     get fresh() { try { const now = read(), k = Object.keys(now); return k.length === Object.keys(raw).length && k.every(x => now[x] === raw[x]); } catch { return true; } },
     get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.plans, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
