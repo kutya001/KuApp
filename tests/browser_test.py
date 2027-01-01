@@ -28,7 +28,7 @@ from browser_menu import t_xp, t_links
 
 
 # игры, вышедшие после 6.0: пока администратор не открыл их в «Доступе», их видит только он
-FRESH = ('kidschool', 'chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop')
+FRESH = ('kidschool', 'chess', 'company', 'spider', 'durak', 'battleship', 'flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop', 'rubezh')
 WANT = set(filter(None, os.environ.get('APPS', '').split(',')))                    # только эти приложения: APPS=chess,snake; пусто — все
 
 
@@ -763,7 +763,9 @@ async def t_art(b):
     cat = json.loads((ROOT / 'apps/index.json').read_text(encoding='utf-8'))
     for g in [g for k in cat['categories'] for g in k['games'] if not g.get('hidden') and want(g['id'])]:
         id_ = g['id']; pg.errs.clear(); f = await launch(pg, id_); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
-        if not await f.locator('[data-ku-art], .ku-art-row').count(): print('   без выбора графики:', id_); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); continue
+        if not await f.locator('[data-ku-art], .ku-art-row').count():
+            if id_ == 'rubezh': check(not pg.errs, 'Графика rubezh: одна по решению владельца 01.01.2027, открывается без ошибок', pg.errs)
+            print('   без выбора графики:', id_); await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); continue
         seen = [await f.evaluate('document.documentElement.dataset.art')]
         for art in ('neon', 'original'):
             await f.evaluate(f"KuTheme.setArt('{art}')"); await pg.wait_for_timeout(250); seen.append(await f.evaluate('document.documentElement.dataset.art'))
@@ -1698,6 +1700,7 @@ async def t_offline(b, stop):
 # «Назад» внутри игр: кнопки меню, открывающие окна | как начать партию (щелчки; $ — выражение в приложении)
 BACK_APPS = {
     'kidschool': ('btn-album btn-play btn-parents', "$startParty('ttt',0)"),
+    'rubezh': ('btn-play btn-loadout btn-settings btn-controls', 'btn-play btn-start'),
     '2048': ('btn-rules btn-stats btn-settings', 'btn-new'), 'fifteen': ('btn-rules btn-ach btn-settings', 'btn-new'),
     'blockblast': ('btn-levels btn-rules btn-settings', 'btn-classic'), 'mathcross': ('btn-rules btn-stats btn-settings', 'btn-classic'),
     'memory': ('btn-rules btn-history btn-settings', 'btn-classic'), 'minesweeper': ('btn-rules btn-custom btn-settings', 'btn-easy'),
@@ -2344,6 +2347,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 import browser_guide                                                   # обучение и вид парящих островов
 import browser_spider, browser_studio                                  # «Паук» и «Студия языка»
 import browser_kidschool                                               # «Школа логики»
+import browser_rubezh                                                  # «Рубеж»
 import browser_chess                                                   # «Шахматы»
 import browser_chat                                                    # чат
 import browser_durak                                                   # «Дурак»
@@ -2355,7 +2359,7 @@ from browser_visits import t_visits
 from browser_telegram import t_telegram                           # общие функции эта группа берёт из запущенного файла
 from browser_games import t_controls, t_finish, t_theme, t_real                # берёт помощников отсюда же — поэтому в конце файла
 import browser_audit1                                                  # разбор 11 аркад
-GROUPS = {'sets': browser_studio.t_sets, 'ownwords': browser_studio.t_ownwords, 'skyhop': t_skyhop, 'audit2': browser_audit2.t_audit2, 'guide': browser_guide.t_guide, 'kidschool': browser_kidschool.t_kidschool, 'audit3': browser_audit3.t_audit3, 'kids': browser_kids.t_kids, 'chat': browser_chat.t_chat, 'chatfit': browser_chat.t_chatfit, 'audit1': browser_audit1.t_audit1, 'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
+GROUPS = {'rubezh': browser_rubezh.t_rubezh, 'sets': browser_studio.t_sets, 'ownwords': browser_studio.t_ownwords, 'skyhop': t_skyhop, 'audit2': browser_audit2.t_audit2, 'guide': browser_guide.t_guide, 'kidschool': browser_kidschool.t_kidschool, 'audit3': browser_audit3.t_audit3, 'kids': browser_kids.t_kids, 'chat': browser_chat.t_chat, 'chatfit': browser_chat.t_chatfit, 'audit1': browser_audit1.t_audit1, 'company': browser_company.t_company, 'coassets': browser_assets.t_coassets, 'corefs': browser_refs.t_corefs, 'finplan': browser_cross.t_finplan, 'coplan': browser_cross.t_coplan, 'spider': browser_spider.t_spider, 'studio': browser_studio.t_studio, 'korean': browser_studio.t_korean, 'chess': browser_chess.t_chess, 'chesslearn': browser_chess.t_chesslearn, 'chessnet': browser_chess.t_chessnet, 'chesslook': browser_chess.t_chesslook, 'durak': browser_durak.t_durak, 'duraknet': browser_durak.t_duraknet, 'duraklook': browser_durak.t_duraklook, 'visits': t_visits, 'kitpuzzle': t_kitpuzzle, 'kitarcade': t_kitarcade, 'kitduo': t_kitduo, 'kitblocks': t_kitblocks, 'kit': browser_kit.t_kit, 'kitrace': browser_kit.t_kitrace, 'kitall': browser_kit.t_kitall, 'kitnets': browser_kit.t_kitnets, 'controls': t_controls, 'finish': t_finish, 'gametheme': t_theme, 'realxp': t_real, 'xp': t_xp, 'links': t_links, 'battleship': browser_battle.t_battleship, 'battlelook': browser_battle.t_battlelook, 'battlenet': browser_battle.t_battlenet, 'diarywork': t_diarywork, 'diaryplans': t_diaryplans, 'diaryquick': t_diaryquick, 'telegram': t_telegram, 'access': t_access, 'platform': t_platform, 'menu': t_menu, 'saves': t_saves, 'progress': t_progress, 'dictionary': t_dictionary, 'market': t_market, 'online': t_online, 'worlds': t_worlds, 'builder': t_builder, 'themes': t_themes, 'news': t_news,
           'kucraft': t_kucraft, 'cache': t_cache, 'utils': t_utils, 'blockblast': t_blockblast, 'arcade': t_arcade, 'full': t_full, 'puzzles': t_puzzles, 'shell': t_shell, 'classic': t_classic, 'finance': t_finance, 'finui': t_finui, 'finai': t_finai, 'finchat': t_finchat, 'diary': t_diary, 'diarynet': t_diarynet, 'diarymotion': t_diarymotion, 'diaryedit': t_diaryedit, 'diarytime': t_diarytime, 'touch': t_touch, 'pong': t_pong, 'farm3d': t_farm3d, 'art': t_art, 'runners': t_runners, 'mathcross': t_mathcross, 'billiard': t_billiard,
           'farm': t_farm, 'farmplay': t_farm_play, 'farmqueue': t_farm_queue, 'farmraid': t_farm_raid, 'farmtale': t_farm_tale, 'farmtaleph': t_farm_tale_ph, 'farmlife': t_farm_life, 'farmlifeph': t_farm_life_ph, 'farmback': t_farm_back, 'back': t_back, 'launch': t_launch}
 

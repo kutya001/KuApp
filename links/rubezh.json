@@ -1,0 +1,27 @@
+{
+ "id": "../?app=rubezh",
+ "name": "Рубеж",
+ "short_name": "Рубеж",
+ "description": "Шутер от первого лица с ботами: 10 видов оружия, 6 карт, 4 режима, пуля летит по-настоящему.",
+ "lang": "ru",
+ "start_url": "../?app=rubezh",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#eef2f9",
+ "theme_color": "#eef2f9",
+ "icons": [
+  {
+   "src": "rubezh-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "rubezh-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

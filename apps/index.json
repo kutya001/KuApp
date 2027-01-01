@@ -139,6 +139,15 @@
           "orient": "portrait"
         },
         {
+          "id": "rubezh",
+          "name": "Рубеж",
+          "icon": "🎯",
+          "desc": "Шутер от первого лица с ботами: 10 видов оружия, 6 карт, 4 режима, пуля летит по-настоящему.",
+          "file": "rubezh/index.html",
+          "color": "#ffb23e",
+          "orient": "landscape"
+        },
+        {
           "id": "ballrun",
           "name": "Бег шара",
           "icon": "🔮",
