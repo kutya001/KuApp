@@ -159,6 +159,24 @@ async def guns(f, tag):
     T.check(r['kinds'] >= 20 and not r['bad'], tag + f"модели оружия: {r['kinds']} видов, {r['sets']} сборок", r)
 
 
+async def world(f, tag):
+    """Карты и эффекты: шесть карт на двух качествах в пределах вызовов и треугольников, пробитие и взрывы без ошибок, в тёмной половине кадра видны детали."""
+    for q, top in (('low', 250000), ('high', 420000)):
+        for m in ('quarter', 'port', 'base', 'city', 'terminal', 'village'):
+            r = await f.evaluate('''async ([q, m]) => { __rubezh.settings.quality = q; __rubezh.startLocal({ map: m, mode: 'tdm', difficulty: 1, bots: 7 });
+                const R = __rubezh.renderer, F = R.effects, M = __rubezh.session.match, me = __rubezh.session.me(), k = M.map.half, real = R.render; R.autoScale = false; R.render = () => {};
+                const v = { me, actors: M.actors, bullets: [], grenades: [], points: [], sites: [], bomb: null, myTeam: 0, teamMode: true }, at = { x: me.pos.x + 1, y: 1, z: me.pos.z }, before = F.list.length;
+                for (const s of ['brick', 'concrete', 'planks', 'metal', 'sandbag', 'sand', 'glass', 'flesh']) { F.impact(at, { x: 1, y: 0, z: 0 }, s); F.pierce(at, { x: -1, y: 0, z: 0 }, s); }
+                const born = F.list.length - before; F.explosion(at, 'frag'); F.casing(at, { x: 1, y: 0, z: 0 }); for (let i = 0; i < 40; i++) F.update(0.03, [], R.camera, 1);
+                real.call(R, v, 0.02, 1); let calls = 0, tri = 0; const g = R.three.getContext(), px = new Uint8Array(4), dots = [];
+                for (const [x, z] of [[0, -0.85], [-0.6, 0], [0.7, 0.5]]) { v.eye = { from: { x: x * k.x, y: 1.9, z: z * k.z }, to: { x: 0, y: 1.5, z: 0 }, fov: 70 }; real.call(R, v, 0.02, 1); calls = Math.max(calls, R.three.info.render.calls); tri = Math.max(tri, R.three.info.render.triangles);
+                    for (let i = 1; i < 24; i++) for (let j = 1; j < 16; j++) { g.readPixels(g.drawingBufferWidth * i / 24 | 0, g.drawingBufferHeight * j / 16 | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); dots.push([px[0], px[1], px[2]]); } }
+                const sum = c => c[0] + c[1] + c[2], dark = dots.sort((a, b) => sum(a) - sum(b)).slice(0, dots.length >> 1);
+                const out = { calls, tri, born, colors: new Set(dark.map(c => c.map(x => x >> 3).join())).size, light: Math.round(dark.reduce((s, c) => s + sum(c) / 3, 0) / dark.length), err: g.getError(), bad: R.three.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length }; R.render = real; return out }''', [q, m])
+            T.check(r['calls'] < 130 and r['tri'] < top and not r['err'] and not r['bad'] and r['born'] > 30 and r['colors'] > 60 and r['light'] > 24, tag + f'мир {m}, качество {q}: в пределах, тени с деталями', r)
+            if os.environ.get('SHOTS'): print('   ', q, m, r)
+
+
 async def t_rubezh(b):
     T.open_new()
     for size in T.SIZES4:
@@ -189,6 +207,7 @@ async def t_rubezh(b):
                         const out = { q: R.quality, calls: R.three.info.render.calls, tri: R.three.info.render.triangles, colors: seen.size, lost: g.isContextLost(), err: g.getError(), bad: R.three.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).length }; R.render = real; return out }''', [q, m])
                     T.check(r['q'] == q and not r['lost'] and not r['err'] and not r['bad'] and r['colors'] > 12 and r['calls'] < 130 and r['tri'] < 420000, tag + f'карта {m}, качество {q}: рисуется', r)
             await soldiers(f, tag)
+            await world(f, tag)
             # Качество падает, когда кадры долгие, и возвращается, когда запас есть
             r = await f.evaluate('''() => { const R = __rubezh.renderer, a = []; R.autoScale = true; R.scale = 1; R.slow = R.fast = R.seen = R.seenTime = R.lockUp = 0; for (let i = 0; i < 200; i++) R.adapt(40); a.push(R.scale); for (let i = 0; i < 6000; i++) R.adapt(16); a.push(R.scale); return a }''')
             T.check(r[0] < 0.8 and r[1] > r[0], tag + 'чёткость подстраивается под устройство', r)

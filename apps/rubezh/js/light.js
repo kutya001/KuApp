@@ -7,7 +7,20 @@ const Light = (() => {
     uSky: { value: null }, uSkyMin: { value: new THREE.Vector3() }, uSkySize: { value: new THREE.Vector3(1, 1, 1) }, uBounce: { value: new THREE.Color() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFog: { value: new THREE.Color() }, uNoise: { value: null }, uTime: { value: 0 }, uEye: { value: new THREE.Vector3() },
     uWet: { value: 0 }, uSnow: { value: 0 }, uSoil: { value: new THREE.Color() },
+    uPool: { value: 0 }, uLamp: { value: 0 },                                    // лужи без дождя; яркость окон вдали
   };
+  /* Настроение карты: поправки к theme из sim.js. shade — цвет рассеянного света в тени, lift — насколько приподняты тени, sat — насыщенность,
+   * dark и light — оттенок тёмных и светлых мест, pool — лужи, lamp — свет в окнах, motes — пыль в воздухе, smoke — столбы дыма за оградой. */
+  const MOOD = {
+    quarter: { room: 1.7, skyTop: 0x3b74b8, skyHorizon: 0xd6dcd6, fog: 0xd6cdb8, fogDensity: 0.0068, sun: 0xffecca, sunIntensity: 3.5, ambient: 0.95, shade: 0xb4c8ea, lift: 0.3, sat: 1, dark: [0.98, 1, 1.05], light: [1.02, 1, 0.97], pool: 0, lamp: 0, smoke: 1 },
+    port: { room: 2, skyTop: 0x465a68, skyHorizon: 0x9db0b8, fog: 0x8499a2, sun: 0xd4e2f0, sunIntensity: 1.9, ambient: 1.3, shade: 0xb6cad6, lift: 0.42, sat: 1.06, dark: [0.94, 1.02, 1.06], light: [1, 1.01, 1], pool: 0, lamp: 1, smoke: 0 },
+    village: { room: 2.1, skyTop: 0x4f8ccc, skyHorizon: 0xcfe0e2, fog: 0xb9cdd0, fogDensity: 0.0088, sun: 0xfff0c8, sunIntensity: 3.2, ambient: 1.02, shade: 0xb6d0e2, lift: 0.34, sat: 0.98, dark: [0.97, 1.01, 1.03], light: [1.03, 1.01, 0.95], pool: 0.8, lamp: 0, motes: 'pollen', smoke: 0 },
+    base: { room: 1.7, skyTop: 0x5f86b4, skyHorizon: 0xd8e2ea, fog: 0xa9bccf, fogDensity: 0.0075, sun: 0xffe0b8, sunIntensity: 2.6, ambient: 0.85, clouds: 0.6, shade: 0xbccbe2, lift: 0.25, sat: 1, dark: [0.98, 1, 1.03], light: [1.02, 1, 0.98], pool: 0, lamp: 0.5, smoke: 1 },
+    terminal: { room: 2.3, skyTop: 0x35587e, skyHorizon: 0xf0b584, fog: 0xae9488, fogDensity: 0.0085, sun: 0xffb878, sunIntensity: 4, ambient: 1.15, clouds: 0.5, shade: 0xb4b6c8, lift: 0.5, sat: 0.95, dark: [0.97, 1, 1.05], light: [1.05, 1, 0.92], pool: 1, lamp: 1, motes: 'ash', smoke: 1 },
+    city: { room: 2.8, skyTop: 0x62798c, skyHorizon: 0xc4c6bd, fog: 0xa2a7a4, fogDensity: 0.0105, sun: 0xffe4be, sunIntensity: 2.7, ambient: 1.2, clouds: 0.7, shade: 0xb2c2d2, lift: 0.42, sat: 0.88, dark: [0.97, 1.02, 1.04], light: [1.02, 1.01, 0.96], pool: 0.9, lamp: 0.35, smoke: 2 },
+  };
+  const PLAIN_MOOD = { room: 1.6, lift: 0.3, sat: 1, dark: [1, 1, 1], light: [1, 1, 1], pool: 0, lamp: 0, smoke: 0 };
+  const mood = (map) => ({ ...PLAIN_MOOD, shade: map.theme.skyHorizon, ...map.theme, ...MOOD[map.id] });
 
   // Тени: у первого источника умножаются обе карты, второй источник света не даёт и нужен только ради своей карты
   function setup(quality) {
@@ -37,12 +50,19 @@ const Light = (() => {
   const PARS = `
 uniform mediump sampler3D uSky; uniform vec3 uSkyMin, uSkySize, uBounce, uSunDir, uSunFog, uEye, uSoil; uniform sampler2D uNoise; uniform float uTime, uWet, uSnow;
 varying vec3 vW;
-float skyAt( vec3 p ) { return texture( uSky, ( p - uSkyMin ) / uSkySize ).r; }
+// Объём лежит слоями по высоте: x, z, потом y
+float skyAt( vec3 p ) { return texture( uSky, ( ( p - uSkyMin ) / uSkySize ).xzy ).r; }
 `;
-  const AO = (sky) => `
-  { float sky = ${sky || 'skyAt( vW + inverseTransformDirection( nonPerturbedNormal, viewMatrix ) * 0.4 )'};
-    reflectedLight.indirectDiffuse *= mix( uBounce, vec3( 1.0 ), sky );
-    reflectedLight.indirectSpecular *= sky * sky; }
+  // Оружие в руках рисуется в своей сцене без тумана, у начала координат: места на карте у него нет, затемняет его View
+  const AO = (sky, spec) => `
+  {
+#ifdef USE_FOG
+    float sky = ${sky || 'skyAt( vW + inverseTransformDirection( nonPerturbedNormal, viewMatrix ) * 0.4 )'};
+#else
+    float sky = 0.65;
+#endif
+    reflectedLight.indirectDiffuse *= mix( uBounce, vec3( 1.0 ), sky * ( 2.0 - sky ) );
+    reflectedLight.indirectSpecular *= sky * sky * ${spec || '1.0'}; }
 `;
   const FOG = `
 #ifdef USE_FOG
@@ -70,7 +90,7 @@ float skyAt( vec3 p ) { return texture( uSky, ( p - uSkyMin ) / uSkySize ).r; }
         ...(parts.normal ? [['#include <normal_fragment_maps>', parts.normal]] : []),
         ...(parts.flat ? [['#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;']] : []),
         ...(parts.glow ? [['#include <emissivemap_fragment>', parts.glow]] : []),
-        ['#include <aomap_fragment>', AO(parts.open)], ['#include <fog_fragment>', FOG],
+        ['#include <aomap_fragment>', AO(parts.open, parts.spec)], ['#include <fog_fragment>', FOG],
       ]);
     };
     material.customProgramCacheKey = () => key;
@@ -95,29 +115,28 @@ float skyAt( vec3 p ) { return texture( uSky, ( p - uSkyMin ) / uSkySize ).r; }
     }
     const DIRS = [[0, 0, 1.3]];
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; DIRS.push([Math.cos(a) * 0.8, Math.sin(a) * 0.8, 1], [Math.cos(a + 0.4) * 2, Math.sin(a + 0.4) * 2, 0.6]); }
-    const total = DIRS.reduce((s, d) => s + d[2], 0), up = new Float32Array(nx * nz), cur = new Float32Array(nx * nz);
+    // Слои с полями в PAD клеток вокруг карты: за краем открытое небо, и внутренний цикл обходится без проверок границ
+    const total = DIRS.reduce((s, d) => s + d[2], 0), PAD = 3, W = nx + PAD * 2, size = W * (nz + PAD * 2), pass = new Float32Array(size * (ny + 1)).fill(1);
+    let top = 0;
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const v = solid[at(x, y, z)]; if (v) { pass[y * size + (z + PAD) * W + x + PAD] = 1 - v; top = y; } }
+    sum.fill(1, (top + 1) * nz * nx);                                 // выше крыш и стен неба ничто не закрывает
+    let up = new Float32Array(size), cur = new Float32Array(size);
     for (const [dx, dz, w] of DIRS) {
-      up.fill(1);
-      const ix = Math.floor(dx), iz = Math.floor(dz), fx = dx - ix, fz = dz - iz;
-      for (let y = ny - 1; y >= 0; y--) {
-        const over = (y + 1) * nz * nx, here = y * nz * nx;
-        for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
-          let v = 0;
-          for (let c = 0; c < 4; c++) {
-            const X = x + ix + (c & 1), Z = z + iz + (c >> 1), q = (c & 1 ? fx : 1 - fx) * (c >> 1 ? fz : 1 - fz);
-            if (q < 0.001) continue;
-            if (X < 0 || Z < 0 || X >= nx || Z >= nz) { v += q; continue; }
-            const k = Z * nx + X;
-            let block = y + 1 < ny ? solid[over + k] : 0;
-            if (Math.abs(dx) + Math.abs(dz) > 1.5) {               // пологий луч проверяет и середину шага
-              const mx = clamp(Math.round(x + dx / 2), 0, nx - 1), mz = clamp(Math.round(z + dz / 2), 0, nz - 1), m = mz * nx + mx;
-              if (m !== z * nx + x) block = Math.max(block, solid[here + m]);
-            }
-            v += q * up[k] * (1 - block);
+      up.fill(1); cur.fill(1);
+      const ix = Math.floor(dx), iz = Math.floor(dz), fx = dx - ix, fz = dz - iz, flat = Math.abs(dx) + Math.abs(dz) > 1.5, part = w / total;
+      const o = iz * W + ix, mid = Math.round(dz / 2) * W + Math.round(dx / 2), A = (1 - fx) * (1 - fz), B = fx * (1 - fz), C = (1 - fx) * fz, D = fx * fz;
+      for (let y = top; y >= 0; y--) {
+        const over = (y + 1) * size, here = y * size;
+        for (let z = 0; z < nz; z++) {
+          let k = (z + PAD) * W + PAD, to = at(0, y, z);
+          for (let x = 0; x < nx; x++, k++, to++) {
+            const q = k + o, h = over + q, m = flat ? pass[here + k + mid] : 1;      // пологий луч проверяет и середину шага
+            const a = pass[h], b = pass[h + 1], c = pass[h + W], d = pass[h + W + 1];
+            const v = A * up[q] * (a < m ? a : m) + B * up[q + 1] * (b < m ? b : m) + C * up[q + W] * (c < m ? c : m) + D * up[q + W + 1] * (d < m ? d : m);
+            cur[k] = v; sum[to] += v * part;
           }
-          cur[z * nx + x] = v; sum[here + z * nx + x] += (v * w) / total;
         }
-        up.set(cur);
+        [up, cur] = [cur, up];
       }
     }
     const data = new Uint8Array(sum.length);
@@ -179,5 +198,5 @@ void main(){ vec3 v = normalize( d ), c = textureCube( sky, v ).rgb; float s = m
     mesh.scale.setScalar(100); mesh.frustumCulled = false; mesh.renderOrder = 5;                     // после непрозрачного: закрытое небо не красится
     return { mesh, env: env.texture, sunDir, dispose() { target.dispose(); env.dispose(); geo.dispose(); mesh.material.dispose(); } };
   }
-  return { U, setup, lit, skyVolume, sky };
+  return { U, mood, setup, lit, skyVolume, sky };
 })();

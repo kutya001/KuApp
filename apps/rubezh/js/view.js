@@ -26,7 +26,7 @@ class View {
   post() {
     this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad);
     const V = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }', mat = (f, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...o });
-    const GRADE = `c = mix( vec3( dot( c, vec3( 0.299, 0.587, 0.114 ) ) ), c, 1.0 - hurt * 0.85 ); c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.28 );`;
+    const GRADE = `c = mix( vec3( dot( c, vec3( 0.299, 0.587, 0.114 ) ) ), c, 1.0 - hurt * 0.85 ); float y = dot( c, vec3( 0.299, 0.587, 0.114 ) ); c = mix( vec3( y ), c, sat ); c += c * ( 1.0 - c ) * ( 1.0 - c ) * lift; c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.24 ); c *= mix( darkC, lightC, smoothstep( 0.1, 0.75, y ) );`;
     const TAIL = `float r = dot( u - 0.5, u - 0.5 ); `;
     this.over = mat(`uniform float hurt, flash; varying vec2 u; void main(){ ${TAIL} float a = hurt * smoothstep( 0.05, 0.42, r ) * 0.85; gl_FragColor = vec4( mix( vec3( 0.42, 0.02, 0.0 ), vec3( 1.0 ), flash ), max( a, flash ) ); }`, { hurt: { value: 0 }, flash: { value: 0 } }, { transparent: true });
     if (this.low) return;
@@ -34,33 +34,33 @@ class View {
     this.down = mat(`uniform sampler2D map; uniform vec2 px; uniform float cut; varying vec2 u; vec3 s( vec2 o ){ vec3 c = min( texture2D( map, u + o * px ).rgb, vec3( 12.0 ) ); float b = max( c.r, max( c.g, c.b ) ); return c * mix( 1.0, max( 0.0, b - 1.1 ) / max( b, 0.001 ), cut ); }
 void main(){ gl_FragColor = vec4( s( vec2( 0.0 ) ) * 0.2 + ( s( vec2( -1.0 ) ) + s( vec2( 1.0 ) ) + s( vec2( 1.0, -1.0 ) ) + s( vec2( -1.0, 1.0 ) ) ) * 0.2, 1.0 ); }`, U({ cut: 0 }));
     this.up = mat(`uniform sampler2D map; uniform vec2 px; varying vec2 u; void main(){ vec3 c = vec3( 0.0 ); for ( int i = 0; i < 4; i++ ) { vec2 o = vec2( i < 2 ? -0.75 : 0.75, ( i == 0 || i == 2 ) ? -0.75 : 0.75 ); c += texture2D( map, u + o * px ).rgb; } gl_FragColor = vec4( c * 0.25, 1.0 ); }`, U(), { transparent: true, blending: THREE.AdditiveBlending });
-    this.final = mat(`uniform sampler2D map, bloom; uniform vec2 px; uniform float hurt, flash, time, glare, sharp; uniform vec3 sun, sunCol; uniform float toneMappingExposure; varying vec2 u;
+    this.final = mat(`uniform sampler2D map, bloom; uniform vec2 px; uniform float hurt, flash, time, glare, sharp, lift, sat; uniform vec3 sun, sunCol, darkC, lightC; uniform float toneMappingExposure; varying vec2 u;
 #define saturate( a ) clamp( a, 0.0, 1.0 )
 vec3 fit( vec3 v ) { vec3 a = v * ( v + 0.0245786 ) - 0.000090537, b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081; return a / b; }
 vec3 film( vec3 c ) { c *= toneMappingExposure / 0.6; c = mat3( 0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777 ) * c; c = fit( c ); return saturate( mat3( 1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602 ) * c ); }
 void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
   vec3 n = ( texture2D( map, u + vec2( px.x, 0.0 ) ).rgb + texture2D( map, u - vec2( px.x, 0.0 ) ).rgb + texture2D( map, u + vec2( 0.0, px.y ) ).rgb + texture2D( map, u - vec2( 0.0, px.y ) ).rgb ) * 0.25;
   c = max( c + clamp( ( c - n ) * sharp, -0.12 * c - 0.01, 0.12 * c + 0.01 ), 0.0 ); c += texture2D( bloom, u ).rgb * 0.13;
-  if ( glare > 0.0 ) { vec2 d = ( u - sun.xy ) * vec2( sun.z, 1.0 ); float l = length( d ); c += sunCol * glare * ( 0.05 / ( 0.03 + l * l * 9.0 ) * 0.12 + 0.05 * smoothstep( 0.9, 0.0, l ) ); vec2 g = ( u - 0.5 ) * 2.0, s = ( sun.xy - 0.5 ) * 2.0; for ( int i = 1; i < 4; i++ ) { float k = -0.35 * float( i ); c += sunCol * glare * 0.012 * smoothstep( 0.02, 0.0, abs( length( ( g - s * k ) * vec2( sun.z, 1.0 ) ) - 0.06 * float( i ) ) - 0.03 * float( i ) ); } }
+  if ( glare > 0.0 ) { vec2 d = ( u - sun.xy ) * vec2( sun.z, 1.0 ); float l = length( d ); c += sunCol * glare * ( 0.05 / ( 0.03 + l * l * 9.0 ) * 0.12 + 0.05 * smoothstep( 0.9, 0.0, l ) ); vec3 rays = vec3( 0.0 ); vec2 go = ( sun.xy - u ) * 0.085, q = u + go * fract( 52.98 * fract( dot( gl_FragCoord.xy, vec2( 0.067, 0.0058 ) ) ) ); for ( int i = 0; i < 9; i++ ) { rays += min( texture2D( bloom, q ).rgb, vec3( 3.0 ) ) * ( 1.0 - float( i ) * 0.1 ); q += go; } c += rays * glare * 0.022 * smoothstep( 1.5, 0.2, l ); vec2 g = ( u - 0.5 ) * 2.0, s = ( sun.xy - 0.5 ) * 2.0; for ( int i = 1; i < 4; i++ ) { float k = -0.35 * float( i ); c += sunCol * glare * 0.012 * smoothstep( 0.02, 0.0, abs( length( ( g - s * k ) * vec2( sun.z, 1.0 ) ) - 0.06 * float( i ) ) - 0.03 * float( i ) ); } }
   c = film( c ); c = mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); ${GRADE}
-  c *= 1.0 - r * 0.42; c = mix( c, vec3( 0.42, 0.02, 0.0 ), hurt * smoothstep( 0.06, 0.45, r ) * 0.85 );
+  c *= 1.0 - r * 0.34; c = mix( c, vec3( 0.42, 0.02, 0.0 ), hurt * smoothstep( 0.06, 0.45, r ) * 0.85 );
   c += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy + time * 60.0, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) * 0.014; gl_FragColor = vec4( mix( c, vec3( 1.0 ), flash ), 1.0 ); }`,
-      U({ bloom: null, hurt: 0, flash: 0, time: 0, glare: 0, sharp: 0.35, sun: new THREE.Vector3(), sunCol: new THREE.Color(), toneMappingExposure: 1.05 }));
+      U({ bloom: null, hurt: 0, flash: 0, time: 0, glare: 0, sharp: 0.35, lift: 0.3, sat: 1, darkC: new THREE.Vector3(1, 1, 1), lightC: new THREE.Vector3(1, 1, 1), sun: new THREE.Vector3(), sunCol: new THREE.Color(), toneMappingExposure: 1.05 }));
   }
   pass(mat, target) { this.quad.material = mat; this.three.setRenderTarget(target); this.three.render(this.quadScene, this.quadCam); }
 
   load(map, mode) {
     this.dispose();
-    const th = map.theme, q = this.quality, U = Light.U;
+    const th = Light.mood(map), q = this.quality, U = Light.U;
     this.sky = Light.sky(this.three, th, this.skySize); const sun = this.sky.sunDir; this.scene.add(this.sky.mesh);
     this.air = Light.skyVolume(map); U.uSky.value = this.air.texture; U.uSkyMin.value.set(...this.air.min); U.uSkySize.value.set(...this.air.size);
-    U.uNoise.value = Surfaces.noiseTexture(); U.uSunDir.value.copy(sun); U.uSunFog.value.set(th.sun).multiplyScalar(0.06 * th.sunIntensity); U.uWet.value = th.weather === 'rain' ? 1 : 0; U.uSnow.value = th.weather === 'snow' ? 1 : 0;
-    U.uSoil.value.set({ sand: 0xc8a878, grass: 0x7a6a50, snow: 0xa8b0b8 }[th.ground] || 0x8a8278); U.uBounce.value.set({ sand: 0xb89468, snow: 0x8e98a8, grass: 0x6e6a58 }[th.ground] || 0x75777a).multiplyScalar(0.62);
+    U.uNoise.value = Surfaces.noiseTexture(); U.uSunDir.value.copy(sun); U.uSunFog.value.set(th.sun).multiplyScalar(0.06 * th.sunIntensity); U.uWet.value = th.weather === 'rain' ? 1 : 0; U.uSnow.value = th.weather === 'snow' ? 1 : 0; U.uPool.value = th.pool; U.uLamp.value = th.lamp;
+    U.uSoil.value.set({ sand: 0xc8a878, grass: 0x7a6a50, snow: 0xa8b0b8 }[th.ground] || 0x8c8a86); U.uBounce.value.set({ sand: 0xb49a78, snow: 0x98a0a8, grass: 0x74766a }[th.ground] || 0x7c8088).multiplyScalar(th.room);
     this.scene.fog = new THREE.FogExp2(th.fog, th.fogDensity * 0.9); this.viewScene.environment = this.sky.env; this.scene.environment = this.low ? null : this.sky.env; this.envPower = th.ambient * 0.72; this.scene.environmentIntensity = this.envPower;
     const dusk = clamp(sun.y * 2.2, 0.8, 1), bounce = new THREE.Color(U.uSoil.value).multiplyScalar(0.55);
-    this.hemi = new THREE.HemisphereLight(th.skyHorizon, bounce, th.ambient * (this.low ? 1.75 : 1) * dusk); this.viewHemi = new THREE.HemisphereLight(th.skyHorizon, bounce, 1);
+    this.hemi = new THREE.HemisphereLight(th.shade, bounce, th.ambient * (this.low ? 2.1 : 1.15) * dusk); this.viewHemi = new THREE.HemisphereLight(new THREE.Color(th.shade).lerp(new THREE.Color(0xc8c4bc), 0.5), bounce, 1);
     const power = th.sunIntensity * 1.06;
-    this.sun = new THREE.DirectionalLight(th.sun, power); this.near = new THREE.DirectionalLight(0x000000, 0); this.viewSun = new THREE.DirectionalLight(th.sun, power); this.sunPower = power; this.hemiPower = th.ambient * dusk;
+    this.sun = new THREE.DirectionalLight(th.sun, power); this.near = new THREE.DirectionalLight(0x000000, 0); this.viewSun = new THREE.DirectionalLight(th.sun, power); this.sunPower = power; this.hemiPower = th.ambient * dusk * 0.75;
     this.sun.position.copy(sun).multiplyScalar(110); this.sun.castShadow = this.near.castShadow = true;
     // Карта теней мира обжимается точно по карте, считается один раз и больше не стоит ничего
     const cam = this.sun.shadow.camera; cam.position.copy(this.sun.position); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); const box = [1e9, -1e9, 1e9, -1e9]; for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 13]) { this.v.set(x * (map.half.x + 2), y, z * (map.half.z + 2)).applyMatrix4(cam.matrixWorldInverse); box[0] = Math.min(box[0], this.v.x); box[1] = Math.max(box[1], this.v.x); box[2] = Math.min(box[2], this.v.y); box[3] = Math.max(box[3], this.v.y); }
@@ -72,15 +72,16 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
     const L = Level.build(map, q); this.mats = Level.materials(L, q, this.low ? 2 : Math.min(q === 'high' ? 8 : 4, this.three.capabilities.getMaxAnisotropy())); this.level = new THREE.Group(); this.grass = [];
     const put = (list, mat, shadow, far) => list.forEach((g) => { const m = new THREE.Mesh(g, mat); m.castShadow = shadow; m.receiveShadow = !far; m.matrixAutoUpdate = false; if (shadow) m.layers.enable(1); this.level.add(m); if (shadow === null) this.grass.push(m); });
     this.three.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || (a.object.far || 0) - (b.object.far || 0) || a.id - b.id);      // ближнее — первым: закрытое им видеокарта уже не считает
-    put(L.world, this.mats.world, true); put(L.far, this.mats.world, false, true); put(L.leaves, this.mats.leaf, true); put(L.grass, this.mats.leaf, null); put(L.glass, this.mats.glass, false); this.scene.add(this.level);
+    put(L.world, this.mats.world, true); put(L.far, this.mats.world, false, true); put(L.leaves, this.mats.leaf, true); put(L.stick, this.mats.leaf, false); put(L.farLeaves, this.mats.leaf, false, true); if (this.mats.beam) { this.mats.beam.uniforms.tone.value.set(th.sun).multiplyScalar(0.007 * th.sunIntensity); put(L.beam, this.mats.beam, false, true); } put(L.grass, this.mats.leaf, null); put(L.glass, this.mats.glass, false); this.scene.add(this.level);
 
-    this.sunny = 0.3 + th.ambient * 0.28 + th.sunIntensity * 0.1; this.effects = new Effects(this.scene, q, this.sunny, th.fog); this.effects.setWeather(th.weather); this.effects.mat.uniforms.fogC.value.set(th.fog); this.effects.mat.uniforms.fogD.value = th.fogDensity;
+    this.sunny = 0.3 + th.ambient * 0.28 + th.sunIntensity * 0.1; this.effects = new Effects(this.scene, q, this.sunny, th.fog); this.effects.setWeather(th.motes && !this.low ? th.motes : th.weather); this.effects.smoke(L.smoke); this.effects.mat.uniforms.fogC.value.set(th.fog); this.effects.mat.uniforms.fogD.value = th.fogDensity;
     this.scene.add(this.bomb); this.bomb.visible = false; this.flags = [];
     if (mode === 'dom' || mode === 'bomb') for (const p of mode === 'dom' ? map.points : map.sites) {
       const g = new THREE.Group(), mk = (geo, o) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false })), ring = mk(new THREE.RingGeometry(3.32, 3.5, 56).rotateX(-Math.PI / 2), 0.6), beam = mk(new THREE.CylinderGeometry(0.05, 0.05, 7, 8), 0.3), cloth = mk(new THREE.PlaneGeometry(1.1, 0.65, 6, 1).translate(0.58, 0, 0), 0.75);
       ring.position.y = 0.05; beam.position.y = 3.5; cloth.position.y = 6.55; cloth.material.side = THREE.DoubleSide; g.add(ring, beam, cloth); g.cloth = cloth; g.position.set(p.pos.x, 0, p.pos.z); this.scene.add(g); this.flags.push(g);
     }
-    this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.map = map; this.slow = this.fast = 0; this.air.now = this.air.lit = this.here = this.sunHere = 1; this.checkIn = 0; this.warm(); this.resize();
+    if (!this.low) { const u = this.final.uniforms; u.lift.value = th.lift; u.sat.value = th.sat; u.darkC.value.set(...th.dark); u.lightC.value.set(...th.light); }
+    this.scene.updateMatrixWorld(true); this.world = new World(map.boxes); this.effects.world = this.world; this.map = map; this.slow = this.fast = 0; this.air.now = this.air.lit = this.here = this.sunHere = 1; this.checkIn = 0; this.warm(); this.resize();
   }
   // Шейдеры готовим до боя: иначе первый выстрел и первый боец дали бы заметную паузу
   warm() { Models.prepare(); const s = Models.soldier(0); Models.giveGun(s, 'ar15s', 'none'); s.root.position.set(0, -50, 0); this.scene.add(s.root); this.three.compile(this.scene, this.camera); this.scene.remove(s.root); s.dispose(); }
