@@ -27,11 +27,9 @@ function refs() {
   return idx;
 }
 const nameOf = (list, id) => !id ? '' : refs()[list].get(id)?.n ?? 'Не найдено';
-const walletOff = id => !!refs().wallets.get(id)?.off;
-/** Скрытый кошелёк по имени не называем, пока его операции не открыли из справочника. */
-const walletName = id => !id || id === '-' ? 'Без кошелька' : walletOff(id) && Ops.f.w !== id ? 'Скрытый кошелёк' : nameOf('wallets', id);
-/** Кошелёк скрыли — прежний отбор по нему снимается. */
-const walletHidden = id => { if (Ops.f.w === id) Ops.f.w = ''; };
+const walletName = id => id === FinCore.OFF ? 'Скрытые кошельки' : id && id !== '-' ? nameOf('wallets', id) : 'Без кошелька';
+/** Что открыть по строке кошелька: его карточку, операции без кошелька или, для скрытых, — справочник. */
+const walletAct = id => id === FinCore.OFF ? 'data-act="go" data-page="list" data-arg="wallets"' : id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"';
 const itemName = x => x.t === 'm' ? 'Перевод' : x.t === 'e' ? nameOf('items', x.i) || nameOf('kinds', x.k) || 'Без статьи' : nameOf('srcs', x.i) || FinCore.TYPES[x.t];
 /** Видимые записи списка (и та, что уже выбрана), по алфавиту. */
 /** Что выбирать само в новой записи: отмечена может быть одна запись списка. Кошелёк без отметки — первый по списку, статья — никакая. */

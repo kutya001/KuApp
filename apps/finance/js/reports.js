@@ -21,17 +21,17 @@ const REPORTS = {
   days: { n: 'По дням', ic: 'calendar', per: 'm', draw: repDays, mini: c => c.s.days ? `${fmtShort(round(c.s.exp / c.s.days))} в день` : 'Календарь трат' },
   months: { n: 'По месяцам', ic: 'chart', per: 'y', draw: repMonths, mini: c => { const y = c.m.slice(0, 4), s = FinCore.summary(c.tx, y, c.now); return `${y}: ${s.inc - s.exp > 0 ? '+' : ''}${fmtShort(round(s.inc - s.exp))}`; } },
   years: { n: 'По годам', ic: 'layers', per: '', draw: repYears, mini: c => { const a = c.tx[0].d.slice(0, 4), b = c.now.slice(0, 4); return a < b ? `${a}–${b}` : a; } },
-  line: { n: 'Остатки', ic: 'line', per: '', draw: repLine, mini: () => { let a = 0; for (const v of FinCore.balances(Store.shown).values()) a += v; return fmtShort(round(a)); } },
+  line: { n: 'Остатки', ic: 'line', per: '', draw: repLine, mini: () => { let a = 0; for (const v of FinCore.balances(Store.data).values()) a += v; return fmtShort(round(a)); } },
   flow: { n: 'Кошельки', ic: 'wallet', per: 'mya', draw: repFlow, mini: () => 'Было, пришло, ушло, стало' },
   who: { n: 'Контрагенты', ic: 'people', per: 'mya', draw: repWho, mini: c => { const p = FinCore.byParty(c.tx, c.m, 'e').find(r => r.id); return p ? nameOf('parties', p.id) : 'Кому и от кого'; } },
   top: { n: 'Крупные суммы', tab: 'Крупные', ic: 'up', per: 'mya', draw: repTop, mini: c => c.s.big ? `${fmtShort(round(c.s.big.a))} — ${itemName(c.s.big)}` : 'Самые большие траты' },
-  fuel: { n: 'Топливо', ic: 'car', per: 'mya', draw: repFuel, mini: c => { const f = FinCore.fuel(Store.shown, c.m.slice(0, 4)); return f.l ? `${litres(f.l)} за ${c.m.slice(0, 4)} год` : 'Литры, цена, расход на 100 км'; } },
-  settle: { n: 'Расчёты по доходам', tab: 'Расчёты', ic: 'income', per: 'ya', draw: repSettle, mini: c => { const d = FinCore.settled(Store.shown).filter(r => r.acc || r.hold).reduce((s, r) => s + r.debt, 0); return d > 0 ? `Вам должны ${fmtShort(round(d))}` : d < 0 ? `Выплачено вперёд ${fmtShort(round(-d))}` : 'Расчёт закрыт'; } }
+  fuel: { n: 'Топливо', ic: 'car', per: 'mya', draw: repFuel, mini: c => { const f = FinCore.fuel(Store.data, c.m.slice(0, 4)); return f.l ? `${litres(f.l)} за ${c.m.slice(0, 4)} год` : 'Литры, цена, расход на 100 км'; } },
+  settle: { n: 'Расчёты по доходам', tab: 'Расчёты', ic: 'income', per: 'ya', draw: repSettle, mini: c => { const d = FinCore.settle(c.tx).filter(r => r.acc || r.hold).reduce((s, r) => s + r.debt, 0); return d > 0 ? `Вам должны ${fmtShort(round(d))}` : d < 0 ? `Выплачено вперёд ${fmtShort(round(-d))}` : 'Расчёт закрыт'; } }
 };
 Pages.reports = {
   title: 'Отчёты',
   draw(main) {
-    const now = FinCore.today(), m = now.slice(0, 7), c = { tx: Store.shown.tx, now, m, s: FinCore.summary(Store.shown.tx, m, now) };
+    const now = FinCore.today(), m = now.slice(0, 7), c = { tx: Store.data.tx, now, m, s: FinCore.summary(Store.data.tx, m, now) };
     if (!c.tx.length) { main.innerHTML = '<div class="report"><section class="card"><p class="empty">Отчёты появятся после первой операции — нажмите «+»</p></section></div>'; return; }
     main.innerHTML = `<div class="report"><button type="button" class="card tile wide" data-act="go" data-page="rep" data-arg="sum"><b>Сводка, ${monthName(m).toLowerCase()}</b><span class="two-sums"><span><small>Доходы</small>${fmtShort(round(c.s.inc))}</span><span><small>Расходы</small>${fmtShort(round(c.s.exp))}</span></span>${Chart.spark(FinCore.running(c.tx, m, now).filter(a => a !== null), 'exp')}</button>
       <div class="tiles">${Object.entries(REPORTS).slice(1).map(([id, r]) => `<button type="button" class="card tile" data-act="go" data-page="rep" data-arg="${id}">${ic(r.ic)}<b>${r.n}</b><small>${esc(r.mini(c))}</small></button>`).join('')}</div></div>`;
@@ -40,7 +40,7 @@ Pages.reports = {
 Pages.rep = {
   get title() { return REPORTS[pageArg].head || REPORTS[pageArg].n; }, tab: 'reports', up: 'reports',
   dock() { const p = repPeriod(); if (!REPORTS[pageArg].per) return '';
-    const n = p.length, first = Store.shown.tx[0]?.d.slice(0, n) || '';
+    const n = p.length, first = Store.data.tx[0]?.d.slice(0, n) || '';
     return `<button type="button" class="icon-btn" data-act="repStep" data-v="-1" aria-label="Раньше" ${n && p > first ? '' : 'disabled'}>${ic('back')}</button><button type="button" class="dock-label" data-act="repPick" aria-label="Период: ${perName(p)}. Выбрать другой"><span>${perName(p)}</span>${ic('down')}</button><button type="button" class="icon-btn" data-act="repStep" data-v="1" aria-label="Позже" ${n && p < thisMonth().slice(0, n) ? '' : 'disabled'}>${ic('next')}</button>`; },
   draw(main) { main.innerHTML = '<div class="report" id="rep"></div>'; REPORTS[pageArg].draw($('rep'), repPeriod()); }
 };
@@ -52,7 +52,7 @@ Acts.repKind = d => { Rep.kind = d.v; refresh(); };
 Acts.repMonth = d => { Rep.scope = 'month'; Rep.m = d.m; go('rep', 'kinds'); };
 Acts.repYear = d => { Rep.scope = 'year'; Rep.m = d.y === thisMonth().slice(0, 4) ? thisMonth() : d.y + '-12'; go('rep', 'months'); };
 Acts.repPick = () => {
-  const per = REPORTS[pageArg].per, cm = thisMonth(), first = Store.shown.tx[0]?.d.slice(0, 7) || cm; let scope = repScope(), y = +Rep.m.slice(0, 4);
+  const per = REPORTS[pageArg].per, cm = thisMonth(), first = Store.data.tx[0]?.d.slice(0, 7) || cm; let scope = repScope(), y = +Rep.m.slice(0, 4);
   const s = openSheet({ title: 'Период', cls: 'small', focus: '[aria-pressed=true]', body: '<div id="per"></div>' });
   const draw = () => {
     const names = { month: 'Месяц', year: 'Год', all: 'Всё время' }, have = Object.keys(names).filter(k => per.includes(k[0]));
@@ -71,7 +71,7 @@ Acts.repPick = () => {
 
 /* ── Сводка ── */
 function repSum(box, p) {
-  const tx = Store.shown.tx, now = FinCore.today(), Y = p.length === 4, on = now.startsWith(p), prev = Y ? String(+p - 1) : FinCore.addMonths(p, -1), s = FinCore.summary(tx, p, now), net = s.inc - s.exp;
+  const tx = Store.data.tx, now = FinCore.today(), Y = p.length === 4, on = now.startsWith(p), prev = Y ? String(+p - 1) : FinCore.addMonths(p, -1), s = FinCore.summary(tx, p, now), net = s.inc - s.exp;
   const upto = on ? prev + now.slice(p.length) : prev + '~', was = { inc: 0, exp: 0 }; for (const x of tx) if (x.d.startsWith(prev) && x.d <= upto) { if (x.t === 'i') was.inc += x.a; else if (x.t === 'e') was.exp += x.a; }
   const left = on ? (Y ? 365 : new Date(+p.slice(0, 4), +p.slice(5), 0).getDate()) : 0, plan = on && s.days >= 3 && s.days < left ? round(s.exp / s.days * left) : 0;
   const pay = FinCore.settle(tx, p).filter(r => r.acc || r.hold).reduce((o, r) => ({ acc: o.acc + r.acc, hold: o.hold + r.hold, paid: o.paid + r.paid, debt: o.debt + r.debt }), { acc: 0, hold: 0, paid: 0, debt: 0 });
@@ -93,7 +93,7 @@ function repSum(box, p) {
 const pairRead = (n, r) => `<b>${n}:</b> доходы ${fmtShort(r.inc)}, расходы ${fmtShort(r.exp)}, итог ${fmtShort(r.inc - r.exp)}`;
 const trio = s => `<dl class="trio${s.inc >= 1e8 || s.exp >= 1e8 ? ' long' : ''}"><div><dt><i class="key inc"></i>Доходы</dt><dd>${fmtShort(s.inc)}</dd></div><div><dt><i class="key exp"></i>Расходы</dt><dd>${fmtShort(s.exp)}</dd></div><div><dt>Итог</dt><dd>${signed(s.inc - s.exp)}</dd></div></dl>`;
 function repMonths(box, p) {
-  const all = FinCore.months(Store.shown.tx), list = FinCore.MONTHS.map((n, i) => { const m = p + '-' + String(i + 1).padStart(2, '0'); return { m, n, inc: 0, exp: 0, ...all.get(m) }; }), rows = list.filter(r => r.inc || r.exp), n = rows.length || 1;
+  const all = FinCore.months(Store.data.tx), list = FinCore.MONTHS.map((n, i) => { const m = p + '-' + String(i + 1).padStart(2, '0'); return { m, n, inc: 0, exp: 0, ...all.get(m) }; }), rows = list.filter(r => r.inc || r.exp), n = rows.length || 1;
   const sum = list.reduce((s, r) => ({ inc: s.inc + r.inc, exp: s.exp + r.exp }), { inc: 0, exp: 0 });
   if (!rows.length) { box.innerHTML = '<section class="card"><p class="empty">За этот год записей нет</p></section>'; return; }
   box.innerHTML = `<section class="card">${trio(sum)}${chartBox}</section>
@@ -105,7 +105,7 @@ function repMonths(box, p) {
 }
 function repYears(box) {
   const by = new Map(), cy = thisMonth().slice(0, 4);
-  for (const [m, r] of FinCore.months(Store.shown.tx)) { const y = m.slice(0, 4), o = by.get(y) || { y, inc: 0, exp: 0, n: 0 }; o.inc += r.inc; o.exp += r.exp; o.n++; by.set(y, o); }
+  for (const [m, r] of FinCore.months(Store.data.tx)) { const y = m.slice(0, 4), o = by.get(y) || { y, inc: 0, exp: 0, n: 0 }; o.inc += r.inc; o.exp += r.exp; o.n++; by.set(y, o); }
   const list = [...by.values()].sort((a, b) => a.y < b.y ? -1 : 1), sum = list.reduce((s, r) => ({ inc: s.inc + r.inc, exp: s.exp + r.exp }), { inc: 0, exp: 0 });
   box.innerHTML = `<section class="card">${trio(sum)}${chartBox}</section>
     <section class="card"><div class="scroll"><table><thead><tr><th scope="col">Год</th><th scope="col">Доходы</th><th scope="col">Расходы</th><th scope="col">Итог</th></tr></thead><tbody>${[...list].reverse().map(r => `<tr><th scope="row"><button type="button" class="link" data-act="repYear" data-y="${r.y}">${r.y}</button></th><td>${fmtShort(round(r.inc))}</td><td>${fmtShort(round(r.exp))}<small>${fmtShort(round(r.exp / r.n))} в месяц</small></td><td>${signed(round(r.inc - r.exp))}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -116,9 +116,9 @@ function repYears(box) {
 Acts.repOpen = (d, el) => { const on = !Rep.open.delete(d.k); if (on) Rep.open.add(d.k); el.setAttribute('aria-expanded', on); el.nextElementSibling.hidden = !on; };
 const incKind = t => seg('repKind', [['i', 'Выплаты'], ['a', 'Начисления'], ['h', 'Удержания']], t, 'Вид дохода'), payOf = r => `<dl class="quad"><div><dt>Начислено</dt><dd>${fmtShort(r.acc)}</dd></div><div><dt>Удержано</dt><dd>${fmtShort(r.hold)}</dd></div><div><dt>Выплачено</dt><dd>${fmtShort(r.paid)}</dd></div><div><dt>${r.debt < 0 ? 'Выплачено вперёд' : 'Осталось выплатить'}</dt><dd class="${r.debt > 0 ? 'bad' : ''}">${fmtShort(Math.abs(r.debt))}</dd></div></dl>`, expInc = sub => seg('repKind', [['e', 'Расходы'], ['i', 'Доходы']], Rep.kind === 'e' ? 'e' : 'i', 'Что считать') + (Rep.kind === 'e' || sub === false ? '' : incKind(Rep.kind));
 /** Расчёты по контрагентам и общий итог. Долг считаем только там, где были начисления или удержания. */
-const payList = p => { const list = FinCore.settled(Store.shown, p), sum = { acc: 0, hold: 0, paid: 0, debt: 0 }; for (const r of list) { sum.acc += r.acc; sum.hold += r.hold; sum.paid += r.paid; if (r.acc || r.hold) sum.debt += r.debt; } return { list, sum }; };
+const payList = p => { const list = FinCore.settle(Store.data.tx, p), sum = { acc: 0, hold: 0, paid: 0, debt: 0 }; for (const r of list) { sum.acc += r.acc; sum.hold += r.hold; sum.paid += r.paid; if (r.acc || r.hold) sum.debt += r.debt; } return { list, sum }; };
 function repKinds(box, p) {
-  const t = Rep.kind, tx = Store.shown.tx, prev = p.length === 7 ? FinCore.addMonths(p, -1) : p ? String(+p - 1) : null, now = FinCore.byKind(tx, p, t), was = prev ? FinCore.byKind(tx, prev, t) : [], sum = l => l.reduce((s, k) => s + k.a, 0), all = sum(now), old = sum(was), wasK = new Map(was.map(k => [k.id, k]));
+  const t = Rep.kind, tx = Store.data.tx, prev = p.length === 7 ? FinCore.addMonths(p, -1) : p ? String(+p - 1) : null, now = FinCore.byKind(tx, p, t), was = prev ? FinCore.byKind(tx, prev, t) : [], sum = l => l.reduce((s, k) => s + k.a, 0), all = sum(now), old = sum(was), wasK = new Map(was.map(k => [k.id, k]));
   const d = (a, b) => prev ? delta(a, b) : '', join = l => l.filter(Boolean).join(' · ');
   const item = (it, k, max, before) => `<button type="button" class="meter" data-act="openOps" data-t="${TYPE_TAB[t]}" data-k="${esc(k)}" data-i="${esc(it.id)}" data-m="${p}"><span class="line"><span>${esc((t === 'e' ? nameOf('items', it.id) : nameOf('srcs', it.id)) || 'Без статьи')}</span><span class="sum">${fmtShort(it.a)}</span></span>${bar(it.a / max, t === 'e' ? '' : 'inc')}<small>${join([t !== 'e' && share(it.a, all), opsWord(it.c), d(it.a, before)])}</small></button>`;
   let rows;
@@ -135,7 +135,7 @@ function repKinds(box, p) {
 const tiny = a => { const x = a / 100, c = v => String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).replace('.', ','); return x >= 1e6 ? c(x / 1e6) + 'м' : x >= 1e3 ? c(x / 1e3) + 'к' : String(Math.round(x)); };
 Acts.repDay = d => { Rep.day = Rep.day === d.d ? '' : d.d; refresh(); $('rep').querySelector(`[data-d="${d.d}"]`)?.focus({ preventScroll: true }); };
 function repDays(box, p) {
-  const tx = Store.shown.tx, now = FinCore.today(), days = FinCore.days(tx, p), max = Math.max(1, ...days.map(r => r.exp)), W = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], wd = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const tx = Store.data.tx, now = FinCore.today(), days = FinCore.days(tx, p), max = Math.max(1, ...days.map(r => r.exp)), W = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], wd = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
   if (Rep.day && !Rep.day.startsWith(p)) Rep.day = '';
   const day = Rep.day || (now.startsWith(p) ? now : [...days].reverse().find(r => r.c)?.d || days[0].d), list = tx.filter(x => x.d === day).reverse(), r = days[+day.slice(8) - 1];
   // средний день недели — за 12 месяцев: внутри одного месяца это всего четыре дня
@@ -151,7 +151,7 @@ function repDays(box, p) {
 Acts.repWallet = d => { Rep.wallet = d.v; refresh(); };
 Acts.repAll = d => { Rep.all = d.v === 'all'; refresh(); };
 function repLine(box) {
-  const D = Store.shown, w = refs().wallets.has(Rep.wallet) && !walletOff(Rep.wallet) ? Rep.wallet : undefined, full = FinCore.balanceLine(D, thisMonth(), w), list = Rep.all ? full : full.slice(-13), a = list.at(-1)?.a || 0, was = list[0]?.a || 0, best = list.reduce((b, r) => r.a > b.a ? r : b, list[0]);
+  const D = Store.data, w = refs().wallets.has(Rep.wallet) && !refs().wallets.get(Rep.wallet).off ? Rep.wallet : undefined, full = FinCore.balanceLine(D, thisMonth(), w), list = Rep.all ? full : full.slice(-13), a = list.at(-1)?.a || 0, was = list[0]?.a || 0, best = list.reduce((b, r) => r.a > b.a ? r : b, list[0]);
   box.innerHTML = `<div class="chips slide"><button type="button" class="chip" data-act="repWallet" data-v="" aria-pressed="${!w}">Все кошельки</button>${visible('wallets', w).map(x => `<button type="button" class="chip" data-act="repWallet" data-v="${esc(x.id)}" aria-pressed="${x.id === w}">${esc(x.n)}</button>`).join('')}</div>
     <section class="card"><div class="card-head"><p class="lbl">Сейчас</p>${full.length > 13 ? seg('repAll', [['12', 'Год'], ['all', 'Всё время']], Rep.all ? 'all' : '12', 'За сколько показать') : ''}</div><p class="big">${fmtShort(a)} <small>${curShort()}</small></p>
       <p class="hint">${list.length > 1 ? `${a >= was ? 'Больше' : 'Меньше'} на ${fmtShort(Math.abs(a - was))}, чем в конце месяца «${monthName(list[0].m)}»` : ''}</p>${chartBox}</section>
@@ -163,8 +163,8 @@ function repLine(box) {
 
 /* ── Кошельки: оборот за период ── */
 function repFlow(box, p) {
-  const list = FinCore.turnover(Store.shown, p), sum = f => list.reduce((s, r) => s + r[f], 0), row = (n, v, c = '') => `<div><dt>${n}</dt><dd class="${c}">${v}</dd></div>`;
-  const one = (r, name, id) => `<section class="card"><div class="card-head"><h3>${esc(name)}</h3>${id === undefined ? '' : `<button type="button" class="link" data-act="openOps" data-w="${esc(id || '-')}" data-m="${p}">Операции</button>`}</div><p class="big mid ${r.close < 0 ? 'bad' : ''}">${fmt(r.close)}</p><dl class="quad">${row('Было', fmtShort(r.open))}${row('Пришло', r.inc ? '+' + fmtShort(r.inc) : '0', r.inc ? 'good' : '')}${row('Ушло', r.exp ? '−' + fmtShort(r.exp) : '0')}${row('Переводы', signed(r.into - r.out))}</dl></section>`;
+  const list = FinCore.tuck(Store.data, FinCore.turnover(Store.data, p)), sum = f => list.reduce((s, r) => s + r[f], 0), row = (n, v, c = '') => `<div><dt>${n}</dt><dd class="${c}">${v}</dd></div>`;
+  const one = (r, name, id) => `<section class="card"><div class="card-head"><h3>${esc(name)}</h3>${id === undefined ? '' : `<button type="button" class="link" ${id === FinCore.OFF ? walletAct(id) + '>Какие' : `data-act="openOps" data-w="${esc(id || '-')}" data-m="${p}">Операции`}</button>`}</div><p class="big mid ${r.close < 0 ? 'bad' : ''}">${fmt(r.close)}</p><dl class="quad">${row('Было', fmtShort(r.open))}${row('Пришло', r.inc ? '+' + fmtShort(r.inc) : '0', r.inc ? 'good' : '')}${row('Ушло', r.exp ? '−' + fmtShort(r.exp) : '0')}${row('Переводы', signed(r.into - r.out))}</dl></section>`;
   box.innerHTML = list.length ? (list.length > 1 ? one({ open: sum('open'), inc: sum('inc'), exp: sum('exp'), into: 0, out: 0, close: sum('close') }, 'Все вместе') : '') + `<div class="pairs">${list.map(r => one(r, walletName(r.id), r.id)).join('')}</div>` : '<section class="card"><p class="empty">Кошельков с деньгами нет</p></section>';
 }
 
@@ -173,20 +173,20 @@ function repWho(box, p) {
   if (Rep.kind !== 'e') { const { list, sum } = payList(p), ever = p ? new Map(payList('').list.map(r => [r.p, r])) : null;
     box.innerHTML = `${expInc(false)}${list.length > 1 ? `<section class="card"><h3>Все вместе</h3>${payOf(sum)}</section>` : ''}<div class="pairs pays">${list.map(r => { const all = ever?.get(r.p), due = all && (all.acc || all.hold) && all.debt !== r.debt ? all.debt : 0; return `<section class="card"><div class="card-head"><h3>${esc(nameOf('parties', r.p) || 'Контрагент не указан')}</h3>${r.p ? `<button type="button" class="link" data-act="openRef" data-l="parties" data-id="${esc(r.p)}">Подробно</button>` : ''}</div>
       ${r.acc || r.hold ? payOf(r) : `<p class="big mid">${fmtShort(r.paid)}</p><p class="hint">Выплачено, начислений нет</p>`}${due ? `<p class="hint">За всё время ${due > 0 ? 'осталось выплатить' : 'выплачено вперёд'}: ${fmtShort(Math.abs(due))}</p>` : ''}</section>`; }).join('')}</div>${list.length ? `<p class="hint">Считаем по месяцу начисления, а не по дню выплаты</p>` : '<section class="card"><p class="empty">За этот период доходов нет</p></section>'}`; return; }
-  const t = 'e', list = FinCore.byParty(Store.shown.tx, p, t), all = list.reduce((s, r) => s + r.a, 0), known = list.filter(r => r.id), none = list.find(r => !r.id), max = known[0]?.a || 1;
+  const t = 'e', list = FinCore.byParty(Store.data.tx, p, t), all = list.reduce((s, r) => s + r.a, 0), known = list.filter(r => r.id), none = list.find(r => !r.id), max = known[0]?.a || 1;
   box.innerHTML = `${expInc()}<section class="card"><p class="lbl">Кому заплатили</p><div class="list">${known.map(r => `<button type="button" class="meter" data-act="openOps" data-t="${TYPE_TAB[t]}" data-p="${esc(r.id)}" data-m="${p}"><span class="line"><span>${esc(nameOf('parties', r.id))}</span><span class="sum">${fmtShort(r.a)}</span></span>${bar(r.a / max, t === 'e' ? '' : 'inc')}<small>${[share(r.a, all), opsWord(r.c)].filter(Boolean).join(' · ')}</small></button>`).join('') || '<p class="empty">За этот период контрагенты не указаны</p>'}</div>
     ${none ? `<p class="hint">Без контрагента: ${fmtShort(none.a)}, ${opsWord(none.c)}</p>` : ''}</section>`;
 }
 function repTop(box, p) {
-  const t = Rep.kind, tx = Store.shown.tx, list = FinCore.largest(tx, p, t, 30), all = tx.reduce((s, x) => x.t === t && x.d.startsWith(p) ? s + x.a : s, 0), sum = list.reduce((s, x) => s + x.a, 0);
+  const t = Rep.kind, tx = Store.data.tx, list = FinCore.largest(tx, p, t, 30), all = tx.reduce((s, x) => x.t === t && x.d.startsWith(p) ? s + x.a : s, 0), sum = list.reduce((s, x) => s + x.a, 0);
   box.innerHTML = `${expInc()}<section class="card">${list.length ? `<p class="hint">${list.length < 30 ? `Операций: ${list.length}` : `30 самых больших — это ${share(sum, all)} всех ${{ e: 'расходов', i: 'выплат', a: 'начислений', h: 'удержаний' }[t]}`}</p><div class="rows">${list.map(x => txRow(x, true)).join('')}</div>` : '<p class="empty">За этот период записей нет</p>'}</section>`;
 }
 
 /* ── Расчёты с работодателями ── */
 Acts.repSettle = d => { const k = 's' + d.p; if (!Rep.open.delete(k)) Rep.open.add(k); refresh(); };
 function repSettle(box, p) {
-  const list = FinCore.settled(Store.shown, p), work = list.filter(r => r.acc || r.hold), rest = list.filter(r => !r.acc && !r.hold), debt = work.reduce((s, r) => s + r.debt, 0), word = d => d > 0 ? 'Вам должны' : d < 0 ? 'Выплачено вперёд' : 'Расчёт закрыт';
-  box.innerHTML = `<section class="card"><p class="lbl">${word(debt)}</p><p class="big">${fmtShort(Math.abs(debt))} <small>${curShort()}</small></p><p class="hint">Начислено − удержано − выплачено${p ? `, по месяцам начисления ${p} года` : ''}${Store.shown.off ? '. Выплаты на скрытые кошельки тоже учтены, иначе долг был бы неверным' : ''}</p></section>
+  const list = FinCore.settle(Store.data.tx, p), work = list.filter(r => r.acc || r.hold), rest = list.filter(r => !r.acc && !r.hold), debt = work.reduce((s, r) => s + r.debt, 0), word = d => d > 0 ? 'Вам должны' : d < 0 ? 'Выплачено вперёд' : 'Расчёт закрыт';
+  box.innerHTML = `<section class="card"><p class="lbl">${word(debt)}</p><p class="big">${fmtShort(Math.abs(debt))} <small>${curShort()}</small></p><p class="hint">Начислено − удержано − выплачено${p ? `, по месяцам начисления ${p} года` : ''}</p></section>
     ${work.map(r => { const on = Rep.open.has('s' + r.p), show = on || Desk.on ? r.months : r.months.slice(0, 6); return `<section class="card" data-settle="${esc(r.p)}"><div class="card-head"><h3>${esc(nameOf('parties', r.p) || 'Контрагент не указан')}</h3><button type="button" class="link" data-act="openOps" data-p="${esc(r.p)}" ${r.p ? '' : 'hidden'}>Операции</button></div>
       ${payOf(r)}
       <div class="scroll"><table><thead><tr><th scope="col">Месяц</th><th scope="col">Начисл.</th><th scope="col">Удерж.</th><th scope="col">Выплач.</th><th scope="col">Остаток</th></tr></thead><tbody>${show.map(m => `<tr><th scope="row">${FinCore.monthShort(m.m)} ${m.m.slice(0, 4)}</th><td>${fmtShort(round(m.acc))}</td><td>${fmtShort(round(m.hold))}</td><td>${fmtShort(round(m.paid))}</td><td class="${round(m.debt) > 0 ? 'bad' : ''}">${fmtShort(round(m.debt))}</td></tr>`).join('')}</tbody></table></div>
@@ -198,7 +198,7 @@ function repSettle(box, p) {
 const fuelStat = f => `<dl class="quad"><div><dt>Залито</dt><dd>${litres(f.l)}</dd></div><div><dt>Потрачено</dt><dd>${fmtShort(f.a)}</dd></div><div><dt>Цена литра</dt><dd>${f.price ? fmtShort(f.price) : '—'}</dd></div><div><dt>На 100 км</dt><dd>${f.rate ? litres(f.rate) : '—'}</dd></div></dl>`;
 Acts.repFuel = d => { if (d.p) { Rep.scope = d.p.length === 7 ? 'month' : 'year'; Rep.m = d.p.length === 7 ? d.p : d.p === thisMonth().slice(0, 4) ? thisMonth() : d.p + '-12'; } go('rep', 'fuel'); };
 function repFuel(box, p) {
-  const D = Store.shown, ids = FinCore.fuelIds(D), f = FinCore.fuel(D, p, ids), step = p.length === 4 ? 7 : p ? 0 : 4, parts = step ? [...new Set(f.list.map(q => q.x.d.slice(0, step)))].sort().map(m => ({ m, ...FinCore.fuel(D, m, ids) })) : [];
+  const D = Store.data, ids = FinCore.fuelIds(D), f = FinCore.fuel(D, p, ids), step = p.length === 4 ? 7 : p ? 0 : 4, parts = step ? [...new Set(f.list.map(q => q.x.d.slice(0, step)))].sort().map(m => ({ m, ...FinCore.fuel(D, m, ids) })) : [];
   if (!f.list.length) { box.innerHTML = `<section class="card"><p class="empty">${ids.size ? 'За этот период заправок нет' : 'Заведите статью расхода «Топливо» — литры можно будет вписывать прямо в запись'}</p></section>`; return; }
   const name = m => m.length === 7 ? FinCore.MONTHS[+m.slice(5) - 1] : m, title = { Бензин: 'Бензин', Газ: 'Газ', Дизель: 'Дизель' }, rates = parts.some(r => r.rate);
   box.innerHTML = `<section class="card">${f.l ? fuelStat(f) : `<p class="big">${fmtShort(f.all)} <small>${curShort()}</small></p>`}${f.kinds.length > 1 ? `<div class="scroll"><table><thead><tr><th scope="col">Чем</th><th scope="col">Литры</th><th scope="col">Сумма</th><th scope="col">Цена</th></tr></thead><tbody>${f.kinds.map(k => `<tr><th scope="row">${title[k.n] || 'Не указано'}</th><td>${litres(k.l)}</td><td>${fmtShort(k.a)}</td><td>${k.l > 0 ? fmtShort(Math.round(k.a / k.l)) : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}

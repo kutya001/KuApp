@@ -53,7 +53,7 @@ Pages.list = {
       const loose = D.ref[kid].filter(x => !refs()[l].has(x.k));
       h = sort(D.ref[l]).map(k => `<section class="card">${row(l, k)}<div class="sub rows">${sort(D.ref[kid].filter(x => x.k === k.id)).map(x => row(kid, x)).join('')}<button type="button" class="link" data-act="addRef" data-l="${kid}" data-k="${esc(k.id)}">${kid === 'items' ? 'Добавить статью' : 'Добавить продукт'}</button></div></section>`).join('') + (loose.length ? `<section class="card"><h3>${l === 'kinds' ? 'Без вида' : 'Без категории'}</h3><div class="rows">${loose.map(x => row(kid, x)).join('')}</div></section>` : '');
     } else h = D.ref[l].length ? `<section class="card"><div class="rows">${sort(D.ref[l]).map(x => row(l, x)).join('')}</div></section>` : '';
-    main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}${bal && Store.shown.off ? '<p class="hint">Скрытые кошельки видны только здесь. Чтобы вернуть, откройте кошелёк → «Изменить» и снимите отметку.</p>' : ''}</div>`;
+    main.innerHTML = `<div class="narrow">${h || '<section class="card"><p class="empty">Список пуст</p></section>'}${bal && D.ref.wallets.some(w => w.off) ? '<p class="hint">Скрытые кошельки не предлагаются в выборе. Их прежние операции и остатки считаются как обычно.</p>' : ''}</div>`;
   }
 };
 Acts.addRef = d => editRef(d.l, null, { n: '', k: d.k || '' });
@@ -69,9 +69,9 @@ function editRef(l, id, preset = {}, done) {
     ${l === 'items' || l === 'srcs' ? `<label>Раздел в отчёте о движении денег<select id="r-cf"><option value="">Определить по названию</option>${Object.entries(PlanCore.FLOWS).map(([v, t]) => `<option value="${v}" ${v === x.cf ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
     ${l === 'kinds' ? `<label>Лимит в месяц, ${esc(cur())}<input id="r-b" inputmode="decimal" autocomplete="off" placeholder="Без лимита" value="${x.b ? fmtShort(x.b) : ''}"></label>` : ''}
     ${l === 'wallets' ? `<label>Сальдо на начало учёта, ${esc(cur())}<input id="r-open" inputmode="text" autocomplete="off" placeholder="0" value="${x.open ? fmtShort(x.open) : ''}"></label><label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}${l === 'items' ? `<label class="check"><input type="checkbox" id="r-def" ${x.def ? 'checked' : ''}>Выбирать по умолчанию</label>` : ''}
-    ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>${l === 'wallets' ? 'Скрыть везде: остаток и операции уйдут с главной и из отчётов. Записи останутся' : 'Скрыть из выбора (записи останутся)'}</label>` : ''}<button hidden></button></form>`,
+    ${id ? `<label class="check"><input type="checkbox" id="r-off" ${x.off ? 'checked' : ''}>${l === 'wallets' ? 'Скрыть: не предлагать в выборе и не показывать в списках. Операции и остатки не изменятся' : 'Скрыть из выбора (записи останутся)'}</label>` : ''}<button hidden></button></form>`,
     foot: (id ? `<button type="button" class="btn danger" id="r-del" ${n || nested ? 'disabled' : ''}>Удалить</button>` : '') + '<button type="button" class="btn main" id="r-ok">Сохранить</button>' + (id && (n || nested) ? '<p class="hint">Удалить нельзя: запись используется. Её можно скрыть.</p>' : '') });
-  const was = !!x.off, v = q => s.$(q)?.value.trim() ?? '', save = () => {
+  const v = q => s.$(q)?.value.trim() ?? '', save = () => {
     const name = v('#r-n'), money = q => v(q) ? FinCore.parseMoney(v(q)) : 0, b = money('#r-b'), open = money('#r-open');
     if (!name) { toast('Введите название'); return s.$('#r-n').focus(); }
     const k = s.$('#r-k') ? v('#r-k') : undefined;
@@ -87,7 +87,7 @@ function editRef(l, id, preset = {}, done) {
       if (id) put('off', s.$('#r-off').checked ? 1 : 0);
       if (s.$('#r-def')) { if (s.$('#r-def').checked) markDef(D, l, nid); else delete o.def; }
     })) return;
-    const hid = l === 'wallets' && !was && refs().wallets.get(nid)?.off; if (hid) walletHidden(nid); s.close(); refresh(); if (done) done(nid); else toast(hid ? `«${name}» скрыт везде, записи целы` : 'Сохранено');
+    s.close(); refresh(); if (done) done(nid); else toast('Сохранено');
   };
   s.$('#r-ok').onclick = save; s.$('form').onsubmit = e => { e.preventDefault(); save(); };
   if (id) s.$('#r-del').onclick = () => {

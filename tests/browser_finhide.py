@@ -1,4 +1,4 @@
-"""«Мой учёт»: скрытый кошелёк исчезает со всех экранов, возвращается без потерь. Данные выдуманы."""
+"""«Мой учёт»: скрытый кошелёк уходит из выбора и списков, а операции, итоги и остатки прежние. Данные выдуманы."""
 import os
 import __main__ as T
 
@@ -8,40 +8,31 @@ SEED = """(() => { const S = FinCore.starter(), [a, b] = S.ref.wallets, now = Fi
   for (const m of [y, FinCore.addMonths(cm, -1), cm]) { t('a' + m, 'e', m + '-01', 12300, a.id, { i: S.ref.items[0].id, k: S.ref.items[0].k }); t('b' + m, 'e', m + '-01', 7777700, b.id, { i: 'se', p: 'p2', n: 'ТАЙНОЕ' }); t('f' + m, 'e', m + '-01', 6666600, b.id, { i: 'fu', n: 'Бензин-33 ТАЙНОЕ' });
     t('i' + m, 'i', m + '-01', 50000000, b.id, { p: 'p2', n: 'ТАЙНОЕ' }); t('c' + m, 'a', m + '-01', 900000, '', { p: 'p1' }); t('d' + m, 'i', m + '-01', 800000, b.id, { p: 'p1', n: 'ТАЙНОЕ' }); t('m' + m, 'm', m + '-01', 40000, b.id, { w2: a.id }); }
   S.plans.push({ id: 'pl', n: 'Аренда', a: 100000, ev: 1, m: cm, day: 28, w: b.id }); FinCore.sortTx(S.tx); Store.save(S); window.WID = [a.id, b.id]; go('home'); })()"""
-# все экраны, где бывают суммы: что на них осталось от скрытого кошелька
-LOOK = """(() => { const out = [], see = n => { const t = document.querySelector('main').innerText + ' ' + [...document.querySelectorAll('main select option')].map(o => o.textContent).join(' '); for (const w of ['Кубышка', 'ТАЙН', '77 777', '66 666', '500 000']) if (t.replace(/\\u00a0/g, ' ').includes(w)) out.push(n + ': ' + w); if (/NaN|undefined/.test(t)) out.push(n + ': NaN'); };
-  for (const p of ['home', 'reports', 'plans', 'more', 'auto']) { go(p); see(p); }
+# все суммы экранов: скрытие не должно менять ни одной (списки кошельков — отдельно)
+SUMS = """(() => { const out = {}, see = n => { out[n] = document.querySelector('main').innerText.replace(/\\s+/g, ' '); };
+  go('home'); out.home = document.querySelector('.hero').innerText + [...document.querySelectorAll('.trio')].map(e => e.innerText); go('reports'); see('reports');
   for (const t of ['', 'exp', 'inc', 'mov']) { Acts.openOps({ t }); see('ops ' + t); }
-  for (const id of Object.keys(REPORTS)) for (const s of ['month', 'year', 'all']) for (const k of ['e', 'i']) { Rep.scope = s; Rep.m = FinCore.today().slice(0, 7); Rep.kind = k; go('rep', id); see(id + ' ' + s + ' ' + k); }
-  return [...new Set(out)]; })()"""
+  for (const id of Object.keys(REPORTS)) if (id !== 'flow' && id !== 'line') for (const s of ['month', 'year', 'all']) for (const k of ['e', 'i']) { Rep.scope = s; Rep.m = FinCore.today().slice(0, 7); Rep.kind = k; go('rep', id); see(id + ' ' + s + ' ' + k); }
+  return out; })()"""
 
 
 async def t_finhide(b):
     for w, h in T.SIZES4:
         c = await T.context(b, (w, h)); pg = await T.home(c); f = await T.launch(pg, 'finance'); ev = f.evaluate; tag = f'Скрытый кошелёк {w}×{h}: '; await f.wait_for_function("typeof Store !== 'undefined' && typeof Pages.rep === 'object'")
-        quiet = lambda: pg.wait_for_timeout(250); await ev(SEED); await quiet(); full = await ev(LOOK); T.check(any('home' in x for x in full) and len(full) > 20, tag + 'пока не скрыт — виден', len(full))
-        was = await ev("JSON.stringify(Store.data.tx)"); mine = await ev('FinCore.balances(Store.data).get(WID[0])')
+        quiet = lambda: pg.wait_for_timeout(250); text = lambda: f.inner_text('main'); await ev(SEED); await quiet(); full = await ev(SUMS); desk = await ev('Desk.on')
+        shot = lambda n: pg.screenshot(path=os.environ['SHOTS'] + f'/finhide-{w}-{n}.png') if os.environ.get('SHOTS') else quiet()
+        await ev("go('home')"); T.check('Кубышка' in await text(), tag + 'пока не скрыт — на главной')
         # скрываем как человек: справочник → кошелёк → «Изменить» → отметка
-        await ev("go('list', 'wallets')"); await quiet(); await ev("Acts.editRef({ l: 'wallets', id: WID[1] })"); await f.check('#r-off'); T.check('везде' in await f.locator('label', has=f.locator('#r-off')).inner_text(), tag + 'отметка говорит, что скроется везде')
-        if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f'/finhide-{w}-sheet.png')
-        await f.click('#r-ok'); await quiet(); T.check('скрыт везде' in await f.inner_text('#toast'), tag + 'понятный ответ')
-        T.check('Кубышка' in await f.inner_text('main'), tag + 'в справочнике остался')
-        if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f'/finhide-{w}-list.png')
-        bad = await ev(LOOK); T.check(not bad, tag + 'ни на одном экране его нет', bad[:12])
-        await ev("$('toast').className = ''; go('home')"); await quiet()
-        if os.environ.get('SHOTS'): await pg.screenshot(path=os.environ['SHOTS'] + f'/finhide-{w}-home.png')
-        T.check(await ev("FinCore.fmt(FinCore.balances(Store.data).get(WID[0]))") in await f.inner_text('.hero') and await ev('FinCore.balances(Store.data).get(WID[0])') == mine, tag + 'всего = остаток видимого кошелька')
-        T.check(await ev("FinCore.settled(Store.shown).find(r => r.p === 'p1').debt") == 300000, tag + 'долг контрагента считается по всем выплатам')
-        await ev("Acts.openOps({ t: 'mov' })"); await quiet(); T.check('Скрытый кошелёк' in await f.inner_text('main'), tag + 'перевод с ним виден без названия')
-        # операция, фильтр, новая запись: названия нигде нет
-        await ev("Acts.openOps({}); Acts.opsFilter()") if not await ev('Desk.on') else None
-        if not await ev('Desk.on'): T.check('Кубышка' not in await f.locator('#f-w').inner_text(), tag + 'в отборе его нет'); await ev('sheets.at(-1).close()')
-        await ev("openEntry(null, 'm')"); await quiet(); T.check('Кубышка' not in await f.locator('.sheet').last.inner_text(), tag + 'в новой записи его нет'); await ev('while (sheets.length) sheets.at(-1).close()')
-        await ev("Acts.openOps({ w: WID[1] })"); await quiet(); t = await f.inner_text('main'); T.check('Кубышка' in t and 'ТАЙН' in t, tag + 'из справочника его операции открываются')
-        # вернуть
-        await ev("go('list', 'wallets'); Acts.editRef({ l: 'wallets', id: WID[1] })"); await f.uncheck('#r-off'); await f.click('#r-ok'); await quiet()
-        T.check(await ev(LOOK) == full and await ev('JSON.stringify(Store.data.tx)') == was, tag + 'вернули — всё как было')
-        if await ev('Desk.on'):      # отметка прямо в таблице; отбор по скрытому снимается
-            await ev("Ops.f.w = WID[1]; go('list', 'wallets')"); await quiet(); r = f.locator('#g-wallets tbody tr', has_text='Кубышка'); await r.locator('td:has(.sr)').last.click(); await quiet()
-            T.check(await ev("!!refs().wallets.get(WID[1]).off && !Ops.f.w") and not await ev(LOOK), tag + 'отметка в таблице скрывает так же')
+        await ev("go('list', 'wallets'); Acts.editRef({ l: 'wallets', id: WID[1] })"); await f.check('#r-off'); await shot('sheet'); await f.click('#r-ok'); await quiet(); T.check('Кубышка' in await text(), tag + 'в справочнике остался'); await shot('list')
+        now = await ev(SUMS); bad = [k for k in full if full[k] != now[k]]; T.check(not bad and len(full) > 30, tag + 'операции, итоги и отчёты не изменились', bad[:8])
+        await ev("Acts.openOps({ t: 'exp' })"); await f.wait_for_function("document.querySelector('main').innerText.includes('Особая')", timeout=5000); t = await text(); T.check('Кубышка' in t and t.count('Особая') == 3, tag + 'старые операции на месте, с названием кошелька', t[:300])
+        await ev("$('toast').className = ''; go('home')"); await quiet(); t = await text(); await shot('home'); cards = await ev("[...document.querySelectorAll('main [data-l=wallets], main [data-page=list]')].map(e => e.innerText).join('|')")
+        T.check('Скрытые кошельки' in cards and 'Кубышка' not in cards and 'Кошель' in cards, tag + 'на главной — строка «Скрытые кошельки»', cards)
+        await f.locator('main [data-page=list]', has_text='Скрытые кошельки').first.click(); await quiet(); T.check(await ev("page === 'list' && pageArg === 'wallets'") , tag + 'строка ведёт в справочник')
+        await ev("Rep.scope = 'all'; go('rep', 'flow')"); await quiet(); t = await text(); await shot('flow'); T.check('Скрытые кошельки' in t and 'Кубышка' not in t, tag + 'в отчёте «Кошельки» — одной строкой')
+        T.check(await ev("(() => { const q = crossOf('d', FinCore.today()); return q.items.every(x => x.w !== WID[1]) && q.items.some(x => x.w === FinCore.OFF) && crossName('w', 'out', FinCore.OFF) === 'Скрытые кошельки'; })()"), tag + 'в сводной таблице — одной группой')
+        await ev("go('rep', 'line')"); await quiet(); T.check('Кубышка' not in await text(), tag + 'в выборе графика остатков его нет')
+        if not desk: await ev("Acts.openOps({}); Acts.opsFilter()"); T.check('Кубышка' not in await f.locator('#f-w').inner_text(), tag + 'в отборе его нет'); await ev('sheets.at(-1).close()')
+        for t in ('e', 'i', 'm'): await ev(f"openEntry(null, '{t}')"); await quiet(); T.check('Кубышка' not in await f.locator('.sheet').last.inner_text(), tag + f'в новой записи его нет ({t})'); await ev('while (sheets.length) sheets.at(-1).close()')
+        await ev("go('list', 'wallets'); Acts.editRef({ l: 'wallets', id: WID[1] })"); await f.uncheck('#r-off'); await f.click('#r-ok'); await quiet(); await ev("go('home')"); T.check('Кубышка' in await text() and 'Скрытые кошельки' not in await text() and await ev(SUMS) == full, tag + 'вернули — как было')
         T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()

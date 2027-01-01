@@ -3,9 +3,9 @@
 const Home = { month: '' };
 /** Острова Обзора: на телефоне идут столбиком, на компьютере — рядом (js/desk.js). */
 function homeParts() {
-  const D = Store.shown, now = FinCore.today(), cm = now.slice(0, 7), m = Home.month || cm, bal = FinCore.balances(D);
+  const D = Store.data, now = FinCore.today(), cm = now.slice(0, 7), m = Home.month || cm, bal = FinCore.balances(D);
   let total = 0; for (const a of bal.values()) total += a;
-  const list = [...bal].filter(([id, a]) => a || (id && refs().wallets.get(id) && !refs().wallets.get(id).off)).sort((a, b) => b[1] - a[1]);
+  const list = FinCore.tuck(D, [...bal].map(([id, a]) => ({ id, a }))).filter(r => r.a || refs().wallets.has(r.id)).map(r => [r.id, r.a]).sort((a, b) => (a[0] === FinCore.OFF) - (b[0] === FinCore.OFF) || b[1] - a[1]);
   const mt = FinCore.months(D.tx).get(m) || { inc: 0, exp: 0 }, mine = D.tx.filter(x => x.d.startsWith(m)), net = mt.inc - mt.exp, calc = mine.reduce((r, x) => { if (x.t === 'a') r.a += x.a; else if (x.t === 'h') r.h += x.a; return r; }, { a: 0, h: 0 });
   // честное сравнение: прошлый месяц — до того же числа
   const pm = FinCore.addMonths(m, -1), upto = m === cm ? pm + now.slice(7) : pm + '-31'; let prev = 0;
@@ -32,12 +32,12 @@ Pages.home = {
     const P = homeParts();
     main.innerHTML = `<div class="cols"><div>${P.cloud}${P.alarms}
       ${P.hero}
-      <div class="pairs wallets">${P.list.map(([id, a]) => `<button type="button" class="card" ${id ? `data-act="openRef" data-l="wallets" data-id="${esc(id)}"` : 'data-act="openOps" data-w="-"'}><small>${esc(walletName(id))}</small><b class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</b></button>`).join('')}</div>
+      <div class="pairs wallets">${P.list.map(([id, a]) => `<button type="button" class="card" ${walletAct(id)}><small>${esc(walletName(id))}</small><b class="sum ${a < 0 ? 'bad' : ''}">${fmt(a)}</b></button>`).join('')}</div>
       ${P.month}${P.plans}${P.limits}
       </div><div>
       ${P.top}
       <section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все</button></div>
-        <div class="rows">${Store.shown.tx.slice(-6).reverse().map(x => txRow(x, true)).join('') || '<p class="empty">Пока пусто — нажмите «+»</p>'}</div></section></div></div>`;
+        <div class="rows">${Store.data.tx.slice(-6).reverse().map(x => txRow(x, true)).join('') || '<p class="empty">Пока пусто — нажмите «+»</p>'}</div></section></div></div>`;
   }
 };
 Acts.homeMonth = d => { Home.month = FinCore.addMonths(Home.month || FinCore.today().slice(0, 7), +d.v); refresh(); };

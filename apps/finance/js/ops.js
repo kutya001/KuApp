@@ -5,9 +5,9 @@ const Ops = { f: { type: '', q: '' }, list: [], shown: 0, io: null, STEP: 80 };
 const searchText = (() => {
   let rev = -1, memo = new Map();
   return x => {
-    const now = Store.rev + '/' + (walletOff(Ops.f.w) ? Ops.f.w : ''); if (rev !== now) { rev = now; memo = new Map(); }
+    if (rev !== Store.rev) { rev = Store.rev; memo = new Map(); }
     let s = memo.get(x.id);
-    if (s === undefined) memo.set(x.id, s = [itemName(x), nameOf('kinds', x.k), walletName(x.w), x.w2 ? walletName(x.w2) : '', nameOf('parties', x.p), x.n, fmt(x.a), fmt(x.a).replace(/\u00a0/g, ''), dateRu(x.d)].join(' ').toLowerCase().replace(/ё/g, 'е').replace(/\u00a0/g, ' '));
+    if (s === undefined) memo.set(x.id, s = [itemName(x), nameOf('kinds', x.k), walletName(x.w), nameOf('wallets', x.w2), nameOf('parties', x.p), x.n, fmt(x.a), fmt(x.a).replace(/\u00a0/g, ''), dateRu(x.d)].join(' ').toLowerCase().replace(/ё/g, 'е').replace(/\u00a0/g, ' '));
     return s;
   };
 })();
@@ -35,16 +35,14 @@ Pages.ops = {
 /** Что отобрано, кроме вида и поиска: [[подпись, поле]]. */
 const opsChips = f => [[f.ids && f.idn, 'ids'], [f.w !== undefined && f.w !== '' && walletName(f.w), 'w'], [f.k && (f.k === '-' ? 'Без вида' : nameOf('kinds', f.k)), 'k'], [f.i && (f.i === '-' ? 'Без статьи' : (f.il === 'srcs' ? refs().srcs.get(f.i) : refs().items.get(f.i) || refs().srcs.get(f.i))?.n), 'i'], [f.p && (f.p === '-' ? 'Без контрагента' : nameOf('parties', f.p)), 'p'], [f.ps && f.pn, 'ps'],
   [(f.from || f.to) && (f.by === 'm' ? 'начислено: ' : '') + (f.from && f.to && f.from.slice(0, 7) === f.to.slice(0, 7) && f.from.endsWith('-01') && f.to.endsWith('-31') ? monthName(f.from.slice(0, 7)) : `${f.from ? dateRu(f.from) : '…'} – ${f.to ? dateRu(f.to).replace(/^31(\.(02|04|06|09|11)\.)/, (m, r) => '30' + r) : '…'}`), 'from']].filter(c => c[0]);
-/** Операции для ленты: без скрытых кошельков; со скрытым — только когда открыли именно его. */
-const opsTx = () => walletOff(Ops.f.w) ? Store.data.tx : Store.shown.tx;
 function drawOps() {
   if (Desk.on) return refresh();
-  const f = Ops.f, tx = opsTx(); Ops.list = FinCore.filter(tx, f, searchText);
+  const f = Ops.f, D = Store.data; Ops.list = FinCore.filter(D.tx, f, searchText);
   const s = FinCore.totals(Ops.list), of = t => Ops.list.reduce((a, x) => x.t === t ? a + x.a : a, 0), acc = of('a'), hold = of('h');
   $('ops-sum').textContent = opsWord(Ops.list.length) + (s.exp ? ` · расходы ${fmtShort(s.exp)}` : '') + (s.inc ? ` · ${acc || hold ? 'выплачено' : 'доходы'} ${fmtShort(s.inc)}` : '') + (acc ? ` · начислено ${fmtShort(acc)}` : '') + (hold ? ` · удержано ${fmtShort(hold)}` : '');
   const chips = opsChips(f);
   $('ops-chips').innerHTML = chips.length ? `<div class="chips">${chips.map(([n, k]) => `<button type="button" class="chip on" data-act="opsDrop" data-k="${k}" aria-label="Убрать отбор: ${esc(n)}">${esc(n)}${ic('close')}</button>`).join('')}<button type="button" class="link" data-act="opsReset">Сбросить</button></div>` : '';
-  $('ops-list').innerHTML = Ops.list.length ? '' : `<p class="empty">${tx.length ? 'Под отбор ничего не подошло' : 'Операций пока нет — нажмите «+»'}</p>`;
+  $('ops-list').innerHTML = Ops.list.length ? '' : `<p class="empty">${D.tx.length ? 'Под отбор ничего не подошло' : 'Операций пока нет — нажмите «+»'}</p>`;
   Ops.shown = 0; Ops.day = ''; moreOps();
 }
 function moreOps() {

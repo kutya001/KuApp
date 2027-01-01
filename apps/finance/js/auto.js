@@ -6,7 +6,7 @@ const litres = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '\
 const fuelFact = x => { const p = x.t === 'e' && FinCore.isFuel(refs().items.get(x.i)) && FinCore.parseLitres(x.n); return p && ['Литры', `${p.l.toLocaleString('ru-RU')}\u00a0л по ${fmtShort(Math.round(Math.abs(x.a) / p.l))}`]; };
 /** Остров «Топливо» в «Авто»: этот год, подробности — в отчёте. */
 function fuelCard() {
-  const y = FinCore.today().slice(0, 4), f = FinCore.fuel(Store.shown, y); if (!f.l) return '';
+  const y = FinCore.today().slice(0, 4), f = FinCore.fuel(Store.data, y); if (!f.l) return '';
   return `<section class="card fuel"><div class="card-head"><h3>Топливо, ${y} год</h3><button type="button" class="link" data-act="repFuel" data-p="${y}">Подробно</button></div>${fuelStat(f)}</section>`;
 }
 /** Напоминания, которым пора или скоро, — только у машин, на которых ездят. */

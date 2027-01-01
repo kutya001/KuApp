@@ -262,18 +262,10 @@ const FinCore = (() => {
   function flow(x, fn) {
     if (x.t === 'e') fn(x.w, -x.a); else if (x.t === 'i') fn(x.w, x.a); else if (x.t === 'm') { fn(x.w, -x.a); fn(x.w2, x.a); }
   }
-  /** Данные без скрытых кошельков: их расходы, выплаты и сальдо никуда не входят. Перевод между видимым и скрытым остаётся — иначе у видимого сбился бы остаток.
-   * off — номера скрытых, all — все операции: долги контрагентов и расход топлива на 100 км считаются по ним. Записи прежние, не копии. */
-  function shown(data) {
-    const off = new Set(data.ref.wallets.filter(w => w.off).map(w => w.id)); if (!off.size) return data;
-    return { ...data, ref: { ...data.ref, wallets: data.ref.wallets.filter(w => !w.off) }, tx: data.tx.filter(x => !gone(x, off)), off, all: data.tx };
-  }
-  const gone = (x, off) => !!off && (x.t === 'm' ? off.has(x.w) && off.has(x.w2) : 'ei'.includes(x.t) && off.has(x.w));
-  const flowOf = (data, x, fn) => flow(x, data.off ? (w, a) => { if (!data.off.has(w)) fn(w, a); } : fn);
   /** Остатки кошельков (на конец дня upto, если задан): Map id → тыйыны. */
   function balances(data, upto) {
     const m = new Map(data.ref.wallets.map(w => [w.id, w.open || 0]));
-    for (const x of data.tx) { if (upto && x.d > upto) break; flowOf(data, x, (w, a) => m.set(w, (m.get(w) || 0) + a)); }
+    for (const x of data.tx) { if (upto && x.d > upto) break; flow(x, (w, a) => m.set(w, (m.get(w) || 0) + a)); }
     return m;
   }
   /** Доходы (выплаты) и расходы по месяцам: Map «ГГГГ-ММ» → { inc, exp }. */
@@ -300,11 +292,6 @@ const FinCore = (() => {
       for (const o of [r, q]) { o[F[x.t]] += x.a; o.debt = o.acc - o.hold - o.paid; }
     }
     return [...m.values()].map(r => ({ ...r, months: [...r.months.values()].sort((a, b) => a.m < b.m ? 1 : -1) })).sort((a, b) => b.acc - a.acc || b.paid - a.paid);
-  }
-  /** Расчёты для экрана: где есть начисления — по всем выплатам, иначе скрытый кошелёк превратился бы в долг; у остальных — только видимые выплаты. */
-  function settled(data, period = '') {
-    if (!data.all) return settle(data.tx, period);
-    return [...settle(data.all, period).filter(r => r.acc || r.hold), ...settle(data.tx, period).filter(r => !r.acc && !r.hold)];
   }
   /** Отбор ленты, новые сверху. В k, i и p «-» — не указано. f: { type, w, k, i, il, p, ps — список контрагентов, from, to, by: 'm' — период по месяцу начисления, q }; il — список статьи, items или srcs: ID у них могут совпасть; w «-» — без кошелька; type «inc» — все доходы: выплаты «pay», начисления «acc», удержания «hold». */
   function filter(tx, f, text) {
@@ -339,7 +326,7 @@ const FinCore = (() => {
       const e = x.t === 'e'; seen.add(m); items.push({ t: e ? 'out' : 'in', x: x.id, m, a: x.t === 'h' ? -x.a : x.a, k: e ? x.k : x.p, i: x.i, p: x.p, w: x.w, s: cash(x) });
     }
     const months = monthsOf(seen);
-    let rows = null; if (by === 'd') { let was = data.ref.wallets.reduce((s, w) => s + (w.open || 0), 0); const at = new Map(months.map(m => [m, 0])); for (const x of data.tx) flowOf(data, x, (w, v) => { const m = x.d.slice(0, 7); at.set(m, at.get(m) + v); }); rows = months.map(m => { const r = { m, was, now: was + at.get(m) }; was = r.now; return r; }); }
+    let rows = null; if (by === 'd') { let was = data.ref.wallets.reduce((s, w) => s + (w.open || 0), 0); const at = new Map(months.map(m => [m, 0])); for (const x of data.tx) flow(x, (w, v) => { const m = x.d.slice(0, 7); at.set(m, at.get(m) + v); }); rows = months.map(m => { const r = { m, was, now: was + at.get(m) }; was = r.now; return r; }); }
     return { items, months, rows };
   }
   const lastDay = ym => ym + '-' + daysIn(ym.slice(0, 4), ym.slice(5, 7));
@@ -373,10 +360,17 @@ const FinCore = (() => {
     for (const w of data.ref.wallets) get(w.id).open = w.open || 0;
     for (const x of data.tx) {
       const p = x.d.slice(0, n); if (p > period) break;
-      if (p < period) flowOf(data, x, (w, a) => { get(w).open += a; });
-      else if (x.t === 'e') get(x.w).exp += x.a; else if (x.t === 'i') get(x.w).inc += x.a; else if (x.t === 'm') { if (!data.off?.has(x.w)) get(x.w).out += x.a; if (!data.off?.has(x.w2)) get(x.w2).into += x.a; }
+      if (p < period) flow(x, (w, a) => { get(w).open += a; });
+      else if (x.t === 'e') get(x.w).exp += x.a; else if (x.t === 'i') get(x.w).inc += x.a; else if (x.t === 'm') { get(x.w).out += x.a; get(x.w2).into += x.a; }
     }
     return [...m.values()].map(r => ({ ...r, close: r.open + r.inc - r.exp - r.out + r.into })).filter(r => r.open || r.close || r.inc || r.exp || r.out || r.into).sort((a, b) => b.close - a.close);
+  }
+  /** Скрытые кошельки в списках сумм — одной строкой OFF: их операции и остаток считаются как прежде, итог сходится. rows: [{ id, …суммы }]; пустая строка не нужна. */
+  const OFF = '~off';
+  function tuck(data, rows) {
+    const off = new Set(data.ref.wallets.filter(w => w.off).map(w => w.id)); if (!off.size) return rows;
+    const sum = { id: OFF }, out = []; for (const r of rows) if (off.has(r.id)) for (const k in r) { if (k !== 'id') sum[k] = (sum[k] || 0) + r[k]; } else out.push(r);
+    return Object.keys(sum).some(k => k !== 'id' && Math.round(sum[k])) ? [...out, sum] : out;
   }
   /** Остаток на конец каждого месяца, от первой операции до месяца upto: [{ m, a }]. w — кошелёк, без него — все вместе. */
   function balanceLine(data, upto, w) {
@@ -384,7 +378,7 @@ const FinCore = (() => {
     let a = 0, i = 0; const out = [], tx = data.tx;
     for (const x of data.ref.wallets) if (w === undefined || x.id === w) a += x.open || 0;
     for (let m = tx[0].d.slice(0, 7); m <= upto; m = addMonths(m, 1)) {
-      for (; i < tx.length && tx[i].d.slice(0, 7) <= m; i++) flowOf(data, tx[i], (id, v) => { if (w === undefined || id === w) a += v; });
+      for (; i < tx.length && tx[i].d.slice(0, 7) <= m; i++) flow(tx[i], (id, v) => { if (w === undefined || id === w) a += v; });
       out.push({ m, a });
     }
     return out;
@@ -427,8 +421,8 @@ const FinCore = (() => {
   /** Заправки за период: { list, l, a, c, price, kinds, miss — без литров, km, rate — литров на 100 км }. a — только там, где литры известны. */
   function fuel(data, period = '', ids = fuelIds(data)) {
     const r = { list: [], l: 0, a: 0, all: 0, c: 0, price: 0, kinds: [], miss: [], km: 0, rate: 0 }, kinds = new Map(), every = [];
-    for (const x of data.all || data.tx) if (x.t === 'e' && ids.has(x.i)) {
-      const p = parseLitres(x.n); every.push([x, p]); if (!x.d.startsWith(period) || gone(x, data.off)) continue;
+    for (const x of data.tx) if (x.t === 'e' && ids.has(x.i)) {
+      const p = parseLitres(x.n); every.push([x, p]); if (!x.d.startsWith(period)) continue;
       const q = { x, l: p?.l || 0, n: p?.n || '' }, back = x.a < 0 ? -1 : 1; r.list.push(q); r.all += x.a; if (!p) { r.miss.push(x); continue; }
       const k = kinds.get(q.n) || { n: q.n || 'Топливо', l: 0, a: 0, c: 0 }; kinds.set(q.n, k); for (const o of [r, k]) { o.l += p.l * back; o.a += x.a; o.c++; }
     }
@@ -473,6 +467,6 @@ const FinCore = (() => {
   }
 
   return { TYPES, MONTHS, LISTS, ALL, NEST, VERSION, MAX_VALUE, MAX_SUM, PFX, VIEWS, parseStamp, nowStamp, stampRu, addViews, parseLitres, setLitres, isFuel, fuelIds, fuel, parseQty, buySum, lastKm, due, norm, parseMoney, fmt, fmtShort, fmtAxis, iso, isDate, isMonth, parseDate, parseMonth, dayIn, monthIn, addMonths, addDays, today, monthName, monthShort, dateRu, dayName,
-    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, shown, gone, balances, months, byKind, settle, settled, filter, totals, days, running, monthsOf, cashOf, crossData, summary, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
+    emptyRef, emptyData, starter, newId, sortTx, packYear, unpackYear, serialize, deserialize, flow, balances, months, byKind, settle, filter, totals, days, running, monthsOf, cashOf, crossData, summary, OFF, tuck, turnover, balanceLine, byParty, largest, series, CSV_HEAD, toCsv, makeBackup, readBackup };
 })();
 globalThis.FinCore = FinCore;                          // для сервера: там файл подключается как модуль

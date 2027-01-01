@@ -4,7 +4,7 @@
  * Копия перед импортом — в IndexedDB «finance_undo»: в облако не уходит и не занимает место localStorage. */
 const Store = (() => {
   const OWN = FinChanges.own;
-  let raw = {}, data = FinCore.emptyData(), bad = {}, rev = 0, view = null, viewAt = null;
+  let raw = {}, data = FinCore.emptyData(), bad = {}, rev = 0;
   function read() {
     const out = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OWN(k)) out[k] = localStorage.getItem(k); }
@@ -70,9 +70,7 @@ const Store = (() => {
   function dropBad(key) { delete bad[key]; const n = { ...raw }; delete n[key]; put(n); load(); }
 
   load();
-  return { load, save, change, undo, dropBad, get data() { return data; },
-    /** То же без скрытых кошельков — для всего, что показывает суммы. Менять и искать запись по номеру — в data. */
-    get shown() { if (viewAt !== data || view?.rev !== rev) { view = { rev, d: FinCore.shown(data) }; viewAt = data; } return view.d; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
+  return { load, save, change, undo, dropBad, get data() { return data; }, get bad() { return bad; }, get raw() { return raw; }, get rev() { return rev; },
     /** Память совпадает с хранилищем: перечитывать нечего. */
     get fresh() { try { const now = read(), k = Object.keys(now); return k.length === Object.keys(raw).length && k.every(x => now[x] === raw[x]); } catch { return true; } },
     get empty() { return ![data.tx, data.ref.wallets, data.auto.cars, data.auto.log, data.auto.ev, data.ref.pcats, data.ref.prods, data.buys, data.plans, data.views.rows].some(l => l.length) && !Object.keys(bad).length; }, own: OWN };
