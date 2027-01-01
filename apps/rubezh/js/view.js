@@ -104,7 +104,7 @@ void main(){ ${TAIL} vec3 c = texture2D( map, u ).rgb;
 
   onEvents(events, me, actors) {
     for (const r of events)
-      if (r.e === 'impact') this.effects.impact(r.p, r.n, r.m);
+      if (r.e === 'impact') r.out && this.effects.pierce ? this.effects.pierce(r.p, r.n, r.m) : this.effects.impact(r.p, r.n, r.m);
       else if (r.e === 'explode') { this.effects.explosion(r.p, r.type); if (me && r.type === 'frag') this.shake = Math.max(this.shake, clamp(1 - Math.hypot(me.pos.x - r.p.x, me.pos.z - r.p.z) / 22, 0, 1)); }
       else if (r.e === 'hit' && me && r.v === me.id) { this.hurtLevel = Math.min(1, this.hurtLevel + r.d / 60); this.shake = Math.max(this.shake, 0.25); }
       else if (r.e === 'shot') {

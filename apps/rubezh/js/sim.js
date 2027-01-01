@@ -42,28 +42,30 @@ const Random = class {
     return e[this.int(e.length)];
   }
 };
-const surf = (e, t, n) => ({ surface: e, resist: t, ricochet: n });
+/* Пробитие: сколько силы пуля теряет на сантиметр (resist), но не больше cap — машины, контейнеры и ящики внутри пустые.
+ * Стены на картах по 30 см: штукатурку, доски и жесть берут автоматы, кирпич — пулемёты и снайперские, бетон — никто. */
+const surf = (e, t, n, cap = 1e9) => ({ surface: e, resist: t, ricochet: n, cap });
 const MATERIALS = {
   sand: surf('soil', 4, 0.05),
   dirt: surf('soil', 4, 0.05),
   grass: surf('soil', 4, 0.05),
   snow: surf('soil', 1.5, 0.02),
   asphalt: surf('stone', 7, 0.5),
-  concrete: surf('stone', 6, 0.45),
-  brick: surf('stone', 4.5, 0.3),
-  plaster: surf('stone', 2.2, 0.15),
-  sandstone: surf('stone', 4.5, 0.3),
-  tile: surf('stone', 3.5, 0.3),
+  concrete: surf('stone', 4, 0.45),
+  brick: surf('stone', 1.35, 0.3),
+  plaster: surf('stone', 0.55, 0.15),
+  sandstone: surf('stone', 1.4, 0.3),
+  tile: surf('stone', 1.2, 0.3),
   rock: surf('stone', 9, 0.55),
-  wood: surf('wood', 1, 0.05),
-  planks: surf('wood', 0.9, 0.05),
-  bark: surf('wood', 1.4, 0.08),
-  metal: surf('metal', 9, 0.6),
-  rust: surf('metal', 7, 0.5),
+  wood: surf('wood', 0.5, 0.05, 20),
+  planks: surf('wood', 0.4, 0.05, 20),
+  bark: surf('wood', 0.6, 0.08),
+  metal: surf('metal', 0.55, 0.45, 34),
+  rust: surf('metal', 0.5, 0.4, 25),
   tank: surf('metal', 12, 0.65),
-  contRed: surf('metal', 5, 0.4),
-  contBlue: surf('metal', 5, 0.4),
-  contGreen: surf('metal', 5, 0.4),
+  contRed: surf('metal', 0.5, 0.35, 25),
+  contBlue: surf('metal', 0.5, 0.35, 25),
+  contGreen: surf('metal', 0.5, 0.35, 25),
   sandbag: surf('soft', 6, 0),
   leaves: surf('soft', 0.05, 0),
   fabric: surf('soft', 0.2, 0),
@@ -219,7 +221,7 @@ const WEAPONS = [
     damage: 24,
     velocity: 620,
     drag: 0.0016,
-    penetration: 16,
+    penetration: 18,
     mag: 50,
     reserve: 150,
     reload: 2.6,
@@ -261,7 +263,7 @@ const WEAPONS = [
     reserve: 160,
     reload: 4.8,
     reloadEmpty: 5.6,
-    penetration: 30,
+    penetration: 48,
     spreadHip: 0.06,
     spreadAds: 0.004,
     adsTime: 0.38,
@@ -280,7 +282,7 @@ const WEAPONS = [
     reserve: 200,
     reload: 6,
     reloadEmpty: 6.8,
-    penetration: 46,
+    penetration: 62,
     spreadHip: 0.075,
     spreadAds: 0.0045,
     recoilUp: 0.0135,
@@ -823,7 +825,7 @@ const Controls = class {
         (this.down.clear(), this.mouse.clear());
       }),
       e.addEventListener('mousedown', (t) => {
-        this.enabled && !this.touch && (document.pointerLockElement === e ? (this.mouse.add(t.button), this.tapped.add('Mouse' + t.button)) : this.lock());
+        this.enabled && !this.touch && (document.pointerLockElement === e ? (this.mouse.add(t.button), this.tapped.add('Mouse' + t.button), t.button === 2 && !this.settings.adsHold && this.setAds(!this.toggles.ads)) : this.lock());
       }),
       window.addEventListener('mouseup', (e) => {
         this.mouse.delete(e.button);
@@ -859,7 +861,7 @@ const Controls = class {
       this.tapped.clear(),
       (this.touchButtons = this.touchTap = 0),
       (this.move = { x: 0, y: 0 }),
-      (this.toggles.ads = false),
+      this.setAds(false),
       document.pointerLockElement && document.exitPointerLock());
   }
   look(e, t, n) {
@@ -875,8 +877,13 @@ const Controls = class {
   touchRelease(e) {
     this.touchButtons &= ~e;
   }
+  onAds = () => {};
+  /* Прицел по нажатию: включён, пока не нажмут ещё раз. Сбрасывают бег с клавиши, смена оружия, гибель и пауза */
+  setAds(on) {
+    this.toggles.ads !== on && ((this.toggles.ads = on), this.onAds(on));
+  }
   touchToggleAds() {
-    return ((this.toggles.ads = !this.toggles.ads), this.toggles.ads);
+    return (this.setAds(!this.toggles.ads), this.toggles.ads);
   }
   key(e) {
     let t = this.settings.keys[e];
@@ -889,12 +896,13 @@ const Controls = class {
     (this.key('forward') && (t += 1), this.key('back') && --t, this.key('left') && --e, this.key('right') && (e += 1));
     for (let e of Object.keys(BTN)) this.settings.keys[e] && this.key(e) && (n |= BTN[e]);
     ((this.mouse.has(0) || this.tapped.has('Mouse0')) && (n |= BTN.fire),
-      (this.mouse.has(2) || this.tapped.has('Mouse2')) && (n |= BTN.ads),
+      this.settings.adsHold && (this.mouse.has(2) || this.tapped.has('Mouse2')) && (n |= BTN.ads),
       this.down.has('ControlLeft') && this.ctrlSafe() && !Object.values(this.settings.keys).includes('ControlLeft') && (n |= BTN.crouch),
       (this.tapped.has('Digit2') || this.tapped.has('Wheel')) && (n |= BTN.switch),
       (e += this.move.x),
       (t += this.move.y),
       (n |= this.touchButtons | this.touchTap),
+      (n & BTN.switch || this.tapped.has(this.settings.keys.sprint)) && this.setAds(false),
       this.toggles.ads && (n |= BTN.ads),
       this.touch && this.move.y > 0.93 && (n |= BTN.sprint));
     let r = navigator.getGamepads?.()[0];
@@ -1071,15 +1079,15 @@ function stepBullet(e, t, n) {
       continue;
     }
     let _ = Math.max(0.01, r.tExit - r.t),
-      v = _ * 100 * g.resist;
+      v = Math.min(g.cap, _ * 100 * g.resist);
     if (v >= e.pen) {
       ((e.pos = h), (e.dead = true));
       return;
     }
     let x = 1 - v / e.pen;
-    ((e.pen -= v), (e.vel = mul(e.vel, 0.45 + 0.55 * x)), (e.damage *= 0.4 + 0.6 * x));
+    ((e.pen -= v), (e.vel = mul(e.vel, 0.6 + 0.4 * x)), (e.damage *= 0.55 + 0.45 * x), (e.wall = true));
     let S = add(d, mul(t, r.tExit + 0.005));
-    (n.events.push({ e: 'impact', p: S, n: mul(r.normal, -1), m: r.box.mat }), (d = S), (l -= _), (e.travelled += _), (e.pos = S));
+    (n.events.push({ e: 'impact', p: S, n: mul(r.normal, -1), m: r.box.mat, out: true }), (d = S), (l -= _), (e.travelled += _), (e.pos = S));
   }
   (e.age > 2.5 || e.travelled > 600 || len(e.vel) < 60 || e.pos.y < -30) && (e.dead = true);
 }
@@ -2543,7 +2551,7 @@ const Match = class {
         let r = weaponInfo(e.weapon),
           i = n === 'head' ? r.headMul : n === 'limb' ? r.limbMul : 1,
           a = this.actor(e.owner) ?? null;
-        this.hurt(t.actor, a, bulletDamage(e) * i, e.weapon, n === 'head', a?.pos ?? e.pos);
+        this.hurt(t.actor, a, bulletDamage(e) * i, e.weapon, n === 'head', a?.pos ?? e.pos, !!e.wall);
       },
     }),
       (this.bulletCtx.events = this.events));
@@ -2562,7 +2570,7 @@ const Match = class {
       }
     }
   }
-  hurt(e, t, n, r, i, a) {
+  hurt(e, t, n, r, i, a, wall = false) {
     !e.alive ||
       this.over ||
       e.protect > 0 ||
@@ -2571,12 +2579,12 @@ const Match = class {
       t && t.id !== e.id
         ? (this.events.push({ e: 'hit', a: t.id, v: e.id, d: Math.round(n), head: i, from: copy(a) }), this.brains.get(e.id)?.hurtBy(t, this.time))
         : this.events.push({ e: 'hit', a: -1, v: e.id, d: Math.round(n), head: i, from: copy(a) }),
-      e.health <= 0 && this.kill(e, t, r, i));
+      e.health <= 0 && this.kill(e, t, r, i, wall));
   }
-  kill(e, t, n, r) {
+  kill(e, t, n, r, wall = false) {
     ((e.health = 0), (e.alive = false), (e.respawnIn = 4), e.deaths++, (e.streak = 0), (e.cooking = -1));
     let i = !t || t.id === e.id;
-    if ((this.events.push({ e: 'kill', a: i ? e.id : t.id, v: e.id, w: n, head: r }), !i)) {
+    if ((this.events.push({ e: 'kill', a: i ? e.id : t.id, v: e.id, w: n, head: r, wall }), !i)) {
       if ((t.kills++, t.streak++, (t.score += r ? 125 : 100), [3, 5, 10].includes(t.streak))) {
         let e = t.streak === 3 ? 'пополнил гранаты' : t.streak === 5 ? 'получил боезапас' : 'неудержим';
         if ((this.events.push({ e: 'msg', text: `${t.name}: серия ${t.streak}, ${e}` }), t.streak === 3 && ((t.nades.frag = 3), (t.nades.flash = 2)), t.streak === 5))

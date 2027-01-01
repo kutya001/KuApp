@@ -26,6 +26,7 @@ let wasAlive = false;
 let overFor = 0;
 let beepIn = 0;
 let ctrlTold = false;
+const replay = new Replay();
 /* Во весь экран на компьютере. Только в нём браузер (Chrome, Edge, Opera) может отдать игре Ctrl + W, и просить об этом вправе лишь верхнее окно — платформа.
  * Где этого нет (Firefox, Safari), кнопки нет и Ctrl не занят. Esc и Alt + Tab остаются у браузера. */
 const Full = {
@@ -50,7 +51,9 @@ function getView() {
     let e = canvas.cloneNode();
     view.three.domElement.replaceWith(e);
   }
-  return (view = new View(byId('game'), settings.quality));
+  view = new View(byId('game'), settings.quality);
+  gallery.attach(view);
+  return view;
 }
 function showHud(e) {
   (byId('hud').classList.toggle('hidden', !e), byId('touch').classList.toggle('hidden', !(e && controls.touch)), byId('rotate').classList.toggle('ingame', e));
@@ -79,6 +82,7 @@ function enterBattle() {
     (hud.scoreboardHeld = false),
     getView().load(e.match.map, e.match.cfg.mode),
     (view.fov = settings.fov),
+    hud.setReplay(null),
     hud.tutorial.classList.add('hidden'),
     menu.hide(),
     showHud(true),
@@ -93,6 +97,7 @@ function enterBattle() {
 function startLocal(e, t = false) {
   (sound.unlock(),
     session?.close(),
+    replay.reset(),
     (session = new LocalSession({ map: e.map, mode: e.mode, difficulty: e.difficulty, botCount: e.bots, seed: (Math.random() * 1e9) | 0 }, settings.name, settings.loadout)),
     (tutorial = null),
     enterBattle(),
@@ -226,6 +231,27 @@ function finishBattle() {
     `<h2>${i}</h2><p class="note">${esc(MODES[t.cfg.mode].name)} · ${esc(t.map.name)}</p>${n ? `<div class="board" style="position:static;transform:none;margin-top:14px">${boardHtml(t, n)}</div>` : ''}`,
   );
 }
+/* Идёт повтор — картинка и звук берутся из записи, а не из боя. Дым, пущенный в это время, в бою настоящий: его показываем сразу. */
+function showReplay(m, me, events) {
+  if (!replay.now) return false;
+  const past = replay.step(STEP);
+  if (!replay.now || me.alive || m.over) { endReplay(); return false; }
+  const s = replay.state();
+  if (!s) { endReplay(); return false; }
+  view.onEvents(events.filter((x) => x.e === 'explode' && x.type === 'smoke'), null, m.actors);
+  const seen = past.filter((x) => !(x.e === 'explode' && x.type === 'smoke'));
+  playEvents(seen, s.me);
+  view.onEvents(seen, s.me, s.actors);
+  return true;
+}
+function endReplay() {
+  replay.stop();
+  hud.setReplay(null);
+}
+/* Пропуск — осознанный: в первые 0,8 с не считается, потому что погибший ещё стреляет */
+const skipReplay = () => { if (state === 'play' && replay.now && replay.now.seen > 0.8) endReplay(); };
+window.addEventListener('keydown', (e) => { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) skipReplay(); });
+window.addEventListener('pointerdown', skipReplay);
 function tick() {
   let e = session;
   if (!e?.match) return;
@@ -245,12 +271,15 @@ function tick() {
   let r = e.tick(n),
     i = e.me();
   if (!i) return;
+  const fell = settings.killcam && !e.match.over && r.find((x) => x.e === 'kill' && x.v === i.id);
+  replay.record(e.match, r);
+  if (fell && replay.start(e.match, fell, i)) hud.setReplay(replay.now, controls.touch);
+  if (wasAlive && !i.alive) controls.setAds(false);
+  const cut = showReplay(e.match, i, r);
   if (
     (i.alive && !wasAlive && ((controls.yaw = i.yaw), (controls.pitch = 0)),
     (wasAlive = i.alive),
-    playEvents(r, i),
-    hearBullets(i),
-    view.onEvents(r, i, e.match.actors),
+    cut || (playEvents(r, i), hearBullets(i), view.onEvents(r, i, e.match.actors)),
     hud.onEvents(r, e.match, i),
     tutorial && i.alive)
   ) {
@@ -279,17 +308,20 @@ function frame(now) {
     tick();
   }
   const b = session?.match;
-  if (!b || !view || !view.map || state === 'result' || (state === 'pause' && still > 2) || document.hidden) return;
-  still = state === 'pause' ? still + 1 : 0;                          // на паузе картинка стоит: не греем телефон
-  const alpha = state === 'pause' ? 1 : acc / STEP, a = demo ? null : session.me(), me = a ? { ...a, pos: between(a, alpha), yaw: controls.yaw, pitch: controls.pitch } : null;
+  if (view?.map && !document.hidden && (gallery.work() || menu.showcase(dt))) still = 0;      // холст занимали под картинку оружия: бой рисуем заново
+  if (!b || !view || !view.map || (state === 'result' && still > 2) || (state === 'pause' && still > 2) || document.hidden) return;
+  still = state === 'pause' || state === 'result' ? still + 1 : 0;                          // на паузе картинка стоит: не греем телефон
+  const alpha = state === 'pause' || state === 'result' ? 1 : acc / STEP, a = demo ? null : session.me(), me = a ? { ...a, pos: between(a, alpha), yaw: controls.yaw, pitch: controls.pitch } : null;
   if (me) {
     const w = me.weapons[me.cur];
     controls.zoomFactor = 1 + (weaponStats(w.id, w.att).zoom - 1) * me.ads * 0.8;
     sound.setListener(eyeOf(me), me.yaw, b.world);
   }
-  view.render({ me, actors: b.actors, bullets: b.bullets, grenades: b.grenades, points: b.cfg.mode === 'dom' ? b.points : [], sites: b.map.sites, bomb: b.cfg.mode === 'bomb' ? b.bomb : null, myTeam: a?.team ?? 0, teamMode: b.teamMode }, dt, alpha);
+  const past = me && replay.now ? replay.state(state === 'play' ? acc : 0) : null;
+  if (past) sound.setListener(eyeOf(past.me), past.me.yaw, b.world);
+  view.render({ me: past?.me ?? me, actors: past?.actors ?? b.actors, bullets: past?.bullets ?? b.bullets, grenades: b.grenades, points: b.cfg.mode === 'dom' ? b.points : [], sites: b.map.sites, bomb: b.cfg.mode === 'bomb' ? b.bomb : null, myTeam: a?.team ?? 0, teamMode: b.teamMode }, dt, alpha);
   if (state === 'play' || state === 'menu') view.adapt(ms);
-  if (me) { if (!(frames & 1)) foe = me.alive && aimedAtFoe(me); hud.update(b, me, dt, view.camera.fov, foe); }
+  if (me) { if (!(frames & 1)) foe = me.alive && aimedAtFoe(me); hud.update(b, me, dt, view.camera.fov, foe, past?.me); }
   frames++;
 }
 (window.addEventListener('resize', () => { hud.compassWidth = 0; still = 0; view?.map && view.resize(); menu.refresh(); }),
@@ -305,6 +337,7 @@ function frame(now) {
     document.hidden && controls.onPause();
   }),
   (touchPad.settingsSens = settings.sensitivity),
+  (controls.onAds = (on) => touchPad.adsBtn?.classList.toggle('on', on)),
   Object.assign(window, {
     __rubezh: {
       get session() {
@@ -320,6 +353,9 @@ function frame(now) {
         return view;
       },
       input: controls,
+      replay,
+      gallery,
+      menu,
       startLocal: startLocal,
       settings: settings,
     },

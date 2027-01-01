@@ -76,6 +76,36 @@ async def ctrl(pg, f, tag):
     return f
 
 
+async def combat(f, tag):
+    """Повтор убийства, витрина оружия, освещённость оружия во втором бою подряд, прицел по нажатию."""
+    await f.evaluate("__rubezh.settings.quality = 'low'")
+    bad = []
+    for n in range(2):                                            # белое оружие появлялось со второго боя
+        await f.evaluate("m => __rubezh.startLocal({ map: m, mode: 'tdm', difficulty: 1, bots: 9 })", ['quarter', 'base'][n]); await f.wait_for_function('__rubezh.session.match.time > 0.5 && __rubezh.session.me().alive', timeout=30000)
+        v = await f.evaluate('(R => [R.here, R.sunHere, R.viewSun.intensity, R.viewHemi.intensity, R.viewScene.environmentIntensity])(__rubezh.renderer)')
+        if not all(isinstance(x, (int, float)) and 0 <= x < 12 for x in v): bad.append(v)
+    T.check(not bad, tag + 'второй бой подряд: свет на оружии на месте, оно не белеет', bad)
+    await f.evaluate('__rubezh.session.me().protect = 1e6'); await f.wait_for_function('__rubezh.session.match.time > 3.5', timeout=40000)
+    die = """() => { const s = __rubezh.session, m = s.match, me = s.me(), foe = m.actors.find(x => x.alive && m.enemies(me, x)); me.protect = 0; me.ads = 0; m.hurt(me, foe, 500, 'orlan', true, foe.pos, true); return [foe.id, foe.name]; }"""
+    foe = await f.evaluate(die); await f.wait_for_function('__rubezh.replay.now?.seen > 0.9', timeout=20000)
+    text = await f.inner_text('.replay'); T.check(foe[1] in text and 'Орлан-338' in text and 'через стену' in text and 'в голову' in text, tag + 'повтор: чьими глазами и чем убит', text)
+    cam = await f.evaluate("(() => { const s = __rubezh.replay.state(), C = __rubezh.renderer.camera.position; return [s.me.id, Math.hypot(C.x - s.me.pos.x, C.z - s.me.pos.z), document.querySelector('.ammo').checkVisibility({ visibilityProperty: true })] })()")
+    T.check(cam[0] == foe[0] and cam[1] < 1.5 and not cam[2], tag + 'камера — у того, кто убил, свои показатели спрятаны', cam)
+    await f.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))"); T.check(await f.evaluate('!__rubezh.replay.now') and not await f.locator('.replay').is_visible(), tag + 'пробел пропускает повтор')
+    await f.wait_for_function('__rubezh.session.me().alive', timeout=20000); T.check(True, tag + 'возрождение после повтора')
+    await f.evaluate('__rubezh.settings.killcam = false'); await f.evaluate(die); await f.wait_for_function('!__rubezh.session.me().alive', timeout=8000); T.check(await f.evaluate('!__rubezh.replay.now'), tag + 'повтор можно выключить'); await f.evaluate('__rubezh.settings.killcam = true')
+    await f.wait_for_function('__rubezh.session.me().alive', timeout=20000); await f.evaluate('__rubezh.input.setAds(true)'); await f.wait_for_function('__rubezh.session.me().ads > 0.95', timeout=8000); await f.evaluate('__rubezh.input.setAds(false)'); await f.wait_for_function('__rubezh.session.me().ads < 0.05', timeout=8000); T.check(True, tag + 'прицел держится до второго нажатия')
+    # витрина: у каждого оружия своя картинка, крупная модель нарисована и не одноцветна
+    await f.evaluate('kuBack()'); await f.click('#btn-loadout'); pics = []
+    for slot in ('primary', 'secondary'):
+        await f.click(f'.tabs [data-val={slot}]'); await f.wait_for_function("[...document.querySelectorAll('.racks .gun-photo')].every(e => e.src)", timeout=40000); pics += await f.evaluate("[...document.querySelectorAll('.racks .gun-photo')].map(e => e.src)")
+    T.check(len(pics) == 20 and len(set(pics)) == 20 and min(map(len, pics)) > 2000, tag + 'на полках 20 разных картинок', [len(pics), len(set(pics)), min(map(len, pics))])
+    await f.click('.tabs [data-val=primary]'); await f.click('.racks [data-val=orlan]'); await f.wait_for_function("document.querySelector('#gun-view').dataset.shown === 'orlannone'", timeout=15000)
+    seen = await f.evaluate("(() => { const c = document.querySelector('#gun-view'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] >> 3 | (d[i + 1] >> 3) << 5); return s.size; })()"); T.check(seen > 12, tag + 'крупная модель видна', seen)
+    T.check(await f.evaluate('__rubezh.settings.loadout.primary') == 'orlan', tag + 'выбор записан'); await f.evaluate("document.getElementById('btn-back').click()")
+    await f.evaluate("document.getElementById('btn-quit').click()")
+
+
 async def t_rubezh(b):
     T.open_new()
     for size in T.SIZES4:
@@ -108,6 +138,7 @@ async def t_rubezh(b):
             # Качество падает, когда кадры долгие, и возвращается, когда запас есть
             r = await f.evaluate('''() => { const R = __rubezh.renderer, a = []; R.autoScale = true; R.scale = 1; R.slow = R.fast = R.seen = R.seenTime = R.lockUp = 0; for (let i = 0; i < 200; i++) R.adapt(40); a.push(R.scale); for (let i = 0; i < 6000; i++) R.adapt(16); a.push(R.scale); return a }''')
             T.check(r[0] < 0.8 and r[1] > r[0], tag + 'чёткость подстраивается под устройство', r)
+        if size == (1280, 800): await combat(f, tag); await f.evaluate("__rubezh.startLocal({ map: 'quarter', mode: 'tdm', difficulty: 1, bots: 3 })")
         await f.evaluate('kuBack()'); T.check(await f.evaluate('__rubezh.state') == 'pause', tag + '«Назад» — пауза')
         T.check(await f.locator('#pause-tools [data-ku-theme]').is_visible(), tag + 'на паузе есть «Тема»')
         await f.click('#btn-settings'); await f.fill('#name', 'Азамат')

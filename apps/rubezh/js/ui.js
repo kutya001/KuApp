@@ -7,6 +7,12 @@ const el = (e, t, n = 'div') => {
 const NADE_NAMES = { frag: 'Осколочная', smoke: 'Дымовая', flash: 'Световая' };
 const esc = (e) => e.replace(/[&<>"']/g, (e) => `&#${e.charCodeAt(0)};`);
 const weaponName = (e) => (e === 'knife' ? 'нож' : e === 'frag' ? 'граната' : e === 'fall' ? 'падение' : weaponInfo(e).name);
+const CLASS_NAMES = { rifle: 'Автоматы и винтовки', smg: 'Пистолеты-пулемёты', lmg: 'Пулемёты', shotgun: 'Дробовики', sniper: 'Снайперские', pistol: 'Пистолеты' };
+const gallery = new Gallery();
+// Картинка оружия; пока не нарисована — пустое место того же размера, потом подставится сама
+const gunPic = (id, att = 'none', kind = 'photo') => { const u = gallery.url(id, att, kind); return `<img class="gun-${kind}" alt="" data-pic="${kind}${id}${att}"${u ? ` src="${u}"` : ''}>`; };
+gallery.onReady = (id, att, kind) => document.querySelectorAll(`[data-pic="${kind}${id}${att}"]`).forEach((e) => (e.src = gallery.url(id, att, kind)));
+const gunIcon = (w, att) => (WEAPON_BY_ID.has(w) ? gunPic(w, att, 'icon') : '');
 const Hud = class {
   root;
   settings;
@@ -61,7 +67,17 @@ const Hud = class {
       el('', this.progress, 'i'),
       (this.hint = el('hint hidden', e)),
       (this.tutorial = el('tutorial hidden', e)),
-      (this.board = el('board hidden', e)));
+      (this.board = el('board hidden', e)),
+      (this.replay = el('replay hidden', e)));
+  }
+  /** Повтор убийства: n — что показываем, null — повтор кончился. */
+  setReplay(n, touch) {
+    (this.root.classList.toggle('replaying', !!n), this.replay.classList.toggle('hidden', !n));
+    if (!n) return;
+    const how = [n.head && 'в голову', n.wall && 'через стену', n.far >= 1 && `${Math.round(n.far)} м`].filter(Boolean).join(' · ');
+    this.replay.innerHTML = `<div class="top"><b>Повтор</b><span>Глазами бойца <em class="foe">${esc(n.name)}</em></span></div>
+      <div class="low"><div class="with">${gunIcon(n.weapon)}<span><b>${esc(weaponName(n.weapon))}</b>${how ? `<small>${how}</small>` : ''}</span></div>
+      <small class="skip">${touch ? 'Коснитесь экрана' : 'Пробел или щелчок'} — пропустить</small></div>`;
   }
   message(e, t = 3) {
     ((this.msg.textContent = e), (this.msgT = t));
@@ -81,14 +97,14 @@ const Hud = class {
           o.innerHTML =
             e.id === i.id
               ? `<span class="${a(i)}">${esc(i.name)}</span><em>выбыл</em>`
-              : `<span class="${a(e)}">${esc(e.name)}</span><em>${esc(weaponName(r.w))}${r.head ? ' · в голову' : ''}</em><span class="${a(i)}">${esc(i.name)}</span>`,
+              : `<span class="${a(e)}">${esc(e.name)}</span><em>${gunIcon(r.w)}${esc(weaponName(r.w))}${r.wall ? ' · <b class="wall">через стену</b>' : ''}${r.head ? ' · в голову' : ''}</em><span class="${a(i)}">${esc(i.name)}</span>`,
             this.feedItems.push({ el: o, t: 6 });
           this.feedItems.length > 5;
         )
           this.feedItems.shift().el.remove();
         (r.a === n.id &&
           r.v !== n.id &&
-          ((this.hit.className = 'hitmark kill'), (this.hitT = 0.35), (this.popup.textContent = `${r.head ? 'Точно в голову +125' : 'Устранение +100'} · ${i.name}`), (this.popT = 1.8)),
+          ((this.hit.className = 'hitmark kill'), (this.hitT = 0.35), (this.popup.textContent = `${r.head ? 'Точно в голову +125' : 'Устранение +100'}${r.wall ? ' · через стену' : ''} · ${i.name}`), (this.popT = 1.8)),
           r.v === n.id && r.a !== n.id && this.message(`Вас устранил ${e.name} (${weaponName(r.w)})`, 3));
       } else if (r.e === 'msg') this.message(r.text);
       else if (r.e === 'shot') {
@@ -96,21 +112,23 @@ const Hud = class {
         e && e.team !== n.team && r.att !== 'suppressor' && this.blips.set(e.id, 1.5);
       }
   }
-  update(e, t, n, r, a) {
+  update(e, t, n, r, a, cam = null) {
     let o = t.weapons[t.cur];
     if (!o) return;
     let s = weaponStats(o.id, o.att),
-      c = s.zoom >= 2.5 && t.ads > 0.92 && t.alive;
+      q = cam ? weaponStats(cam.weapons[cam.cur].id, cam.weapons[cam.cur].att) : s,
+      c = q.zoom >= 2.5 && (cam ? cam.ads > 0.92 : t.ads > 0.92 && t.alive);
     this.scope.classList.toggle('hidden', !c);
-    let l = Math.hypot(t.vel.x, t.vel.z),
-      u = s.spreadHip * (1 + Math.min(l / 5, 1) * 0.8 + (t.onGround ? 0 : 2)) + t.bloom,
+    let v0 = cam ?? t,                                                 // чьими глазами смотрим
+      l = Math.hypot(v0.vel.x, v0.vel.z),
+      u = q.spreadHip * (1 + Math.min(l / 5, 1) * 0.8 + (v0.onGround ? 0 : 2)) + v0.bloom,
       d = 3 + (Math.tan(u) / Math.tan((r * Math.PI) / 360)) * (window.innerHeight / 2),
       f = this.cross.children;
     ((f[0].style.top = `${-d - 9}px`), (f[1].style.top = `${d}px`), (f[2].style.left = `${-d - 9}px`), (f[3].style.left = `${d}px`));
-    for (let e = 0; e < 4; e++) f[e].style.opacity = String(t.ads > 0.4 || t.sprinting ? 0 : 1);
-    ((f[4].style.opacity = t.ads > 0.4 ? '0' : '1'),
-      this.cross.classList.toggle('foe', a),
-      (this.cross.style.display = t.alive ? '' : 'none'),
+    for (let e = 0; e < 4; e++) f[e].style.opacity = String(v0.ads > 0.4 || v0.sprinting ? 0 : 1);
+    ((f[4].style.opacity = v0.ads > 0.4 ? '0' : '1'),
+      this.cross.classList.toggle('foe', a && !cam),
+      (this.cross.style.display = t.alive || (cam && !c) ? '' : 'none'),
       (this.hitT -= n),
       (this.hit.style.opacity = this.hitT > 0 ? '1' : '0'));
     let p = this.compassWidth ||= this.compass.clientWidth;      // ширину не спрашиваем каждый кадр: это заставляет браузер пересчитывать страницу
@@ -135,7 +153,7 @@ const Hud = class {
       (this.stBar.style.width = `${(t.stamina / 5) * 100}%`));
     let y = o.mag <= s.mag * 0.25,
       b = NADES[t.nadeSel];
-    (this.html(this.ammo, `<div class="wname">${esc(s.name)}</div><div class="num ${y ? 'low' : ''}">${o.mag}<small>${o.reserve}</small></div><div class="nades">${NADE_NAMES[b]}: <b>${t.nades[b]}</b></div>`),
+    (this.html(this.ammo, `<div class="wname">${gunIcon(o.id, o.att)}${esc(s.name)}</div><div class="num ${y ? 'low' : ''}">${o.mag}<small>${o.reserve}</small></div><div class="nades">${NADE_NAMES[b]}: <b>${t.nades[b]}</b></div>`),
       (this.msgT -= n),
       this.msgT <= 0 && (this.msg.textContent = ''),
       (this.popT -= n),
@@ -234,6 +252,8 @@ const defaults = () => ({
   autoFire: false,
   touchScale: 1,
   hints: true,
+  adsHold: false,                                                     // прицел: false — по нажатию, true — пока держат
+  killcam: true,
   keys: { ...BINDINGS },
   loadout: { ...CLASSES[0].loadout },
   tutorialDone: false,
@@ -278,9 +298,16 @@ const Menu = class {
     ((this.screen = e), this.root.classList.remove('hidden'), this.render());
   }
   hide() {
+    gallery.drop();
     this.root.classList.add('hidden');
   }
   /** Полный экран включили или выключили: надпись на кнопке должна совпадать. */
+  /** Крупная модель на экране «Снаряжение»: true — холст игры занят, бой нужно нарисовать заново. */
+  showcase(dt) {
+    if (this.screen !== 'loadout' || this.root.classList.contains('hidden')) return false;
+    const e = this.s.loadout, two = this.slot === 'secondary';
+    return gallery.big(this.root.querySelector('#gun-view'), two ? e.secondary : e.primary, two ? e.sAtt : e.pAtt, dt);
+  }
   refresh() {
     if (!this.root.classList.contains('hidden') && (this.screen === 'main' || this.screen === 'pause')) this.render();
   }
@@ -314,30 +341,25 @@ const Menu = class {
       )}
       <div class="field"><label for="bots">Количество ботов</label><input id="bots" type="range" min="1" max="11" value="${e.bots}"><output>${e.bots}</output></div>`;
   }
+  slot = 'primary';
   weaponStats(e, t) {
-    let n = weaponStats(e, t),
-      r = (e, t) => `<span>${e}</span><div class="bar"><i style="width:${Math.min(100, Math.round(t * 100))}%"></i></div>`;
-    return `<div class="stats">${r('Урон', (n.damage * n.pellets) / 110)}${r('Темп', n.rpm / 900)}${r('Точность', 1 - n.recoilUp * 14)}
-      ${r('Дальность', n.velocity / 930)}${r('Подвижность', (n.mobility - 0.75) / 0.35)}<span>Магазин</span><span>${n.mag} патр.</span></div>`;
+    const n = weaponStats(e, t), base = weaponInfo(e), all = WEAPONS.filter((w) => w.slot === base.slot), hit = (w) => w.damage * w.pellets, steady = (w) => 1 / (w.recoilUp + w.spreadAds * 3 + 0.01);
+    const most = (f) => Math.max(...all.map(f)), rate = (w) => (w.burst ? (60 * w.burst) / ((60 / w.rpm) * w.burst + w.burstGap) : w.rpm);
+    const line = (name, f, text) => `<span>${name}</span><div class="bar"><i style="width:${clamp(Math.round((f(n) / most(f)) * 100), 4, 100)}%"></i></div><b>${text}</b>`;
+    return `<div class="stats">${line('Урон', hit, n.pellets > 1 ? `${n.pellets}×${Math.round(n.damage)}` : Math.round(n.damage))}${line('Темп', rate, Math.round(rate(n)))}${line('Устойчивость', steady, Math.round((steady(n) / most(steady)) * 100))}
+      ${line('Дальность', (w) => w.velocity / (1 + w.drag * 400), `${Math.round(n.velocity)} м/с`)}${line('Пробитие', (w) => w.penetration, n.penetration >= 40 ? 'кирпич' : n.penetration >= 20 ? 'доски, жесть' : 'слабое')}${line('Подвижность', (w) => w.mobility - 0.7, Math.round(n.mobility * 100))}${line('Магазин', (w) => w.mag, n.mag)}</div>`;
   }
   loadout() {
-    let e = this.s.loadout,
-      t = (t, n, r) => `<h3>${t}</h3>${this.cards(
-        n,
-        WEAPONS.filter((e) => e.slot === n).map((e) => ({ id: e.id, name: e.name, desc: e.desc })),
-        e[n],
-      )}
-      ${this.weaponStats(e[n], e[r])}<h3>Обвес</h3>${this.cards(
-        r,
-        attachFor(weaponInfo(e[n])).map((e) => ({ id: e, name: ATTACH_NAMES[e] })),
-        e[r],
-      )}`;
-    return `<h2>Снаряжение</h2><h3>Готовые классы</h3>${this.cards(
-      'class',
-      CLASSES.map((e, t) => ({ id: String(t), name: e.name, desc: weaponInfo(e.loadout.primary).name })),
-      String(CLASSES.findIndex((t) => JSON.stringify(t.loadout) === JSON.stringify(e))),
-    )}
-      ${t('Основное оружие', 'primary', 'pAtt')}${t('Пистолет', 'secondary', 'sAtt')}`;
+    const e = this.s.loadout, slot = this.slot === 'secondary' ? 'secondary' : 'primary', att = slot === 'primary' ? 'pAtt' : 'sAtt', w = weaponInfo(e[slot]);
+    const tab = (id, name) => `<button class="tab ${this.slot === id ? 'on' : ''}" data-set="slot" data-val="${id}" aria-pressed="${this.slot === id}">${name}</button>`;
+    const card = (x) => `<button class="card arm ${x.id === e[slot] ? 'on' : ''}" data-set="${slot}" data-val="${x.id}">${gunPic(x.id)}<b>${x.name}</b><span>${x.desc}</span></button>`;
+    const list = this.slot === 'class'
+      ? `<div class="cards arms">${CLASSES.map((c, i) => `<button class="card arm ${JSON.stringify(c.loadout) === JSON.stringify(e) ? 'on' : ''}" data-set="class" data-val="${i}">${gunPic(c.loadout.primary, c.loadout.pAtt)}<b>${c.name}</b><span>${weaponInfo(c.loadout.primary).name} и ${weaponInfo(c.loadout.secondary).name}</span></button>`).join('')}</div>`
+      : Object.entries(CLASS_NAMES).map(([cls, name]) => { const own = WEAPONS.filter((x) => x.slot === slot && x.cls === cls); return own.length ? `<h3>${name}</h3><div class="cards arms">${own.map(card).join('')}</div>` : ''; }).join('');
+    return `<h2>Снаряжение</h2><div class="armory"><section class="show"><canvas id="gun-view" aria-label="${esc(w.name)}: вращается, можно повернуть пальцем или мышью"></canvas>
+      <div class="about"><h4>${esc(w.name)}</h4><p>${esc(w.desc)}</p>${this.weaponStats(e[slot], e[att])}
+      <div class="atts">${attachFor(w).map((a) => `<button class="tab ${a === e[att] ? 'on' : ''}" data-set="${att}" data-val="${a}" aria-pressed="${a === e[att]}">${ATTACH_NAMES[a]}</button>`).join('')}</div></div></section>
+      <section class="racks"><div class="tabs">${tab('primary', 'Основное')}${tab('secondary', 'Пистолет')}${tab('class', 'Готовые наборы')}</div>${list}</section></div>`;
   }
   /* Два независимых переключателя: первыми в настройках и на паузе телефона */
   helpers() {
@@ -361,13 +383,14 @@ const Menu = class {
       )}
       <h3>Управление и звук</h3>${t('sensitivity', 'Чувствительность', 0.2, 3, 0.1)}${t('fov', 'Угол обзора', 60, 100, 1)}
       ${t('volume', 'Громкость', 0, 1, 0.05)}${t('touchScale', 'Размер кнопок на экране', 0.7, 1.4, 0.05)}
-      ${n('invertY', 'Инвертировать вертикаль')}${n('hints', 'Показывать подсказки')}`;
+      <h3>Прицел</h3>${this.cards('adsHold', [{ id: 'false', name: 'По нажатию', desc: 'Нажали — прицелились, ещё раз — убрали' }, { id: 'true', name: 'Удерживать', desc: 'Прицел, пока держите кнопку' }], String(!!e.adsHold))}
+      <h3>Ещё</h3>${n('killcam', 'Повтор убийства глазами противника')}${n('invertY', 'Инвертировать вертикаль')}${n('hints', 'Показывать подсказки')}`;
   }
   controls() {
     return `<h2>Управление</h2><div class="keys">${Object.entries(KEY_NAMES)
       .map(([e, t]) => `<button data-bind="${e}"><span>${t}</span><kbd>${this.binding === e ? 'Нажмите…' : keyLabel(this.s.keys[e])}</kbd>${browserKey(this.s.keys[e]) ? `<small>${keyWarn(this.s.keys[e])}</small>` : ''}</button>`)
       .join('')}</div>
-      <p class="note">Мышь: левая кнопка — огонь, правая — прицел, колёсико — смена оружия. Tab — таблица счёта, Esc — пауза.</p>
+      <p class="note">Мышь: левая кнопка — огонь, правая — прицел (нажать, ещё раз — убрать), колёсико — смена оружия. Tab — таблица счёта, Esc — пауза.</p>
       <p class="note">Ctrl по умолчанию не занят: Ctrl + W закрывает вкладку, и отменить это игра не может.${this.act.full() === null ? '' : ' Во весь экран (кнопка в меню и на паузе) этого не происходит, и там Ctrl — тоже «Присесть».'}</p>
       <p class="note">Геймпад: стики — движение и обзор, RT — огонь, LT — прицел, A — прыжок, B — присесть, X — перезарядка, Y — оружие.</p>
       <p class="note">Телефон: слева стик, справа обзор свайпом и кнопки. Стик до упора вперёд — бег. Автонаводка и автострельба включаются и выключаются в «Настройках» и на паузе.</p>
@@ -408,6 +431,8 @@ const Menu = class {
     ((this.root.innerHTML = `<div class="brand">Рубеж<small>тактический шутер</small></div><div class="menu-body" id="scr-${this.screen}">${t}</div>`),
       this.pauseTools && (this.pauseTools.classList.toggle('hidden', this.screen !== 'pause'), this.root.appendChild(this.pauseTools)),
       (this.root.scrollTop = r));
+    const show = this.root.querySelector('#gun-view');
+    show && gallery.drag(show);
   }
   go(e) {
     ((e === 'loadout' || e === 'settings' || e === 'controls') && (this.back = this.screen === 'pause' ? 'pause' : 'main'), (this.root.scrollTop = 0), this.show(e));
@@ -420,7 +445,11 @@ const Menu = class {
     else if (r) {
       let e = i,
         t = this.s.loadout;
-      (r === 'mode'
+      (r === 'slot'
+        ? (this.slot = e)
+        : r === 'adsHold'
+          ? (this.s.adsHold = e === 'true')
+        : r === 'mode'
         ? (this.battle.mode = e)
         : r === 'map'
           ? (this.battle.map = e)
