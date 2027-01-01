@@ -92,14 +92,15 @@ def declared(app):
     if not ok: raise RuntimeError(f'группа {NOW} открыла {app}: допишите в GROUPS файла tests/check.py или закройте условием want()')
 
 
-async def launch(pg, app):
+async def launch(pg, app, was=None):
+    """was — прежнее окно этого приложения, если оно ещё дописывает сохранение и закрывается: ждём новое."""
     declared(app)
     if app == 'diary' and not getattr(pg, 'moves', os.environ.get('MOTION')): await pg.emulate_media(reduced_motion='reduce')      # уходящая копия экрана мешала бы искать кнопки; сами переходы проверяет diarymotion
     if not await pg.locator(f'[data-id="{app}"]').count(): await pg.evaluate("id => go(toolList().some(g => g.id === id) ? 'tools' : 'games')", app)
     await pg.locator(f'[data-id="{app}"]').first.click()
     name = f'/apps/{app}/'
     for _ in range(80):
-        f = next((f for f in pg.frames if name in f.url), None)
+        f = next((f for f in pg.frames if name in f.url and f is not was), None)
         if f:
             try:
                 if await f.evaluate('document.readyState') == 'complete': return f
