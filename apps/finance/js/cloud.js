@@ -23,6 +23,7 @@ const Cloud = (() => {
   }
   Acts.cloud = () => { const s = get().state, p = api(); if (s === 'guest') p.ui.openLogin(); else if (s === 'error') p.system.saved(); else location.href = '../../?app=finance'; };
   let last = '';
-  addEventListener('ku-cloud', () => { const s = get().state; if (s === last) return; last = s; if (['home', 'data'].includes(page) && !sheets.length) refresh(); });
+  const heard = () => { if (document.readyState === 'loading') return; const s = get().state; if (s === last) return; last = s; if (['home', 'data'].includes(page) && !sheets.length) refresh(); };      // ответ сервера раньше конца загрузки ждёт: остальных файлов приложения ещё нет
+  addEventListener('ku-cloud', heard); document.addEventListener('DOMContentLoaded', heard);
   return { island, line, saved: () => api()?.system?.saved?.() };
 })();

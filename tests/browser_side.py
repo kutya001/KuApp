@@ -1,5 +1,5 @@
 """Левая панель на компьютере в «Моём учёте», «Учёте компаний» и «Моём дневнике»: парящий островок, сворачивается в значки, выбор помнит устройство. На телефоне её нет. Данные выдуманы."""
-import os
+import asyncio, os, re
 import __main__ as T
 from browser_cross import FIN, CO
 
@@ -29,4 +29,9 @@ async def t_side(b):
                 ev = (lambda s, f=f: f.evaluate('s => __ev(s)', s)) if app == 'company' else f.evaluate; await ev("go('home')"); await f.wait_for_selector('main .card'); await quiet(); n = await f.evaluate("(() => { document.querySelector('nav [data-page=ops]').click(); return document.getAnimations().length; })()"); T.check(n > 0, tag + 'раздел выезжает плавно', n); await quiet()
                 T.check(await f.evaluate("getComputedStyle(document.querySelector('#main')).transform") == 'none', tag + 'после движения экран на месте')
             await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300)
+        if desk:      # ответ сервера приходит раньше, чем загрузились все файлы приложения
+            seen = []
+            async def slow(r):
+                await asyncio.sleep(.5); seen.append(await r.request.frame.evaluate("dispatchEvent(new Event('ku-cloud'))")); await r.continue_()
+            await c.route(re.compile(r'finance/js/table\.js'), slow); was = len(pg.errs); f = await T.launch(pg, 'finance'); await f.wait_for_selector('main .card'); await pg.wait_for_timeout(300); T.check(seen == [True] and len(pg.errs) == was, f'Панель {w}×{h}: медленная загрузка «Моего учёта» — без ошибок', [seen, pg.errs[was:]]); await pg.evaluate('closeApp()')
         T.check(not pg.errs, f'Панель {w}×{h}: без ошибок', pg.errs[:3]); await c.close()
