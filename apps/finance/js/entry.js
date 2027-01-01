@@ -131,5 +131,5 @@ Acts.delTx = d => {
 };
 Acts.addTx = d => { if (Store.empty) return go('home'); openEntry(null, d.t || 'e'); };
 /** Такая же операция сегодняшним числом: сумму можно поправить перед записью. */
-Acts.copyTx = d => { const x = Store.data.tx.find(y => y.id === d.id); if (!x) return; sheets.at(-1)?.close(); const { t, w, w2, k, i, p, n } = x; openEntry(null, t, { t, w: refs().wallets.get(w)?.off ? '' : w, w2, k, i, p, n, neg: x.a < 0, sum: fmt(Math.abs(x.a)).replace(/\u00a0/g, '').replace(/,00$/, '') }); };
+Acts.copyTx = d => { const x = Store.data.tx.find(y => y.id === d.id); if (!x) return; sheets.at(-1)?.close(); const { t, w, w2, k, i, p, n } = x; openEntry(null, t, { t, w: refs().wallets.get(w)?.off ? '' : w, w2: walletOff(w2) ? '' : w2, k, i, p, n, neg: x.a < 0, sum: fmt(Math.abs(x.a)).replace(/\u00a0/g, '').replace(/,00$/, '') }); };
 Acts.editTx = d => { const x = Store.data.tx.find(y => y.id === d.id); if (x) openEntry(x); };

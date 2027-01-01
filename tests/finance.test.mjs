@@ -173,3 +173,19 @@ test('Отбор: доходы — три вида, одинаковые ID ст
   const x = (id, t, i) => ({ id, t, i, d: '2024-01-01', a: 1, w: 'w', w2: '', k: '', p: '', n: '', m: '' }), tx = [x('1', 'e', 'S'), x('2', 'i', 'S'), x('3', 'a', 'S'), x('4', 'h', 'q'), x('5', 'm', '')], f = o => C.filter(tx, o, () => '').map(r => r.id).reverse().join('');
   assert.deepEqual([f({ type: 'inc' }), f({ type: 'pay' }), f({ type: 'acc' }), f({ type: 'hold' }), f({ i: 'S', il: 'items' }), f({ i: 'S', il: 'srcs' })], ['234', '2', '3', '4', '1', '23']);
 });
+test('Скрытый кошелёк: уходит из остатков, итогов и отчётов, у видимых остаток и долги верны, возврат — как было', () => {
+  const D = C.starter(), [a, b] = D.ref.wallets; a.open = 1000; b.open = 50000; D.ref.items.push({ id: 'f', n: 'Топливо', k: '' }); D.auto.cars.push({ id: 'c', n: 'Авто' });
+  const t = (id, t, d, sum, w, o = {}) => D.tx.push({ id, t, d, a: sum, w, w2: '', k: '', i: '', p: '', n: '', m: '', ...o });
+  t('1', 'e', '2026-01-05', 200, a.id); t('2', 'e', '2026-01-06', 7000, b.id, { i: 'f', n: 'Бензин-50' }); t('3', 'i', '2026-01-10', 900, b.id, { p: 'P', m: '2026-01' }); t('4', 'a', '2026-01-10', 1500, '', { p: 'P', m: '2026-01' });
+  t('5', 'm', '2026-01-15', 300, a.id, { w2: b.id }); t('6', 'i', '2026-02-01', 400, b.id, { p: 'Q', m: '2026-02' }); t('7', 'e', '2026-02-02', 5, ''); D.auto.log.push({ id: 'k1', d: '2026-01-01', c: 'c', km: 0, n: '' }, { id: 'k2', d: '2026-01-31', c: 'c', km: 1000, n: '' });
+  const was = JSON.stringify(D), full = C.balances(D); assert.equal(C.shown(D), D, 'скрытых нет — те же данные');
+  b.off = 1; const S = C.shown(D), sum = m => [...m.values()].reduce((x, y) => x + y, 0);
+  assert.deepEqual([...C.balances(S)], [[a.id, 500], ['', -5]]); assert.equal(C.balances(S).get(a.id), full.get(a.id)); assert.deepEqual(S.tx.map(x => x.id).join(''), '1457');
+  assert.deepEqual([C.summary(S.tx, '2026', '2026-12-31').exp, C.summary(S.tx, '2026', '2026-12-31').inc], [205, 0]);
+  for (const p of ['2026-01', '2026-02', '2026', '']) { const l = C.turnover(S, p); assert.ok(l.every(r => r.id !== b.id)); assert.equal(l.reduce((s, r) => s + r.close, 0), C.balanceLine(S, p.length === 7 ? p : '2026-12').at(-1).a, p); }
+  assert.equal(C.crossData(S, 'd', '2026-02-10').rows.at(-1).now, sum(C.balances(S))); assert.ok(C.crossData(S, 'd', '2026-02-10').items.every(x => x.w !== b.id));
+  assert.deepEqual(C.settled(S).map(r => [r.p, r.debt]), [['P', 600]], 'долг — по всем выплатам; выплат без начислений на скрытый кошелёк не видно'); assert.deepEqual(C.settled({ ...D, ref: D.ref }), C.settle(D.tx));
+  assert.deepEqual([C.fuel(S, '2026-01').l, C.fuel(S, '2026-01').rate, C.fuel(D, '2026-01').rate], [0, 5, 5], 'на 100 км — по всем заправкам');
+  delete b.off; assert.equal(JSON.stringify(D), was, 'записи не тронуты'); assert.equal(C.shown(D), D);
+  a.off = b.off = 1; assert.deepEqual([C.shown(D).tx.map(x => x.id).join(''), sum(C.balances(C.shown(D)))], ['47', -5]);
+});

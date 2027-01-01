@@ -105,6 +105,12 @@ t('доступ: пропуск Claude открывает только учёт 
   const rows = (await rpc(null, 'finance_pull', { p_token: c.token })).data; assert.ok(rows.length && rows.every(r => r.key.startsWith('finance_')));
   for (const key of ['t_best', 'finance_../x', 'farm_x']) assert.ok((await rpc(null, 'finance_commit', { p_token: c.token, p_items: [{ key, value: '1', base: 1 }], p_note: '', p_ops: [] })).status >= 400, key);
 });
+t('скрытый кошелёк: Claude не видит его в обзоре, отчётах и поиске, пока не назовут сам кошелёк', async () => {
+  const a = await ready(), was = await call(a.t, 'finance_overview'), card = was.balances.find(w => w.wallet === 'Карта').balance; await call(a.t, 'finance_directory_save', { list: 'wallet', name: 'Карта', current_name: 'Карта', hidden: true, confirmed: true });
+  const now = await call(a.t, 'finance_overview'); assert.deepEqual(now.balances.map(w => w.wallet), ['Наличные']); assert.ok(Math.abs(was.total - card - now.total) < .001); assert.equal(now.operations_total, 1);
+  assert.equal((await call(a.t, 'finance_search', {})).found, 1); assert.equal((await call(a.t, 'finance_search', { wallet: 'Карта' })).found, 2); assert.ok(!JSON.stringify(await call(a.t, 'finance_report', { report: 'wallets', period: 'all' })).includes('Карта'));
+  await call(a.t, 'finance_directory_save', { list: 'wallet', name: 'Карта', current_name: 'Карта', hidden: false, confirmed: true }); assert.deepEqual((await call(a.t, 'finance_overview')).total, was.total);
+});
 t('доступ: каждый видит только своё; отключение, блокировка и выход со всех устройств действуют сразу', async () => {
   const a = await ready(), b = await ready(); await call(a.t, 'finance_add', { operations: [{ type: 'expense', amount: 77, item: 'Такси', date: '2026-12-25' }] });
   assert.equal((await call(b.t, 'finance_overview')).operations_total, 3); assert.equal((await call(b.t, 'finance_history')).actions.length, 0);

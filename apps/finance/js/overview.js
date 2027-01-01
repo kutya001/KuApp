@@ -3,7 +3,7 @@
 const Home = { month: '' };
 /** Острова Обзора: на телефоне идут столбиком, на компьютере — рядом (js/desk.js). */
 function homeParts() {
-  const D = Store.data, now = FinCore.today(), cm = now.slice(0, 7), m = Home.month || cm, bal = FinCore.balances(D);
+  const D = Store.shown, now = FinCore.today(), cm = now.slice(0, 7), m = Home.month || cm, bal = FinCore.balances(D);
   let total = 0; for (const a of bal.values()) total += a;
   const list = [...bal].filter(([id, a]) => a || (id && refs().wallets.get(id) && !refs().wallets.get(id).off)).sort((a, b) => b[1] - a[1]);
   const mt = FinCore.months(D.tx).get(m) || { inc: 0, exp: 0 }, mine = D.tx.filter(x => x.d.startsWith(m)), net = mt.inc - mt.exp, calc = mine.reduce((r, x) => { if (x.t === 'a') r.a += x.a; else if (x.t === 'h') r.h += x.a; return r; }, { a: 0, h: 0 });
@@ -37,7 +37,7 @@ Pages.home = {
       </div><div>
       ${P.top}
       <section class="card"><div class="card-head"><h3>Последние операции</h3><button type="button" class="link" data-act="openOps">Все</button></div>
-        <div class="rows">${Store.data.tx.slice(-6).reverse().map(x => txRow(x, true)).join('') || '<p class="empty">Пока пусто — нажмите «+»</p>'}</div></section></div></div>`;
+        <div class="rows">${Store.shown.tx.slice(-6).reverse().map(x => txRow(x, true)).join('') || '<p class="empty">Пока пусто — нажмите «+»</p>'}</div></section></div></div>`;
   }
 };
 Acts.homeMonth = d => { Home.month = FinCore.addMonths(Home.month || FinCore.today().slice(0, 7), +d.v); refresh(); };

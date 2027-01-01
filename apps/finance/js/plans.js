@@ -1,8 +1,10 @@
 'use strict';
 /* «Мой учёт»: сводная таблица по месяцам и платёжный календарь. Расчёты — plan-core.js, вид — plan-view.js (общие с «Учётом компаний»).
  * Платёж: { id, n, t: in (пусто — заплатить), a, ev (пусто — один раз), m, day, w, k, i, p, bell — напоминать, off, ap — сумма примерная, on — с какого дня искать оплату разового примерного } (кошелёк w может быть не выбран) и отметки x2026-01: номер операции или «-» — пропущен. */
-const CROSS_DIMS = { k: 'Вид / от кого', i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }, crossOps = ({ ids, idn }) => { const t = new Set(Store.data.tx.filter(x => ids.includes(x.id)).map(x => x.t)); Acts.openOps({ ids, idn, t: t.size === 1 ? TYPE_TAB[[...t][0]] : t.has('e') ? '' : 'inc' }); };
+const CROSS_DIMS = { k: 'Вид / от кого', i: 'Статья', p: 'Контрагент', w: 'Кошелёк' }, crossOps = ({ ids, idn }) => { const t = new Set(Store.shown.tx.filter(x => ids.includes(x.id)).map(x => x.t)); Acts.openOps({ ids, idn, t: t.size === 1 ? TYPE_TAB[[...t][0]] : t.has('e') ? '' : 'inc' }); };
 const crossName = (k, t, id) => k === 'i' ? nameOf(t === 'out' ? 'items' : 'srcs', id) || 'Без статьи' : k === 'w' ? id ? nameOf('wallets', id) : 'Без кошелька' : k === 'p' || t === 'in' ? id === '~' ? 'Доход' : nameOf('parties', id) || 'Без контрагента' : nameOf('kinds', id) || 'Без вида';
+/** Перевод в скрытый кошелёк — не расход, но остаток меняет: без пояснения итог не сошёлся бы с остатком. */
+const hidNote = () => Store.shown.off && Store.shown.tx.some(x => x.t === 'm' && (walletOff(x.w) || walletOff(x.w2))) ? ' Скрытые кошельки сюда не входят; переводы с ними меняют только остаток.' : '';
 const SOMS = () => `Суммы в ${cur() === 'сом' ? 'сомах' : esc(cur())}, нажмите на любую — откроются её операции.`;
 /** Чья это таблица: на одном устройстве могут входить разные игроки, их виды и отбор не смешиваем. */
 const crossOwn = () => { try { return window.parent !== window && window.parent.KuCloud?.user?.playerId || ''; } catch { return ''; } }, CROSS = { dims: CROSS_DIMS, def: ['k', 'i'], sided: ['k', 'i'], name: crossName, open: crossOps };
@@ -11,16 +13,16 @@ const crossWho = (items, dims) => dims.includes('p') ? items.map(x => x.t === 'i
 function repCross(box) {
   crossTable(box, {
     ...CROSS, own: crossOwn(), id: 'cross', by: [['d', 'По дате оплаты'], ['m', 'По начислению']], from: 1, tail: 1, heads: l => ['Раздел', ...l.map(k => CROSS_DIMS[k])], file: 'Мой учёт по месяцам', label: 'Доходы и расходы по месяцам',
-    build({ by, dims, sort, only, sift }) { const q = FinCore.crossData(Store.data, by, FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.pivot(crossWho(z.items, dims), dims, z.rows, crossName, { sort: sort(z.months), only }) }; },
-    hint: by => `${SOMS()} ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.`
+    build({ by, dims, sort, only, sift }) { const q = FinCore.crossData(Store.shown, by, FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.pivot(crossWho(z.items, dims), dims, z.rows, crossName, { sort: sort(z.months), only }) }; },
+    hint: by => `${SOMS()} ${by === 'd' ? 'Доход — то, что пришло на руки, в месяц выплаты.' : 'Доход — начисленное минус удержанное, в том месяце, за который начислено. Где начислений нет — то, что выплатили.'} Переводы между своими кошельками не считаются.${hidNote()}`
   });
 }
 /** Движение денег: обычная жизнь, вложения, кредиты и займы. Раздел статьи меняется в её карточке. */
 function repCash(box) {
   crossTable(box, {
     ...CROSS, own: crossOwn(), id: 'cash', title: 'Движение денег по месяцам', heads: l => ['Раздел', 'Направление', ...l.map(k => CROSS_DIMS[k])], file: 'Движение денег', label: 'Движение денег по месяцам', lv: 2, share: 1,
-    build({ dims, sort, sift }) { const q = FinCore.crossData(Store.data, 'd', FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.cashflow(crossWho(z.items, dims), dims, z.rows, crossName, { net: 'Накоплено', sort: sort(z.months) }) }; },
-    hint: () => `${SOMS()} Операционная — обычные доходы и траты, инвестиционная — вклады и вложения, финансовая — кредиты, займы и долги. Раздел подобран по названию статьи, поменять его можно в карточке статьи.`
+    build({ dims, sort, sift }) { const q = FinCore.crossData(Store.shown, 'd', FinCore.today()), z = sift(q); return { months: z.months, items: q.items, lines: PlanCore.cashflow(crossWho(z.items, dims), dims, z.rows, crossName, { net: 'Накоплено', sort: sort(z.months) }) }; },
+    hint: () => `${SOMS()} Операционная — обычные доходы и траты, инвестиционная — вклады и вложения, финансовая — кредиты, займы и долги. Раздел подобран по названию статьи, поменять его можно в карточке статьи.${hidNote()}`
   });
 }
 
@@ -35,10 +37,10 @@ function plansCard() { const l = plansSoon(14); return l.length ? `<section clas
 Pages.plans = {
   title: 'Платёжный календарь', tab: 'more', up: 'more', add: () => [{ act: 'addPlan', t: 'out', n: 'Платёж', ic: 'up' }, { act: 'addPlan', t: 'in', n: 'Поступление', ic: 'income' }],
   draw(main) {
-    const D = Store.data, now = FinCore.today(), list = D.plans.filter(r => !r.no); let money = 0; for (const a of FinCore.balances(D, now).values()) money += a;
-    const facts = ym => new Map(FinCore.days(D.tx, ym).filter(r => r.c).map(r => [r.d, { in: r.inc, out: r.exp }]));
-    payCalendar(main, { money, list, paid: planPaid(), sum: r => r.a, got: x => Math.abs(x.a), facts, ops: d => D.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
-      who: r => nameOf('parties', r.p), art: r => nameOf(r.t === 'in' ? 'srcs' : 'items', r.i), wal: r => nameOf('wallets', r.w), sign: () => '', editAct: 'editPlan', payAct: 'planPay', addAct: 'addPlan', foot: list.length ? PlanBell.hint() : '' });
+    const D = Store.data, now = FinCore.today(), S = Store.shown, list = D.plans.filter(r => !r.no); let money = 0; for (const a of FinCore.balances(S, now).values()) money += a;
+    const facts = ym => new Map(FinCore.days(S.tx, ym).filter(r => r.c).map(r => [r.d, { in: r.inc, out: r.exp }]));
+    payCalendar(main, { money, list, paid: planPaid(), sum: r => r.a, got: x => Math.abs(x.a), facts, ops: d => S.tx.filter(x => x.d === d).reverse(), edit: true, row: planRow,
+      who: r => nameOf('parties', r.p), art: r => nameOf(r.t === 'in' ? 'srcs' : 'items', r.i), wal: r => walletOff(r.w) ? '' : nameOf('wallets', r.w), sign: () => '', editAct: 'editPlan', payAct: 'planPay', addAct: 'addPlan', foot: list.length ? PlanBell.hint() : '' });
   }
 };
 Acts.addPlan = d => editPlan(null, { t: d.t });
@@ -73,7 +75,7 @@ Pages.planfind = {
   draw(main) {
     const D = Store.data, L = f => f === 'i' ? null : { p: 'parties', w: 'wallets' }[f], of = F => F.t === 'in' ? 'srcs' : 'items', pack = o => Object.fromEntries(Object.entries({ id: FinCore.newId(), ...o }).filter(e => e[1])), base = F => ({ n: F.n.slice(0, 80), t: F.t === 'in' ? 'in' : '', a: F.a, ev: F.ev, m: F.m, day: F.day, i: F.i, p: F.p, k: F.t === 'out' ? refs().items.get(F.i)?.k || '' : '' });
     payFindPage(main, { own: crossOwn(), edit: true, back: 'plans', len: 80, hidden: D.plans.filter(r => r.no), name: planName, sign: () => cur(), opSum: x => fmtShort(x.a), opAct: 'openTx', parse: t => { const a = FinCore.parseMoney(t); return a > FinCore.MAX_SUM ? null : a; },
-      list: PlanCore.repeats(D.tx.filter(x => x.t === 'e' || x.t === 'i').map(x => ({ id: x.id, t: x.t === 'i' ? 'in' : 'out', d: x.d, a: x.a, w: x.w, p: x.p, i: x.i })), D.plans, FinCore.today()),
+      list: PlanCore.repeats(Store.shown.tx.filter(x => x.t === 'e' || x.t === 'i').map(x => ({ id: x.id, t: x.t === 'i' ? 'in' : 'out', d: x.d, a: x.a, w: x.w, p: x.p, i: x.i })), D.plans, FinCore.today()),
       label: (f, F) => nameOf(L(f) || of(F), F[f]),
       pick(f, F, done) {
         const l = L(f) || of(F), all = visible(l, F[f]), kinds = l === 'items' ? visible('kinds') : [], loose = all.filter(x => !kinds.some(k => k.id === x.k));
