@@ -212,7 +212,9 @@ export async function startStack({ port = 0, testSql = false, until = '~' } = {}
       let file = path.join(ROOT, path.normalize(decodeURIComponent(url.pathname)));
       if (file.endsWith('/')) file += 'index.html';
       if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(404, 'not found', 'text/plain');
-      send(200, fs.readFileSync(file), MIME[path.extname(file).slice(1)] || 'application/octet-stream');
+      const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || ''), data = fs.readFileSync(file);
+      if (range) { const a = +range[1], b = Math.min(+range[2], data.length - 1); res.writeHead(206, { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${a}-${b}/${data.length}`, 'Accept-Ranges': 'bytes' }); return res.end(data.subarray(a, b + 1)); }      // докачка голоса, как на Vercel
+      send(200, data, MIME[path.extname(file).slice(1)] || 'application/octet-stream');
     });
     await new Promise((r) => server.listen(port, '127.0.0.1', r));
     const stack = { url: `http://127.0.0.1:${server.address().port}`, sql, state, stop, migrate, key: ANON_KEY, tg: T, async flush(secret = sql("select decrypted_secret from vault.decrypted_secrets where name = 'telegram_flush'")) {

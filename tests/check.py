@@ -23,7 +23,7 @@ STATE, OUT = ROOT / 'tests/.state.json', ROOT / 'tests/.out'
 GROUPS = {
     'company': 'company 4', 'coassets': 'company 4', 'corefs': 'company 4', 'coplan': 'company 4',
     'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
-    'voice': 'diary dictionary 4', 'voicereal': 'diary dictionary',
+    'voice': 'diary dictionary 4', 'voicereal': 'diary dictionary', 'voiceload': '+dictionary 4',
     'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
     'kidschool': 'kidschool 4', 'kidsteps': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
@@ -67,12 +67,12 @@ NODE = {
 SHARED = {
     'shared/js/ku-guide': 'guide', 'shared/css/ku-guide': 'guide', 'shared/guides/': 'guide n:project',
     'shared/js/ku-game': 'kit kitrace kitall kitnets n:race', 'shared/css/ku-game': 'kit kitall', 'shared/js/ku-chat': 'chat chatfit n:chat', 'shared/css/ku-chat': 'chat chatfit', 'shared/js/kunet': 'online chat kitrace kitnets battlenet duraknet chessnet back',
-    'shared/js/ku-voice': 'voice voicereal', 'shared/js/ku-say': 'voice n:voice', 'shared/css/ku-voice': 'voice', 'shared/voice/': 'voicereal n:voice', 'shared/vendor/ort': 'voicereal',
+    'shared/js/ku-voice': 'voice voicereal voiceload', 'shared/js/ku-say': 'voice n:voice', 'shared/css/ku-voice': 'voice voiceload', 'shared/voice/': 'voicereal n:voice', 'shared/vendor/ort': 'voicereal',
     'shared/js/lock': 'diary finance', 'shared/js/theme': 'themes shell', 'shared/css/themes': 'themes shell', 'shared/js/cloud': 'platform saves access online', 'shared/js/config': 'platform',
 }
 # файл оболочки: его группы; остальные файлы оболочки — вся оболочка
 PLATFORM = {
-    'platform/js/guides.js': 'guide', 'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
+    'platform/js/voice.js': 'voiceload', 'platform/js/guides.js': 'guide', 'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
     'platform/js/admin.js': 'platform access kids', 'platform/js/chat.js': 'chat', 'platform/css/chat.css': 'chat', 'platform/js/telegram.js': 'telegram',
     'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform',
     'platform/js/save-mark.js': 'progress', 'platform/js/kids.js': 'kids n:kids', 'platform/css/kids.css': 'kids',

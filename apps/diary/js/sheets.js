@@ -139,8 +139,8 @@ Acts.menu = () => { const b = (a, i, t, s = '', on = false) => `<button type="bu
     + b('data-act="theme"', 'theme', 'Тема', KuTheme.list.find(t => t.id === KuTheme.get()).name) + b('data-act="voice"', 'sound', 'Голос', KuVoice.good() ? KuVoice.names[KuVoice.set.voice] : 'Кто читает записи вслух') + b('data-act="log"', 'hist', 'Что менялось', 'Отменить и вернуть, как было') + b('data-act="code"', 'lock', 'Код на вход', 'Спрашивать перед открытием') + b('data-act="claude"', 'chat', 'Рассказать через Claude', 'Записывает с ваших слов') + b('data-act="zip"', 'save', 'Выгрузить дневник', 'Все записи одним архивом') + (Store.hidden() ? b('data-act="priv"', 'me', Store.priv ? 'Скрыть личное' : 'Показать личное') : ''), 'pop'); };
 Acts.voice = () => { shut(); KuVoice.sheet(); };
 /** Прочитать страницу вслух; второе нажатие — закончить. */
-Acts.hear = async d => {
-  const id = d.hear; if (KuVoice.reading === id) { KuVoice.close(); return; } if (!await KuVoice.first('ru')) return;
+Acts.hear = d => {
+  const id = d.hear; if (KuVoice.reading === id) { KuVoice.close(); return; }
   if (!KuVoice.read(() => hearPage(id), { key: id, parts: '.dayh small,header h2,.md :is(p,li,h2,h3,h4,blockquote,tr)' })) toast(window.speechSynthesis || KuVoice.good() ? 'Читать здесь нечего' : 'На этом устройстве нет голоса'); hearMark();
 };
 Acts.theme = () => { shut(); KuArcade.theme(); };

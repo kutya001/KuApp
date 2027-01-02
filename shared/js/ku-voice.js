@@ -1,16 +1,19 @@
 'use strict';
 /* ===== ОЗВУЧКА =====
- * Общая для приложений. Хороший голос (Supertonic 3) один раз скачивается по кнопке и дальше работает без сети; пока его нет, читает голос устройства.
+ * Общая для приложений. Хороший голос (Supertonic 3) один раз скачивает сама платформа (platform/js/voice.js) и дальше он работает без сети; пока его нет, читает голос устройства.
  *   KuVoice.say(текст, { lang, speed })        одна фраза; обещание исполняется, когда она дочитана
  *   KuVoice.soon(текст, { lang, speed })       приготовить заранее
  *   KuVoice.read(() => блок, { key, parts })   читать страницу вслух: полоса управления, подсветка предложения
- *   KuVoice.sheet()                            выбор голоса, загрузка, удаление
+ *   KuVoice.talk(текст, { lang, speed })       одна фраза хорошим голосом, а если его нет — голосом устройства
+ *   KuVoice.sheet()                            в приложении: выбор голоса. Загрузка, удаление и скорость — в настройках платформы: KuVoice.panel(блок)
  * Нужны ku-say.js (что произносить) и ku-voice.css. Выбор голоса помнит устройство. */
 window.KuVoice = (() => {
   const HERE = document.currentScript.src, BASE = new URL('../voice/', HERE).href, CACHE = 'ku-voice-supertonic-3', KEY = 'kuapp_device_voice', TRY = 'ku_voice_try', LIST = BASE + 'manifest.json', LANGS = ['ru', 'en', 'ko'];
   const NAMES = ['Женский 1', 'Женский 2', 'Женский 3', 'Женский 4', 'Женский 5', 'Мужской 1', 'Мужской 2', 'Мужской 3', 'Мужской 4', 'Мужской 5'], RATES = [.8, 1, 1.2, 1.5, 1.8];
   const ses = { get: () => { try { return sessionStorage.getItem(TRY); } catch { return ''; } }, set: v => { try { v ? sessionStorage.setItem(TRY, v) : sessionStorage.removeItem(TRY); } catch {} } };
-  let set = { voice: 4, rate: 1, use: '', has: '' }; try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') set = { voice: v.voice >= 0 && v.voice < 10 ? v.voice | 0 : 4, rate: RATES.includes(v.rate) ? v.rate : 1, use: v.use === 'device' ? 'device' : '', has: v.has ? 1 : '' }; } catch {}
+  let set = { voice: 4, rate: 1, use: '', has: '', off: '' };                      // off — человек остановил загрузку или удалил голос: сами больше не качаем
+  const pull = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') Object.assign(set, { voice: v.voice >= 0 && v.voice < 10 ? v.voice | 0 : 4, rate: RATES.includes(v.rate) ? v.rate : 1, use: v.use === 'device' ? 'device' : '', has: v.has ? 1 : '', off: v.off ? 1 : '' }); } catch {} }; pull();
+  const HOME = !/\/apps\//.test(location.pathname), host = () => { try { return !HOME && window.parent !== window && window.parent.KuVoice || null; } catch { return null; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} };
   const able = typeof DecompressionStream === 'function' && typeof Worker === 'function' && 'caches' in window && typeof WebAssembly === 'object';
   let broken = false;                                                            // голос на этом устройстве не завёлся — до перезапуска читает устройство
@@ -20,31 +23,37 @@ window.KuVoice = (() => {
   const P = { play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M19 6l-9 6 9 6zM6 6v12', next: 'M5 6l9 6-9 6zM18 6v12', close: 'M6 6l12 12M18 6 6 18', set: 'M4 8h9M17 8h3M15 10.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM4 16h3M11 16h9M9 18.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z' }, ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
   /* ── Файлы голоса ── */
-  let loading = null;                                                            // { done, all, stop }
+  const BIT = 4e6; let loading = null;                                                            // { done, all, stop }
   const tell = () => { dispatchEvent(new Event('ku-voice')); };
   const checked = (async () => { if (!able) return; let has; try { has = await caches.has(CACHE) && await (await caches.open(CACHE)).match(LIST) ? 1 : ''; } catch { return; } if (has === set.has) return; set.has = has; save(); tell(); })();      // хранилище браузер мог очистить сам
   async function download() {
     if (loading) return loading.job; const ctl = new AbortController(), L = loading = { done: 0, all: 0, stop: () => ctl.abort() };
-    return L.job = (async () => {
-      try {
+    return L.job = (navigator.locks ? f => navigator.locks.request('ku-voice-load', { ifAvailable: true }, k => k ? f() : Promise.reject(new Error('BUSY'))) : f => f())(async () => {
         const r = await fetch(LIST, { cache: 'no-cache', signal: ctl.signal }); if (!r.ok) throw new Error('NET'); const text = await r.text(), man = JSON.parse(text); L.all = man.bytes; tell();
         const parts = Object.values(man.files).flatMap(f => f.parts), cache = await caches.open(CACHE), room = await navigator.storage?.estimate?.().catch(() => null), have = new Set((await cache.keys()).map(q => q.url)); navigator.storage?.persist?.().catch(() => {});
-        if (room?.quota && room.quota - room.usage < (man.bytes - parts.filter(p => have.has(BASE + p[0])).reduce((a, p) => a + p[1], 0)) * 1.1) throw new Error('ROOM');
-        for (const u of have) if (!parts.some(p => BASE + p[0] === u) && u !== LIST) await cache.delete(u);      // части прежнего голоса
+        const bit = (name, k) => `${BASE}${name}~${k}`, got = p => have.has(BASE + p[0]) ? p[1] : Array.from({ length: Math.ceil(p[1] / BIT) }, (_, k) => have.has(bit(p[0], k)) ? Math.min(BIT, p[1] - k * BIT) : 0).reduce((a, b) => a + b, 0);
+        if (room?.quota && room.quota - room.usage < (man.bytes - parts.reduce((a, p) => a + got(p), 0)) * 1.1 + 2e7) throw new Error('ROOM');
+        for (const u of have) if (u !== LIST && !parts.some(p => BASE + p[0] === u.split('~')[0])) await cache.delete(u);      // части прежнего голоса
         for (const [name, size] of parts) {
           if (have.has(BASE + name)) { L.done += size; tell(); continue; }
-          for (let n = 0, was = L.done; ; n++) try {
-            const q = await fetch(BASE + name, { cache: 'no-store', signal: ctl.signal }); if (!q.ok) throw new Error('NET'); const rd = q.body.getReader(), bits = []; let got = 0, seen = 0;
-            for (let x; !(x = await rd.read()).done;) { bits.push(x.value); got += x.value.length; L.done = was + got; if (got - seen > 4e5) { seen = got; tell(); } }
-            if (got !== size) throw new Error('NET'); await cache.put(BASE + name, new Response(new Blob(bits))); break;
-          } catch (e) { L.done = was; if (ctl.signal.aborted || e.name === 'QuotaExceededError' || n > 1) throw e; await new Promise(k => setTimeout(k, 1200 * (n + 1))); }
+          const n = Math.ceil(size / BIT), was = L.done; let full = false;                                                // большие части берём кусками: оборвалось — продолжим с последнего куска
+          for (let k = 0; k < n && !full; k++) {
+            if (n > 1 && have.has(bit(name, k))) { L.done += Math.min(BIT, size - k * BIT); tell(); continue; } const from = k * BIT, want = Math.min(BIT, size - from), d0 = L.done;
+            for (let tries = 0; ; tries++) try {
+              const q = await fetch(BASE + name, { cache: 'no-store', signal: ctl.signal, headers: n > 1 ? { Range: `bytes=${from}-${from + want - 1}` } : {} }); if (!q.ok) throw new Error('NET'); const all = n > 1 && q.status === 200; if (all) L.done = was;      // сервер кусков не даёт — берём часть целиком
+              const start = L.done, rd = q.body.getReader(), bits = []; let sum = 0, seen = 0; for (let x; !(x = await rd.read()).done;) { bits.push(x.value); sum += x.value.length; L.done = start + sum; if (sum - seen > 4e5) { seen = sum; tell(); } }
+              if (sum !== (all ? size : want)) throw new Error('NET'); full = all || n === 1; await cache.put(full ? BASE + name : bit(name, k), new Response(new Blob(bits))); break;
+            } catch (e) { L.done = d0; if (ctl.signal.aborted || e.name === 'QuotaExceededError' || tries > 1) throw e; await new Promise(z => setTimeout(z, 1200 * (tries + 1))); }
+          }
+          if (!full) { const l = []; for (let k = 0; k < n; k++) { const q = await cache.match(bit(name, k)); if (!q) throw new Error('NET'); l.push(await q.blob()); } await cache.put(BASE + name, new Response(new Blob(l))); }
+          for (let k = 0; k < n; k++) await cache.delete(bit(name, k));
         }
-        await cache.put(LIST, new Response(text)); set.has = 1; set.use = ''; broken = false; ses.set(''); save(); return true;
-      } catch (e) { L.error = ctl.signal.aborted ? '' : e.message === 'ROOM' || e.name === 'QuotaExceededError' ? 'На устройстве не хватает места. Освободите около 200 МБ и нажмите ещё раз' : 'Связь прервалась. Нажмите ещё раз: загрузка продолжится с того же места'; why = L.error; return false; } finally { loading = null; tell(); }
-    })();
+        await cache.put(LIST, new Response(text)); pull(); set.has = 1; set.use = set.off = ''; broken = false; ses.set(''); save(); return true;
+    }).catch(e => { L.error = ctl.signal.aborted ? '' : e.message === 'BUSY' ? 'Голос уже скачивается в другом окне KuApp' : e.message === 'ROOM' || e.name === 'QuotaExceededError' ? 'На устройстве не хватает места. Освободите около 200 МБ и нажмите ещё раз' : 'Связь прервалась. Загрузка продолжится с того же места'; why = L.error; fail = ctl.signal.aborted ? 'STOP' : /BUSY|ROOM/.test(e.message) ? e.message : e.name === 'QuotaExceededError' ? 'ROOM' : 'NET'; return false; }).finally(() => { loading = null; tell(); });
   }
+  let fail = '';
   let why = '';
-  async function remove() { stop(); off(); clips.clear(); set.has = ''; save(); try { await caches.delete(CACHE); } catch {} tell(); }
+  async function remove() { stop(); off(); clips.clear(); set.has = ''; set.off = 1; save(); try { await caches.delete(CACHE); } catch {} tell(); }
 
   /* ── Расчёт: отдельный поток живёт, пока нужен ── */
   let W = null, ready = null, n = 0, idle = 0, chip = null; const wait = new Map();
@@ -157,37 +166,44 @@ window.KuVoice = (() => {
   function jump(d) { if (!R) return; R.i = Math.max(0, Math.min(R.list.length - 1, R.i + d)); R.held = false; if (R.on) run(); else { silence(); mark(); bar(); } }
   function close() { if (!R) return; R = null; silence(); drop(); mark(); bar(); dispatchEvent(new Event('ku-voice-end')); }
 
-  /* ── Окно выбора голоса ── */
+  /* ── Голос: окно в приложении (только выбор) и раздел в настройках платформы (ещё загрузка, скорость, удаление) ── */
   let box = null, done = null; const TRYOUT = { ru: 'Здравствуйте! Так я буду читать вам вслух.', en: 'Hello! This is how I will read to you.', ko: '안녕하세요! 제가 읽어 드릴게요.' };
-  function sheet({ lang = 'ru', ask = false } = {}) {
-    if (box) return Promise.resolve(); const back = document.activeElement; why = '';
-    box = document.createElement('div'); box.id = 'kv-sheet'; box.innerHTML = '<section role="dialog" aria-modal="true" aria-label="Голос"></section>'; document.body.append(box); const s = box.firstChild; if (R?.on) pause();
-    const draw = () => {
-      if (!box) return; const L = loading, p = L?.all ? Math.floor(L.done / L.all * 100) : 0, line = s.querySelector('.kv-load i'); if (L && line) { line.style.width = p + '%'; s.querySelector('.kv-load b').textContent = `Скачиваю: ${mb(L.done)} из ${mb(L.all) || 131} МБ`; line.parentElement.setAttribute('aria-valuenow', p); return; }
-      const had = s.contains(document.activeElement) ? document.activeElement.dataset.a : '', voices = (a, b) => NAMES.slice(a, b).map((x, i) => `<button type="button" data-a="v${a + i}" aria-pressed="${set.voice === a + i}">${x}</button>`).join('');
-      s.innerHTML = `<header><h2>Голос</h2><button type="button" class="kv-x" data-a="x" aria-label="Закрыть">${ic('close')}</button></header>` + (L ? `<p>Страницу можно не закрывать и заниматься своим: озвучка включится сама.</p><div class="kv-load"><b role="status">Скачиваю: ${mb(L.done)} из ${mb(L.all) || 131} МБ</b><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="Загрузка голоса"><i style="width:${p}%"></i></div></div><button type="button" data-a="stop">Остановить</button>`
-        : !able ? '<p>Этот браузер не умеет считать хороший голос. Читать будет голос устройства. Обновите браузер, чтобы попробовать снова.</p>'
-        : !set.has ? `<p>Хороший голос читает по-русски, по-английски и по-корейски. Он скачивается один раз, около 131 МБ, лучше через Wi-Fi, и дальше работает без интернета. Текст остаётся на вашем устройстве.</p>${why ? `<p class="kv-bad" role="alert">${why}</p>` : ''}<button type="button" class="kv-main" data-a="get">Скачать голос</button>${sy ? `<button type="button" data-a="dev">${ask ? 'Пока читать' : 'Читать'} голосом устройства</button>` : ''}`
-        : `${broken ? '<p class="kv-bad">На этом устройстве хороший голос не завёлся, сейчас читает голос устройства. После перезапуска приложения попробуем снова.</p>' : ''}<button type="button" class="kv-sw" role="switch" aria-checked="${set.use !== 'device'}" data-a="use"><span>Хороший голос<small>Выключите, если на этом устройстве он готовится слишком долго</small></span><em></em></button><div class="kv-list${set.use === 'device' ? ' dim' : ''}"><div>${voices(0, 5)}</div><div>${voices(5, 10)}</div></div><button type="button" class="kv-del" data-a="del">Удалить голос с устройства</button>`)
-        + '<details><summary>Об этом голосе</summary><p>Речь создаёт программа Supertonic 3 компании Supertone. Это искусственный голос, а не запись человека. Им нельзя выдавать себя за других и вредить людям.</p><button type="button" data-a="lic">Условия использования</button><pre hidden tabindex="0"></pre></details>';
-      (had && s.querySelector(`[data-a="${had}"]`) || s.querySelector('.kv-main,.kv-x')).focus({ preventScroll: true });
-    };
-    const shut = v => { if (!box) return; removeEventListener('ku-voice', draw); box.remove(); box = null; back?.isConnected && back.focus({ preventScroll: true }); const f = done; done = null; f?.(v); }; sheet.shut = shut;
-    box.onclick = async e => {
-      if (e.target === box) return shut(); const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-      if (a === 'x') shut(); if (a === 'stop') loading?.stop(); if (a === 'dev') { set.use = 'device'; save(); tell(); shut('device'); } if (a === 'lic') { const t = s.querySelector('pre'); t.hidden = !t.hidden; if (!t.textContent) t.textContent = await fetch(BASE + 'LICENSE.txt').then(r => r.ok ? r.text() : Promise.reject()).catch(() => 'Не загрузилось. Нужна сеть.'); }
-      if (a === 'get') { why = ''; wake(); download().then(ok => { if (ok && box && ask) shut('good'); }); draw(); } if (a === 'use') { set.use = set.use === 'device' ? '' : 'device'; save(); tell(); }
-      if (a === 'del') { if (await KuArcade.confirm('Освободится около 131 МБ. Читать будет голос устройства, хороший можно скачать снова.', { title: 'Удалить голос?', ok: 'Удалить', cancel: 'Оставить', danger: true })) await remove(); }
-      if (/^v\d/.test(a)) { set.voice = +a.slice(1); set.use = ''; drop(); save(); tell(); const was = R; silence(); if (was) was.held = false; const my = turn; wake(); s.classList.add('busy'); clip(TRYOUT[lang] || TRYOUT.ru, TRYOUT[lang] ? lang : 'ru').then(c => my === turn && box && sound(c)).catch(() => {}).finally(() => s.classList.remove('busy')); }
-    };
-    box.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } if (e.key === 'Tab') { const l = [...s.querySelectorAll('button,summary,pre')].filter(x => x.checkVisibility()), a = l[0], z = l.at(-1); if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } } };
-    addEventListener('ku-voice', draw); draw(); return new Promise(k => { done = k; });
+  const over = () => loading || host()?.load || null, pct = L => L?.all ? Math.floor(L.done / L.all * 100) : 0, say2 = L => `Скачиваю: ${mb(L.done)} из ${mb(L.all) || 131} МБ`;
+  function html() {
+    const L = over(), voices = (a, b) => NAMES.slice(a, b).map((x, i) => `<button type="button" data-a="v${a + i}" aria-pressed="${set.voice === a + i}">${x}</button>`).join('');
+    return (L ? `<p>${HOME ? 'KuApp можно пользоваться как обычно, только не закрывайте его.' : 'Можно заниматься своим.'} Пока читает голос устройства, хороший включится сам.</p><div class="kv-load"><b role="status">${say2(L)}</b><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct(L)}" aria-label="Загрузка голоса"><i style="width:${pct(L)}%"></i></div></div>${HOME ? '<button type="button" data-a="stop">Остановить</button>' : ''}`
+      : !able ? '<p>Этот браузер не умеет считать хороший голос. Читать будет голос устройства. Обновите браузер, чтобы попробовать снова.</p>'
+      : !set.has ? HOME ? `<p>Хороший голос читает по-русски, по-английски и по-корейски во всех приложениях. Он скачивается один раз, около 131 МБ, и дальше работает без интернета. Текст остаётся на вашем устройстве.</p>${why ? `<p class="kv-bad" role="alert">${why}</p>` : ''}<button type="button" class="kv-main" data-a="get">Скачать голос</button>` : '<p>Сейчас читает голос устройства. Хороший голос один на все приложения, его скачивает сам KuApp: Настройки, раздел «Голос».</p>'
+      : `${broken ? '<p class="kv-bad">На этом устройстве хороший голос не завёлся, сейчас читает голос устройства. После перезапуска приложения попробуем снова.</p>' : ''}<button type="button" class="kv-sw" role="switch" aria-checked="${set.use !== 'device'}" data-a="use"><span>Хороший голос<small>Выключите, если на этом устройстве он готовится слишком долго</small></span><em></em></button><div class="kv-list${set.use === 'device' ? ' dim' : ''}"><div>${voices(0, 5)}</div><div>${voices(5, 10)}</div></div>${HOME ? `<div class="kv-rates" role="group" aria-label="Скорость чтения страниц"><span>Скорость чтения</span>${RATES.map(r => `<button type="button" data-a="r${r}" aria-pressed="${set.rate === r}">${String(r).replace('.', ',')}×</button>`).join('')}</div><button type="button" class="kv-del" data-a="del">Удалить голос с устройства</button>` : ''}`)
+      + '<details><summary>Об этом голосе</summary><p>Речь создаёт программа Supertonic 3 компании Supertone. Это искусственный голос, а не запись человека. Им нельзя выдавать себя за других и вредить людям.</p><button type="button" data-a="lic">Условия использования</button><pre hidden tabindex="0"></pre></details>';
   }
-  /** Перед первым чтением предлагаем хороший голос, один раз: выбор запоминается. */
-  async function first(lang) { await checked; if (good(lang) || set.use === 'device' || broken || !able) return true; wake(); return !!await sheet({ lang, ask: true }); }
+  /** Загрузка идёт — двигаем полосу, не перерисовывая. */
+  function move(s) { const L = over(), line = s.querySelector('.kv-load i'); if (!L || !line) return false; line.style.width = pct(L) + '%'; s.querySelector('.kv-load b').textContent = say2(L); line.parentElement.setAttribute('aria-valuenow', pct(L)); return true; }
+  async function act(a, s, lang = 'ru') {
+    if (a === 'stop') { loading?.stop(); set.off = 1; save(); } if (a === 'lic') { const t = s.querySelector('pre'); t.hidden = !t.hidden; if (!t.textContent) t.textContent = await fetch(BASE + 'LICENSE.txt').then(r => r.ok ? r.text() : Promise.reject()).catch(() => 'Не загрузилось. Нужна сеть.'); }
+    if (a === 'get') { why = ''; set.off = ''; save(); download(); } if (a === 'use') { set.use = set.use === 'device' ? '' : 'device'; save(); tell(); } if (/^r\d/.test(a)) { set.rate = +a.slice(1); save(); tell(); }
+    if (a === 'del') { const text = 'Освободится около 131 МБ. Читать будет голос устройства, хороший можно скачать снова.', o = { title: 'Удалить голос?', ok: 'Удалить', cancel: 'Оставить', danger: true }; if (await window.ask({ ...o, text })) await remove(); }
+    if (/^v\d/.test(a)) { set.voice = +a.slice(1); set.use = ''; drop(); save(); tell(); const was = R; silence(); if (was) was.held = false; const my = turn; wake(); s.classList.add('busy'); clip(TRYOUT[lang] || TRYOUT.ru, TRYOUT[lang] ? lang : 'ru').then(c => my === turn && s.isConnected && sound(c)).catch(() => {}).finally(() => s.classList.remove('busy')); }
+  }
+  function fill(s, head) { const had = s.contains(document.activeElement) ? document.activeElement.dataset.a : null; s.innerHTML = head + html(); if (had !== null) (s.querySelector(`[data-a="${had}"]`) || s.querySelector('.kv-main,.kv-x,button'))?.focus({ preventScroll: true }); }
+  /** Раздел настроек платформы: сам обновляется, пока блок на странице. */
+  function panel(el) {
+    el.classList.add('kv-pane'); fill(el, ''); el.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) { e.stopPropagation(); act(a, el); } };
+    const on = () => { if (!el.isConnected) return removeEventListener('ku-voice', on); if (!move(el)) fill(el, ''); }; addEventListener('ku-voice', on);
+  }
+  function sheet({ lang = 'ru' } = {}) {
+    if (box) return Promise.resolve(); const back = document.activeElement; why = ''; pull();
+    box = document.createElement('div'); box.id = 'kv-sheet'; box.innerHTML = '<section class="kv-pane" role="dialog" aria-modal="true" aria-label="Голос"></section>'; document.body.append(box); const s = box.firstChild, up = host() ? window.parent : null; if (R?.on) pause();
+    const draw = () => { if (box && !move(s)) fill(s, `<header><h2>Голос</h2><button type="button" class="kv-x" data-a="x" aria-label="Закрыть">${ic('close')}</button></header>`); };
+    const shut = () => { if (!box) return; removeEventListener('ku-voice', draw); up?.removeEventListener('ku-voice', draw); box.remove(); box = null; back?.isConnected && back.focus({ preventScroll: true }); const f = done; done = null; f?.(); }; sheet.shut = shut;
+    box.onclick = e => { if (e.target === box) return shut(); const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'x') shut(); else if (a) act(a, s, lang); };
+    box.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } if (e.key === 'Tab') { const l = [...s.querySelectorAll('button,summary,pre')].filter(x => x.checkVisibility()), a = l[0], z = l.at(-1); if (e.shiftKey ? document.activeElement === a : document.activeElement === z) { e.preventDefault(); (e.shiftKey ? z : a).focus(); } } };
+    addEventListener('ku-voice', draw); up?.addEventListener('ku-voice', draw); draw(); s.querySelector('.kv-x').focus({ preventScroll: true }); return new Promise(k => { done = k; });
+  }
+  addEventListener('storage', e => { if (e.key === KEY) { pull(); tell(); } });      // голос скачан или выбран в другом окне — узнаём сразу
   const back = () => { if (!box) return false; sheet.shut(); return true; };
 
   new MutationObserver(() => { if (document.documentElement.hasAttribute('data-locked')) { sheet.shut?.(); stop(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-locked'] });      // закрыли кодом — молчим
-  addEventListener('pagehide', () => { stop(); off(); const t = ses.get(); ses.set(t === 'gpu' ? '' : t === 'cpu' ? 'nogpu' : t); });      // ушли сами — это не сбой
-  return { say, talk, soon, stop, read, first, sheet, back, close, good, pause, resume, able, names: NAMES, warm: () => { if (good()) engine().catch(() => {}); }, get set() { return set; }, get reading() { return R ? R.key : null; }, get state() { return { has: !!set.has, broken, chip, loading: !!loading, i: R?.i, on: !!R?.on, clips: clips.size }; } };
+  addEventListener('pagehide', e => { stop(); off(); if (!e.persisted) loading?.stop(); const t = ses.get(); ses.set(t === 'gpu' ? '' : t === 'cpu' ? 'nogpu' : t); });      // ушли сами — это не сбой
+  return { say, talk, soon, stop, read, sheet, panel, back, close, download, remove, checked, good, pause, resume, able, names: NAMES, warm: () => { if (good()) engine().catch(() => {}); }, get set() { return set; }, get load() { return loading; }, get fail() { return fail; }, quiet: () => { set.off = 1; save(); }, get reading() { return R ? R.key : null; }, get state() { return { has: !!set.has, broken, chip, loading: !!loading, i: R?.i, on: !!R?.on, clips: clips.size }; } };
 })();

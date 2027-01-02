@@ -1,5 +1,5 @@
 """Озвучка в «Моём дневнике» и «Студии языка». voice — быстрые проверки: расчёт речи подменён коротким звуком, всё остальное настоящее.
-   voicereal — настоящий голос целиком: скачивание, расчёт, звук. SCREEN=390 — один экран, SHOTS=папка — снимки."""
+   voiceload — загрузка самой платформой. voicereal — настоящий голос целиком: скачивание, расчёт, звук. SCREEN=390 — один экран, SHOTS=папка — снимки."""
 import __main__ as T, gzip, json, os
 
 FAKE = """self.onmessage = ({ data: d }) => { if (d.t === 'drop') return; if (d.t === 'load') return postMessage({ id: d.id, chip: false });
@@ -34,16 +34,13 @@ async def t_voice(b):
         f = await T.launch(pg, 'diary'); ev = f.evaluate; wait = f.wait_for_function; await f.wait_for_selector('nav [data-sec]')
         await ev("""async body => { const P = (section, title, o = {}) => ({ section, title, day: null, note: '', names: [], body: '', links: [], ...o }); await Store.save(() => [P('people', 'Тимур', { note: 'Тренер' }), P('day', 'Хороший день', { day: shift(0), body }), P('notes', 'Долгая заметка', { body: 'Предложение про лес. '.repeat(40) }), P('notes', 'Пустая'), P('notes', 'С ошибкой', { body: 'Первое хорошее. Тут ломается. Третье хорошее.' })], 'тест'); await Store.pull(); }""", BODY.replace('\\n', '\n'))
         open_ = lambda t: ev("t => { go(Store.all().find(p => p.title === t).id); }", t); hear = f.locator('[data-act=hear]:visible').first; asks = lambda: ev("__asks.filter(a => a.t === 'say').map(a => a.text.normalize('NFC'))"); bar = f.locator('#kv-bar')
-        # первый раз: предлагаем голос, ничего не качаем без спроса
-        await open_('Пустая'); check(await f.locator('[data-act=hear]:visible').count() == 0, tag + 'на пустой странице читать нечего'); await open_('Хороший день'); check(await hear.inner_text() == 'Слушать' and not c.got, tag + 'кнопка есть, лишнего не скачано', c.got)
-        await shot('page'); await hear.click(); await f.wait_for_selector('#kv-sheet'); t = await f.inner_text('#kv-sheet'); check('131 МБ' in t and 'остаётся на вашем устройстве' in t and not c.got, tag + 'объяснили и спросили', t); await shot('offer')
-        check(not (x := await ev(FIT, '#kv-sheet')), tag + 'окно помещается', x); check(await ev('kuBack()') and not await f.locator('#kv-sheet').count() and not await bar.count(), tag + '«Назад» закрывает окно, чтения нет')
-        # голосом устройства
-        await hear.click(); await f.click('[data-a=dev]'); await bar.wait_for(); await wait('__dev.length >= 3'); d = await ev('__dev'); check(d[1].startswith('Хороший день') and 'События' in d[2] and not c.got, tag + 'пока читает устройство', d); await f.click('[data-kv=close]'); check(not await bar.count() and await hear.inner_text() == 'Слушать', tag + 'закончить')
-        # скачать: связь рвётся, продолжаем с того же места
-        await ev('Acts.menu()'); await f.click('[data-act=voice]'); c.fails = 3; await f.click('[data-a=get]'); await f.wait_for_selector('.kv-bad', timeout=12000); check('продолжится' in await f.inner_text('.kv-bad') and not await ev('KuVoice.good()'), tag + 'обрыв связи — понятное сообщение')
-        c.got.clear(); await f.click('[data-a=get]'); await f.wait_for_selector('.kv-list'); check(c.got == ['manifest.json', 'b.bin'] and await ev('KuVoice.good()'), tag + 'докачали только недостающее', c.got); await shot('voices'); check(not (x := await ev(FIT, '#kv-sheet')), tag + 'список голосов помещается', x)
-        await f.click('[data-a=v5]'); await wait("__asks.some(a => a.t === 'say' && a.voice === 5)"); check(await f.get_attribute('[data-a=v5]', 'aria-pressed') == 'true', tag + 'голос выбран и звучит пример'); await f.click('#kv-sheet summary'); await f.click('[data-a=lic]'); await wait("/Use Restrictions/.test(document.querySelector('#kv-sheet pre').textContent)"); check(True, tag + 'условия использования открываются'); await f.click('#kv-sheet .kv-x')
+        # голос качает платформа: в приложении не спрашиваем и не предлагаем, пока читает устройство
+        await open_('Пустая'); check(await f.locator('[data-act=hear]:visible').count() == 0, tag + 'на пустой странице читать нечего'); await open_('Хороший день'); check(await hear.inner_text() == 'Слушать' and not c.got, tag + 'кнопка есть, лишнего не скачано', c.got); await shot('page')
+        await hear.click(); await bar.wait_for(); await wait('__dev.length >= 3'); d = await ev('__dev'); check(d[1].startswith('Хороший день') and 'События' in d[2] and not c.got and not await f.locator('#kv-sheet').count(), tag + 'сразу читает устройство, без вопросов', d); await f.click('[data-kv=close]'); check(not await bar.count() and await hear.inner_text() == 'Слушать', tag + 'закончить')
+        await ev('Acts.menu()'); await f.click('[data-act=voice]'); t = await f.inner_text('#kv-sheet'); check('Настройки, раздел «Голос»' in t and not await f.locator('[data-a=get],[data-a=del]').count() and not (x := await ev(FIT, '#kv-sheet')), tag + 'окно отсылает в настройки KuApp', t)
+        # скачала платформа — приложение узнало само, окно обновилось
+        check(await pg.evaluate('Later.load().then(() => KuVoice.download())'), tag + 'платформа скачала'); await f.wait_for_selector('.kv-list'); check(await ev('KuVoice.good()') and not (x := await ev(FIT, '#kv-sheet')) and not await f.locator('[data-a=del]').count(), tag + 'голос появился в открытом приложении', x if not await ev('KuVoice.good()') else ''); await shot('voices')
+        await f.click('[data-a=v5]'); await wait("__asks.some(a => a.t === 'say' && a.voice === 5)"); check(await f.get_attribute('[data-a=v5]', 'aria-pressed') == 'true', tag + 'голос выбран и звучит пример'); await f.click('#kv-sheet summary'); await f.click('[data-a=lic]'); await wait("/Use Restrictions/.test(document.querySelector('#kv-sheet pre').textContent)"); check(True, tag + 'условия использования открываются'); check(await ev('kuBack()') and not await f.locator('#kv-sheet').count(), tag + '«Назад» закрывает окно')
         # хорошим голосом: порядок, слова вместо цифр, подсветка
         await ev('__asks.length = 0'); await hear.click(); await bar.wait_for(); check(await hear.inner_text() == 'Закончить', tag + 'кнопка на странице меняется'); await wait("document.querySelector('.kv-now')"); await shot('read'); check(not (x := await ev(FIT, '#kv-bar')), tag + 'полоса помещается', x)
         r = await ev("(() => { const b = document.querySelector('#kv-bar').getBoundingClientRect(), n = [...document.querySelectorAll('nav,#dock,#fab')].filter(e => e.checkVisibility({ visibilityProperty: true })).map(e => e.getBoundingClientRect()); return n.filter(x => x.left < b.right && x.right > b.left && x.top < b.bottom - 1 && x.bottom > b.top + 1).length; })()"); check(r == 0, tag + 'полоса не закрывает другие кнопки', r)
@@ -65,7 +62,45 @@ async def t_voice(b):
         await S("Voice.say('I have 2 cats')"); await S("Voice.say('apple', true)"); a = await ev("__asks.filter(a => a.t === 'say').map(a => [a.text, a.lang, a.speed, a.voice])"); check(a == [['I have two cats.', 'en', 1, 5], ['apple.', 'en', .7, 5]], tag + 'английская фраза и медленное чтение', a)
         await S("(() => { const k = [...B.words.keys()].slice(0, 3), o = k.map(x => Study.wordOf(B, x).ru), node = B.words.get(k[0]).node; __asks.length = 0; Play.resume({ list: [{ t: 'hear', node, word: k[0], o }, { t: 'choose', node, word: k[1], dir: 'en', o }] }); })()"); await wait_len(f, 2); a = await ev("__asks.filter(a => a.t === 'say').map(a => a.text)"); check(len(a) == 2 and a[0] != a[1], tag + 'слово звучит, следующее готовится заранее', a); await S('Play.close()')
         await S("go('more')"); await f.locator('#b-who').scroll_into_view_if_needed(); check('Мужской 1' in await f.inner_text('#b-who'), tag + 'строка «Голос» в настройках'); await shot('studio'); await f.click('#b-who'); await f.wait_for_selector('.kv-list'); await f.click('[data-a=use]'); await f.click('#kv-sheet .kv-x'); await f.wait_for_function("/читает устройство/.test(document.querySelector('#b-who')?.textContent)"); check(not await S('KuVoice.good("en")'), tag + 'можно вернуться к голосу устройства')
-        await f.click('#b-who'); await f.click('[data-a=del]'); await f.locator('.ku-dialog button', has_text='Удалить').click(); await f.wait_for_selector('[data-a=get]'); check(await ev("caches.keys().then(l => !l.some(x => x.startsWith('ku-voice')))"), tag + 'голос удаляется с устройства'); check(not pg.errs, tag + 'студия без ошибок', pg.errs[:3]); await c.close()
+        check(not pg.errs, tag + 'студия без ошибок', pg.errs[:3]); await c.close()
+
+
+async def t_voiceload(b):
+    """Голос скачивает сама платформа: после регистрации, с вопросом на мобильной сети, с остановкой и докачкой."""
+    check = T.check; only = os.environ.get('SCREEN'); shots = os.environ.get('SHOTS')
+    for (w, h) in ((390, 844), (360, 640), (844, 390), (1280, 800)):
+        if only and str(w) != only: continue
+        tag = f'Загрузка голоса {w}×{h}: '; c = await T.context(b, (w, h)); await fake(c); await c.add_init_script('window.KU_VOICE_AUTO = 1'); duo = w >= 1000; gate = {'on': True}
+        async def hold(r):                                                                # вторая часть голоса ждёт, пока проверка смотрит на полосу
+            import asyncio
+            for _ in range(200):
+                if not gate['on']: break
+                await asyncio.sleep(.05)
+            try: await r.fallback()
+            except Exception: pass
+        await c.route('**/shared/voice/b.bin', hold); pg = await T.home(c); pg.set_default_timeout(9000); ev = pg.evaluate; bar = pg.locator('#voice-bar')
+        async def shot(n):
+            if shots: await pg.wait_for_timeout(300); await pg.screenshot(path=f'{shots}/voiceload-{n}-{w}.png')
+        await ev('Later.load().then(() => KuVoice.checked)'); await pg.wait_for_timeout(200); check(not c.got and not await bar.is_visible(), tag + 'гостю ничего не качаем', c.got)
+        await T.register(pg, 'Слушатель')
+        if not duo:                                                                       # телефон без сведений о сети — спрашиваем
+            await bar.wait_for(); check('131 МБ' in await bar.inner_text() and not c.got, tag + 'сначала вопрос'); check(not (x := await ev(FIT, '#voice-bar')), tag + 'вопрос помещается', x); await shot('ask'); await pg.click('[data-v=go]')
+        await pg.wait_for_selector('#voice-bar[data-k=load]'); await pg.wait_for_function("KuVoice.load?.done > 0"); check('Голос:' in await bar.inner_text(), tag + 'качает в фоне, видно сколько', await bar.inner_text()); check(not (x := await ev(FIT, '#voice-bar')), tag + 'полоса помещается', x); await shot('load')
+        x = await ev("(() => { const b = document.querySelector('#voice-bar').getBoundingClientRect(); return [...document.querySelectorAll('.bnav,.side')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(r => r.left < b.right && r.right > b.left && r.top < b.bottom - 1 && r.bottom > b.top + 1).length; })()"); check(x == 0, tag + 'полоса не закрывает меню', x); check(await ev("(() => { toast('Проверка'); const a = $('toast').getBoundingClientRect(), b = $('voice-bar').getBoundingClientRect(); return b.top - a.bottom; })()") >= 0, tag + 'уведомление над полосой')
+        await pg.click('[data-v=stop]'); await pg.wait_for_function('!KuVoice.load'); gate['on'] = False; await pg.wait_for_timeout(200); check(not await bar.is_visible() and not await ev('KuVoice.good()'), tag + 'остановили'); c.got.clear(); await pg.goto(T.URL); await T.ready(pg); await ev('Later.load().then(() => KuVoice.checked)'); await pg.wait_for_timeout(400); check(not c.got and not await bar.is_visible(), tag + 'сами больше не начинаем', c.got)
+        await ev("openSett('voice')"); await pg.click('#sett-body [data-a=get]'); await pg.wait_for_selector('#sett-body .kv-list'); check(c.got == ['manifest.json', 'b.bin'], tag + 'из настроек докачали с того же места', c.got); check(not (x := await ev(FIT, '#sett-body')), tag + 'раздел «Голос» помещается', x); await shot('sett')
+        await pg.click('[data-a=v6]'); await pg.click('[data-a="r1.2"]'); check(await ev("(s => s.voice === 6 && s.rate === 1.2)(JSON.parse(localStorage.kuapp_device_voice))"), tag + 'голос и скорость общие'); f = await T.launch(pg, 'dictionary'); check(await f.evaluate('KuVoice.good() && KuVoice.set.voice === 6 && KuVoice.set.rate === 1.2'), tag + 'приложение взяло общий выбор'); await pg.goto(T.URL); await T.ready(pg)
+        await ev("openSett('voice')"); await pg.wait_for_selector('#sett-body .kv-list'); await pg.click('[data-a=del]'); await pg.click('.dlg [value=ok]'); await pg.wait_for_selector('#sett-body [data-a=get]'); check(await ev("caches.keys().then(l => !l.some(x => x.startsWith('ku-voice')))"), tag + 'голос удаляется'); c.got.clear(); await pg.goto(T.URL); await T.ready(pg); await ev('Later.load().then(() => KuVoice.checked)'); await pg.wait_for_timeout(300); check(not c.got, tag + 'удалённый сам не возвращается')
+        check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
+        # «Позже» спрашиваем один раз; Wi-Fi — без вопроса; мобильная сеть — вопрос; обрыв — докачка сама; большая часть — кусками
+        for kind, want in (('wifi', 'go'), ('cellular', 'ask'), ('none', 'wait')):
+            c = await T.context(b, (w, h)); await fake(c); await c.add_init_script("window.KU_VOICE_AUTO = 1; Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type: '%s', saveData: false }) })" % kind); pg = await T.home(c); pg.set_default_timeout(9000)
+            if kind == 'wifi': c.fails = 1
+            await T.register(pg, 'Сеть'); await pg.wait_for_function('window.VoiceLoad'); check(await pg.evaluate('VoiceLoad.net()') == want, tag + f'сеть {kind}: {want}')
+            if kind == 'wifi': await pg.wait_for_function('KuVoice.good()'); check(c.got.count('b.bin') == 2, tag + 'обрыв — докачали сами', c.got)
+            if kind == 'cellular':
+                await pg.click('[data-v=later]'); check(not await pg.locator('#voice-bar').is_visible(), tag + '«Позже» убирает вопрос'); await pg.goto(T.URL); await T.ready(pg); await pg.evaluate('Later.load()'); await pg.wait_for_timeout(300); check(not c.got and not await pg.locator('#voice-bar').is_visible(), tag + 'второй раз не спрашиваем')
+            check(not pg.errs, tag + kind + ' без ошибок', pg.errs[:3]); await c.close()
 
 
 async def wait_len(f, n): await f.wait_for_function("n => __asks.filter(a => a.t === 'say').length >= n", arg=n)
@@ -73,7 +108,7 @@ async def wait_len(f, n): await f.wait_for_function("n => __asks.filter(a => a.t
 
 async def t_voicereal(b):
     c = await T.context(b, (1280, 800), sw='allow'); pg = await T.home(c); await T.register(pg, 'Автор'); await pg.evaluate('navigator.serviceWorker.ready.then(() => 1)'); await pg.goto(T.URL); await T.ready(pg); pg.set_default_timeout(60000); f = await T.launch(pg, 'diary'); await f.wait_for_selector('nav [data-sec]'); ev = f.evaluate
-    await ev('Acts.voice()'); await f.click('[data-a=get]'); await f.wait_for_selector('.kv-list'); T.check(await ev('KuVoice.good()'), 'Настоящий голос: скачан весь'); await f.click('#kv-sheet .kv-x')
+    bits = []; c.on('request', lambda r: bits.append(r.headers.get('range')) if '/shared/voice/' in r.url and r.headers.get('range') else None); T.check(await pg.evaluate('Later.load().then(() => KuVoice.download())'), 'Настоящий голос: скачан платформой'); await ev("new Promise(k => { const t = setInterval(() => { if (KuVoice.good()) { clearInterval(t); k(); } }, 50); })"); T.check(len(bits) > 20 and await ev("caches.open('ku-voice-supertonic-3').then(c => c.keys()).then(l => !l.some(x => x.url.includes('~')))"), 'Настоящий голос: кусками, лишнего не осталось', len(bits))
     for text, lang, lo, hi in (('Сегодня мы ездили к озеру.', 'ru', 1, 4), ('Nice to meet you.', 'en', .6, 3), ('안녕하세요', 'ko', .5, 2.5)):
         r = await ev("""async ([t, lang]) => { let d = 0; const p = Audio.prototype, was = p.play; p.play = function () { this.addEventListener('loadedmetadata', () => { d = this.duration; }, { once: true }); return was.call(this); }; try { const ok = await KuVoice.say(t, { lang }); return { ok, d }; } finally { p.play = was; } }""", [text, lang]); T.check(r['ok'] and lo < r['d'] < hi, f'Настоящий голос: «{text}» произнесено', r)
     T.check(not pg.errs and not await ev('KuVoice.state.broken'), 'Настоящий голос: без ошибок', pg.errs[:3])

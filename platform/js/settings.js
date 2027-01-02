@@ -15,6 +15,7 @@ document.addEventListener('click', e => {
 const SETT = {
   view: ['theme', 'Внешний вид', 'Тема и графика игр', settView],
   screen: ['screen', 'Экран', 'Игры на весь экран', settScreen],
+  voice: ['sound', 'Голос', 'Кто читает вслух', settVoice],
   links: ['install', 'Ярлыки', 'Игра отдельным значком', settLinks],
   tg: ['send', 'Уведомления Telegram', 'Что присылать', settTelegram],
   memory: ['db', 'Память', 'Сохранения и облако', settMemory],
@@ -48,6 +49,10 @@ function settView(c) {
 function settScreen(c) {
   c.innerHTML = `<div class="panel"><h3>Игры на весь экран</h3>${FullScreen.can ? `<div class="seg" id="full-seg"><button data-act="full-on" class="${FullScreen.enabled ? 'on' : ''}">Включено</button><button data-act="full-off" class="${FullScreen.enabled ? '' : 'on'}">Выключено</button></div><p class="muted small">Строка состояния и адресная строка скрываются, пока игра открыта.</p>`
     : '<p class="muted">В этом браузере сайт не может занять весь экран. Установите KuApp: «Поделиться», затем «На экран Домой», и адресной строки не будет.</p>'}</div>`;
+}
+function settVoice(c) {
+  c.innerHTML = '<div class="panel"><h3>Голос для чтения вслух</h3><div></div></div>';
+  Later.use(() => { const el = c.querySelector('.panel>div'); if (el) KuVoice.panel(el); });
 }
 function settLinks(c) {
   c.innerHTML = `<div class="panel"><h3>Ярлыки и отдельная установка</h3><p class="muted">Выберите игру или приложение: можно скопировать прямую ссылку или поставить отдельным значком.</p></div>`
