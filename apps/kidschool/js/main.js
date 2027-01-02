@@ -11,8 +11,8 @@ const dress = () => { $('school').dataset.stage = S.age; };
 /** Сколько лет: первый экран. to — что открыть потом, add — новый ребёнок (место n), иначе меняем возраст этого. */
 function askAge({ add = 0 } = {}) {
   const el = $('s-age'), known = !add && COURSES.some(c => c.steps.some(s => Store.stars(c, s))), hi = add ? 'Познакомимся! Сколько тебе лет?' : known ? 'Теперь у каждого возраста свои задания. Сколько тебе лет?' : 'Привет! Я Кнопик. Сколько тебе лет?'; show('age');
-  el.innerHTML = `<div class="hi">${Art.hero('joy')}<div><h1>Школа логики</h1><div class="bubble"><p>${hi}</p>${sayBtn}</div></div></div><div class="ages">${STAGES.map((t, i) => `<button class="agec" data-age="${i}"${known && S.age === i ? ' aria-current="true"' : ''}>${[Art.pic('circle.y'), Art.pic('apple*3'), Art.pic('rocket'), Pieces.svg(5)][i]}<b>${t}</b></button>`).join('')}</div><label class="fld agen">Имя, если хочется<input id="age-name" maxlength="24" autocomplete="off" value="${add ? '' : esc(S.name)}"></label>`;
-  wire(el); el.querySelectorAll('[data-age]').forEach(b => { b.onclick = () => { const name = $('age-name').value.trim().slice(0, 24), a = +b.dataset.age; if (add) Store.pick(add); S.age = a; S.name = name; S.asked = true; S.rate = a ? 1 : 0; Store.save(); mute(); Tone('good'); show('home'); }; }); Voice.say(hi);
+  el.innerHTML = `<button class="ku-btn ku-theme-top" data-ku-theme></button><div class="hi">${Art.hero('joy')}<div><h1>Школа логики</h1><div class="bubble"><p>${hi}</p>${sayBtn}</div></div></div><div class="ages">${STAGES.map((t, i) => `<button class="agec" data-age="${i}"${known && S.age === i ? ' aria-current="true"' : ''}>${[Art.pic('circle.y'), Art.pic('apple*3'), Art.pic('rocket'), Pieces.svg(5)][i]}<b>${t}</b></button>`).join('')}</div><label class="fld agen">Имя, если хочется<input id="age-name" maxlength="24" autocomplete="off" value="${add ? '' : esc(S.name)}"></label>`;
+  wire(el); themeBtn(el); el.querySelectorAll('[data-age]').forEach(b => { b.onclick = () => { const name = $('age-name').value.trim().slice(0, 24), a = +b.dataset.age; if (add) Store.pick(add); S.age = a; S.name = name; S.asked = true; S.rate = a ? 1 : 0; Store.save(); mute(); Tone('good'); show('home'); }; }); Voice.say(hi);
 }
 /** Кто занимается: до четырёх детей, у каждого свои успехи. */
 function who() {
@@ -28,10 +28,10 @@ function home() {
     ${Object.entries(KINDS).map(([k, t]) => { const l = mine.filter(x => x.kind === k); return l.length ? `<section class="kind"><h2>${t}</h2><div class="cards">${l.map(card).join('')}</div></section>` : ''; }).join('')}
     ${rest.length ? `<details class="kind rest"><summary>Ещё: для другого возраста</summary><div class="cards">${rest.map(card).join('')}</div></details>` : ''}
     <nav class="row"><button class="ku-btn primary" id="btn-play">${btn('go', teen() ? 'Партии' : 'Играть с Кнопиком')}</button><button class="ku-btn" id="btn-album">${btn('book', `Наклейки: ${Object.keys(S.gifts).length}`)}</button><button class="ku-btn" id="btn-parents">${btn('lock', 'Для взрослых')}</button></nav>`;
-  wire(el); themeBtn(); $('btn-who').onclick = () => show('who'); el.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => openCourse(course(b.dataset.c)); if (c && b.dataset.c === c.id) b.classList.add('now'); }); $('btn-play').onclick = () => show('games'); $('btn-album').onclick = () => show('album'); $('btn-parents').onclick = () => Parents.gate(() => show('parents'));
+  wire(el); themeBtn(el); $('btn-who').onclick = () => show('who'); el.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => openCourse(course(b.dataset.c)); if (c && b.dataset.c === c.id) b.classList.add('now'); }); $('btn-play').onclick = () => show('games'); $('btn-album').onclick = () => show('album'); $('btn-parents').onclick = () => Parents.gate(() => show('parents'));
 }
 /** Кнопка «Тема» рисуется каждый раз заново, а общий набор оживляет их только при загрузке. */
-function themeBtn() { const b = document.querySelector('#s-home [data-ku-theme]'); b.type = 'button'; b.classList.add('ku-theme-btn'); if (!b.firstChild) { b.innerHTML = Art.icon('gear') + '<span>Тема</span>'; b.onclick = () => KuArcade.theme(); } }
+function themeBtn(el) { const b = el.querySelector('[data-ku-theme]'); b.type = 'button'; b.classList.add('ku-theme-btn'); if (!b.firstChild) { b.innerHTML = Art.icon('gear') + '<span>Тема</span>'; b.onclick = () => KuArcade.theme(); } }
 
 const plural = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
 let whole = '';                                                              // курс, где показаны все шаги, а не только своего возраста

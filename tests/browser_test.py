@@ -1841,6 +1841,7 @@ async def t_back(b):
         tag = f'«Назад», {app}: '; wins, start = BACK_APPS[app]; pg.errs.clear()
         try:
             await pg.goto(f'{URL}apps/{app}/index.html'); await pg.wait_for_function('!!window.kuBack', timeout=15000); await pg.wait_for_timeout(500)
+            if app == 'kidschool': await pg.click('[data-age="0"]')                      # первый экран — возраст, меню после него
             await out(tag); menu = await seen(); check(await back() is False, tag + 'в главном меню — false')
             bad = []
             for w in wins.split():
