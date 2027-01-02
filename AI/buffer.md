@@ -4,8 +4,8 @@ _Обновлено: 02.01.2027_
 > Читается первым. Не дневник — только текущее состояние. Предел 15 КБ, старые строки — в `AI/archive.md`.
 
 ## Сейчас в работе
-- 02.01.2027, версия 9.11 — в рабочей ветке, ждёт «выпускай»: «Намаз» (`apps/namaz`), «Поделиться» (`platform/js/share.js`, `apps/diary/js/inbox.js`), дневник — Markdown (`md.js`), теги (`tags.js`), панель правки (`aside.js`).
-  Базу и функции не трогает. Проверки: `namaz`, `namazreal`, `share`, `diarymd`, `tests/{namaz,namazbook,share,diarymd}.test.mjs`. Ждём владельца: файл `Zhuma-namaz.html` (джума, `data.js`), проверку текстов знающим человеком, телефон — `tests/PHONE_CHECKLIST.md`.
+- 02.01.2027, версия 9.11 — на сайте (выпущена по «да»): «Намаз» (`apps/namaz`), «Поделиться» (`platform/js/share.js`, `apps/diary/js/inbox.js`), дневник — Markdown (`md.js`), теги (`tags.js`), панель правки (`aside.js`).
+  Базу не трогает; функцию `finance` выложить заново (`plans.js`). Проверки: `namaz`, `namazreal`, `share`, `diarymd`, `tests/{namaz,namazbook,share,diarymd}.test.mjs`. Ждём владельца: файл `Zhuma-namaz.html` (джума, `data.js`), проверку текстов знающим человеком, телефон — `tests/PHONE_CHECKLIST.md`.
 - 02.01.2027, версия 9.10 — на сайте (выпущена по «да»): графики на весь экран в обоих учётах (`Chart.fullSheet`, `Board`), прокрутка меню от 960 px (`layout.css`: ряд сетки рос по содержимому). Проверки: `finfull`, `scroll`.
 - 02.01.2027, версия 9.9 — на сайте (выпущена по «да»): «Школа логики» по возрасту (21 курс, `apps/kidschool`), новая игра «Тогуз коргоол» (`apps/toguz`), голос качает платформа (`platform/js/voice.js`).
   Миграция `20270102003800_toguz.sql` стоит на рабочей базе (названия для Telegram, начальный список ребёнка). Проверки: `kidschool`, `kidages`, `kidsteps`, `toguz`, `toguznet`, `toguzkid`, `voiceload`, `tests/{kidchess,kidcode,kidthink,toguz}.test.mjs`.
