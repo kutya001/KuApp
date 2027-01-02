@@ -16,7 +16,7 @@ window.KuVoice = (() => {
   let broken = false;                                                            // голос на этом устройстве не завёлся — до перезапуска читает устройство
   /** Хороший голос скачан, выбран и работает. */
   const good = (lang = 'ru') => able && !!set.has && !broken && set.use !== 'device' && LANGS.includes(lang);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), mb = b => Math.round(b / 1e6);
+  const mb = b => Math.round(b / 1e6);
   const P = { play: 'M8 5v14l11-7z', pause: 'M8 5v14M16 5v14', prev: 'M19 6l-9 6 9 6zM6 6v12', next: 'M5 6l9 6-9 6zM18 6v12', close: 'M6 6l12 12M18 6 6 18', set: 'M4 8h9M17 8h3M15 10.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM4 16h3M11 16h9M9 18.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z' }, ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
   /* ── Файлы голоса ── */
