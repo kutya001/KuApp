@@ -54,7 +54,7 @@ NODE = {
     'project': '', 'supabase': '', 'telegram': '',
     'chat': 'tictac durak net', 'visits': 'finance', 'finance': 'finance company',
     'finance-claude': 'finance diary', 'plans': 'finance company', 'board': 'finance company', 'company': 'company',
-    'company-db': 'company', 'kids': '', 'kidschool': 'kidschool chess checkers',
+    'company-db': 'company', 'kids': '', 'kidschool': 'kidschool chess checkers', 'kidchess': 'kidschool chess',
     'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary',
     'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess',
     'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
