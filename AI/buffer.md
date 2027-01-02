@@ -5,7 +5,7 @@ _Обновлено: 02.01.2027_
 
 ## Сейчас в работе
 - 02.01.2027, версия 9.11 — на сайте (выпущена по «да»): «Намаз» (`apps/namaz`), «Поделиться» (`platform/js/share.js`, `apps/diary/js/inbox.js`), дневник — Markdown (`md.js`), теги (`tags.js`), панель правки (`aside.js`).
-  Базу не трогает; функцию `finance` выложить заново (`plans.js`). Проверки: `namaz`, `namazreal`, `share`, `diarymd`, `tests/{namaz,namazbook,share,diarymd}.test.mjs`. Ждём владельца: файл `Zhuma-namaz.html` (джума, `data.js`), проверку текстов знающим человеком, телефон — `tests/PHONE_CHECKLIST.md`.
+  Базу не трогает; функция `finance` v13 закреплена на `1b67d95` (`plans.js`: галочки в блоках кода — не планы). Проверки: `namaz`, `namazreal`, `share`, `diarymd`, `tests/{namaz,namazbook,share,diarymd}.test.mjs`. Ждём владельца: файл `Zhuma-namaz.html` (джума, `data.js`), проверку текстов знающим человеком, телефон — `tests/PHONE_CHECKLIST.md`.
 - 02.01.2027, версия 9.10 — на сайте (выпущена по «да»): графики на весь экран в обоих учётах (`Chart.fullSheet`, `Board`), прокрутка меню от 960 px (`layout.css`: ряд сетки рос по содержимому). Проверки: `finfull`, `scroll`.
 - 02.01.2027, версия 9.9 — на сайте (выпущена по «да»): «Школа логики» по возрасту (21 курс, `apps/kidschool`), новая игра «Тогуз коргоол» (`apps/toguz`), голос качает платформа (`platform/js/voice.js`).
   Миграция `20270102003800_toguz.sql` стоит на рабочей базе (названия для Telegram, начальный список ребёнка). Проверки: `kidschool`, `kidages`, `kidsteps`, `toguz`, `toguznet`, `toguzkid`, `voiceload`, `tests/{kidchess,kidcode,kidthink,toguz}.test.mjs`.
@@ -13,7 +13,7 @@ _Обновлено: 02.01.2027_
 - 02.01.2027, версия 9.8 — на сайте (выпущена по «да»): озвучка Supertonic 3 в дневнике («Слушать») и «Студии языка». Код — `shared/js/{ku-voice,ku-voice-worker,ku-say}.js`, голос — `shared/voice` (131 МБ в репозитории навсегда).
   Базу и функции не трогает. Проверки: `voice`, `voicereal`, `tests/voice.test.mjs`. Ждём владельца: какой телефон и как быстро голос готовится на нём, какой голос нравится.
 - 01.01.2027, версия 9.7 — на сайте (выпущена по «выпускай»): «Главное» в дневнике (`apps/diary/js/home.js`) и звёздочка у задач (`diary_tasks.star`). «Мой учёт»: ответ сервера до конца загрузки больше не вызывает ошибку (`cloud.js`).
-  Миграция `20270101003700_diary_star.sql` стоит на рабочей базе; функция `finance` v12 закреплена на `1913564`. Проверки: группы `diaryhome`, `side`, `tests/diary.test.mjs`.
+  Миграция `20270101003700_diary_star.sql` стоит на рабочей базе; функция `finance` тогда — v12. Проверки: группы `diaryhome`, `side`, `tests/diary.test.mjs`.
 - 01.01.2027, версия 9.6 — на сайте (выпущена по «да»): отчёты обоих учётов одним дэшбордом (`apps/finance/js/{board-core,board}.js`, `css/board.css`), вкладка «Платежи», расстановка в аккаунте
   (`finance_board`, `company_board`), левая панель-островок и плавность (`side.js`, в дневнике `Motion.rail`). `dash.js` удалён. Базу и функции не трогает. Проверки: `tests/board.test.mjs`, группы `findash`, `side`, `saves`.
 - 01.01.2027, версия 9.5 — на сайте (выпущена по «да»). «Рубеж»: повтор убийства (`replay.js`), витрина (`gallery.js`), 20 видов оружия (`guns.js`),
