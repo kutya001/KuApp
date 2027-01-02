@@ -92,6 +92,26 @@ async def t_kidschool(b):
         T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
 
 
+async def t_kidages(b):
+    """Первый экран с возрастом, своя дорожка у каждой ступени, несколько детей на одном устройстве."""
+    T.open_new()
+    for label, size in sizes().items():
+        w = size[0]; tag = f'Возраст {label}: '; c = await T.context(b, size); pg = await T.home(c); pg.set_default_timeout(9000); await pg.emulate_media(reduced_motion='reduce'); f = await T.launch(pg, 'kidschool'); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000); ev = lambda s: f.evaluate('s => __ev(s)', s)
+        mine = lambda: ev("[...document.querySelectorAll('#s-home section.kind [data-c]')].map(b => b.dataset.c).sort().join()"); want = lambda a: ev(f"COURSES.filter(c => c.ages.includes('{a}')).map(c => c.id).sort().join()")
+        T.check(await ev("page === 'age'") and await f.locator('.agec').count() == 4, tag + 'сначала спрашиваем возраст'); await fit(f, tag + 'выбор — '); await shot(pg, f'kid-age-{w}')
+        seen = {}
+        for a in range(4):
+            if a: await f.click('#btn-who'); await fit(f, tag + 'кто занимается — '); await f.click('#kid-new'); T.check(await f.locator('#s-age .agec').count() == 4, tag + 'новому ребёнку тоже нужен возраст')
+            await f.fill('#age-name', f'Ребёнок{a}'); await f.click(f'[data-age="{a}"]'); T.check(await ev(f"page === 'home' && S.age === {a} && S.asked"), f'{tag}ступень {a} выбрана'); got = await mine(); seen[a] = got
+            T.check(got == await want(a), f'{tag}ступень {a}: свои курсы', got); await fit(f, f'{tag}главная {a} — '); await shot(pg, f'kid-stage{a}-{w}')
+            T.check(await ev("document.getElementById('school').dataset.stage") == str(a) and await ev(f"teen() === {'true' if a == 3 else 'false'}"), f'{tag}ступень {a}: свой вид'); k = await ev("(() => { const c = COURSES.find(c => c.ages.includes(S.age)); openCourse(c); return [c.id, document.querySelectorAll('.stepb:not([disabled])').length, Store.track(c).length]; })()")
+            T.check(k[1] >= k[2] if a == 3 else k[1] == 1, f'{tag}ступень {a}: ' + ('все шаги открыты' if a == 3 else 'шаги открываются по порядку'), k); await ev("Store.pass(COURSES.find(c => c.ages.includes(S.age)), Store.track(COURSES.find(c => c.ages.includes(S.age)))[0], 3); show('home')")
+        T.check(len(set(seen.values())) == 4, tag + 'дорожки у всех разные'); await f.click('#btn-who'); T.check(await f.locator('[data-kid]').count() == 4 and not await f.locator('#kid-new').count(), tag + 'детей не больше четырёх'); await fit(f, tag + 'четверо — '); await shot(pg, f'kid-who-{w}')
+        # успехи отдельные; возраст меняется, успехи остаются
+        await f.click('[data-kid="1"]'); T.check(await ev("S.name === 'Ребёнок0' && Object.keys(S.st).length === 1"), tag + 'у каждого свои успехи'); n = await ev("JSON.stringify(S.st)"); await ev("S.age = 2; Store.save(); show('home')"); T.check(await ev("JSON.stringify(S.st)") == n and await mine() == seen[2], tag + 'сменили возраст — успехи на месте')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await T.launch(pg, 'kidschool'); T.check(await f.evaluate("s => __ev(s)", "page === 'who' && S.name") == 'Ребёнок0', tag + 'возраст второй раз не спрашиваем, только кто занимается'); T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
+
+
 async def t_kidsteps(b):
     """Каждый шаг каждого курса: помещается, а на 390 и 1280 ещё и проходится нажатиями. Курсы идут в четыре окна сразу. Один или несколько курсов: APPS=kidchess,toguz."""
     T.open_new()

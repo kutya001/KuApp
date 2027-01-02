@@ -26,7 +26,7 @@ GROUPS = {
     'voice': 'diary dictionary 4', 'voicereal': 'diary dictionary', 'voiceload': '+dictionary 4',
     'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
-    'kidschool': 'kidschool 4', 'kidsteps': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
+    'kidschool': 'kidschool 4', 'kidsteps': 'kidschool 4', 'kidages': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
     'chess': 'chess 4', 'chesslearn': 'chess 4', 'chessnet': 'chess net', 'chesslook': 'chess', 'durak': 'durak 4', 'duraknet': 'durak net', 'duraklook': 'durak',
     'battleship': 'battleship', 'battlelook': 'battleship', 'battlenet': 'battleship net', 'spider': 'spider 4',
     'kit': 'tower', 'kitrace': 'tower net', 'kitarcade': 'flapball ballrun helix apps',
