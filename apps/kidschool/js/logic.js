@@ -16,7 +16,7 @@ const makeKid = function (C, D) {
     const f = free(b), w = wins(b, s), d = wins(b, other(s));
     if (lvl === 0) { const calm = f.filter(i => !w.includes(i) && !d.includes(i)); return any(calm.length ? calm : f, r); }
     if (lvl === 1) return w.length && r() < .6 ? w[0] : d.length && r() < .6 ? d[0] : any(f, r);
-    if (r() < .14) return any(f, r); const v = f.map(i => -best(put(b, i, s), other(s))), m = Math.max(...v); return any(f.filter((_, i) => v[i] === m), r);
+    if (lvl === 2 && r() < .14) return any(f, r); const v = f.map(i => -best(put(b, i, s), other(s))), m = Math.max(...v); return any(f.filter((_, i) => v[i] === m), r);
   }
 
   /* ── Одна фигура собирает звёздочки или съедает чужие фигуры; соперник не ходит ── */
@@ -58,7 +58,7 @@ const makeKid = function (C, D) {
   function pawnRate(b, s) { let v = 0; for (let i = 0; i < 64; i++) if (b[i]) { const p = b[i], r = p > 0 ? i >> 3 : 7 - (i >> 3); let open = true; for (let j = i + 8 * p; j >= 0 && j < 64; j += 8 * p) if (b[j] || (j % 8 && b[j - 1] === -p) || (j % 8 < 7 && b[j + 1] === -p)) { open = false; break; } v += p * s * (100 + r * r * 3 + (open ? r * r * 14 : 0)); } return v; }
   function pawnSeek(b, s, d, al, be) { if (!d) return pawnRate(b, s); for (const m of pawnMoves(b, s)) { const c = pawnGo(b, m), o = pawnOver(c, s), v = o === 1 ? 9000 + d : o === 0 ? 0 : -pawnSeek(c, -s, d - 1, -be, -al); if (v > al) al = v; if (al >= be) break; } return al; }
   function pawnMove(b, s, lvl, r = Math.random) {
-    const l = pawnMoves(b, s), v = l.map(m => { const c = pawnGo(b, m), o = pawnOver(c, s); return (o === 1 ? 9000 : o === 0 ? 0 : -pawnSeek(c, -s, [0, 1, 4][lvl], -1e6, 1e6)) + (r() - .5) * [700, 160, 12][lvl]; });
+    const l = pawnMoves(b, s), v = l.map(m => { const c = pawnGo(b, m), o = pawnOver(c, s); return (o === 1 ? 9000 : o === 0 ? 0 : -pawnSeek(c, -s, [0, 1, 4, 6][lvl], -1e6, 1e6)) + (r() - .5) * [700, 160, 12, 2][lvl]; });
     if (lvl === 0) { const calm = l.filter(m => !b[m[1]]); if (calm.length && r() < .6) return any(calm, r); } return l[v.indexOf(Math.max(...v))];
   }
 

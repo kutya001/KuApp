@@ -7,7 +7,8 @@ import vm from 'node:vm';
 const src = f => fs.readFileSync(new URL('../apps/' + f, import.meta.url), 'utf8');
 /* как на странице: правила соседних приложений подключены скриптами и больше ничего из тех приложений не нужно */
 const box = vm.createContext({}), take = (files, names) => vm.runInContext(files.map(src).join('\n;\n') + `\n;({ ${names} })`, box);
-const { makeChess, makeCheckers, makeKid, makeEngine, makeCheckersAI, COURSES, SETS, GAMES, LEVELS } = take(['chess/js/rules.js', 'chess/js/engine.js', 'checkers/js/rules.js', 'checkers/js/ai.js', 'kidschool/js/logic.js', 'kidschool/js/courses.js'], 'makeChess, makeCheckers, makeKid, makeEngine, makeCheckersAI, COURSES, SETS, GAMES, LEVELS');
+const html = src('kidschool/index.html'), files = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1].startsWith('../') ? m[1].replace('../', '') : 'kidschool/' + m[1]).filter(f => /(rules|engine|ai)\.js$|js\/(logic|courses|ages)[\w-]*\.js$/.test(f) && !f.startsWith('../'));      // порядок — как на странице
+const { makeChess, makeCheckers, makeKid, makeEngine, makeCheckersAI, COURSES, SETS, GAMES, LEVELS, STAGES, KINDS } = take(files, 'makeChess, makeCheckers, makeKid, makeEngine, makeCheckersAI, COURSES, SETS, GAMES, LEVELS, STAGES, KINDS');
 const C = makeChess(), D = makeCheckers(), K = makeKid(C, D), steps = t => COURSES.flatMap(c => c.steps.filter(s => s.t === t).map(s => ({ ...s, tag: c.id + '/' + s.id })));
 const arr = a => JSON.parse(JSON.stringify(a)), random = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 
@@ -18,6 +19,11 @@ test('курсы: не меньше шести, в каждом от восьм�
     for (const s of c.steps) { assert.ok(s.p && s.p.length <= 125, `${c.id}/${s.id}: ${s.p.length}`); assert.ok(['say', 'play'].includes(s.t) || s.h && s.h.length <= 90, `${c.id}/${s.id}: подсказка`); }
   }
   const gifts = [...COURSES.flatMap(c => c.gift), ...GAMES.map(g => g.gift)]; assert.equal(new Set(gifts).size, gifts.length, 'наклейки разные');
+});
+
+test('возраст: у каждой ступени своя дорожка, в каждом её курсе от шести шагов', () => {
+  assert.equal(STAGES.length, 4); const sets = STAGES.map((_, a) => COURSES.filter(c => c.ages.includes(a)).map(c => c.id).join()); assert.equal(new Set(sets).size, 4, 'дорожки разные');
+  for (const c of COURSES) { assert.ok(KINDS[c.kind], c.id); assert.match(c.ages, /^[0-3]+$/, c.id); for (const a of c.ages) assert.ok(c.steps.filter(s => !s.more && (!s.a || s.a.includes(a))).length >= 6, `${c.id}, ступень ${a}`); for (const s of c.steps) if (s.a) assert.ok([...s.a].every(x => c.ages.includes(x)), `${c.id}/${s.id}: a вне курса`); }
 });
 
 test('крестики-нолики: у задания есть решение, но подходит не любая клетка', () => {

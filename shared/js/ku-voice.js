@@ -93,6 +93,11 @@ window.KuVoice = (() => {
   }
   const silence = () => { turn++; cut?.(); };
   async function say(text, { lang = 'ru', speed = 1 } = {}) { close(); silence(); const my = turn; wake(); const c = await clip(text, lang, speed); if (!c || my !== turn) return false; return sound(c); }
+  /** Одна фраза: хорошим голосом, а если он не скачан или не завёлся — голосом устройства. */
+  async function talk(text, { lang = 'ru', speed = 1 } = {}) {
+    if (good(lang)) { const my = turn + 1; try { return await say(text, { lang, speed }); } catch (e) { if (my !== turn || /NotAllowedError/.test(e.name) || e.message === 'DROPPED') return false; } }
+    close(); silence(); return device(KuSay.speech(text, lang).normalize('NFC') || '.', lang, speed);
+  }
   const soon = (text, { lang = 'ru', speed = 1 } = {}) => { if (good(lang) && text) clip(text, lang, speed).catch(() => {}); };
   const stop = () => { close(); silence(); };
 
@@ -184,5 +189,5 @@ window.KuVoice = (() => {
 
   new MutationObserver(() => { if (document.documentElement.hasAttribute('data-locked')) { sheet.shut?.(); stop(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-locked'] });      // закрыли кодом — молчим
   addEventListener('pagehide', () => { stop(); off(); const t = ses.get(); ses.set(t === 'gpu' ? '' : t === 'cpu' ? 'nogpu' : t); });      // ушли сами — это не сбой
-  return { say, soon, stop, read, first, sheet, back, close, good, pause, resume, able, names: NAMES, warm: () => { if (good()) engine().catch(() => {}); }, get set() { return set; }, get reading() { return R ? R.key : null; }, get state() { return { has: !!set.has, broken, chip, loading: !!loading, i: R?.i, on: !!R?.on, clips: clips.size }; } };
+  return { say, talk, soon, stop, read, first, sheet, back, close, good, pause, resume, able, names: NAMES, warm: () => { if (good()) engine().catch(() => {}); }, get set() { return set; }, get reading() { return R ? R.key : null; }, get state() { return { has: !!set.has, broken, chip, loading: !!loading, i: R?.i, on: !!R?.on, clips: clips.size }; } };
 })();

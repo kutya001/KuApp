@@ -1,6 +1,9 @@
 """«Школа логики» в настоящем Chromium: каждый шаг каждого курса помещается и проходится нажатиями, партии, грамота, альбом, раздел взрослых, темы.
    Запуск — через tests/browser_test.py kidschool. Картинки: SHOTS=папка, один размер: SCREEN=390."""
+import asyncio
 import json
+import os
+from pathlib import Path
 import __main__ as T
 from browser_battle import sizes, shot
 from browser_durak import CONTRAST as BASE
@@ -28,7 +31,10 @@ SOLVE = """async () => { const wait = ms => new Promise(r => setTimeout(r, ms)),
   if (q.t === 'order') { await until(() => !st.querySelector('.under').classList.contains('wait') && st.querySelectorAll('.ask').length === q.q.length && /Теперь ты/.test($('st-text').textContent)); for (const x of q.q) [...st.querySelectorAll('.opt')].find(b => b.dataset.q === x).click(); }
   if (q.t === 'gone') { await until(() => st.querySelector('.ask')); opt(q.miss); }
   if (q.t === 'road') { for (const [d, n] of Kid.solve(q)) { st.querySelector(`[data-d=${d}]`).click(); for (let k = 1; k < n; k++) [...st.querySelectorAll('.slot.full')].pop().click(); } st.querySelector('.go').click(); }
+  if (window.KID_SOLVE?.[q.t]) await KID_SOLVE[q.t]({ q, st, at, opt, until, wait, ctl: cur.ctl });
   await until(() => cur.done); return cur.done && cur.miss === 0; }"""
+# решатели новых видов: tests/kidsolve/*.js дописывают window.KID_SOLVE = { вид: async ({ q, st, at, opt, until, wait, ctl }) => нажатия }
+SOLVERS = '\n;'.join(['window.KID_SOLVE = {}'] + [p.read_text(encoding='utf-8') for p in sorted((Path(__file__).parent / 'kidsolve').glob('*.js'))])
 
 
 async def fit(f, tag):
@@ -39,9 +45,9 @@ async def t_kidschool(b):
     T.open_new()
     for label, size in sizes().items():
         w = size[0]; tag = f'Школа логики {label}: '; c = await T.context(b, size); pg = await T.home(c)
-        await pg.evaluate("localStorage.setItem('kidschool_data', '{\"v\":1,\"st\":{\"ttt\":5},\"age\":77}')")                  # испорченное сохранение не мешает
+        await pg.evaluate("localStorage.setItem('kidschool_data', '{\"v\":1,\"asked\":true,\"st\":{\"ttt\":5},\"age\":77}')")                  # испорченное сохранение не мешает
         await pg.emulate_media(reduced_motion='reduce'); f = await T.launch(pg, 'kidschool'); await pg.locator('#app-splash').wait_for(state='hidden', timeout=20000)
-        ev = lambda s: f.evaluate('s => __ev(s)', s); until = lambda s, ms=9000: f.wait_for_function(f'__ev({json.dumps(s)})', timeout=ms)
+        ev = lambda s: f.evaluate('s => __ev(s)', s); await ev(SOLVERS + '; 1'); until = lambda s, ms=9000: f.wait_for_function(f'__ev({json.dumps(s)})', timeout=ms)
         await ev("window.__said = []; if (window.speechSynthesis) speechSynthesis.speak = u => { __said.push(u.text); }; 1")
         await fit(f, tag + 'главная — '); await shot(pg, f'kid-home-{w}'); T.check(await ev("[S.age, Object.keys(S.st).length].join()") == '1,0', tag + 'испорченное сохранение заменено')
         # курс: открыт только первый шаг, голос читает, «Назад» по одному
@@ -50,13 +56,7 @@ async def t_kidschool(b):
         await f.click('#btn-next'); await f.click('#stage .c >> nth=8'); T.check(await ev('cur.miss === 1 && !cur.done') and 'Почти' in await f.inner_text('#st-text'), tag + 'ошибка — мягкая подсказка'); await f.click('#btn-hint'); T.check(await f.locator('#stage .key').count() == 1, tag + 'подсказка показывает клетку')
         await f.evaluate(SOLVE.replace('=== 0', '>= 0')); T.check(await ev("S.st.ttt.b1.s === 2 && S.st.ttt.b1.e === 1 && S.st.ttt.b1.h === 1"), tag + 'две звезды после ошибки, трудность записана'); await fit(f, tag + 'шаг пройден — ')
         await ev('kuBack()'); T.check(await ev("page === 'course'"), tag + '«Назад» из шага — к дорожке'); await ev('kuBack()'); T.check(await ev("page === 'home' && kuBack() === false"), tag + 'дальше — главная')
-        # все шаги: помещаются, решаются, без ошибок решающего
-        await ev('S.sound = false; 1'); full = w in (390, 1280)
-        for cid in await ev('COURSES.map(c => c.id)'):
-            for i, s in enumerate(await ev(f"course('{cid}').steps.map(s => [s.id, s.t])")):
-                name = f'{tag}{cid}/{s[0]} — '; await ev(f"openStep(course('{cid}'), {i})"); await fit(f, name); await shot(pg, f'kid-{cid}-{s[0]}-{w}')
-                if not full or s[1] in ('say', 'play'): continue
-                T.check(await f.evaluate(SOLVE), name + 'проходится нажатиями без ошибок', await f.inner_text('#st-text')); await fit(f, name + 'решено — ')
+        await ev('S.sound = false; S.age = 1; 1')
         # дорожка: стена, исправление
         await ev("openStep(course('road'), 0)"); await f.click('[data-d=u]'); await f.click('[data-d=u]'); await f.click('.go'); await until('cur.miss === 1'); T.check('дороги нет' in await f.inner_text('#st-text') and await f.locator('.slot.now').count() == 1, tag + 'программа с ошибкой: карточка отмечена'); await f.click('[data-s="0"]'); T.check(await f.locator('.slot.full').count() == 1, tag + 'карточку можно убрать')
         # партии нажатиями: ход, ответ, отмена, закрыли и продолжили
@@ -80,7 +80,7 @@ async def t_kidschool(b):
         await f.click('#btn-parents'); q = [int(x) for x in (await f.inner_text('#gate-q')).replace('Сколько будет ', '').rstrip('?').split(' × ')]; await f.click(f'#gate-a [data-v="{q[0] * q[1]}"]'); T.check(await ev("page === 'parents'"), tag + 'верный ответ пускает'); await fit(f, tag + 'взрослым — '); await shot(pg, f'kid-parents-{w}')
         T.check(await f.locator('.hard').count() >= 1 and 'Крестики-нолики, шаг 3' in await f.inner_text('.hard >> nth=0'), tag + 'трудный шаг виден'); await f.click('#kid-age [data-v="0"]'); T.check(await ev('S.age === 0 && S.rate === 0'), tag + 'возраст меняет скорость речи'); await f.fill('#kid-name', 'Тимур'); await f.click('#kid-all'); await ev("openCourse(course('chess'))"); T.check(await f.locator('.stepb[disabled]').count() == 0, tag + 'все шаги открыты по желанию')
         # закрыли и открыли снова
-        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await T.launch(pg, 'kidschool'); T.check(await f.evaluate("s => __ev(s)", "S.name + Store.stars(COURSES[0], COURSES[0].steps[2])") == 'Тимур' + ('3' if full else '2'), tag + 'прогресс сохранился')
+        await pg.evaluate('closeApp()'); await pg.wait_for_timeout(300); f = await T.launch(pg, 'kidschool'); T.check(await f.evaluate("s => __ev(s)", "S.name + Store.stars(COURSES[0], COURSES[0].steps[2])") == 'Тимур2', tag + 'прогресс сохранился')
         # темы и графика
         for art in ('original', 'neon'):
             for t in ('light', 'dark', 'warm', 'neon'):
@@ -90,3 +90,26 @@ async def t_kidschool(b):
                     if w == 390 and n in ('home', 'chess', 'road', 'sud'): await shot(pg, f'kid-look-{art}-{t}-{n}')
                 T.check(not bad, f'{tag}{art}, {t}: текст читается', bad[:5])
         T.check(not pg.errs, tag + 'без ошибок', pg.errs[:3]); await c.close()
+
+
+async def t_kidsteps(b):
+    """Каждый шаг каждого курса: помещается, а на 390 и 1280 ещё и проходится нажатиями. Курсы идут в четыре окна сразу. Один или несколько курсов: APPS=kidchess,toguz."""
+    T.open_new()
+    for label, size in sizes().items():
+        w = size[0]; full = w in (390, 1280); c = await T.context(b, size); pg = await T.home(c); await pg.evaluate("localStorage.setItem('kidschool_data', '{\"v\":1,\"asked\":true,\"sound\":false,\"voice\":false,\"all\":true}')")
+        ids = await pg.evaluate("fetch('apps/kidschool/index.html').then(r => r.text()).then(async h => { const l = [...h.matchAll(/src=\"(js\\/courses[\\w-]*\\.js)/g)].map(m => m[1]), t = (await Promise.all(l.map(f => fetch('apps/kidschool/' + f).then(r => r.text())))).join('\\n;'); return new Function(t + '\\n;return COURSES')().map(c => [c.id, c.steps.length]); })")
+        only = [x for x in (os.environ.get('APPS') or '').split(',') if x and x != 'kidschool']; ids = [x for x in ids if not only or x[0] in only]; T.check(bool(ids), f'Шаги {label}: курсы найдены', only); lanes = [[] for _ in range(4)]
+        for cid, n in sorted(ids, key=lambda x: -x[1]): min(lanes, key=lambda l: sum(x[1] for x in l)).append((cid, n))
+
+        async def lane(courses):
+            if not courses: return
+            p = await T.home(c); await p.emulate_media(reduced_motion='reduce'); f = await T.launch(p, 'kidschool'); await p.locator('#app-splash').wait_for(state='hidden', timeout=20000); ev = lambda s: f.evaluate('s => __ev(s)', s); await ev(SOLVERS + '; 1')
+            for cid, _ in courses:
+                for i, (sid, kind) in enumerate(await ev(f"course('{cid}').steps.map(s => [s.id, s.t])")):
+                    name = f'Шаги {label}: {cid}/{sid} — '; await ev(f"S.age = +(course('{cid}').steps[{i}].a || course('{cid}').ages).at(-1); dress(); openStep(course('{cid}'), {i})"); await fit(f, name); await shot(p, f'kid-{cid}-{sid}-{w}')
+                    if not full or kind in ('say', 'play'): continue
+                    try: ok = await f.evaluate(SOLVE)
+                    except Exception as e: ok = False; print(name, str(e)[:300])
+                    T.check(ok, name + 'проходится нажатиями без ошибок', await f.inner_text('#st-text')); await fit(f, name + 'решено — ')
+            T.check(not p.errs, f'Шаги {label}: {courses[0][0]} и другие — без ошибок', p.errs[:3])
+        await asyncio.gather(*[lane(l) for l in lanes]); await c.close()

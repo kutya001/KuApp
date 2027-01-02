@@ -129,5 +129,5 @@ const COURSES = [
 ];
 /** Картинки вместо цифр 1…4. */
 const SETS = [['apple', 'pear', 'carrot', 'cheese'], ['cat', 'fish', 'bird', 'snail'], ['sun', 'moon', 'cloud', 'tree'], ['circle.r', 'square.b', 'tri.y', 'star.p'], null];
-const GAMES = [{ id: 'ttt', name: 'Крестики-нолики', course: 'ttt', gift: 'arrow.r' }, { id: 'men', name: 'Шашки', course: 'checkers', gift: 'tri.g' }, { id: 'pawns', name: 'Пешечный бой', course: 'chess', gift: 'square.p' }, { id: 'chess', name: 'Шахматы', course: 'chess', gift: 'cheese' }], LEVELS = ['Поддаюсь', 'Играю', 'Стараюсь'];
+const GAMES = [{ id: 'ttt', name: 'Крестики-нолики', course: 'ttt', gift: 'arrow.r' }, { id: 'men', name: 'Шашки', course: 'checkers', gift: 'tri.g' }, { id: 'pawns', name: 'Пешечный бой', course: 'chess', gift: 'square.p' }, { id: 'chess', name: 'Шахматы', course: 'chess', gift: 'cheese' }], LEVELS = ['Поддаюсь', 'Играю', 'Стараюсь', 'В полную силу'];
 if (typeof module !== 'undefined') module.exports = { COURSES, SETS, GAMES, LEVELS };

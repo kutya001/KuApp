@@ -88,12 +88,12 @@ const Steps = (() => {
       bs.forEach((b, i) => { b.onclick = () => {
         if (busy || b.classList.contains('up') || T.done()) return; b.querySelector('.fr').innerHTML = Art.pic(deck[i]); b.classList.add('up'); b.setAttribute('aria-label', Art.word(deck[i])); open.push(i); Tone('tap'); if (open.length < 2) return; const [x, y] = open; open = [];
         if (deck[x] === deck[y]) { bs[x].classList.add('yes'); bs[y].classList.add('yes'); Tone('good'); if (bs.every(c => c.classList.contains('yes'))) T.ok(); return; }
-        busy = true; T.after([1300, 1000, 800][S.age], () => { for (const k of [x, y]) { bs[k].classList.remove('up'); bs[k].setAttribute('aria-label', 'Карточка ' + (k + 1)); } busy = false; }); }; });
+        busy = true; T.after([1300, 1000, 800, 700][S.age], () => { for (const k of [x, y]) { bs[k].classList.remove('up'); bs[k].setAttribute('aria-label', 'Карточка ' + (k + 1)); } busy = false; }); }; });
     }
     again(); return { hint: () => { if (busy) return; const l = bs.filter(b => !b.classList.contains('yes') && !b.classList.contains('up')); busy = true; l.forEach(b => { b.querySelector('.fr').innerHTML = Art.pic(deck[b.dataset.i]); b.classList.add('up'); }); T.after(1600, () => { l.forEach(b => b.classList.remove('up')); busy = false; }); }, again };
   }
   /** Показать картинки, а потом спросить. Время показа зависит от возраста. */
-  const look = () => [1700, 1300, 1000][S.age];
+  const look = () => [1700, 1300, 1000, 800][S.age];
   function order(q, T, host) {
     const show = div(host, 'line'), box = div(host, 'under'); let n = 0, on = false, run = 0; show.style.setProperty('--n', q.q.length);
     const cells = () => { show.innerHTML = q.q.map((x, i) => i < n ? `<i class="got">${Art.pic(x)}</i>` : '<i class="ask">?</i>').join(''); };
@@ -125,5 +125,5 @@ const Steps = (() => {
     }
     paint(); return { hint: () => { if (busy) return; const s = Kid.solve(q), k = T.hints(); prog = s.slice(0, Math.min(s.length, k)).map(c => c.slice()); home(); T.tip(q.h + (k > 1 ? '' : ' Первую карточку я положил.')); }, again: () => { if (busy) return; prog = []; home(); } };
   }
-  return { say, ttt, hunt, chess, men, sud, next, odd, pairs, order, gone, road, menInput, to8, at88 };
+  return { say, ttt, hunt, chess, men, sud, next, odd, pairs, order, gone, road, menInput, to8, at88, kit: { div, shuffle, choices, look } };
 })();
