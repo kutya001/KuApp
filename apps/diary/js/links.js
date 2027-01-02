@@ -12,7 +12,7 @@ const time = list => list.map(c => `<button type="button" class="chap" data-go="
 
 /* ── Списки ── */
 function seg() {
-  const T = sec === 'family' ? [['list', 'Список'], ['tree', 'Древо'], ['ata', 'Жети ата']] : sec === 'people' || sec === 'places' ? [['people', 'Люди'], ['places', 'Места']] : sec === 'notes' ? [['all', 'Все'], ['plain', 'Обычные']] : null; if (!T) return '';
+  const T = sec === 'family' ? [['list', 'Список'], ['tree', 'Древо'], ['ata', 'Жети ата']] : sec === 'people' || sec === 'places' ? [['people', 'Люди'], ['places', 'Места']] : sec === 'notes' ? [['all', 'Все'], ['plain', 'Обычные'], ['tags', 'Теги']] : null; if (!T) return '';
   const on = tab[sec] || sec; return `<div class="seg" role="group" aria-label="Вид">${T.map(t => `<button type="button" data-act="tab" data-t="${t[0]}" aria-pressed="${t[0] === on}">${t[1]}</button>`).join('')}</div>`;
 }
 const addBtn = (s, t) => `<button type="button" class="add" data-act="edit" data-sec-new="${s}">${ic('plus')}${t}</button>`;
@@ -34,7 +34,7 @@ const Lists = {
     return [...by].sort((a, b) => b[1].length - a[1].length).map(([id, l]) => group(esc(Store.get(id).title), l.map(([p, k]) => line(p, [tie(p), k.word || p.note].filter(Boolean).join(', '))).join(''))).join('') + group('Без места', none.map(p => line(p, [tie(p), p.note].filter(Boolean).join(', '))).join('')) + addBtn('people', NEW.people);
   },
   places() { return group('', Store.of('places').map(p => { const n = linksOf(p).filter(l => l.kind === 'place').length; return line(p, [p.note, n && `людей: ${n}`].filter(Boolean).join(', ')); }).join('')) + addBtn('places', 'Добавить место'); },
-  notes() { return Store.of('notes').map(p => { const w = linksOf(p).filter(l => l.kind === 'about').map(l => other(l, p)).filter(Boolean); return `<button type="button" class="day note isle ${chosen(p) ? 'sel' : ''}" data-go="${p.id}"><span class="txt"><h3>${esc(p.title)}</h3><p>${esc(p.note || lead(p))}</p>${w.length ? `<span class="who">${w.map(x => `<span class="tag">${esc(nameOf(x))}</span>`).join('')}</span>` : ''}</span></button>`; }).join('') + addBtn('notes', NEW.notes); }
+  notes() { return Store.of('notes').map(p => { const w = linksOf(p).filter(l => l.kind === 'about').map(l => other(l, p)).filter(Boolean); return `<button type="button" class="day note isle ${chosen(p) ? 'sel' : ''}" data-go="${p.id}"><span class="txt"><h3>${esc(p.title)}</h3><p>${esc(p.note || lead(p))}</p>${w.length + Tags.of(p.body).length ? `<span class="who">${w.map(x => `<span class="tag">${esc(nameOf(x))}</span>`).join('')}${Tags.of(p.body).slice(0, 5).map(t => `<span class="tag hash">#${esc(t)}</span>`).join('')}</span>` : ''}</span></button>`; }).join('') + addBtn('notes', NEW.notes); }
 };
 /** Жети ата: семь предков по отцу. */
 function ata() {
@@ -102,7 +102,7 @@ Acts.link = d => {
   show();
 };
 Object.assign(Acts, {
-  tab: d => { if (tab[sec]) tab[sec] = d.t; else sec = d.t; q = null; view('list'); }, chapter: d => Acts.edit({ secNew: Store.get(d.own).section, own: +d.own }), noteTo: d => Acts.edit({ secNew: 'notes', about: +d.page }), about: d => {
+  tab: d => { if (tab[sec]) tab[sec] = d.t; else sec = d.t; q = null; Tags.open(''); view('list'); }, chapter: d => Acts.edit({ secNew: Store.get(d.own).section, own: +d.own }), noteTo: d => Acts.edit({ secNew: 'notes', about: +d.page }), about: d => {
     const p = Store.get(d.page), el = sheet('О ком заметка', '<label class="fld">Найти<input class="inp" id="a-find" type="search" placeholder="Имя или место" autocomplete="off"></label><div class="isle hits" id="a-list"></div>'), f = el.querySelector('#a-find'), box = el.querySelector('#a-list'), has = x => linksOf(p).find(l => l.kind === 'about' && l.b === x.id);
     const show = () => { const s = DiaryText.norm(f.value), all = Store.all().filter(x => isWho(x) || x.section === 'places'), l = s ? all.filter(x => DiaryText.norm([nameOf(x), x.title, x.note, ...x.names].join(' ')).includes(s)) : [...all.filter(has), ...all.filter(x => !has(x))]; box.innerHTML = l.slice(0, 8).map(x => line(x, x.note, has(x) ? ic('check') : '', `data-to="${x.id}" aria-pressed="${!!has(x)}"`)).join('') || '<p class="none">Никого не нашлось</p>'; };
     f.oninput = show; box.onclick = e => { const b = e.target.closest('[data-to]'); if (!b) return; const x = Store.get(b.dataset.to), l = has(x); busy(b, async () => { const r = await Store.tie(l || null, l ? null : { kind: 'about', a: p.id, b: x.id }, 'О ком заметка, на сайте: ' + p.title); if (!r.ok) throw new Error('Попробуйте ещё раз.'); draw(); if (sheetEl === el) show(); }); }; show();

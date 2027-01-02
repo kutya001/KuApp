@@ -159,3 +159,9 @@ SOFTWARE.
 
 === Голос Supertonic 3 (shared/voice) ===
 BigScience Open RAIL-M, с ограничениями на использование: полный текст — shared/voice/LICENSE.txt
+
+=== MediaPipe Tasks Vision 1.5.0 и модели Pose Landmarker (shared/vendor/mediapipe) ===
+Apache-2.0: полный текст — shared/vendor/mediapipe/LICENSE.txt, уведомления — NOTICE.txt
+
+=== Amiri Quran 6.0.1 (shared/vendor/amiri) ===
+SIL Open Font License 1.1: полный текст — shared/vendor/amiri/OFL.txt

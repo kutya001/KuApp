@@ -10,11 +10,22 @@ PAGE = '''<body style="margin:0"><div style="width:512px;height:512px;display:gr
 APPS = [g for c in json.loads((ROOT / 'apps/index.json').read_text('utf-8'))['categories'] for g in c['games']]
 
 
+def receives(base):
+    """«Поделиться» и «Открыть с помощью»: то же, что в manifest.json. На Android фильтр строится только по типам: text/plain нужен и для ссылок,
+    application/octet-stream — так старые Android и мессенджеры подписывают .md. Приём — platform/js/share.js."""
+    return {
+        'share_target': {'action': base + 'share', 'method': 'POST', 'enctype': 'multipart/form-data', 'params': {'title': 'title', 'text': 'text', 'url': 'url', 'files': [
+            {'name': 'files', 'accept': ['text/markdown', 'text/x-markdown', 'text/plain', 'application/octet-stream', '.md', '.markdown', '.txt']}]}},
+        'file_handlers': [{'action': base, 'accept': {'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt']}}],
+    }
+
+
 def manifest(g, path, img, **where):
     path.write_text(json.dumps({
         'id': where['start_url'], 'name': g['name'], 'short_name': g['name'], 'description': g.get('desc', ''), 'lang': 'ru', **where, 'display': 'standalone', 'orientation': 'any',
         'background_color': '#eef2f9', 'theme_color': '#eef2f9',
         'icons': [{'src': f"{img}{g['id']}-{s}.png", 'sizes': f'{s}x{s}', 'type': 'image/png', 'purpose': 'any maskable' if s == 512 else 'any'} for s in (192, 512)],
+        **(receives(where['scope']) if g['id'] == 'diary' and where['scope'] == '/a/diary/' else {}),
     }, ensure_ascii=False, indent=1) + '\n', 'utf-8')
 
 

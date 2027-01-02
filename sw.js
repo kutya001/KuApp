@@ -5,6 +5,7 @@
 
 const VERSION = 'dev-43';
 const CACHE_NAME = 'app-' + VERSION;
+importScripts('./platform/js/share.js');      // приём «Поделиться» (KuShare)
 
 // Страницы, которые кэшируются при установке вместе со всеми своими скриптами, стилями и шрифтами
 const SHELL_PAGES = ['./'];
@@ -85,8 +86,9 @@ async function respond(event) {
 
 self.addEventListener('fetch', event => {
   const { request } = event;
+  if (request.method === 'POST' && own(request.url) && KuShare.mine(new URL(request.url).pathname)) return event.respondWith(KuShare.receive(request));
   if (request.method !== 'GET' || !own(request.url) || request.headers.has('range')) return;
-  if (/^\/(api|\.well-known)\/|\/connect\.html$|\/shared\/voice\//.test(new URL(request.url).pathname)) return;      // вход Claude: только из сети, адреса с кодами в кэш не кладём. Голос хранит ku-voice.js сам
+  if (/^\/(api|\.well-known)\/|\/connect\.html$|\/shared\/(voice|vendor\/mediapipe)\//.test(new URL(request.url).pathname)) return;      // вход Claude: только из сети, адреса с кодами в кэш не кладём. Голос хранит ku-voice.js сам, распознавание позы — apps/namaz/js/camera.js
   event.respondWith(respond(event));
 });
 

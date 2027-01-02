@@ -82,13 +82,14 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   ['mcg_config', 'mcg_user'].forEach(store.del);              // адрес и сессия старого сервера
   const q = new URLSearchParams(location.search), deep = Solo.id || q.get('app') || decodeURIComponent(location.hash.slice(1));     // прямая ссылка: …/a/snake/, прежние: …/#snake и ярлык …/?app=snake
   history.replaceState({ kuBack: history.state?.kuBack || 0 }, '', Solo.id ? `${ROOT}a/${Solo.id}/` : location.pathname);
-  renderUser();
+  renderUser(); Share.want(q);
   if (q.get('go') === 'admin') Later.use(() => { adminTab = 'telegram'; go('admin'); });          // кнопка «Открыть в Управлении» из Telegram
   go(q.get('go') === 'online' ? 'online' : 'home');
   const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
   await access;                                               // по ссылке открываем, только когда известно, что доступно
-  if (Solo.installing) renderCatalog(); else if (deep) launchApp(deep); else Online.arrive(q);
+  if (Solo.installing) renderCatalog(); else if (KuShare.due || deep) launchApp(KuShare.due ? 'diary' : deep); else Online.arrive(q);
+  Share.after();
   Xp.flush();
   (window.requestIdleCallback || setTimeout)(() => Later.load().catch(() => {}));      // меню на экране — можно догружать остальное
   await profile;

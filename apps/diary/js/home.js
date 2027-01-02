@@ -65,7 +65,7 @@ const Home = (() => {
   const around1 = p => { const t = DiaryText.links(p.body).map(Store.named).filter(Boolean).map(x => x.id); return [...new Set(facts().by.get(p.id) || [])].filter(x => x.section !== 'day' && x.id !== p.id).sort((a, b) => (t.indexOf(a.id) + 1 || 99) - (t.indexOf(b.id) + 1 || 99)); };
   const net = p => card('h-net', 'Связи заметки', lk(`data-act="net" ${p && !p.day ? `data-page="${p.id}"` : ''}`, 'Весь граф'), p && around1(p).length ? '<div class="hnet"><svg id="hnet" role="group" aria-label="Связи последней заметки"></svg></div>' : '<p class="soft hno">У этой записи пока нет связей. Напишите имя в двойных скобках, например [[Мама]], и связь появится сама.</p>');
   /** Рисунок связей: запись в середине, соседи вокруг. Цвета — из темы, нажать можно на любую точку. */
-  H.net = () => {
+  H.edges = () => facts().E; H.net = () => {
     const s = $('#hnet'), w = s?.clientWidth, h = s?.clientHeight, p = last()[0]; if (!w || !p) return; const l = around1(p).slice(0, w < 330 ? 6 : 8), n = l.length, step = 360 / n, cx = w / 2, cy = h / 2, sin = a => Math.sin(a * Math.PI / 180), cut = (t, k) => t.length > k ? t.slice(0, k - 1).trimEnd() + '…' : t;
     let best = 0, top = -1; for (let o = 0; o < step; o += 3) { const q0 = Math.min(...l.map((x, i) => Math.abs(sin(o + i * step)))); if (q0 > top + 1e-6) { top = q0; best = o; } }      // никто не стоит вровень с серединой: подписи не сходятся
     const at = new Map(l.map((x, i) => [x.id, { p: x, r: 9 + Math.min(6, (facts().by.get(x.id) || []).length), x: cx + Math.min(w / 2 - 52, 160) * Math.cos((best + i * step) * Math.PI / 180), y: cy - 6 + (h / 2 - 40) * sin(best + i * step) }])), me = { p, r: 19, x: cx, y: cy - 6, me: true }; at.set(p.id, me);

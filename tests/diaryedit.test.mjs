@@ -1,7 +1,7 @@
 /* Правила редактора дневника (apps/diary/js/edit.js): списки, выделение, таблицы, оглавление. Черта «|» в примерах — курсор, «‹›» — выделение. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-await import('../apps/diary/js/text.js'); await import('../apps/diary/js/edit.js'); const D = globalThis.DiaryEdit, T = globalThis.DiaryText;
+await import('../apps/diary/js/text.js'); await import('../apps/diary/js/edit.js'); await import('../apps/diary/js/md.js'); const D = globalThis.DiaryEdit, T = globalThis.DiaryText;
 const read = s => { const a = s.indexOf('‹'); if (a < 0) { const i = s.indexOf('¦'); return [s.replace('¦', ''), i, i]; } return [s.replace(/[‹›]/g, ''), a, s.indexOf('›') - 1]; };
 const show = (doc, r) => { if (!r) return null; const t = doc.slice(0, r.from) + r.insert + doc.slice(r.to), a = Math.min(r.a, r.b), b = Math.max(r.a, r.b); assert.ok(a >= 0 && b <= t.length, 'выделение внутри текста'); return a === b ? t.slice(0, a) + '¦' + t.slice(a) : t.slice(0, a) + '‹' + t.slice(a, b) + '›' + t.slice(b); };
 const run = (s, f) => { const [d, a, b] = read(s); return show(d, f(d, a, b)); };

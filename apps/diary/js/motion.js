@@ -2,7 +2,7 @@
 /* Плавные переходы. draw() перерисовывает экран разом; здесь старая колонка уходит копией в сторону, а новая выезжает ей навстречу.
  * Вперёд (глубже, следующий раздел, более поздний день) — справа налево, «Назад» — наоборот. При «меньше движения» переходов нет. */
 const Motion = (() => {
-  const still = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.75,.25,1)', TABS_OF = { day: ['cal', 'time'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain'] }, WHEN = ['imp', 'lists', 'days', 'done'];
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.75,.25,1)', TABS_OF = { day: ['cal', 'time'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain', 'tags'] }, WHEN = ['imp', 'lists', 'days', 'done'];
   let was = null, plan = null, ghosts = []; const M = { back: false, pull: 0, n: 0 };      // back — идём назад; pull — куда палец уже увёл колонку; n — сколько переходов было
   const now = () => {
     const p = Store.get(cur), task = sec === 'task' && q === null, w = task ? [Work.when, duo() || /imp|done/.test(Work.when) ? '' : Work.showCol().k].join() : '';

@@ -24,7 +24,7 @@ GROUPS = {
     'company': 'company 4', 'coassets': 'company 4', 'corefs': 'company 4', 'coplan': 'company 4',
     'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'finfull': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
     'voice': 'diary dictionary 4', 'voicereal': 'diary dictionary', 'voiceload': '+dictionary 4',
-    'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary',
+    'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary', 'diarymd': 'diary 4', 'share': 'diary 4', 'namaz': 'namaz 4', 'namazreal': 'namaz',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
     'kidschool': 'kidschool 4', 'kidsteps': 'kidschool 4', 'kidages': 'kidschool 4', 'sets': 'dictionary 4', 'ownwords': 'dictionary 4',
     'chess': 'chess 4', 'chesslearn': 'chess 4', 'chessnet': 'chess net', 'chesslook': 'chess', 'durak': 'durak 4', 'duraknet': 'durak net', 'duraklook': 'durak',
@@ -55,7 +55,7 @@ NODE = {
     'chat': 'tictac durak net', 'visits': 'finance', 'finance': 'finance company',
     'finance-claude': 'finance diary', 'plans': 'finance company', 'board': 'finance company', 'company': 'company',
     'company-db': 'company', 'kids': '', 'kidschool': 'kidschool chess checkers toguz', 'toguz': 'toguz', 'kidchess': 'kidschool chess', 'kidcode': 'kidschool', 'kidthink': 'kidschool',
-    'diary': 'diary', 'diaryedit': 'diary', 'studio': 'dictionary',
+    'diary': 'diary', 'diaryedit': 'diary', 'diarymd': 'diary', 'share': 'diary', 'namaz': 'namaz', 'namazbook': 'namaz', 'studio': 'dictionary',
     'korean': 'dictionary', 'chess': 'chess', 'chess-learn': 'chess',
     'chess-net': 'chess net', 'durak': 'durak', 'durak-net': 'durak net',
     'packs': 'dictionary', 'voice': 'diary dictionary',
@@ -67,12 +67,12 @@ NODE = {
 SHARED = {
     'shared/js/ku-guide': 'guide', 'shared/css/ku-guide': 'guide', 'shared/guides/': 'guide n:project',
     'shared/js/ku-game': 'kit kitrace kitall kitnets n:race', 'shared/css/ku-game': 'kit kitall', 'shared/js/ku-chat': 'chat chatfit n:chat', 'shared/css/ku-chat': 'chat chatfit', 'shared/js/kunet': 'online chat kitrace kitnets battlenet duraknet chessnet back',
-    'shared/js/ku-voice': 'voice voicereal voiceload', 'shared/js/ku-say': 'voice n:voice', 'shared/css/ku-voice': 'voice voiceload', 'shared/voice/': 'voicereal n:voice', 'shared/vendor/ort': 'voicereal',
+    'shared/js/ku-voice': 'voice voicereal voiceload', 'shared/js/ku-say': 'voice n:voice', 'shared/css/ku-voice': 'voice voiceload', 'shared/voice/': 'voicereal n:voice', 'shared/vendor/ort': 'voicereal', 'shared/vendor/mediapipe': 'namaz', 'shared/vendor/amiri': 'namaz',
     'shared/js/lock': 'diary finance', 'shared/js/theme': 'themes shell', 'shared/css/themes': 'themes shell', 'shared/js/cloud': 'platform saves access online', 'shared/js/config': 'platform',
 }
 # файл оболочки: его группы; остальные файлы оболочки — вся оболочка
 PLATFORM = {
-    'platform/js/voice.js': 'voiceload', 'platform/js/guides.js': 'guide', 'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
+    'platform/js/share.js': 'share offline links n:share', 'platform/js/voice.js': 'voiceload', 'platform/js/guides.js': 'guide', 'platform/js/changelog.js': 'news', 'platform/js/access.js': 'access menu kids', 'platform/js/admin-access.js': 'access', 'platform/css/access.css': 'access',
     'platform/js/admin.js': 'platform access kids', 'platform/js/chat.js': 'chat', 'platform/css/chat.css': 'chat', 'platform/js/telegram.js': 'telegram',
     'platform/css/telegram.css': 'telegram', 'platform/js/xp.js': 'xp realxp', 'platform/js/stats.js': 'xp', 'platform/js/saves.js': 'saves progress platform',
     'platform/js/save-mark.js': 'progress', 'platform/js/kids.js': 'kids n:kids', 'platform/css/kids.css': 'kids',
@@ -249,6 +249,7 @@ def select(files, base):
         elif f.startswith('supabase/functions/'): p.words(FUNCS.get(part[2], ' '.join(SHELL)), 'функция ' + part[2], f)
         elif re.fullmatch(r'tests/[\w-]+\.test\.mjs', f):
             if part[1][:-9] in NODE: p.add('n:' + part[1][:-9], 'сам тест', f)
+        elif f == 'scripts/namaz-book.py': p.add('n:namazbook', 'сборка текстов', f)
         elif f == 'tests/supabase-stack.mjs': p.words('n:supabase platform online', 'стенд', f)
         elif f.startswith('platform/') or f in ('index.html', 'sw.js', 'manifest.json', 'link.html', 'connect.html'):
             for g in (PLATFORM.get(f) or ' '.join(SHELL)).split(): p.add(g, 'оболочка: ' + f, f)

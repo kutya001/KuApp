@@ -23,5 +23,43 @@
    "type": "image/png",
    "purpose": "any maskable"
   }
+ ],
+ "share_target": {
+  "action": "/a/diary/share",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url",
+   "files": [
+    {
+     "name": "files",
+     "accept": [
+      "text/markdown",
+      "text/x-markdown",
+      "text/plain",
+      "application/octet-stream",
+      ".md",
+      ".markdown",
+      ".txt"
+     ]
+    }
+   ]
+  }
+ },
+ "file_handlers": [
+  {
+   "action": "/a/diary/",
+   "accept": {
+    "text/markdown": [
+     ".md",
+     ".markdown"
+    ],
+    "text/plain": [
+     ".txt"
+    ]
+   }
+  }
  ]
 }

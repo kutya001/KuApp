@@ -1,0 +1,16 @@
+MediaPipe Tasks Vision 1.5.0 — распознавание позы на устройстве (приложение «Намаз»). Лицензия Apache-2.0: LICENSE.txt, NOTICE.txt.
+
+Откуда: npm @mediapipe/tasks-vision 1.5.0, integrity
+  sha512-xO/MMBsBGxJAdFMWOh4B95tPC4sP1p7qIYL3M3Is69r/h7/Vc0dfYAj4+MQRXQDG8TwwPzflgldiH/2FGrX6EQ==
+  api    — vision_bundle.mjs
+  loader — wasm/vision_wasm_internal.js
+  wasm   — wasm/vision_wasm_internal.wasm
+Модели Pose Landmarker (float16): storage.googleapis.com/mediapipe-models/pose_landmarker
+  lite — pose_landmarker_lite/float16/latest/pose_landmarker_lite.task
+  full — pose_landmarker_full/float16/latest/pose_landmarker_full.task
+
+Содержимое не изменено. api, loader и wasm сжаты gzip (gz: 1), распаковывает их apps/namaz/js/camera.js.
+В manifest.json: size — сколько скачивать, full и sha256 — размер и отпечаток распакованного файла; приложение их сверяет.
+
+Библиотека сама раз в минуту отправляет в Google статистику работы (не видео и не точки). В KuApp это закрыто:
+на странице apps/namaz стоит правило connect-src 'self' blob: — наружу она не может отправить ничего. При обновлении не убирать.

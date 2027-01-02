@@ -16,13 +16,13 @@
     }
     if (pane.id !== 'list') return () => null;
     if (sec === 'task') return duo() || /imp|done/.test(Work.when) ? () => null : inTabs(Work.cols(), Work.showCol().k, t => Acts.taskCol({ t }));
-    const T = { day: ['cal', 'time'], people: ['people', 'places'], places: ['people', 'places'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain'] }[sec];
+    const T = { day: ['cal', 'time'], people: ['people', 'places'], places: ['people', 'places'], family: ['list', 'tree', 'ata'], notes: ['all', 'plain', 'tags'] }[sec];
     return T ? inTabs(T, tab[sec] || sec, t => sec === 'day' ? Acts.dayTab({ t }) : Acts.tab({ t })) : () => null;
   }
   const box = $('#cols'); let s = null, quiet = -1e4; const move = x => { s.pane.style.transform = x ? `translateX(${x}px)` : ''; };
   box.addEventListener('pointerdown', e => {
     if (s) { move(0); s = null; return; }                                             // второй палец — это уже не свайп
-    if (!e.isPrimary || e.pointerType !== 'touch' || sheetEl || e.clientX < touch || e.clientX > innerWidth - touch || e.target.closest('input,select,textarea,.flt,.brd,.net')) return;
+    if (!e.isPrimary || e.pointerType !== 'touch' || sheetEl || e.clientX < touch || e.clientX > innerWidth - touch || e.target.closest('input,select,textarea,.flt,.brd,.net,.md pre,.tbl')) return;
     const pane = e.target.closest('.scroll'); if (pane) s = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false, pane, to: way(pane, e.target) };
   });
   box.addEventListener('pointermove', e => {

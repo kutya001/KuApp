@@ -1,0 +1,7 @@
+/* «Входящие»: строка на «Главном» и окно «Что прислали» */
+.inb{display:grid;gap:8px;margin:0 0 14px}.inb .lnb{border-color:var(--accent)}.inb .add{justify-self:start}
+.inb-w{margin:0 0 10px;overflow-wrap:anywhere}.inb-h{overflow-wrap:anywhere}.inb-l{margin:12px 0}.inb-l b{overflow-wrap:anywhere}
+.inb-t{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:var(--muted);font-size:13px}
+.inb-md{max-height:min(46dvh,440px);overflow:auto;overscroll-behavior:contain;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--in)}
+#i-text{min-height:min(200px,34dvh)}#i-hint{margin-top:10px}#i-tags:not(:empty){margin-top:12px}[id^=i-][hidden]{display:none}
+@media(max-width:400px){.acts:has(#i-later){flex-wrap:nowrap}.acts:has(#i-later) .btn{padding:0 11px}.sheet .seg [data-to]{padding:0 6px;font-size:14px}}

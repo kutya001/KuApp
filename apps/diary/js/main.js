@@ -10,7 +10,7 @@ Object.assign(Acts, {
 });
 let hub0 = false;                                          // раздел открыт плиткой «Заметок»: «Назад» вернёт туда
 function go(id) {
-  const p = Store.get(id); if (!p) return; shut(); hush(); if (sec === 'main' && !graphOn && q === null) Home.top = $('#list').scrollTop; graphOn = false; tab.family = 'list'; cur = p.id; if (p.section === 'work') Work.job = p.own || p.id; const feed = q === null && (sec === 'day' && tab.day === 'time' || sec === 'notes' && tab.notes === 'all' && !p.day); if (!feed && (q === null || !duo())) { sec = p.section; q = null; peek = false; if (p.day) month = p.day.slice(0, 7); }
+  const p = Store.get(id); if (!p) return; shut(); hush(); if (sec === 'main' && !graphOn && q === null) Home.top = $('#list').scrollTop; graphOn = false; tab.family = 'list'; cur = p.id; if (p.section === 'work') Work.job = p.own || p.id; const feed = q === null && (sec === 'day' && tab.day === 'time' || sec === 'notes' && (tab.notes === 'all' && !p.day || tab.notes === 'tags')); if (!feed && (q === null || !duo())) { sec = p.section; q = null; peek = false; if (p.day) month = p.day.slice(0, 7); }
   const at = $('#list').scrollTop; if (!feed) Line.at = 0; else if (document.body.dataset.view !== 'read' || duo()) Line.at = at; document.body.dataset.view = 'read'; draw();   // спрятанный список прокрутку не помнит
   $('#list').scrollTop = at; $('#read').scrollTop = 0;
 }
@@ -34,7 +34,7 @@ function stepBack() {
   if (Home.back && document.body.dataset.view === 'read' && !duo()) { home(); return true; }
   if (Work.back()) return true;
   if (document.body.dataset.view === 'read' && !duo()) { document.body.dataset.view = 'list'; draw(); if (Line.at) { $('#list').scrollTop = Line.at; Line.at = 0; } return true; }
-  if (sec === 'day' && tab.day === 'time' && q === null) return lineBack();
+  if (sec === 'day' && tab.day === 'time' && q === null) return lineBack(); if (Tags.back()) return true;
   if (q !== null) { Acts.unfind(); return true; }
   if (hub0) { hub0 = false; sec = 'notes'; tab.notes = 'all'; tab.family = 'list'; view('list'); return true; }
   if (sec !== 'main') { home(); return true; }

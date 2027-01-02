@@ -15,7 +15,7 @@ const SAVE_KEYS = {
   sudoku: ['sudoku_', 'sudoku2_settings', 'sudoku2_stats', 'sudoku2_camp', 'sudoku2_sent', 'sudoku2_save'], tetris: ['t_'], tictac: ['tictac_'],
   arrows: ['arrows_'], ballrun: ['ballrun_'], checkers: ['checkers_'], chess: ['chess_'], colorfill: ['colorfill_'], dots: ['dots_'], durak: ['durak_'], escape: ['escape_'], flapball: ['flapball_'], helix: ['helix_'], kidschool: ['kidschool_'],
   onefill: ['onefill_'], paintmaze: ['paintmaze_'], sand: ['sand_'], skyhop: ['skyhop_'], toguz: ['toguz_'], tower: ['tower_'], woodblock: ['woodblock_'], rubezh: ['rubezh_'],
-  trainer: ['mcgill_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs, 'kuapp_lock', 'kuapp_guides']
+  trainer: ['mcgill_'], namaz: ['namaz_'], wallrush: ['wallrush_'], watersort: ['watersort'], wordle: ['wordle_'], '': [LS.favs, 'kuapp_lock', 'kuapp_guides']
 };
 const Saves = (() => {
   const MAX = 900000;                       // знаков в одном значении

@@ -7,16 +7,25 @@ globalThis.DiaryPlans = (() => {
   const utc = d => new Date(d + 'T00:00:00Z'), iso = d => d.toISOString().slice(0, 10), plus = (d, n) => iso(new Date(+utc(d) + n * 864e5));
   /** Название задачи. Режем по знакам, а не по половинкам: разрезанный пополам смайлик база не примет. */
   const name = line => [...T.plain('- ' + line).replace(/\.$/, '').trim()].slice(0, 200).join('');
+  /** Номера строк внутри блоков кода (``` и ~~~): галочка там — пример, а не план. Незакрытый блок не считаем: иначе забытые ``` убрали бы планы ниже. */
+  function code(L) {
+    const out = new Set(); let open = null;
+    L.forEach((r, n) => {
+      const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(r); if (!m) return;
+      if (!open) { if (m[1][0] !== '`' || !m[2].includes('`')) open = { n, c: m[1][0], w: m[1].length }; } else if (m[1][0] === open.c && m[1].length >= open.w && !m[2].trim()) { for (let k = open.n; k <= n; k++) out.add(k); open = null; }
+    });
+    return out;
+  }
   /** Планы страницы по порядку; строка без текста («- [ ] **») — ещё не план: { n — номер строки, line — текст как в дневнике, done }. Повторы одной строки — один план. */
   function lines(body) {
-    const seen = new Set(), out = [];
-    String(body ?? '').split('\n').forEach((r, n) => { const m = BOX.exec(r); if (m && m[2].length <= 1000 && !seen.has(m[2]) && name(m[2])) { seen.add(m[2]); out.push({ n, line: m[2], done: m[1] !== ' ' }); } });
+    const seen = new Set(), out = [], L = String(body ?? '').split('\n'), skip = code(L);
+    L.forEach((r, n) => { const m = !skip.has(n) && BOX.exec(r); if (m && m[2].length <= 1000 && !seen.has(m[2]) && name(m[2])) { seen.add(m[2]); out.push({ n, line: m[2], done: m[1] !== ' ' }); } });
     return out;
   }
   /** Новые пункты под «Планы», записанные без квадратика, получают его. Прежние строки не трогаем. */
   function tidy(was, now) {
-    const old = new Set(String(was ?? '').split('\n')); let on = false;
-    return String(now ?? '').split('\n').map(r => { const h = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(r); if (h) on = T.norm(h[1]) === 'планы'; const m = on && !old.has(r) && !BOX.test(r) && /^(\s*)[-*]\s+(\S.*)$/.exec(r); return m ? `${m[1]}- [ ] ${m[2]}` : r; }).join('\n');
+    const old = new Set(String(was ?? '').split('\n')); const L = String(now ?? '').split('\n'), skip = code(L); let on = false;
+    return L.map((r, n) => { if (skip.has(n)) return r; const h = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(r); if (h) on = T.norm(h[1]) === 'планы'; const m = on && !old.has(r) && !BOX.test(r) && /^(\s*)[-*]\s+(\S.*)$/.exec(r); return m ? `${m[1]}- [ ] ${m[2]}` : r; }).join('\n');
   }
 
   /* ── Срок ── */

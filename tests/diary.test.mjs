@@ -406,6 +406,13 @@ t('подсписки через Claude: место само, полное на�
   assert.equal((await save({ id: m.id, list: '', confirmed: true })).task.list, 'Общее', 'пусто — снова само');
 });
 
+test('планы: галочка в блоке кода — пример, а не задача', () => {
+  const B = '```', body = `- [ ] до\n${B}md\n- [ ] в коде\n~~~\n${B}\n~~~\n- [x] тоже\n~~~\n- [ ] после`;
+  assert.deepEqual(DiaryPlans.lines(body).map(x => [x.n, x.line]), [[0, 'до'], [8, 'после']]);
+  assert.deepEqual(DiaryPlans.lines(`${B}\n- [ ] забыли закрыть`).map(x => x.line), ['забыли закрыть']);
+  assert.equal(DiaryPlans.tidy('', `## Планы\n${B}\n- код\n${B}\n- дело`), `## Планы\n${B}\n- код\n${B}\n- [ ] дело`);
+});
+
 test('важная задача: звёздочка на сайте и у Claude, отмена, прежнее приложение', async () => {
   const { p, k } = await ready(), save = o => call(k, 'diary_task_save', { words: 'x', ...o }), star = async id => (await mine(p)).find(t => t.id === id).star;
   const a = (await save({ title: 'Обычная', day: '2026-12-20' })).task, b = (await save({ title: 'Главная', important: true })).task; assert.equal(b.important, true); assert.equal(a.important, undefined, 'без слова пользователя важности нет');

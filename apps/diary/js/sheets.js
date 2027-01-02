@@ -69,7 +69,7 @@ async function addTo(p) {
 /* ── Править и новая страница ── */
 Acts.edit = async d => {
   if (d.page && Store.get(d.page)?.section === 'work') return Work.edit(Store.get(d.page));
-  const p = d.page ? Store.get(d.page) : null, own = p?.own || d.own || 0, chap = !!own, section = p?.section || (d.secNew === 'self' ? 'me' : d.secNew), me = d.secNew === 'self', key = p ? 'edit' + p.id : 'new' + (own ? 'chapter' + own : d.secNew), old = await Store.draft.get(key), from = p || { title: me ? 'Обо мне' : '', note: '', names: [], body: '', section, rev: 0 };
+  const p = d.page ? Store.get(d.page) : null, own = p?.own || d.own || 0, hash = !p && Tags.clean(d.tag), chap = !!own, section = p?.section || (d.secNew === 'self' ? 'me' : d.secNew), me = d.secNew === 'self', key = p ? 'edit' + p.id : 'new' + (own ? 'chapter' + own : d.secNew), old = await Store.draft.get(key), from = p || { title: me ? 'Обо мне' : '', note: '', names: [], body: hash ? `#${hash}\n\n` : '', section, rev: 0 };
   const v = old ? { ...from, ...old, names: old.names } : from, person = /family|people/.test(section) || p?.self || me;
   const name = d.any ? 'Добавить' : p ? 'Правка' : me ? 'О себе' : chap ? 'Новая глава: ' + nameOf(Store.get(own)) : NEW[section] || 'Новое место', call = p?.day ? 'Название дня' : person ? 'Имя' : 'Название';
   const el = sheet(name, Editor.form({ head: p || d.any ? '' : name, open: !p && !(section === 'notes' && !chap), top: `${d.any ? kinds(person ? 'who' : 'page') : ''}${old ? '<div class="says">Это ваш несохранённый текст<button type="button" id="e-reset">Сбросить</button></div>' : ''}`,
@@ -80,7 +80,7 @@ Acts.edit = async d => {
     ${p ? '<button type="button" class="btn bad" id="e-del">Удалить</button>' : ''}`,
     text: `<textarea id="e-body" maxlength="200000" aria-label="Текст">${esc(v.body)}</textarea>`, ok: '<button type="button" class="btn p" id="e-ok">Сохранить</button>' }), 'page');
   const val = id => el.querySelector(id)?.value ?? '', take = () => ({ title: val('#e-title').trim(), note: val('#e-note').trim(), names: val('#e-names').split(',').map(x => x.trim()).filter(Boolean), body: val('#e-body').trim(), section: p?.day ? 'day' : val('#e-sec') || section, years: val('#e-years').trim(), sex: el.querySelector('#e-sex [aria-pressed=true]')?.dataset.x || '', own: own || null, self: me || !!p?.self, hidden: !!el.querySelector('#e-hid')?.checked }); el.querySelector('#e-sex')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b && x.getAttribute('aria-pressed') !== 'true'); });
-  let base = old && p ? old.rev : from.rev; const dr = drafts(el, key, take, base); Editor.mount(el, { fresh: !p });
+  let base = old && p ? old.rev : from.rev; const dr = drafts(el, key, take, base); Editor.mount(el, { fresh: !p, page: p, section, tags: section === 'notes' });
   if (old) el.querySelector('#e-reset').onclick = async () => { await dr.drop(); shut(); Acts.edit(d); };
   const ok = el.querySelector('#e-ok'); ok.onclick = () => busy(ok, async () => {
     const x = take(); if (!x.title && !p?.day) { el.querySelector('#e-title').focus(); return toast(person ? 'Как зовут?' : 'Нужно название'); }
@@ -105,6 +105,16 @@ Acts.tick = async (d, btn) => {
   await busy(btn, async () => { const r = await Store.save(() => { const x = Store.get(p.id), l = (x?.body || '').split('\n'); if (l[n] !== was) throw new Error('Страница только что изменилась. Посмотрите её ещё раз.'); l[n] = was.replace(/\[([ xXхХ])\]/, (m, c) => c === ' ' ? '[x]' : '[ ]'); return [whole(x, { body: l.join('\n') })]; }, 'Отмечено дело: ' + headOf(p), true); if (!r.ok) throw new Error('Не получилось, попробуйте ещё раз.'); });
   draw(); $(`:is(#read,#card) [data-line="${n}"]`)?.focus({ preventScroll: true });
 };
+
+/** Нажали на тег: в тексте, в списке или в дереве. На телефоне «Назад» вернёт к странице, где его нажали. */
+Acts.tagGo = (d, b) => { const was = b?.closest('#read,#card') && !duo() ? cur : 0; shut(); hush(); graphOn = false; q = null; peek = false; sec = 'notes'; tab.notes = 'tags'; Tags.open(d.tag, was); view('list'); };
+Acts.copyCode = async (d, b) => {
+  const t = b.closest('.code').querySelector('code').textContent; let ok = true;
+  try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; (sheetEl?.querySelector('.sheet') || document.body).append(a); a.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } a.remove(); b.focus({ preventScroll: true }); }
+  toast(ok ? 'Код скопирован' : 'Не получилось скопировать: выделите текст вручную');
+};
+/** Сноска: к её тексту внизу страницы. */
+Acts.foot = (d, b) => { const e = b.closest('.md')?.querySelector(`[data-foot="${+d.n}"]`); if (!e) return; e.scrollIntoView({ block: 'center', behavior: Motion.still() ? 'auto' : 'smooth' }); e.focus({ preventScroll: true }); };
 
 /* ── Прежние версии и журнал ── */
 const load = '<p class="soft">Загружаем…</p>', inSheet = (el, html) => { if (sheetEl === el) el.querySelector('.in-sheet').innerHTML = html; };
