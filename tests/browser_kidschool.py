@@ -59,6 +59,9 @@ async def t_kidschool(b):
         await ev('S.sound = false; S.age = 1; 1')
         # дорожка: стена, исправление
         await ev("openStep(course('road'), 0)"); await f.click('[data-d=u]'); await f.click('[data-d=u]'); await f.click('.go'); await until('cur.miss === 1'); T.check('дороги нет' in await f.inner_text('#st-text') and await f.locator('.slot.now').count() == 1, tag + 'программа с ошибкой: карточка отмечена'); await f.click('[data-s="0"]'); T.check(await f.locator('.slot.full').count() == 1, tag + 'карточку можно убрать')
+        # «Сначала», пока соперник думает: его ход отменяется, а дальше игра живая
+        i = await ev("openStep(course('chplay'), course('chplay').steps.findIndex(s => s.t === 'chgame')), cur.i"); start = await ev("[...document.querySelectorAll('#stage .c')].map(b => b.getAttribute('aria-label')).join()"); await ev("cur.ctl.next().forEach(b => b.click()); $('btn-again').click()"); await pg.wait_for_timeout(1300)
+        T.check(i >= 0 and await ev("[...document.querySelectorAll('#stage .c')].map(b => b.getAttribute('aria-label')).join()") == start, tag + '«Сначала» отменяет ход соперника'); await ev("cur.ctl.next().forEach(b => b.click())"); await pg.wait_for_timeout(1300); T.check(await ev("cur.done || cur.ctl.next().length > 0"), tag + 'после «Сначала» соперник отвечает')
         # партии нажатиями: ход, ответ, отмена, закрыли и продолжили
         for g, moves in (('ttt', [4]), ('men', [42, 33]), ('pawns', [12, 28]), ('chess', [12, 28])):
             await ev("show('games')"); await f.click(f'[data-g={g}][data-l="1"]'); await fit(f, f'{tag}партия {g} — '); before = await ev('cur.ctl.moves.length')
