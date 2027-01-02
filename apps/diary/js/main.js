@@ -29,7 +29,7 @@ $('#find').innerHTML = ic('search'); $('#sbox').insertAdjacentHTML('afterbegin',
 /* «Назад»: окно → запись по работе → её работа → список → «Главное» → выход; со страницы, открытой с «Главного», — сразу туда */
 window.kuBack = () => { Motion.back = true; try { return stepBack(); } finally { Motion.back = false; } };
 function stepBack() {
-  if (KuLock.on) return false; if (KuLock.back() || sheetEl?.ed?.back() || shut()) return true;
+  if (KuLock.on) return false; if (KuLock.back() || KuVoice.back() || sheetEl?.ed?.back() || shut()) return true;
   if (boardBack()) return true;
   if (Home.back && document.body.dataset.view === 'read' && !duo()) { home(); return true; }
   if (Work.back()) return true;

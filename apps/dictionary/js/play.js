@@ -20,7 +20,7 @@ const Play = (() => {
 
   /* ── Ход урока ── */
   function open(p) {
-    P = { mode: 'lesson', xp: 0, i: 0, ok: 0, bad: 0, used: 0, est: 0, seenN: 0, nodes: [], news: [], miss: {}, topics: {}, day: day(), ...p }; mute = Voice.missing(); noSay = false; $('app').inert = true; $('play').hidden = false; at = Date.now(); step();
+    P = { mode: 'lesson', xp: 0, i: 0, ok: 0, bad: 0, used: 0, est: 0, seenN: 0, nodes: [], news: [], miss: {}, topics: {}, day: day(), ...p }; mute = Voice.missing(); noSay = false; KuVoice.warm(); $('app').inert = true; $('play').hidden = false; at = Date.now(); step();
   }
   const keep = () => { if (P.mode === 'lesson' || P.mode === 'repeat') store.set(LS_NOW, JSON.stringify(P)); };
   /** Время за заданием: не больше полутора минут, чтобы отложенный телефон не считался занятием. Чтение и письмо дольше. */
@@ -33,8 +33,10 @@ const Play = (() => {
       while (P.list[P.i]?.t === 'say' && noSay) { P.i++; passed(P.list[P.i - 1]); }
       E = P.list[P.i]; if (!E) return end();
     }
-    E = adapt(E); answered = false; onNext = null; hideTip(); Voice.stop(); bar(); foot.className = ''; foot.innerHTML = ''; body.innerHTML = ''; body.scrollTop = 0; body.className = 'k-' + E.t; DRAW[E.t](E); at = Date.now();
+    E = adapt(E); answered = false; onNext = null; hideTip(); Voice.stop(); bar(); foot.className = ''; foot.innerHTML = ''; body.innerHTML = ''; body.scrollTop = 0; body.className = 'k-' + E.t; DRAW[E.t](E); ahead(E); ahead(P.list?.[P.i + 1]); at = Date.now();
   }
+  /** Что прозвучит в задании — готовим, пока человек думает. */
+  function ahead(e) { if (mute || !e) return; try { const w = e.word && word(e); if (w) Voice.soon(w.en, w.lang); else if (e.t === 'gap') { const g = e.g || node(e).gaps[e.i]; Voice.soon(g.t.replace('___', g.a)); } else if (['sound', 'ear', 'spell'].includes(e.t)) Voice.soon(node(e).reads[e.i].en); else if (['build', 'listen', 'type', 'say'].includes(e.t)) Voice.soon(phrase(e).en); } catch {} }
   function bar() { const v = P.mode === 'place' ? askTest.asked / askTest.total : P.i / P.list.length, p = Math.round(Math.min(1, v) * 100); $('pl-bar').firstElementChild.style.width = p + '%'; $('pl-bar').setAttribute('aria-valuenow', p); }
   /** Без звука задания на слух становятся обычными. */
   const TWINS = 'ㅇㅐㅔㅒㅖㅚㅙㅞ';      // на слух не узнать: кружок молчит, остальные звучат попарно одинаково

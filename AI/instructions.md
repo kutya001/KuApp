@@ -24,6 +24,8 @@ KuApp — PWA-платформа на русском языке: оболочк�
 - `apps/<id>/{index.html, css/style.css, js/*.js}` — приложения; `apps/index.json` — каталог.
 - `shared/js/cloud.js` (`KuCloud`) — единственная точка связи с Supabase; `config.js` — адрес и публичный ключ.
 - `shared/js/theme.js`, `shared/css/themes.css` — темы `neon | light | dark | warm`.
+- `shared/js/ku-voice.js` (`KuVoice`) + `ku-say.js` — озвучка: `say`, `soon`, `read`, `sheet`. Голос лежит частями в `shared/voice` (делает `scripts/voice-pack.py`), в кэш приложения не попадает;
+  новый язык или сокращение — в `ku-say.js` с примером в `tests/voice.test.mjs`. Своих голосов через `speechSynthesis` в приложениях не заводить.
 - `shared/js/ku-arcade.js`, `shared/css/ku-arcade.css` — набор игр; `shared/js/kunet.js` — игра по сети.
 - `supabase/migrations/` — таблицы, RLS, функции; служебное — в закрытой схеме `private`. `supabase/functions/account` — регистрация и пароль,
   `supabase/functions/telegram` — бот, `supabase/functions/visits` — визиты и заявки с сайтов владельца (без входа, только запись: читать через неё ничего нельзя),

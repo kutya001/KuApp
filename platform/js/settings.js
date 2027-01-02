@@ -90,7 +90,8 @@ async function kucraftWorldCount() {
   } catch { return 0; }
 }
 const deleteKucraftWorlds = () => new Promise(res => { try { const q = indexedDB.deleteDatabase(KUCRAFT_DB); q.onsuccess = () => res(true); q.onerror = q.onblocked = () => res(false); } catch { res(false); } });
-const dropCaches = async () => { if ('caches' in window) await Promise.all((await caches.keys()).map(n => caches.delete(n))); };
+/** Сохранённые файлы. Скачанный голос большой, поэтому переустановка его не трогает. */
+const dropCaches = async all => { if ('caches' in window) await Promise.all((await caches.keys()).filter(n => all || !n.startsWith('ku-voice')).map(n => caches.delete(n))); };
 
 async function clearGames() {
   const cloud = KuCloud.user ? ' Прогресс в облаке останется и вернётся при синхронизации.' : '';
@@ -106,7 +107,7 @@ async function resetAll() {
   try { indexedDB.deleteDatabase('finance_undo'); indexedDB.deleteDatabase('kuapp_base'); indexedDB.deleteDatabase('kuapp_diary'); indexedDB.deleteDatabase('kuapp_company'); } catch {}
   await KuCloud.logout();
   for (const k of store.keys()) store.del(k);
-  await dropCaches(); location.reload();
+  await dropCaches(true); location.reload();
 }
 
 /* ── Обновление ── */

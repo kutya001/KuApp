@@ -4,7 +4,7 @@ const Acts = {};
 let sheetEl = null, came = null, inLeaf = false;      // inLeaf — нажали в панели графа: окно встанет на её место, граф останется виден
 function shut() { if (!sheetEl) return false; const e = sheetEl; e.flush?.(); e.ed?.off(); e.remove(); sheetEl = null; if (e.ed && e.dirty) toast('Черновик остался на этом устройстве'); try { came?.focus({ preventScroll: true }); } catch {} return true; }
 function sheet(title, body, cls = '') {
-  hush(); if (!sheetEl) came = document.activeElement; sheetEl?.flush?.(); sheetEl?.ed?.off(); sheetEl?.remove(); const e = sheetEl = document.createElement('div'); const slot = inLeaf && graphOn && pick && duo(); e.className = slot ? 'bg slot' : 'bg';
+  hush(); KuVoice.pause(); if (!sheetEl) came = document.activeElement; sheetEl?.flush?.(); sheetEl?.ed?.off(); sheetEl?.remove(); const e = sheetEl = document.createElement('div'); const slot = inLeaf && graphOn && pick && duo(); e.className = slot ? 'bg slot' : 'bg';
   e.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="${!slot}" aria-label="${esc(title)}" tabindex="-1"><header><h2>${esc(title)}</h2><button type="button" class="ib" data-act="shut" aria-label="Закрыть">${ic('close')}</button></header><div class="in-sheet">${body}</div></div>`;
   e.addEventListener('pointerdown', x => { if (x.target === e) shut(); }); (slot ? $('#board') : document.body).append(e);
   (e.querySelector('[data-f]') || !cls.includes('page') && e.querySelector('textarea') || e.querySelector('.sheet')).focus({ preventScroll: true }); return e;
@@ -136,7 +136,13 @@ Acts.undo = async (d, btn) => {
 /* ── Меню ── */
 Acts.menu = () => { const b = (a, i, t, s = '', on = false) => `<button type="button" class="lnb" ${a} ${on ? 'aria-current="page"' : ''}>${ic(i)}<span class="txt"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></button>`;
   sheet('Ещё', (wide.matches ? '' : SEC.filter(s => !TABS.includes(s[0])).map(s => b(`data-sec="${s[0]}"`, s[2], s[1], '', sec === s[0] && !graphOn)).join('') + b('id="net" data-act="net"', 'graph', 'Граф связей', '', graphOn) + b('data-act="line"', 'sort', 'Хронология') + '<hr>')
-    + b('data-act="theme"', 'theme', 'Тема', KuTheme.list.find(t => t.id === KuTheme.get()).name) + b('data-act="log"', 'hist', 'Что менялось', 'Отменить и вернуть, как было') + b('data-act="code"', 'lock', 'Код на вход', 'Спрашивать перед открытием') + b('data-act="claude"', 'chat', 'Рассказать через Claude', 'Записывает с ваших слов') + b('data-act="zip"', 'save', 'Выгрузить дневник', 'Все записи одним архивом') + (Store.hidden() ? b('data-act="priv"', 'me', Store.priv ? 'Скрыть личное' : 'Показать личное') : ''), 'pop'); };
+    + b('data-act="theme"', 'theme', 'Тема', KuTheme.list.find(t => t.id === KuTheme.get()).name) + b('data-act="voice"', 'sound', 'Голос', KuVoice.good() ? KuVoice.names[KuVoice.set.voice] : 'Кто читает записи вслух') + b('data-act="log"', 'hist', 'Что менялось', 'Отменить и вернуть, как было') + b('data-act="code"', 'lock', 'Код на вход', 'Спрашивать перед открытием') + b('data-act="claude"', 'chat', 'Рассказать через Claude', 'Записывает с ваших слов') + b('data-act="zip"', 'save', 'Выгрузить дневник', 'Все записи одним архивом') + (Store.hidden() ? b('data-act="priv"', 'me', Store.priv ? 'Скрыть личное' : 'Показать личное') : ''), 'pop'); };
+Acts.voice = () => { shut(); KuVoice.sheet(); };
+/** Прочитать страницу вслух; второе нажатие — закончить. */
+Acts.hear = async d => {
+  const id = d.hear; if (KuVoice.reading === id) { KuVoice.close(); return; } if (!await KuVoice.first('ru')) return;
+  if (!KuVoice.read(() => hearPage(id), { key: id, parts: '.dayh small,header h2,.md :is(p,li,h2,h3,h4,blockquote,tr)' })) toast(window.speechSynthesis || KuVoice.good() ? 'Читать здесь нечего' : 'На этом устройстве нет голоса'); hearMark();
+};
 Acts.theme = () => { shut(); KuArcade.theme(); };
 Acts.priv = () => { Store.priv = !Store.priv; shut(); draw(); toast(Store.priv ? 'Личное видно, пока дневник открыт' : 'Личное скрыто'); };
 Acts.code = () => { shut(); KuLock.settings(); };

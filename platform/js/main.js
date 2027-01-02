@@ -56,6 +56,7 @@ function precacheApps() {
   (Solo.id && Solo.id !== 'trainer' ? Promise.resolve([]) : fetch('./workouts/index.json').then(r => r.json())).catch(() => [])
     .then(list => ['./workouts/index.json', ...list.filter(w => w?.file).map(w => './workouts/' + w.file)])
     .then(files => [...files, ...pages.map(p => './shared/guides/' + p.split('/')[2] + '.json')])
+    .then(async files => [...files, ...'caches' in window && await caches.has('ku-voice-supertonic-3') ? ['./shared/js/ku-voice-worker.js', './shared/vendor/ort-1.31.1.webgpu.min.js'] : []])      // голос скачан — пусть читает и без сети
     .then(files => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'PRECACHE', pages, files }))).catch(() => {});
 }
 

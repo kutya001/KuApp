@@ -128,11 +128,11 @@ function viewToday() {
     </section>
     ${set ? `<button class="row" id="b-set"><i>${esc(set.icon)}</i><span><b>${esc(set.title)}</b><small>${esc(set.text)}</small></span></button>` : ''}
     ${Wins.goals()}
-    ${COURSE.code !== 'en' && Voice.missing() ? `<button class="row" id="b-voice"><i>🔇</i><span><b>Нет ${COURSE.voice}</b><small>Уроки идут без звука. Как добавить голос</small></span></button>` : ''}
+    ${COURSE.code !== 'en' && Voice.missing() ? `<button class="row" id="b-voice"><i>🔇</i><span><b>Нет ${COURSE.voice}</b><small>Уроки идут без звука. Скачать голос</small></span></button>` : ''}
     ${check ? `<button class="row" id="b-check"><i>🏅</i><span><b>Проверка: ${COURSE.levels[check].tag}</b><small>20 вопросов по пройденному</small></span></button>` : ''}
     <section class="card">${week()}<p>${total ? `Подряд: ${many(st.n, 'день', 'дня', 'дней')}. ${st.ice ? `В запасе ${many(st.ice, 'заморозка', 'заморозки', 'заморозок')}: пропуск серию не прервёт.` : 'Заморозок нет: новая появится за пять дней занятий.'}` : 'Первое занятие появится здесь. Одна заморозка уже в запасе: пропущенный день серию не прервёт.'}</p><p class="soft">${goalLine()}</p></section></div>`;
   $('b-go').onclick = () => { if (now) Play.resume(now); else { Play.lesson(L); plan = null; } };
-  $('b-lang').onclick = langSheet; if ($('b-voice')) $('b-voice').onclick = voiceSheet; $('b-me').onclick = () => Wins.view(); if ($('b-set')) $('b-set').onclick = set.open;
+  $('b-lang').onclick = langSheet; if ($('b-voice')) $('b-voice').onclick = voiceWin; $('b-me').onclick = () => Wins.view(); if ($('b-set')) $('b-set').onclick = set.open;
   if (check) $('b-check').onclick = () => Play.check(check);
   $('view').querySelectorAll('[data-now]').forEach(b => b.onclick = () => { S.today = { day: today(), min: +b.dataset.now }; save(); if (now) store.del(LS_NOW); viewToday(); });
 }
@@ -164,10 +164,11 @@ function viewMore() {
     <h2>Язык</h2>${langCards()}<h2>Зачем вам ${COURSE.what}</h2><div class="goals">${goalCards(S.goal)}</div>
     <h2>Минут в день</h2>${chips(S.min, 'min')}
     <h2>Напоминание в Telegram</h2><div class="card" id="rem"><p class="soft">Загружаю…</p></div>
-    <h2>Звук и речь</h2>${toggle('t-sound', S.set.sound, 'Озвучивать фразы', Voice.missing() ? `На этом устройстве нет ${COURSE.voice}` : 'Читает голос вашего устройства')}
+    <h2>Звук и речь</h2>${toggle('t-sound', S.set.sound, 'Озвучивать фразы', Voice.missing() ? `На этом устройстве нет ${COURSE.voice}` : 'Слова и фразы в уроках звучат вслух')}
+    <button class="row" id="b-who"><i>🗣️</i><span><b>Голос</b><small>${KuVoice.good(COURSE.code) ? KuVoice.names[KuVoice.set.voice] + ', работает без интернета' : 'Сейчас читает устройство. Можно скачать хороший голос'}</small></span></button>
     ${toggle('t-slow', S.set.slow, 'Говорить медленнее', 'Для начала так проще расслышать')}${toggle('t-say', S.set.say, 'Просить повторять вслух', 'Выключите, если занимаетесь в дороге')}
     ${COURSE.code === 'ko' ? `<h2>Хангыль</h2>${toggle('t-pron', S.set.pron, 'Чтение русскими буквами', 'Только в первых десяти уроках: дальше оно мешает')}${toggle('t-keys', S.set.keys, 'Печатать на корейской клавиатуре', 'Иначе ответы собираются из плиток')}` : ''}
-    ${v.length > 1 ? `<label class="field">Голос<select id="voice"><option value="">Выбрать автоматически</option>${v.map(x => `<option value="${esc(x.voiceURI)}"${x.voiceURI === S.set.voice ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+    ${v.length > 1 && !KuVoice.good(COURSE.code) ? `<label class="field">Голос устройства<select id="voice"><option value="">Выбрать автоматически</option>${v.map(x => `<option value="${esc(x.voiceURI)}"${x.voiceURI === S.set.voice ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
     <h2>Обучение</h2><button class="row" id="b-place"><i>🎯</i><span><b>Определить мой уровень</b><small>Короткий тест найдёт, с какого урока продолжить</small></span></button>
     <button class="row" id="b-how"><i>💡</i><span><b>Как здесь учиться</b><small>Почему слова возвращаются и сколько нужно заниматься</small></span></button>
     <button class="row" id="b-src"><i>📄</i><span><b>Источники</b><small>Откуда порядок слов в наборах</small></span></button>
@@ -178,13 +179,15 @@ function viewMore() {
   $('view').querySelectorAll('[data-min]').forEach(b => b.onclick = () => { S.min = +b.dataset.min; delete S.today; store.del(LS_NOW); save(); const y = $('view').scrollTop; viewMore(); $('view').scrollTop = y; });
   for (const [id, k] of [['t-sound', 'sound'], ['t-slow', 'slow'], ['t-say', 'say'], ['t-pron', 'pron'], ['t-keys', 'keys']]) if ($(id)) $(id).onclick = () => { S.set[k] = !S.set[k]; save(); $(id).setAttribute('aria-checked', S.set[k]); if (k === 'slow' || k === 'sound') Voice.say(COURSE.hello); };
   if ($('voice')) $('voice').onchange = e => { S.set.voice = e.target.value; save(); Voice.say(COURSE.hello); };
-  $('b-place').onclick = Play.place; $('b-how').onclick = howSheet; $('b-src').onclick = srcSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
+  $('b-who').onclick = voiceWin; $('b-place').onclick = Play.place; $('b-how').onclick = howSheet; $('b-src').onclick = srcSheet; if ($('b-reps')) $('b-reps').onclick = reportsSheet;
   $('b-reset').onclick = async () => { if (await KuArcade.confirm(`Сотрутся уроки, слова, дни занятий и успехи: ${COURSE.name.toLowerCase()}. Вернуть их будет нельзя.`, { title: 'Начать заново?', ok: 'Стереть', cancel: 'Отмена', danger: true })) { S = Study.fresh(); store.del(LS_NOW); save(); plan = null; Start.show(1); } };
   remind();
 }
 const langCards = () => `<div class="langs">${Object.values(COURSES).map(c => `<button data-lang="${c.code}" class="${c === COURSE && (S.on || B) ? 'on' : ''}" aria-pressed="${c === COURSE}"><i>${c.flag}</i><span><b>${c.name}</b><small>${c.about}</small></span></button>`).join('')}</div>`;
 const bindLangs = box => box.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { closeSheet(); switchLang(b.dataset.lang); });
 const langSheet = () => openSheet(`<h2>Какой язык учим?</h2><p class="soft">У каждого языка свои уроки и слова: ничего не потеряется.</p>${langCards()}`, bindLangs);
+/** Окно голоса; закрыли — на экране то, что выбрали. */
+const voiceWin = async () => { if (!KuVoice.able && Voice.missing()) return voiceSheet(); await KuVoice.sheet({ lang: COURSE.code }); if (!S.on || !$('play').hidden) return; const y = $('view').scrollTop; go(tab); $('view').scrollTop = y; };
 const voiceSheet = () => openSheet(`<h2>Как добавить голос</h2><p>Слова произносит само устройство. Скачайте для него ${COURSE.what} голос — это бесплатно.</p><p><b>Android.</b> Настройки → поиск «Синтез речи» → шестерёнка → «Установка голосовых данных» → ${COURSE.name}.</p><p><b>iPhone.</b> Настройки → Универсальный доступ → Устный контент → Голоса → ${COURSE.name}.</p><p><b>Windows.</b> Параметры → Время и язык → Речь → Добавить голоса.</p><p class="soft">Потом откройте «Студию» заново. Названия пунктов на вашем устройстве могут немного отличаться.</p><button class="btn2" data-close>Понятно</button>`);
 const goalCards = g => Object.entries(GOALS).map(([k, [i, n, t]]) => `<button data-goal="${k}" class="${k === g ? 'on' : ''}" aria-pressed="${k === g}"><i>${i}</i><b>${n}</b><small>${t}</small></button>`).join('');
 /** Напоминание хранит сервер: оно приходит, даже когда приложение закрыто. */
@@ -213,7 +216,7 @@ async function reportsSheet(done) {
 
 /* ── «Назад» ── */
 window.kuBack = () => {
-  if (KuArcade.back?.() || closeSheet() || hideTip()) return true;
+  if (KuArcade.back?.() || KuVoice.back() || closeSheet() || hideTip()) return true;
   if (Arena.leave()) return true;
   if (!$('play').hidden) { Play.leave(); return true; }
   if (Start.back()) return true;
