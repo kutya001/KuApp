@@ -83,7 +83,7 @@ async def t_findash(b):
                 # календарь
                 await ev("go('plans')"); await quiet(); await fit('календарь')
                 r = await ev("(() => { const now = FinCore.today(), E = PlanCore.agenda(Store.data.plans, { now, to: '2026-12-31', paid: planPaid() }), need = E.filter(e => e.ym === '2026-12' && PlanCore.side(e.r) === 'out'), s = l => planRound(l.reduce((n, e) => n + (e.paid ? e.paid.a : e.r.a), 0)); return [[...document.querySelectorAll('.pay-dash .kpi dd')].map(e => e.innerText.replace('≈ ', '')), [s(need), s(need.filter(e => e.paid)), s(need.filter(e => !e.paid))]]; })()"); T.check(r[0][:3] == r[1], tag + 'надо, заплачено, осталось', r)
-                T.check(await sel('.pay-m svg').count() == 1 and await sel('.pay-d svg').count() == 1, tag + 'два графика'); q = sel('.pay-m .band[data-key="2026-11"]'); await q.scroll_into_view_if_needed(); await q.click()
+                T.check(await sel('.pay-m .chart svg').count() == 1 and await sel('.pay-d .chart svg').count() == 1, tag + 'два графика'); q = sel('.pay-m .band[data-key="2026-11"]'); await q.scroll_into_view_if_needed(); await q.click()
                 if await sel('.pay-m .read [data-m="2026-11"]').count(): await sel('.pay-m .read [data-m="2026-11"]').click()
                 await quiet(); T.check('Ноябрь 2026' in await txt('.pay-dash h3') and 'Ноябрь 2026' in await txt('.stepper'), tag + 'месяц с графика открывается в календаре'); await ev("PayCal.m = ''; go('home')")
             await board(w, tag, pg, f, ev, quiet, fit, num, app)

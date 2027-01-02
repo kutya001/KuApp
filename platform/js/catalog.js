@@ -43,6 +43,7 @@ function useCatalog(data) {
   fullCatalog = data.categories.map(c => ({ ...c, games: (c.games || []).filter(g => g && g.file && g.name && !g.hidden && !RETIRED[g.id])
     .map(g => ({ ...g, id: g.id || g.file, file: modernPath(g.file) })) })).filter(c => c.games.length);
   appMeta = Object.fromEntries(fullCatalog.flatMap(c => c.games).map(g => [g.id, g]));
+  Solo.named();
   buildCatalog();
 }
 /** Оставить в меню то, что доступно этому человеку. Вызывается при смене каталога, игрока и доступа. */

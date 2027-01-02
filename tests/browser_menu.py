@@ -1,5 +1,6 @@
 """Группы browser_test.py: xp — опыт за партии и «Профиль», links — прямые ссылки и отдельная установка приложений.
    Общие функции берутся из запущенного browser_test.py. SCREEN=390 — один размер экрана; SHOTS=папка — сохранить снимки."""
+import asyncio
 import json, os, sys
 
 T = sys.modules['__main__']
@@ -117,7 +118,10 @@ async def t_links(b):
         async with c.expect_page() as pi:
             await pg.click('[data-k=install]')
         q = await pi.value; q.errs = []; q.on('pageerror', lambda e: q.errs.append(str(e)[:200])); await q.wait_for_selector('.inst'); check('Змейка' in await q.inner_text('.inst') and not await q.evaluate('appOpen()') and q.url == URL + 'a/snake/', tag + 'страница установки', q.url); await fits(q, tag, 'страница-установки')
-        cdp = await c.new_cdp_session(q); m = await cdp.send('Page.getAppManifest'); d = json.loads(m['data']); check(m['url'].endswith('/links/a/snake.json') and not m['errors'] and d['scope'] == d['id'] == '/a/snake/' and await q.title() == 'Змейка', tag + 'своё описание без ошибок', m['errors'])
+        cdp = await c.new_cdp_session(q); m = await cdp.send('Page.getAppManifest'); d = json.loads(m['data']); check(m['url'].endswith('/links/a/snake.json') and not m['errors'] and d['scope'] == d['id'] == '/a/snake/' and await q.title() == 'Змейка', tag + 'своё описание без ошибок', (m['url'], m['errors'], d.get('id'), d.get('scope'), await q.title()))
+        s = await c.new_page(); hold = asyncio.Event()                                     # база отвечает медленно: название не ждёт её
+        async def slow(r): await hold.wait(); await r.continue_()
+        await s.route('**/content_docs*', slow); await s.goto(URL + 'a/snake/?install'); await s.wait_for_selector('.inst'); check(await s.title() == 'Змейка', tag + 'медленная сеть: название сразу своё', await s.title()); hold.set(); await s.wait_for_timeout(200); await s.close()
         await q.click('[data-install]'); check(await q.locator('[data-install]').is_disabled(), tag + '«Установить» ждёт ответа браузера'); await q.wait_for_selector('.inst-help', timeout=8000); check('KuApp' in await q.inner_text('.inst-help') and await q.locator('[data-install]').is_enabled(), tag + 'браузер молчит — показано, что делать'); await fits(q, tag, 'установка-помощь')
         await q.evaluate("(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.asked = 1 }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e) })()"); await q.click('[data-install]'); check(await q.evaluate('window.asked') == 1, tag + 'кнопка «Установить» вызывает окно браузера'); await q.evaluate("dispatchEvent(new Event('appinstalled'))"); check('Готово' in await q.inner_text('.inst'), tag + 'после установки — «Готово»')
         await q.click('.inst [data-id]'); await q.wait_for_function(opened); check(q.url == URL + 'a/snake/', tag + 'адрес остаётся своим', q.url); check(not q.errs, tag + 'установка без ошибок', q.errs); await q.close()

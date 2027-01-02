@@ -87,7 +87,6 @@ window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; 
   go(q.get('go') === 'online' ? 'online' : 'home');
   const profile = KuCloud.refresh(), access = Access.load();
   await loadCatalog();
-  Solo.named();
   await access;                                               // по ссылке открываем, только когда известно, что доступно
   if (Solo.installing) renderCatalog(); else if (deep) launchApp(deep); else Online.arrive(q);
   Xp.flush();
