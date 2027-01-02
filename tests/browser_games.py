@@ -177,6 +177,7 @@ FINISH = {
     # на каркасе ku-game: K.finish одна на партию, гонки и игры вдвоём отдельно
     'chess': [('победа', "settings.coach = false; settings.color = 'w'; begin('ai')", "Brain.drop(); load(G, replay('e2e4 e7e5')); finish(1, 'mate')", ('win', None, False)), ('вдвоём', "begin('two')", "load(G, replay('e2e4 e7e5')); finish(1, 'mate')", None), ('брошена', "begin('ai')", 'toMenu()', None)],
     'checkers': [('победа', "K.play('ai')", "job++; G.over = true; G.win = P.me; G.why = 'проба'", ('win', None, False)), ('вдвоём', "K.play('duo')", "G.over = true; G.win = 1; G.why = 'проба'", None), ('брошена', "K.play('ai')", 'K.menu()', None)],
+    'toguz': [('победа', "K.play('ai')", "job++; G.over = true; G.win = P.me; G.why = 'проба'", ('win', None, False)), ('вдвоём', "K.play('duo')", "G.over = true; G.win = 1; G.why = 'проба'", None), ('брошена', "K.play('ai')", 'K.menu()', None)],
     'dots': [('победа', "K.play('ai')", 'job++; P.queue = []; G.over = true; G.win = P.me', ('win', None, False)), ('вдвоём', "K.play('duo')", 'G.over = true; G.win = 1', None), ('брошена', "K.play('ai')", 'K.menu()', None)],
     'onefill': [('уровень', "K.play('level', { n: 1 })", 'G.B.path.slice(1).forEach(reach)', ('win', None, False)), ('брошена', "K.play('level', { n: 1 })", 'reach(G.B.path[1]); K.menu()', None)],
     'colorfill': [('уровень', "K.play('level', { n: 1 })", 'for (const l of G.F.sol) { grab(l[0]); l.slice(1).forEach(reach); drop(); }', ('win', None, False)), ('брошена', "K.play('level', { n: 1 })", 'hint(); K.menu()', None)],

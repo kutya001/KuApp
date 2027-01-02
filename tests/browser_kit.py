@@ -78,7 +78,7 @@ async def t_kitrace(b):
     check(not p1.errs and not p2.errs, tag + 'без ошибок', [p1.errs[:2], p2.errs[:2]]); await c1.close(); await c2.close()
 
 
-KIT = ('flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop')
+KIT = ('flapball', 'onefill', 'sand', 'tower', 'escape', 'colorfill', 'ballrun', 'arrows', 'helix', 'paintmaze', 'woodblock', 'dots', 'checkers', 'skyhop', 'toguz')
 
 
 async def t_kitall(b):
@@ -113,7 +113,7 @@ async def t_kitall(b):
 async def t_kitnets(b):
     """Каждая игра-гонка: оба заходят, отсчёт, у обоих одно задание, итог у обоих, запись партии."""
     check = T.check; T.open_new(); c1 = await T.context(b, (390, 844)); p1 = await T.home(c1); await T.register(p1, 'Айдай'); c2 = await T.context(b, (844, 390)); p2 = await T.home(c2); await T.register(p2, 'Тимур')
-    for app in [a for a in KIT if a not in ('dots', 'checkers') and T.want(a)]:
+    for app in [a for a in KIT if a not in ('dots', 'checkers', 'toguz') and T.want(a)]:
         tag = f'Гонка {app}: '; f1, f2 = await T.launch(p1, app), await T.launch(p2, app); await meet(p1, f1, f2, app)
         try:
             for f in (f1, f2): await f.wait_for_function("__ev('!!K.race && K.race.dl > 0 && K.on && !K.wait')", timeout=20000)

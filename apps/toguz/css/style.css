@@ -1,0 +1,7 @@
+/* Тогуз коргоол: рисунки в правилах, статистика. Доска рисуется на холсте (js/draw.js), остальное — shared/css/ku-game.css. */
+.tg-ex{display:block;width:min(100%,360px);height:auto;margin:2px auto 14px}
+.tg-ex .w{fill:#8a5630}.tg-ex .h{fill:#3c2010}.tg-ex .s{fill:#f4e6cb;stroke:#8a6a42;stroke-width:1}.tg-ex text{font:600 15px Rubik,system-ui,sans-serif;fill:#ffeccb;text-anchor:middle}.tg-ex .on{fill:none;stroke:#ffd45e;stroke-width:3}.tg-ex .go{fill:none;stroke:#ffd45e;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+html[data-art=neon] .tg-ex .w{fill:#151b40}html[data-art=neon] .tg-ex .h{fill:#080b20}html[data-art=neon] .tg-ex .s{fill:#7df9ff;stroke:#0f3a4a}html[data-art=neon] .tg-ex text{fill:#ffcf8f}
+.ku-dialog p{white-space:pre-line}
+#ov-set .tg-sp{display:grid;gap:6px;margin:4px 0 8px}
+.l #tip{top:8px;bottom:auto;max-width:44vw}
