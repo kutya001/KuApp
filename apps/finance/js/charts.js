@@ -47,11 +47,33 @@ const Chart = (() => {
     el.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -6, PageDown: 6, Home: -n, End: n }[e.key]; if (d) { e.preventDefault(); show(at + d); } };
     show(on ?? last(main));
   }
+  /* ── График на весь экран: кнопка у заголовка карточки. Последнее нарисованное помним по подписи графика — окно обновляется вместе с экраном ── */
+  const drawn = new Map(), DRAW = { trend, line }, FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
+  const fullBtn = (attrs, n) => `<button type="button" class="full-b" ${attrs} title="На весь экран" aria-label="На весь экран: ${esc(n)}">${FULL}</button>`;
+  /** Окно во весь экран. draw(тело) рисует содержимое — сразу, после каждой правки и при повороте. */
+  function fullSheet(title, draw) {
+    const s = openSheet({ title, cls: 'max', focus: 'header button', body: '' }); s.max = true; s.draw = () => draw(s.$('.sheet-body'), s); s.draw(); return s;
+  }
+  function open(label) {
+    const src = drawn.get(label), legend = src.card?.querySelector('.legend')?.outerHTML || '';
+    const s = fullSheet(src.title, body => {
+      const { how, a, b } = drawn.get(label), o = how === 'trend' ? { ...b, open: b.open && (k => { s_().close(); b.open(k); }) } : a; body.innerHTML = `${legend}<div class="chart"></div><p class="hint read" aria-live="polite"></p>`;
+      const box = body.querySelector('.chart'); box.dataset.h = Math.max(150, box.clientHeight); if (how === 'trend') trend(box, a, o); else line(box, o);
+    }), s_ = () => s;
+    s.$('.sheet-body').addEventListener('click', e => { if (e.target.closest('[data-act]')) s.close(); });      // ссылка под графиком ведёт дальше: окно больше не нужно
+  }
+  const withFull = how => (box, a, b) => {
+    DRAW[how](box, a, b); const label = (b || a).label, card = box.closest('section,.card'); if (!card || box.closest('.max')) return;
+    const hs = [...card.querySelectorAll('h3')].filter(h => h.compareDocumentPosition(box) & 4), h = hs.at(-1), name = h ? (h.firstChild?.textContent || h.textContent).trim() : '', title = name && name !== 'На графике' ? name : label; drawn.set(label, { how, a, b, card, title }); if (card.querySelector('.full-b')) return;
+    let row = h?.closest('.card-head'); if (!row) { row = document.createElement('div'); row.className = 'card-head'; if (h) { h.replaceWith(row); row.append(h); } else box.before(row); }
+    row.insertAdjacentHTML('beforeend', fullBtn('', title)); row.lastElementChild.onclick = () => open(label);
+  };
+
   /** Маленькая линия без осей: ход величины рядом с её числом. */
   function spark(v, cls = '') {
     if (v.length < 2) return '';
     const lo = Math.min(...v), hi = Math.max(...v), y = a => (36 - (hi === lo ? 16 : (a - lo) / (hi - lo) * 32)).toFixed(1), d = v.map((a, i) => `${i ? 'L' : 'M'}${(i * 200 / (v.length - 1)).toFixed(1)} ${y(a)}`).join('');
     return `<svg class="spark ${cls}" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="wash" d="${d}L200 40L0 40z"/><path class="ln" d="${d}"/></svg>`;
   }
-  return { trend, line, spark };
+  return { trend: withFull('trend'), line: withFull('line'), spark, fullBtn, fullSheet };
 })();

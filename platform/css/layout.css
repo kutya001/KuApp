@@ -64,7 +64,7 @@
   .shell.catalog-page{--head:calc(80px + env(safe-area-inset-top,0px))}.top{display:flex}.search{flex:1}
 }
 @media(min-width:960px){
-  .shell,.shell.catalog-page{--gap:16px;--pad:16px;--head:86px;--foot:32px;display:grid;grid-template-columns:262px minmax(0,1fr)}
+  .shell,.shell.catalog-page{--gap:16px;--pad:16px;--head:86px;--foot:32px;display:grid;grid-template:minmax(0,1fr)/262px minmax(0,1fr)}
   .side{display:flex;flex-direction:column;gap:16px;margin:14px 0 14px 16px;padding:14px 10px 10px;border-radius:var(--r-isle);background:var(--isle);border:1px solid var(--rim);box-shadow:var(--lift);min-height:0}
   .side .brand{padding:0 6px}
   .bnav,.top .brand,.top-actions :is(.gear,.howto),.shell.catalog-page .top-l{display:none}

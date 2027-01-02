@@ -22,7 +22,7 @@ STATE, OUT = ROOT / 'tests/.state.json', ROOT / 'tests/.out'
 # «net» — партия через сервер: правка общей функции базы запускает из групп игры только их
 GROUPS = {
     'company': 'company 4', 'coassets': 'company 4', 'corefs': 'company 4', 'coplan': 'company 4',
-    'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
+    'finplan': 'finance 4', 'finhide': 'finance 4', 'findash': 'finance company 4', 'finfull': 'finance company 4', 'side': 'finance company diary 4', 'fincells': 'finance company', 'visits': 'finance', 'finance': 'finance', 'finui': 'finance 4', 'finai': 'finance', 'finchat': 'finance',
     'voice': 'diary dictionary 4', 'voicereal': 'diary dictionary', 'voiceload': '+dictionary 4',
     'diary': 'diary +finance', 'diarynet': 'diary', 'diarymotion': 'diary', 'diaryedit': 'diary', 'diarytime': 'diary', 'diarywork': 'diary', 'diaryplans': 'diary', 'diaryquick': 'diary', 'diaryhome': 'diary',
     'dictionary': 'dictionary', 'studio': 'dictionary 4', 'korean': 'dictionary 4',
@@ -44,7 +44,7 @@ GROUPS = {
     # одинаковое для многих приложений: открываются только изменённые
     'launch': '* 4 apps', 'back': '* apps', 'art': '* apps', 'gametheme': 'игры 4 apps', 'finish': 'игры trainer apps', 'realxp': 'игры apps',
     # оболочка: к приложениям не относится
-    **dict.fromkeys(('platform', 'menu', 'access', 'kids', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'guide', 'cache', 'offline'), ''),
+    **dict.fromkeys(('platform', 'menu', 'scroll', 'access', 'kids', 'telegram', 'saves', 'progress', 'xp', 'links', 'news', 'themes', 'full', 'shell', 'guide', 'cache', 'offline'), ''),
 }
 MARKS = ('4', 'apps', 'net')
 CROSS = [g for g, v in GROUPS.items() if v.split()[:1] in (['*'], ['игры'])]
